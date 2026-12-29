@@ -44,7 +44,7 @@ const OPCIONES = {
   rubros: [{ clave: "marcaPersonal", etiqueta: "Marca personal" }],
   colores: [{ clave: "rosa", etiqueta: "Rosa", muestra: "#E0709A" }],
   transferenciaDisponible: false,
-  condiciones: { version: "0123456789ab" },
+  condiciones: { version: "0123456789ab", texto: "Las condiciones del servicio." },
 };
 
 const PEDIDO: PedidoDeAlta = {
@@ -227,6 +227,7 @@ describe("los esquemas", () => {
   it("las opciones, la clave creada y el desafío exigen su forma", () => {
     expect(OpcionesDelAltaSchema.safeParse(OPCIONES).success).toBe(true);
     expect(OpcionesDelAltaSchema.safeParse({ ...OPCIONES, condiciones: {} }).success).toBe(false);
+    expect(OpcionesDelAltaSchema.safeParse({ ...OPCIONES, condiciones: { version: "0123456789ab" } }).success).toBe(false);
     expect(AltaCreadaSchema.safeParse({ clave: CLAVE, referencia: REFERENCIA }).success).toBe(true);
     expect(AltaCreadaSchema.safeParse({ clave: CLAVE, referencia: "ABC" }).success).toBe(false);
     expect(DesafioDelAltaSchema.safeParse({ desafio: "a.b", dificultad: 18 }).success).toBe(true);

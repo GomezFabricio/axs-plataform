@@ -239,6 +239,14 @@ describe("GET /api/altas/opciones", () => {
     expect(cuerpo.condiciones.version).toBe(versionDeLasCondiciones(altas.condiciones));
   });
 
+  it("las condiciones traen su texto, el del parámetro, para que /alta/condiciones lo muestre", async () => {
+    const { altas } = await payload.findGlobal({ slug: "parametros", overrideAccess: true });
+    const cuerpo = await (await pedir("GET", "/api/altas/opciones", { cabeceras: desde(direccionNueva()) })).json();
+    expect(cuerpo.condiciones.texto).toBe(altas.condiciones);
+    // La versión es la del texto que se ve: lo que la persona acepta es lo que leyó.
+    expect(cuerpo.condiciones.version).toBe(versionDeLasCondiciones(cuerpo.condiciones.texto));
+  });
+
   it("dice que el alta sola no está abierta con la puerta cerrada y al llegar al tope de vistas previas", async () => {
     await fijarParametros({ altaSolaAbierta: false });
     expect((await (await pedir("GET", "/api/altas/opciones", { cabeceras: desde(direccionNueva()) })).json()).altaSolaAbierta).toBe(false);

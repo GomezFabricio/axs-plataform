@@ -15,7 +15,7 @@ import { SIN_CACHE, corsDelAlta, entornoDeLaDireccion, respuestaDePreflight, res
  * GET /api/altas/opciones (y su OPTIONS)
  *
  * Qué ofrece el formulario del alta (diseño del alta con vista previa, sección 15): los rubros que están abiertos, los nueve colores, si
- * hay transferencia y la versión de las condiciones. Público y sin sesión. 60 por minuto por dirección de confianza. `altaSolaAbierta`
+ * hay transferencia y las condiciones (su versión y su texto: `/alta/condiciones` lo muestra, sin una ruta aparte). Público y sin sesión. 60 por minuto por dirección de confianza. `altaSolaAbierta`
  * es falso con el alta cerrada **y al llegar al tope de vistas previas**: ahí el formulario pasa a la consulta (D27). La respuesta no
  * depende de quien pregunta, así que el CMS deja guardarla un minuto.
  */
@@ -45,7 +45,7 @@ export async function GET(req: NextRequest): Promise<Response> {
       rubros: parametros.rubrosAbiertos.map((clave) => ({ clave, etiqueta: NOMBRES_DE_LOS_RUBROS[clave] })),
       colores: OPCIONES_DE_COLOR.map(({ clave, etiqueta, muestra }) => ({ clave, etiqueta, muestra })),
       transferenciaDisponible: (await datosDeTransferencia(peticion)) !== null,
-      condiciones: { version: versionDeLasCondiciones(parametros.condiciones) },
+      condiciones: { version: versionDeLasCondiciones(parametros.condiciones), texto: parametros.condiciones },
     };
     return responderJson(cuerpo, 200, cors, { "Cache-Control": "public, max-age=60" });
   } catch (error: unknown) {

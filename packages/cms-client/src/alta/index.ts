@@ -83,7 +83,8 @@ export const OpcionesDelAltaSchema = z.object({
   rubros: z.array(z.object({ clave: z.enum(CLAVES_DE_MOLDE_GENERICO), etiqueta: z.string() })),
   colores: z.array(z.object({ clave: z.enum(CLAVES_DE_COLOR), etiqueta: z.string(), muestra: z.string() })),
   transferenciaDisponible: z.boolean(),
-  condiciones: z.object({ version: z.string() }),
+  /** La versión y el texto de las condiciones: `/alta/condiciones` muestra el texto, y «Pagar» manda la versión que se leyó. */
+  condiciones: z.object({ version: z.string(), texto: z.string() }),
 });
 export type OpcionesDelAlta = z.infer<typeof OpcionesDelAltaSchema>;
 
