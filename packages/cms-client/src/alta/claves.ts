@@ -20,6 +20,29 @@ export const ESTADOS_DEL_ALTA = ["vistaPrevia", "pagando", "pagada", "vencida", 
 export type ClaveDeEstadoDelAlta = (typeof ESTADOS_DEL_ALTA)[number];
 
 /**
+ * Lo que la pantalla de vuelta del pago (`/alta/listo/<referencia>`) le dice a la persona (diseño, sección 9). No son estados del alta:
+ * salen de lo guardado de su pago y de sus accesos, y la página nunca da por pagado lo que diga la dirección de vuelta. En el orden en
+ * que el diseño los nombra.
+ */
+export const ESTADOS_DE_LA_VUELTA_DEL_ALTA = [
+  "esperandoPago",
+  "esperandoTransferencia",
+  "rechazado",
+  "pagado",
+  "accesosDemorados",
+  "accesosEnviados",
+  "vencido",
+] as const;
+export type EstadoDeLaVueltaDelAlta = (typeof ESTADOS_DE_LA_VUELTA_DEL_ALTA)[number];
+
+/** Los medios con que se paga un alta: «Tarjeta o Mercado Pago» (débito automático) y transferencia. Son los dos que inicia el 5. */
+export const MEDIOS_DE_PAGO_DEL_ALTA = ["automatico", "transferencia"] as const;
+export type MedioDePagoDelAlta = (typeof MEDIOS_DE_PAGO_DEL_ALTA)[number];
+
+/** Cuántos caracteres puede tener lo que la persona escribe al informar su transferencia («desde qué banco y a qué hora», como en el 5). */
+export const LARGO_MAXIMO_DE_LO_QUE_SE_INFORMA = 300;
+
+/**
  * Las cabeceras de las rutas del enlace de un alta (diseño, sección 15; D54, D60). La clave viaja siempre en una cabecera sobre rutas
  * fijas y nunca en la dirección: así no queda en ningún registro de pedidos. La prueba de trabajo con la que se reabre una vista previa
  * viaja en las otras dos, y el token de la vista que la aplicación genérica le muestra al CMS, en la última.

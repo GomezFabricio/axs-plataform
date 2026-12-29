@@ -13,15 +13,23 @@ import {
   OpcionesDelAltaSchema,
   PaletaCambiadaSchema,
   PedidoDeAltaSchema,
+  PagoIniciadoSchema,
   PedidoDeConsultaSchema,
+  PedidoDePagoSchema,
   PedidoDePaletaSchema,
+  PedidoDeTransferenciaSchema,
   ResumenDelAltaSchema,
+  EstadoDelAltaSchema,
+  TransferenciaInformadaSchema,
   cambiarPaletaDelAlta,
+  consultarEstadoDelAlta,
   crearAlta,
+  informarTransferenciaDelAlta,
   mandarConsulta,
   obtenerOpcionesDelAlta,
   obtenerResumenDelAlta,
   obtenerVistaPreviaDelAlta,
+  pagarAlta,
   pedirDesafio,
 } from "../src";
 import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
@@ -232,6 +240,8 @@ describe("los esquemas", () => {
         "El nombre de la marca va de 2 a 30 letras.",
         "Elegí hasta tres colores.",
         "Escribí tu nombre, de 2 a 30 letras.",
+        "Escribí de dónde y cuándo transferiste, en hasta 300 caracteres.",
+        "Para pagar tenés que aceptar las condiciones.",
       ].sort(),
     );
     for (const mensaje of Object.values(MENSAJES_DE_LOS_CAMPOS_DEL_ALTA)) expect(mensaje).not.toContain("—");
@@ -247,12 +257,20 @@ describe("los esquemas", () => {
       "PedidoDePaletaSchema",
       "PaletaCambiadaSchema",
       "ResumenDelAltaSchema",
+      "PagoIniciadoSchema",
+      "PedidoDePagoSchema",
+      "PedidoDeTransferenciaSchema",
+      "TransferenciaInformadaSchema",
+      "EstadoDelAltaSchema",
       "cambiarPaletaDelAlta",
+      "consultarEstadoDelAlta",
       "crearAlta",
+      "informarTransferenciaDelAlta",
       "mandarConsulta",
       "obtenerOpcionesDelAlta",
       "obtenerResumenDelAlta",
       "obtenerVistaPreviaDelAlta",
+      "pagarAlta",
       "pedirDesafio",
     ]) {
       expect(barril, nombre).toHaveProperty(nombre);
@@ -375,5 +393,132 @@ describe("obtenerVistaPreviaDelAlta", () => {
     expect(await obtenerVistaPreviaDelAlta("lucia", "datos.firma", { baseUrl: BASE }).catch((e: unknown) => e)).toMatchObject({ estado: 404, message: "Este enlace venció o no existe." });
     simularFetch(respuesta({ slug: "lucia" }));
     await expect(obtenerVistaPreviaDelAlta("lucia", "datos.firma", { baseUrl: BASE })).rejects.toBeInstanceOf(ZodError);
+  });
+});
+
+const PEDIDO_DE_PAGO = {
+  periodicidad: "mensual",
+  medio: "automatico",
+  correo: "lucia@ejemplo.invalid",
+  aceptaLasCondiciones: true,
+  versionDeLasCondiciones: "0123456789ab",
+} as const;
+
+describe("pagarAlta", () => {
+  it("manda el pedido por POST con la clave solo en su cabecera, sin cookies ni caché, y devuelve el link validado", async () => {
+    const simulado = simularFetch(respuesta({ medio: "automatico", urlDePago: "https://pago.ejemplo.invalid/abc" }));
+
+    await expect(pagarAlta(CLAVE, PEDIDO_DE_PAGO, { baseUrl: BASE })).resolves.toEqual({ medio: "automatico", urlDePago: "https://pago.ejemplo.invalid/abc" });
+
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/altas/actual/pagar`);
+    expect(simulado.mock.calls[0]![0]).not.toContain(CLAVE);
+    const opciones = simulado.mock.calls[0]![1] as unknown as Record<string, unknown>;
+    expect(opciones["method"]).toBe("POST");
+    expect(opciones["headers"]).toEqual({ "Content-Type": "application/json", [CABECERA_DE_LA_CLAVE_DEL_ALTA]: CLAVE });
+    expect(opciones["credentials"]).toBe("omit");
+    expect(opciones["cache"]).toBe("no-store");
+    expect(JSON.parse(opciones["body"] as string)).toEqual(PEDIDO_DE_PAGO);
+  });
+
+  it("por transferencia devuelve los datos, el monto y hasta cuándo", async () => {
+    const pago = { medio: "transferencia", datosDeTransferencia: "Alias: axs.cobros", monto: 29900, venceEl: "2027-03-13T15:00:00.000Z" };
+    simularFetch(respuesta(pago));
+    await expect(pagarAlta(CLAVE, { ...PEDIDO_DE_PAGO, medio: "transferencia" }, { baseUrl: BASE })).resolves.toEqual(pago);
+  });
+
+  it("un rechazo del CMS lanza ErrorCms con su mensaje y, en un 429, lo que pide esperar", async () => {
+    simularFetch(respuesta({ error: "Ya hay un pago en curso. Esperá a que se confirme." }, 409));
+    expect(await pagarAlta(CLAVE, PEDIDO_DE_PAGO, { baseUrl: BASE }).catch((e: unknown) => e)).toMatchObject({ estado: 409, message: "Ya hay un pago en curso. Esperá a que se confirme." });
+    simularFetch(respuesta({ error: "Demasiadas solicitudes" }, 429, { "Retry-After": "30" }));
+    expect(await pagarAlta(CLAVE, PEDIDO_DE_PAGO, { baseUrl: BASE }).catch((e: unknown) => e)).toMatchObject({ estado: 429, reintentarEnSegundos: 30 });
+  });
+
+  it("una respuesta que no cumple el esquema es un ZodError", async () => {
+    simularFetch(respuesta({ medio: "automatico" }));
+    await expect(pagarAlta(CLAVE, PEDIDO_DE_PAGO, { baseUrl: BASE })).rejects.toBeInstanceOf(ZodError);
+  });
+
+  it("el pedido es estricto: ningún monto, cliente, sitio ni molde, y aceptar las condiciones es verdadero o nada", () => {
+    expect(PedidoDePagoSchema.safeParse(PEDIDO_DE_PAGO).success).toBe(true);
+    expect(PedidoDePagoSchema.safeParse({ ...PEDIDO_DE_PAGO, codigoDeCupon: "BIENVENIDA15" }).success).toBe(true);
+    for (const intruso of [{ monto: 1 }, { clienta: 1 }, { sitio: 1 }, { molde: "perfumes" }, { plan: "aMedida" }]) {
+      expect(PedidoDePagoSchema.safeParse({ ...PEDIDO_DE_PAGO, ...intruso }).success, JSON.stringify(intruso)).toBe(false);
+    }
+    const sinAceptar = PedidoDePagoSchema.safeParse({ ...PEDIDO_DE_PAGO, aceptaLasCondiciones: false });
+    expect(sinAceptar.success).toBe(false);
+    expect(sinAceptar.error?.issues[0]?.message).toBe("Para pagar tenés que aceptar las condiciones.");
+    const sinCampo = PedidoDePagoSchema.safeParse({ ...PEDIDO_DE_PAGO, aceptaLasCondiciones: undefined });
+    expect(sinCampo.error?.issues[0]?.message).toBe("Para pagar tenés que aceptar las condiciones.");
+    expect(PedidoDePagoSchema.safeParse({ ...PEDIDO_DE_PAGO, correo: "no-es-un-correo" }).error?.issues[0]?.message).toBe("Ese correo no parece válido. Revisalo.");
+    expect(PedidoDePagoSchema.safeParse({ ...PEDIDO_DE_PAGO, periodicidad: "semanal" }).success).toBe(false);
+    expect(PedidoDePagoSchema.safeParse({ ...PEDIDO_DE_PAGO, medio: "efectivo" }).success).toBe(false);
+  });
+
+  it("la respuesta es el link de un débito o los datos de una transferencia, y nada más que eso", () => {
+    expect(PagoIniciadoSchema.safeParse({ medio: "automatico", urlDePago: "https://pago.ejemplo.invalid/abc" }).success).toBe(true);
+    expect(PagoIniciadoSchema.safeParse({ medio: "automatico", urlDePago: "" }).success).toBe(false);
+    expect(PagoIniciadoSchema.safeParse({ medio: "transferencia", datosDeTransferencia: "x", monto: 29900, venceEl: "2027-03-13T15:00:00.000Z" }).success).toBe(true);
+    expect(PagoIniciadoSchema.safeParse({ medio: "transferencia", datosDeTransferencia: "x", monto: 29900.5, venceEl: "2027-03-13T15:00:00.000Z" }).success).toBe(false);
+    expect(PagoIniciadoSchema.safeParse({ medio: "transferencia", urlDePago: "x" }).success).toBe(false);
+  });
+});
+
+describe("informarTransferenciaDelAlta", () => {
+  it("manda { datos } por POST con la clave en su cabecera y devuelve { ok: true }", async () => {
+    const simulado = simularFetch(respuesta({ ok: true }));
+
+    await expect(informarTransferenciaDelAlta(CLAVE, "Desde Banco Ejemplo a las 10", { baseUrl: BASE })).resolves.toEqual({ ok: true });
+
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/altas/actual/transferencia`);
+    const opciones = simulado.mock.calls[0]![1] as unknown as Record<string, unknown>;
+    expect(opciones["method"]).toBe("POST");
+    expect(opciones["headers"]).toEqual({ "Content-Type": "application/json", [CABECERA_DE_LA_CLAVE_DEL_ALTA]: CLAVE });
+    expect(opciones["credentials"]).toBe("omit");
+    expect(JSON.parse(opciones["body"] as string)).toEqual({ datos: "Desde Banco Ejemplo a las 10" });
+  });
+
+  it("otro texto sobre una transferencia ya informada lanza ErrorCms con el mensaje del CMS", async () => {
+    simularFetch(respuesta({ error: "Ya nos avisaste de esta transferencia." }, 409));
+    expect(await informarTransferenciaDelAlta(CLAVE, "otro", { baseUrl: BASE }).catch((e: unknown) => e)).toMatchObject({ estado: 409, message: "Ya nos avisaste de esta transferencia." });
+  });
+
+  it("los esquemas: de 1 a 300 caracteres y nada más en el cuerpo", () => {
+    expect(PedidoDeTransferenciaSchema.safeParse({ datos: "x" }).success).toBe(true);
+    expect(PedidoDeTransferenciaSchema.safeParse({ datos: "x".repeat(300) }).success).toBe(true);
+    expect(PedidoDeTransferenciaSchema.safeParse({ datos: "x".repeat(301) }).error?.issues[0]?.message).toBe("Escribí de dónde y cuándo transferiste, en hasta 300 caracteres.");
+    expect(PedidoDeTransferenciaSchema.safeParse({ datos: "   " }).success).toBe(false);
+    expect(PedidoDeTransferenciaSchema.safeParse({ datos: "x", cobroId: 1 }).success).toBe(false);
+    expect(TransferenciaInformadaSchema.safeParse({ ok: true }).success).toBe(true);
+    expect(TransferenciaInformadaSchema.safeParse({ ok: false }).success).toBe(false);
+  });
+});
+
+describe("consultarEstadoDelAlta", () => {
+  it("pregunta por la referencia, sin cookies ni caché y sin la clave, y valida la respuesta", async () => {
+    const simulado = simularFetch(respuesta({ estado: "accesosEnviados", correoOculto: "l***@ejemplo.invalid" }));
+
+    await expect(consultarEstadoDelAlta(REFERENCIA, { baseUrl: BASE })).resolves.toEqual({ estado: "accesosEnviados", correoOculto: "l***@ejemplo.invalid" });
+
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/altas/estado/${REFERENCIA}`);
+    const opciones = simulado.mock.calls[0]![1] as unknown as { headers?: unknown; credentials: string; cache: string };
+    expect(opciones.headers).toBeUndefined();
+    expect(opciones.credentials).toBe("omit");
+    expect(opciones.cache).toBe("no-store");
+  });
+
+  it("codifica la referencia y lanza ErrorCms ante un error del CMS", async () => {
+    const simulado = simularFetch(respuesta({ error: "Demasiadas solicitudes" }, 429, { "Retry-After": "7" }));
+    const error = await consultarEstadoDelAlta("a/b?c", { baseUrl: BASE }).catch((e: unknown) => e);
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/altas/estado/a%2Fb%3Fc`);
+    expect(error).toMatchObject({ estado: 429, reintentarEnSegundos: 7 });
+  });
+
+  it("la respuesta tiene solo `estado` y `correoOculto`: uno de siete estados y un texto o nada", () => {
+    for (const estado of ["esperandoPago", "esperandoTransferencia", "rechazado", "pagado", "accesosDemorados", "accesosEnviados", "vencido"]) {
+      expect(EstadoDelAltaSchema.safeParse({ estado, correoOculto: null }).success, estado).toBe(true);
+    }
+    expect(EstadoDelAltaSchema.safeParse({ estado: "pagada", correoOculto: null }).success).toBe(false);
+    expect(EstadoDelAltaSchema.safeParse({ estado: "pagado", correoOculto: null, clave: "x" }).success).toBe(false);
+    expect(EstadoDelAltaSchema.safeParse({ estado: "pagado" }).success).toBe(false);
   });
 });

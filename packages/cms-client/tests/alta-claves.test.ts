@@ -11,8 +11,11 @@ import {
   CABECERA_DEL_TOKEN_DEL_ALTA,
   CLAVES_DE_PALETA_DEL_ALTA,
   COLORES_DE_LAS_PALETAS_DEL_ALTA,
+  ESTADOS_DE_LA_VUELTA_DEL_ALTA,
   ESTADOS_DEL_ALTA,
   FORMA_DE_LA_CLAVE_DEL_ALTA,
+  LARGO_MAXIMO_DE_LO_QUE_SE_INFORMA,
+  MEDIOS_DE_PAGO_DEL_ALTA,
   OPCIONES_DE_COLOR,
   PALETAS_DEL_ALTA,
   aOklab,
@@ -418,5 +421,31 @@ describe("las cabeceras y la forma de la clave del enlace (D54, D60)", () => {
     expect([...CLAVES_DE_PALETA_DEL_ALTA].sort()).toEqual([...new Set(Object.values(PALETAS_DEL_ALTA).flat())].sort());
     expect(CLAVES_DE_PALETA_DEL_ALTA).toHaveLength(7);
     expect(Object.keys(COLORES_DE_LAS_PALETAS_DEL_ALTA)).toEqual([...CLAVES_DE_PALETA_DEL_ALTA]);
+  });
+});
+
+describe("lo que dice la vuelta del pago y lo que se pide al pagar", () => {
+  it("la vuelta tiene siete estados, en el orden del diseño, y ninguno es un estado del alta", () => {
+    expect(ESTADOS_DE_LA_VUELTA_DEL_ALTA).toEqual([
+      "esperandoPago",
+      "esperandoTransferencia",
+      "rechazado",
+      "pagado",
+      "accesosDemorados",
+      "accesosEnviados",
+      "vencido",
+    ]);
+    expectTypeOf<(typeof ESTADOS_DE_LA_VUELTA_DEL_ALTA)[number]>().toEqualTypeOf<
+      "esperandoPago" | "esperandoTransferencia" | "rechazado" | "pagado" | "accesosDemorados" | "accesosEnviados" | "vencido"
+    >();
+  });
+
+  it("los medios son los dos que inicia el 5 y salen por la entrada liviana y por la principal, los mismos", () => {
+    expect(MEDIOS_DE_PAGO_DEL_ALTA).toEqual(["automatico", "transferencia"]);
+    expect(LARGO_MAXIMO_DE_LO_QUE_SE_INFORMA).toBe(300);
+    for (const nombre of ["ESTADOS_DE_LA_VUELTA_DEL_ALTA", "MEDIOS_DE_PAGO_DEL_ALTA", "LARGO_MAXIMO_DE_LO_QUE_SE_INFORMA"] as const) {
+      expect(claves[nombre]).toBeDefined();
+      expect(barril[nombre]).toBe(claves[nombre]);
+    }
   });
 });

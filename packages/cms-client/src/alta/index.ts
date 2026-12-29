@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ErrorCms, baseUrlDe, segundosQuePideEsperar, type OpcionesCliente } from "../cliente";
 import { CLAVES_DE_MOLDE_GENERICO } from "../catalogo/claves";
-import { CLAVES_DE_PLAN } from "../cobros/claves";
+import { CLAVES_DE_PLAN, PERIODICIDADES } from "../cobros/claves";
 import { ContenidoDeSitioSchema } from "../contrato";
 import { diaDeHoyEnArgentina, sinPromocionesVencidas } from "../promocionesVencidas";
 import type { ContenidoDeSitio } from "../tipos";
@@ -11,7 +11,10 @@ import {
   CABECERA_DEL_DESAFIO_DEL_ALTA,
   CABECERA_DEL_TOKEN_DEL_ALTA,
   CLAVES_DE_PALETA_DEL_ALTA,
+  ESTADOS_DE_LA_VUELTA_DEL_ALTA,
   FORMA_DE_LA_CLAVE_DEL_ALTA,
+  LARGO_MAXIMO_DE_LO_QUE_SE_INFORMA,
+  MEDIOS_DE_PAGO_DEL_ALTA,
   OPCIONES_DE_COLOR,
   type ClaveDeColor,
 } from "./claves";
@@ -19,7 +22,7 @@ import {
 /**
  * El contrato del alta con vista previa. Las claves y las funciones puras viven en `claves.ts`, sin Zod, y salen también por la
  * entrada liviana (`@axs/cms-client/claves`); los esquemas y las funciones que llaman al CMS están acá (D70). El resumen, la paleta y la vista
- * previa son de la tarea 8; las funciones de la pantalla de pago y de la vuelta (pagar, transferencia y estado) se suman en la 10.
+ * previa son de la tarea 8; el pago, la transferencia y el estado de la vuelta, de la 10.
  *
  * Todo lo que llama el navegador va con `credentials: "omit"` y `cache: "no-store"` (salvo las opciones, que el CMS deja guardar un
  * minuto): el alta no usa cookies del CMS y el CORS del CMS nunca permite credenciales (D59). Ningún pedido lleva un monto, un cliente,
@@ -31,14 +34,18 @@ export * from "./claves";
 export const MAXIMO_DE_COLORES_DEL_ALTA = 3;
 
 /**
- * Lo que dice el CMS cuando un campo del formulario no vale. Son textos para la persona: el CMS los devuelve tal cual en un 400, y el
- * formulario los muestra. El CMS solo deja pasar estos cuatro: cualquier otro detalle de un pedido que no valida se queda adentro.
+ * Lo que dice el CMS cuando un campo del formulario o del pago no vale. Son textos para la persona: el CMS los devuelve tal cual en un
+ * 400, y la pantalla los muestra. El CMS solo deja pasar estos: cualquier otro detalle de un pedido que no valida se queda adentro.
  */
 export const MENSAJES_DE_LOS_CAMPOS_DEL_ALTA = {
   nombre: "Escribí tu nombre, de 2 a 30 letras.",
   marca: "El nombre de la marca va de 2 a 30 letras.",
   colores: "Elegí hasta tres colores.",
   correo: "Ese correo no parece válido. Revisalo.",
+  /** Del pago: sin aceptar las condiciones no se paga. */
+  condiciones: "Para pagar tenés que aceptar las condiciones.",
+  /** De la transferencia: lo que se informa no puede ir vacío ni pasar de 300 caracteres. */
+  transferencia: "Escribí de dónde y cuándo transferiste, en hasta 300 caracteres.",
 } as const;
 
 const CLAVES_DE_COLOR = OPCIONES_DE_COLOR.map((opcion) => opcion.clave) as [ClaveDeColor, ...ClaveDeColor[]];
@@ -297,4 +304,99 @@ export async function obtenerVistaPreviaDelAlta(slug: string, token: string, opc
   if (!res.ok) throw await errorDelCms(res, "No se pudo obtener la vista previa");
   // Las promociones se juzgan con el día de hoy, en cada lectura, como en el resto de los sitios.
   return sinPromocionesVencidas(ContenidoDeSitioSchema.parse(await res.json()), diaDeHoyEnArgentina());
+}
+
+const LARGO_MAXIMO_DE_UN_CUPON = 20;
+const LARGO_MAXIMO_DE_UNA_VERSION = 64;
+
+/**
+ * Lo que manda la pantalla al tocar «Pagar» (diseño, sección 9): cómo y por qué medio paga, el cupón si lo tiene, el correo donde llegan
+ * los accesos, que aceptó las condiciones y cuál versión de ellas leyó. **Nunca un monto, un cliente, un sitio ni un molde**: el esquema
+ * es estricto y el CMS saca todo eso de lo que tiene guardado. Sin aceptar las condiciones no se paga.
+ */
+export const PedidoDePagoSchema = z.strictObject({
+  periodicidad: z.enum(PERIODICIDADES),
+  medio: z.enum(MEDIOS_DE_PAGO_DEL_ALTA),
+  codigoDeCupon: z.string().trim().min(1).max(LARGO_MAXIMO_DE_UN_CUPON).optional(),
+  correo: correoDeLaPersona(),
+  aceptaLasCondiciones: z.literal(true, { error: MENSAJES_DE_LOS_CAMPOS_DEL_ALTA.condiciones }),
+  versionDeLasCondiciones: z.string().min(1).max(LARGO_MAXIMO_DE_UNA_VERSION),
+});
+export type PedidoDePago = z.infer<typeof PedidoDePagoSchema>;
+
+/**
+ * Adónde lleva el pago que se inició: el link de Mercado Pago (débito automático), o los datos para transferir, el monto del primer
+ * período y hasta cuándo vale. El monto es el que cobra el CMS, no el que se mostró.
+ */
+export const PagoIniciadoSchema = z.discriminatedUnion("medio", [
+  z.object({ medio: z.literal("automatico"), urlDePago: z.string().min(1) }),
+  z.object({
+    medio: z.literal("transferencia"),
+    datosDeTransferencia: z.string().min(1),
+    monto: z.number().int().positive(),
+    venceEl: z.string().min(1),
+  }),
+]);
+export type PagoIniciado = z.infer<typeof PagoIniciadoSchema>;
+
+/** «Ya transferí»: de 1 a 300 caracteres de lo que la persona escribe (desde qué banco y a qué hora). Nada más viaja: el cobro lo ubica el CMS. */
+export const PedidoDeTransferenciaSchema = z.strictObject({
+  datos: z
+    .string({ error: MENSAJES_DE_LOS_CAMPOS_DEL_ALTA.transferencia })
+    .trim()
+    .min(1, MENSAJES_DE_LOS_CAMPOS_DEL_ALTA.transferencia)
+    .max(LARGO_MAXIMO_DE_LO_QUE_SE_INFORMA, MENSAJES_DE_LOS_CAMPOS_DEL_ALTA.transferencia),
+});
+export type PedidoDeTransferencia = z.infer<typeof PedidoDeTransferenciaSchema>;
+
+export const TransferenciaInformadaSchema = z.object({ ok: z.literal(true) });
+export type TransferenciaInformada = z.infer<typeof TransferenciaInformadaSchema>;
+
+/** Pagar: el CMS inicia la suscripción y devuelve adónde ir. Lanza `ErrorCms` con el mensaje del CMS ante cualquier rechazo (y, en un 429, lo que pide esperar). */
+export async function pagarAlta(clave: string, pedido: PedidoDePago, opciones: OpcionesCliente = {}): Promise<PagoIniciado> {
+  const res = await fetch(`${baseUrlDe(opciones)}/api/altas/actual/pagar`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...cabecerasDeLaClave(clave) },
+    body: JSON.stringify(pedido),
+    credentials: "omit",
+    cache: "no-store",
+  });
+  if (!res.ok) throw await errorDelCms(res, "No pudimos iniciar el pago. Escribinos.");
+  return PagoIniciadoSchema.parse(await res.json());
+}
+
+/**
+ * «Ya transferí»: avisa a Axs de la transferencia del alta. Informar lo mismo otra vez da lo mismo y no cambia nada; otro texto sobre una
+ * ya informada lanza `ErrorCms` con `Ya nos avisaste de esta transferencia.`.
+ */
+export async function informarTransferenciaDelAlta(clave: string, datos: string, opciones: OpcionesCliente = {}): Promise<TransferenciaInformada> {
+  const res = await fetch(`${baseUrlDe(opciones)}/api/altas/actual/transferencia`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...cabecerasDeLaClave(clave) },
+    body: JSON.stringify({ datos }),
+    credentials: "omit",
+    cache: "no-store",
+  });
+  if (!res.ok) throw await errorDelCms(res, "No se pudo avisar de la transferencia");
+  return TransferenciaInformadaSchema.parse(await res.json());
+}
+
+/**
+ * Lo que dice la vuelta del pago, y nada más: el estado y el correo con la parte del medio tapada (`a***@gmail.com`), para que la persona
+ * vea adónde van los accesos sin que la referencia revele el correo. `correoOculto` es `null` mientras no se pagó.
+ */
+export const EstadoDelAltaSchema = z.strictObject({
+  estado: z.enum(ESTADOS_DE_LA_VUELTA_DEL_ALTA),
+  correoOculto: z.string().nullable(),
+});
+export type EstadoDelAlta = z.infer<typeof EstadoDelAltaSchema>;
+
+/**
+ * El estado de un alta por su referencia (la de `/alta/listo/<referencia>`), que es pública: no lleva la clave. Una referencia que no
+ * existe responde como una vencida. Sin cookies ni caché. Lanza `ErrorCms` ante cualquier otro estado (también el 429, con lo que pide esperar).
+ */
+export async function consultarEstadoDelAlta(referencia: string, opciones: OpcionesCliente = {}): Promise<EstadoDelAlta> {
+  const res = await fetch(`${baseUrlDe(opciones)}/api/altas/estado/${encodeURIComponent(referencia)}`, { credentials: "omit", cache: "no-store" });
+  if (!res.ok) throw await errorDelCms(res, "No se pudo consultar el estado");
+  return EstadoDelAltaSchema.parse(await res.json());
 }
