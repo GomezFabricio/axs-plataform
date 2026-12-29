@@ -17,10 +17,11 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
  */
 
 /**
- * La del molde y las paletas de decants (tarea 12 del sitio de decants) vino después y suma el molde y dos paletas a los mismos
- * tipos: la de esta migración los rearma sin ellos, así que en una reversión de verdad la de decants baja antes y sube después.
+ * La del molde y las paletas de decants (tarea 12 del sitio de decants) y la del molde y las paletas de Axs (tarea 2 del sitio de Axs)
+ * vinieron después y suman valores a los mismos tipos: la de esta migración los rearma sin ellos, así que en una reversión de verdad
+ * baja después de las dos y sube antes. Van en el orden en que se aplican.
  */
-const POSTERIORES = migracionesEntre("_decants_valores", "_decants_valores");
+const POSTERIORES = [...migracionesEntre("_decants_valores", "_decants_valores"), ...migracionesEntre("_molde_axs_valores", "_molde_axs_valores")];
 
 const PALETA = migracionDelTramo(migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"), "_paleta_oscura_de_sabrina");
 

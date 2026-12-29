@@ -1,0 +1,162 @@
+import { describe, expect, it } from "vitest";
+import {
+  CLAVES_DE_MOLDE,
+  CLAVES_DE_MOLDE_GENERICO,
+  CLAVES_DE_PALETA,
+  ETIQUETAS_DE_AXS,
+  ETIQUETAS_DE_PALETA,
+  FAMILIAS,
+  FAMILIAS_DE_AXS,
+  MARCAS_DE_AXS,
+  MOLDE_AXS,
+  MOLDES,
+  TIPOS_DE_AXS,
+  TIPOS_DE_SECCION,
+  VARIANTES,
+  VARIANTES_DE_AXS,
+  anclaDe,
+  armarMolde,
+  esMoldeGenerico,
+  esMoldeVigente,
+  esTipoExclusivo,
+  esVarianteDe,
+  type TipoDeSeccion,
+} from "../src/catalogo";
+import { TIPOS_DE_AXS as TIPOS_POR_LA_ENTRADA_LIVIANA, MARCAS_DE_AXS as MARCAS_POR_LA_ENTRADA_LIVIANA } from "../src/catalogo/claves";
+
+const RAYA_LARGA = String.fromCharCode(0x2014);
+
+/** Las marcas que DP5 permite en algún campo de la vidriera. */
+const MARCAS_POSIBLES = ["{monto}", "{cuotas}", "{porcentaje}", "{fecha}", "{lugares}"];
+
+describe("las claves del sitio de Axs", () => {
+  it("las ocho exclusivas son las de DP2, en ese orden, con las etiquetas de DP3", () => {
+    expect(TIPOS_DE_AXS).toEqual(["axsPortada", "axsRubros", "axsPanel", "axsPlanes", "axsAMedida", "axsLujo", "axsCierre", "axsLegales"]);
+    expect(ETIQUETAS_DE_AXS).toEqual({
+      axsPortada: "Portada",
+      axsRubros: "Rubros",
+      axsPanel: "El panel",
+      axsPlanes: "Planes",
+      axsAMedida: "A medida",
+      axsLujo: "Lujo",
+      axsCierre: "Cierre",
+      axsLegales: "Legales",
+    });
+  });
+
+  it("cada exclusiva tiene una sola variante y su familia, las de DP2 (la de los legales, la familia nueva `documento`)", () => {
+    expect(VARIANTES_DE_AXS).toEqual({
+      axsPortada: ["muestrario"],
+      axsRubros: ["filas"],
+      axsPanel: ["celulares"],
+      axsPlanes: ["dosPlanes"],
+      axsAMedida: ["encargo"],
+      axsLujo: ["grabacion"],
+      axsCierre: ["llamado"],
+      axsLegales: ["documento"],
+    });
+    expect(FAMILIAS_DE_AXS).toEqual({
+      axsPortada: { muestrario: "portada" },
+      axsRubros: { filas: "imagenYTexto" },
+      axsPanel: { celulares: "imagenYTexto" },
+      axsPlanes: { dosPlanes: "ofertas" },
+      axsAMedida: { encargo: "imagenYTexto" },
+      axsLujo: { grabacion: "video" },
+      axsCierre: { llamado: "frase" },
+      axsLegales: { documento: "documento" },
+    });
+  });
+
+  it("las exclusivas todavía no están en TIPOS_DE_SECCION: entran con su bloque, en las tareas 3 y 4", () => {
+    for (const tipo of TIPOS_DE_AXS) {
+      expect(TIPOS_DE_SECCION as readonly string[], tipo).not.toContain(tipo);
+      expect(Object.hasOwn(VARIANTES, tipo), tipo).toBe(false);
+      expect(Object.hasOwn(FAMILIAS, tipo), tipo).toBe(false);
+    }
+  });
+
+  it("también salen por la entrada liviana de claves, sin Zod: las lee el panel", () => {
+    expect(TIPOS_POR_LA_ENTRADA_LIVIANA).toBe(TIPOS_DE_AXS);
+    expect(MARCAS_POR_LA_ENTRADA_LIVIANA).toBe(MARCAS_DE_AXS);
+  });
+
+  it("las marcas de MARCAS_DE_AXS son de la lista de DP5, cada campo con las suyas", () => {
+    expect(MARCAS_DE_AXS).toEqual({
+      "axsRubros.rubros.textoDeLugares": ["{lugares}"],
+      "axsPlanes.textos.ahorroAnual": ["{porcentaje}"],
+      "axsPlanes.textos.conPagoInicial": ["{monto}", "{cuotas}"],
+      "axsPlanes.textos.pagoInicialDeContado": ["{monto}"],
+      "axsPlanes.textos.cambioDePrecios": ["{fecha}"],
+      "axsLujo.textoDelPrecio": ["{monto}"],
+    });
+    for (const [campo, marcas] of Object.entries(MARCAS_DE_AXS)) {
+      expect(marcas.length, campo).toBeGreaterThan(0);
+      for (const marca of marcas) expect(MARCAS_POSIBLES, `${campo}: ${marca}`).toContain(marca);
+      expect(new Set(marcas).size, campo).toBe(marcas.length);
+    }
+  });
+
+  it("las claves del molde y de las paletas son las dos nuevas, al final de su lista", () => {
+    expect(CLAVES_DE_MOLDE.at(-1)).toBe("axs");
+    expect(CLAVES_DE_PALETA.slice(-2)).toEqual(["axsDia", "axsNoche"]);
+    expect([ETIQUETAS_DE_PALETA.axsDia, ETIQUETAS_DE_PALETA.axsNoche]).toEqual(["Día", "Noche"]);
+  });
+
+  it("el ancla de una exclusiva de Axs es su clave sin el prefijo del molde", () => {
+    expect(TIPOS_DE_AXS.map((tipo) => anclaDe(tipo as unknown as TipoDeSeccion))).toEqual([
+      "portada", "rubros", "panel", "planes", "aMedida", "lujo", "cierre", "legales",
+    ]);
+  });
+
+  it("ninguna clave ni etiqueta lleva raya larga", () => {
+    const textos = [...TIPOS_DE_AXS, ...Object.values(ETIQUETAS_DE_AXS), ...Object.keys(MARCAS_DE_AXS), ETIQUETAS_DE_PALETA.axsDia, ETIQUETAS_DE_PALETA.axsNoche];
+    for (const texto of textos) expect(texto.includes(RAYA_LARGA), texto).toBe(false);
+  });
+});
+
+describe("el molde axs", () => {
+  it("armarMolde acepta el molde axs", () => {
+    expect(() => armarMolde(MOLDE_AXS)).not.toThrow();
+    expect(armarMolde(MOLDE_AXS)).toBe(MOLDE_AXS);
+  });
+
+  it("el molde axs es a medida y no está entre los genéricos", () => {
+    expect(MOLDE_AXS.clave).toBe("axs");
+    expect(MOLDE_AXS.plan).toBe("aMedida");
+    expect(esMoldeGenerico("axs")).toBe(false);
+    expect(CLAVES_DE_MOLDE_GENERICO as readonly string[]).not.toContain("axs");
+    expect(esMoldeVigente("axs")).toBe(true);
+    // Un molde a medida con plan genérico no pasa: el plan sale de la clave.
+    expect(() => armarMolde({ ...MOLDE_AXS, plan: "generico" })).toThrow("Molde «axs»: el plan no coincide con CLAVES_DE_MOLDE_GENERICO.");
+  });
+
+  it("MOLDES.axs es MOLDE_AXS, el último de los moldes", () => {
+    expect(MOLDES.axs).toBe(MOLDE_AXS);
+    expect(Object.keys(MOLDES).at(-1)).toBe("axs");
+  });
+
+  it("hasta que las exclusivas tengan su bloque, lista solo sus cinco tipos de catálogo, sin obligatorias y con un mínimo de 3", () => {
+    expect(MOLDE_AXS.tipos).toEqual({
+      proposito: ["frase"],
+      comoTrabajo: ["pasos"],
+      testimonios: ["destacadoYLista"],
+      faq: ["acordeon", "abierta"],
+      contacto: ["formulario"],
+    });
+    expect(MOLDE_AXS.obligatorias).toEqual([]);
+    expect(MOLDE_AXS.alPrincipio).toEqual([]);
+    expect(MOLDE_AXS.minimoDeVisibles).toBe(3);
+    for (const tipo of Object.keys(MOLDE_AXS.tipos)) expect(esTipoExclusivo(tipo as TipoDeSeccion), tipo).toBe(false);
+  });
+
+  it("ofrece las paletas axsDia y axsNoche y los dos estilos de siempre", () => {
+    expect(MOLDE_AXS.paletas).toEqual(["axsDia", "axsNoche"]);
+    expect(MOLDE_AXS.estilos).toEqual(["suave", "sin-animacion"]);
+  });
+
+  it("cada variante que ofrece existe en el catálogo", () => {
+    for (const [tipo, variantes] of Object.entries(MOLDE_AXS.tipos)) {
+      for (const variante of variantes as readonly string[]) expect(esVarianteDe(tipo as TipoDeSeccion, variante), `${tipo}.${variante}`).toBe(true);
+    }
+  });
+});

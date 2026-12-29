@@ -22,7 +22,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 const REDISENO = migracionDelTramo(migracionesEntre("_rediseno_valores", "_rediseno_valores"), "_rediseno_valores");
 const NOMBRE = REDISENO.name;
 /** Las cinco del rediseño, de la de la foto del decant a la del contador: las últimas de la tanda, en el orden en que se aplican. */
-const LAS_ULTIMAS = migracionesEntre("_rediseno_productos", "_rediseno_contador");
+const LAS_ULTIMAS = migracionesEntre("_rediseno_productos", "_molde_axs_valores");
 
 /** Cada tipo enumerado que la migración toca, con sus valores en orden: el nuevo, siempre al final. */
 const TIPOS = {
@@ -108,11 +108,11 @@ async function borrarSitio(id: number): Promise<void> {
 }
 
 describe("la migración de las variantes del rediseño", () => {
-  it("va después de la de la foto del decant y antes de la de la portada con giro y la de las secciones del rediseño, que es la última registrada y la primera que baja", () => {
+  it("va después de la de la foto del decant y antes de la de la portada con giro y la de las secciones del rediseño y la del molde de Axs, que es la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-5)).toEqual(["rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador"]);
-    expect(migrations.at(-4)?.name).toBe(NOMBRE);
+    expect(nombres.slice(-6)).toEqual(["rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador", "molde_axs_valores"]);
+    expect(migrations.at(-5)?.name).toBe(NOMBRE);
   });
 
   it("cada tipo suma su variante al final, sin mover las de antes, y el valor por defecto de cada columna sigue siendo el primero", async () => {

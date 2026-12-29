@@ -12,7 +12,8 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
  * `textos_contador` («Se ven {n} perfumes») y `textos_contador_de_uno` («Se ve 1 perfume»), en la tabla publicada y en la de las
  * versiones. `down()` los suelta con lo que tengan, así que se niega antes de tocar nada si un catálogo tiene uno distinto del de la
  * migración, y dice cuántos y de qué tabla. El texto de partida, el vacío y el nulo no cuentan: Postgres pone el de partida en toda
- * fila. Es la última registrada, la primera que baja, y su negativa va primera en la tanda.
+ * fila. Cuando se escribió era la última registrada, la primera que baja; hoy le sigue la del molde de Axs (tarea 2 del sitio de Axs), cuya
+ * negativa va primera en la tanda y esta segunda.
  */
 
 const CONTADOR = migracionDelTramo(migracionesEntre("_rediseno_contador", "_rediseno_contador"), "_rediseno_contador");
@@ -88,12 +89,12 @@ async function borrarSitio(id: number): Promise<void> {
 }
 
 describe("la migración del contador de la vitrina", () => {
-  it("es la última registrada, la primera que baja, y va después de la de las secciones del rediseño", () => {
+  it("va después de la de las secciones del rediseño y antes de la del molde de Axs, que es la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-2)).toEqual(["rediseno_secciones", "rediseno_contador"]);
-    expect(migrations.at(-1)?.name).toBe(NOMBRE);
-    expect(NOMBRE > migrations.at(-2)!.name).toBe(true);
+    expect(nombres.slice(-3)).toEqual(["rediseno_secciones", "rediseno_contador", "molde_axs_valores"]);
+    expect(migrations.at(-2)?.name).toBe(NOMBRE);
+    expect(NOMBRE > migrations.at(-3)!.name).toBe(true);
     // Fechada en la junta con cobros y el alta (nota a D12): las cinco del rediseño van después de la última de cobros y del alta.
     expect(NOMBRE > migrations.find((migracion) => migracion.name.endsWith("_coleccion_de_altas"))!.name).toBe(true);
   });
@@ -180,10 +181,10 @@ describe("la migración del contador de la vitrina", () => {
     }
   });
 
-  it("su negativa va primera en la tanda: la migración anterior, al bajar, también se niega", async () => {
+  it("su negativa va en la tanda, después de la del molde de Axs: la migración anterior, al bajar, también se niega", async () => {
     const sitio = await sitioConCatalogo();
     const argumentos = await argumentosDeMigracion(payload);
-    const ANTERIOR = migrations.at(-2)!;
+    const ANTERIOR = migrations.at(-3)!;
 
     try {
       await enLa(CATALOGO[0], sitio, sql`textos_contador = 'Hay {n} para probar'`);

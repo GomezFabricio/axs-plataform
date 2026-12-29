@@ -61,6 +61,7 @@ import * as migration_20261229_065427_rediseno_valores from './20261229_065427_r
 import * as migration_20261229_073647_rediseno_portada from './20261229_073647_rediseno_portada';
 import * as migration_20261229_081710_rediseno_secciones from './20261229_081710_rediseno_secciones';
 import * as migration_20261229_121654_rediseno_contador from './20261229_121654_rediseno_contador';
+import * as migration_20261229_204710_molde_axs_valores from './20261229_204710_molde_axs_valores';
 
 export const migrations = [
   {
@@ -377,5 +378,10 @@ export const migrations = [
     up: migration_20261229_121654_rediseno_contador.up,
     down: migration_20261229_121654_rediseno_contador.down,
     name: '20261229_121654_rediseno_contador',
+  },
+  {
+    up: migration_20261229_204710_molde_axs_valores.up,
+    down: migration_20261229_204710_molde_axs_valores.down,
+    name: '20261229_204710_molde_axs_valores',
   },
 ];

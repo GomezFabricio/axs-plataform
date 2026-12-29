@@ -4,6 +4,7 @@ export { MOLDE_SABRINA } from "./sabrina/molde";
 export { MOLDE_MARCA_PERSONAL } from "./marcaPersonal/molde";
 export { MOLDE_PERFUMES } from "./perfumes/molde";
 export { MOLDE_DECANTS } from "./decants/molde";
+export { MOLDE_AXS } from "./axs/molde";
 export { MATERIAL_DE_LUJO_DECANTS } from "./decants/material";
 export * from "./productos";
 export { anclaDeProducto, anclasDeProductos } from "./producto";

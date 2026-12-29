@@ -123,6 +123,7 @@ describe("la migración del catálogo extendido", () => {
       "rediseno_portada",
       "rediseno_secciones",
       "rediseno_contador",
+      "molde_axs_valores",
     ]);
   });
 

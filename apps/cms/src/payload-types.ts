@@ -2445,7 +2445,7 @@ export interface Sitio {
   /**
    * Qué secciones, diseños y colores puede usar este sitio. Lo fija Axs.
    */
-  molde: 'sabrina' | 'marcaPersonal' | 'perfumes' | 'casaBenitez' | 'decants';
+  molde: 'sabrina' | 'marcaPersonal' | 'perfumes' | 'casaBenitez' | 'decants' | 'axs';
   nombre: string;
   secciones?:
     | (
@@ -2670,7 +2670,9 @@ export interface Sitio {
     | 'casaBenitezNoche'
     | 'sabrinaCacao'
     | 'decantsBotella'
-    | 'decantsNoche';
+    | 'decantsNoche'
+    | 'axsDia'
+    | 'axsNoche';
   estiloDeAnimacion: 'suave' | 'sin-animacion';
   bandera?: {
     texto?: string | null;

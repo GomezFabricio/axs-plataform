@@ -1,4 +1,5 @@
 import type { ClavePaleta } from "@axs/cms-client";
+import { PALETA_AXS_DIA, PALETA_AXS_NOCHE } from "./axs";
 import { PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE } from "./decants";
 import { PALETA_BANADO, PALETA_LAGUNA, PALETA_LAPACHO, PALETA_NOCHE } from "./marcaPersonal";
 import { PALETA_AZAHAR, PALETA_IRIS, PALETA_OUD } from "./perfumes";
@@ -45,6 +46,7 @@ export {
   type TokenDelEstudio,
 } from "./estudio";
 export { BASE_DECANTS_BOTELLA, BASE_DECANTS_NOCHE, PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE } from "./decants";
+export { BASE_AXS_DIA, BASE_AXS_NOCHE, PALETA_AXS_DIA, PALETA_AXS_NOCHE } from "./axs";
 
 export { BASE_NEUTRA, PALETA_NEUTRA } from "./neutra";
 
@@ -78,6 +80,8 @@ export const PALETAS: Readonly<Partial<Record<ClavePaleta, PaletaDelCatalogo>>> 
   oud: PALETA_OUD,
   decantsBotella: PALETA_DECANTS_BOTELLA,
   decantsNoche: PALETA_DECANTS_NOCHE,
+  axsDia: PALETA_AXS_DIA,
+  axsNoche: PALETA_AXS_NOCHE,
 };
 
 /** `textoSecundario` -> `--texto-secundario`. */

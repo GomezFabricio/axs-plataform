@@ -50,25 +50,26 @@ async function conDatos(datos: { correoDelPagador?: string | null; urlDeRetorno?
 
 describe("la migración de los datos del pagador", () => {
   it("va después de la cortesía de las clientas y antes del link de los cobros, la resolución de las transferencias, los avisos que no salieron, los intentos de cancelar, el diseño empezado, los pedidos de arrepentimiento y el registro del contenido borrado, que bajan antes", () => {
-    expect(migrations.at(-18)?.name).toBe(DATOS.name);
-    expect(migrations.at(-19)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
-    expect(migrations.at(-17)?.name.endsWith("_link_de_los_cobros")).toBe(true);
-    expect(migrations.at(-16)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
-    expect(migrations.at(-15)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
-    expect(migrations.at(-14)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
-    expect(migrations.at(-13)?.name.endsWith("_diseno_empezado")).toBe(true);
-    expect(migrations.at(-12)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
-    expect(migrations.at(-11)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
-    expect(migrations.at(-10)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
-    expect(migrations.at(-9)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
-    expect(migrations.at(-8)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
-    expect(migrations.at(-7)?.name.endsWith("_parametros_de_altas")).toBe(true);
-    expect(migrations.at(-6)?.name.endsWith("_coleccion_de_altas")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_rediseno_productos")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_rediseno_valores")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_rediseno_portada")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_rediseno_secciones")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_rediseno_contador")).toBe(true);
+    expect(migrations.at(-19)?.name).toBe(DATOS.name);
+    expect(migrations.at(-20)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+    expect(migrations.at(-18)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+    expect(migrations.at(-17)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+    expect(migrations.at(-16)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
+    expect(migrations.at(-15)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+    expect(migrations.at(-14)?.name.endsWith("_diseno_empezado")).toBe(true);
+    expect(migrations.at(-13)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
+    expect(migrations.at(-12)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
+    expect(migrations.at(-11)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
+    expect(migrations.at(-10)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-9)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-8)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_coleccion_de_altas")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_rediseno_productos")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_rediseno_valores")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_rediseno_portada")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_rediseno_secciones")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_rediseno_contador")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_molde_axs_valores")).toBe(true);
   });
 
   it("las dos columnas son texto que admite nulo y no tienen valor por defecto: las suscripciones que ya estaban no cambian", async () => {

@@ -64,7 +64,7 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
   it("son las dos que anteceden a las veinticinco últimas registradas (la del molde, la de la nota de la pasarela, la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas, la de los datos del pagador, la del link de los cobros, la de la resolución de las transferencias, la de los avisos que no salieron, la de los intentos de cancelar, las que siguen de cobros y del alta, y las cinco del rediseño), la de valores antes que la de bloques", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-27)).toEqual([
+    expect(nombres.slice(-28)).toEqual([
       "decants_secciones_valores",
       "decants_secciones_bloques",
       "decants_valores",
@@ -92,8 +92,9 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
       "rediseno_portada",
       "rediseno_secciones",
       "rediseno_contador",
+      "molde_axs_valores",
     ]);
-    expect(migrations.at(-26)?.name).toBe(BLOQUES.name);
+    expect(migrations.at(-27)?.name).toBe(BLOQUES.name);
   });
 
   it("la comprobación mira cada columna que usa el destino de una acción, también las de los tres bloques nuevos", async () => {

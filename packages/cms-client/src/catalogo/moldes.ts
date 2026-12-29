@@ -14,6 +14,7 @@ import {
   type TipoDeSeccion,
   type VarianteDe,
 } from "./claves";
+import { MOLDE_AXS } from "./axs/molde";
 import { MOLDE_DECANTS } from "./decants/molde";
 import { MOLDE_MARCA_PERSONAL } from "./marcaPersonal/molde";
 import { MOLDE_PERFUMES } from "./perfumes/molde";
@@ -202,4 +203,5 @@ export const MOLDES: Readonly<Record<ClaveMoldeVigente, Molde>> = {
   marcaPersonal: armarMolde(MOLDE_MARCA_PERSONAL),
   perfumes: armarMolde(MOLDE_PERFUMES),
   decants: armarMolde(MOLDE_DECANTS),
+  axs: armarMolde(MOLDE_AXS),
 };

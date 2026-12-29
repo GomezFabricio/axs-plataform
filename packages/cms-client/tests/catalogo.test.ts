@@ -368,12 +368,13 @@ describe("catálogo de claves", () => {
   it("las paletas y los estilos reservados están desde el principio, con su etiqueta", () => {
     expect(CLAVES_DE_PALETA).toEqual([
       "sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud", "casaBenitezPiedra", "casaBenitezNoche",
-      "sabrinaCacao", "decantsBotella", "decantsNoche",
+      "sabrinaCacao", "decantsBotella", "decantsNoche", "axsDia", "axsNoche",
     ]);
     // Las dos de Casa Benítez siguen en la base, sin uso (D4 del rediseño): conservan su etiqueta para una fila vieja.
     expect([ETIQUETAS_DE_PALETA.casaBenitezPiedra, ETIQUETAS_DE_PALETA.casaBenitezNoche]).toEqual(["Piedra", "Noche"]);
     expect(ETIQUETAS_DE_PALETA.sabrinaCacao).toBe("Cacao");
     expect([ETIQUETAS_DE_PALETA.decantsBotella, ETIQUETAS_DE_PALETA.decantsNoche]).toEqual(["Botella", "Noche"]);
+    expect([ETIQUETAS_DE_PALETA.axsDia, ETIQUETAS_DE_PALETA.axsNoche]).toEqual(["Día", "Noche"]);
     expect(CLAVES_DE_ESTILO).toEqual(["suave", "sin-animacion"]);
     for (const clave of CLAVES_DE_PALETA) expect(ETIQUETAS_DE_PALETA[clave], clave).toBeTruthy();
     for (const clave of CLAVES_DE_ESTILO) expect(ETIQUETAS_DE_ESTILO[clave], clave).toBeTruthy();
@@ -558,9 +559,9 @@ describe("moldes", () => {
 
   it("la base acepta el molde de Casa Benítez, que se quitó, pero no tiene molde (D1 y D4 del rediseño)", () => {
     // El valor sigue en el tipo enumerado de la base: las migraciones no se editan.
-    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants"]);
+    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants", "axs"]);
     expect(CLAVES_DE_MOLDE_QUITADAS).toEqual(["casaBenitez"]);
-    expect(Object.keys(MOLDES)).toEqual(["sabrina", "marcaPersonal", "perfumes", "decants"]);
+    expect(Object.keys(MOLDES)).toEqual(["sabrina", "marcaPersonal", "perfumes", "decants", "axs"]);
     expect(Object.hasOwn(MOLDES, "casaBenitez")).toBe(false);
     expect(CLAVES_DE_MOLDE.filter((clave) => esMoldeVigente(clave))).toEqual(Object.keys(MOLDES));
     for (const valor of ["casaBenitez", "otro", 3, null]) expect(esMoldeVigente(valor), String(valor)).toBe(false);
@@ -857,8 +858,8 @@ describe("las variantes del rediseño de los sitios (DP1 y DP2)", () => {
     expect(esTipoDeLujo("portada")).toBe(false);
   });
 
-  it("ningún molde fuera del de decants cambia sus variantes", () => {
-    const losDeHoy = Object.entries(MOLDES).filter(([clave]) => clave !== "decants");
+  it("ningún molde fuera del de decants y del de Axs cambia sus variantes", () => {
+    const losDeHoy = Object.entries(MOLDES).filter(([clave]) => clave !== "decants" && clave !== "axs");
     expect(Object.fromEntries(losDeHoy.map(([clave, molde]) => [clave, molde.tipos]))).toEqual(TIPOS_DE_LOS_MOLDES_DE_HOY);
     for (const [, molde] of losDeHoy) {
       for (const [tipo, variantes] of Object.entries(molde.tipos)) {

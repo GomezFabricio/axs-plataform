@@ -45,6 +45,9 @@ const POSTERIORES_DE_LOS_TIPOS = [
   // El contador de la vitrina (ronda 1 de la tarea 10 del rediseño): dos columnas de las tablas del catálogo. Es la última registrada:
   // baja antes que todas y sube después.
   ...migracionesEntre("_rediseno_contador", "_rediseno_contador"),
+  // El molde y las paletas de Axs (tarea 2 del sitio de Axs): valores nuevos de los tipos del molde y de la paleta, que la de decants
+  // suelta y vuelve a crear sin ellos. Es la última registrada: baja antes que todas y sube después.
+  ...migracionesEntre("_molde_axs_valores", "_molde_axs_valores"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */

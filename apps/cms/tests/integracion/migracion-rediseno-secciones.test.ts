@@ -160,9 +160,9 @@ describe("la migración de los campos de las secciones del rediseño", () => {
   it("va después de la de la portada y antes de la del contador de la vitrina", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-5)).toEqual(["rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador"]);
-    expect(migrations.at(-2)?.name).toBe(NOMBRE);
-    expect(NOMBRE > migrations.at(-3)!.name).toBe(true);
+    expect(nombres.slice(-6)).toEqual(["rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador", "molde_axs_valores"]);
+    expect(migrations.at(-3)?.name).toBe(NOMBRE);
+    expect(NOMBRE > migrations.at(-4)!.name).toBe(true);
   });
 
   it("cada tabla del catálogo tiene los once textos con el de partida y la ayuda vacía, y no hay leyenda de imagen ilustrativa", async () => {

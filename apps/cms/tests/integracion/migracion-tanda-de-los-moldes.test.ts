@@ -35,7 +35,7 @@ vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_rediseno_contador");
+const TANDA = migracionesEntre("_marca_personal_valores", "_molde_axs_valores");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -68,7 +68,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes, las ocho de decants, las dieciocho de cobros y del alta (de la de los permisos de cobros a la de la colección de altas) y las cinco del rediseño, y la última registrada es la del contador de la vitrina", () => {
+  it("son las catorce de los dos moldes, las ocho de decants, las dieciocho de cobros y del alta (de la de los permisos de cobros a la de la colección de altas), las cinco del rediseño y la del molde de Axs, y la última registrada es la de los valores del molde de Axs", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -115,8 +115,27 @@ describe("la tanda de los moldes al bajar", () => {
       "rediseno_portada",
       "rediseno_secciones",
       "rediseno_contador",
+      "molde_axs_valores",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
+  });
+
+  it("un sitio del molde axs: cada una se niega por él, y es la primera negativa de la tanda: habla antes que un producto", async () => {
+    // Con un producto también, que es otra negativa de la tanda: habla la del molde de Axs, la primera.
+    const clienta = await crearClienta();
+    const sitio = await crearSitio(clienta, { publicado: false });
+    await payload.db.drizzle.execute(sql`UPDATE sitios SET molde = 'axs' WHERE id = ${sitio.id}`);
+    const producto = await crearProducto(clienta, { nombre: "Ámbar Wadi" });
+
+    try {
+      await cadaUnaSeNiega("la tabla «sitios» usa el valor «axs» en «molde». Cambiá esas filas a mano antes de revertir: la migración no borra nada.");
+    } finally {
+      await limpiarSinTaparElFallo(async () => {
+        await payload.delete({ collection: "productos", id: producto.id, overrideAccess: true });
+        await payload.db.drizzle.execute(sql`UPDATE sitios SET molde = 'sabrina' WHERE id = ${sitio.id}`);
+        await payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true });
+      });
+    }
   });
 
   it("Sabrina con una sección de cifras: cada una se niega antes de soltar nada y el esquema queda igual", async () => {

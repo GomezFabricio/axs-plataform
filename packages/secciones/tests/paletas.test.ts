@@ -1,10 +1,14 @@
 import { CLAVES_DE_MOLDE_GENERICO, CLAVES_DE_PALETA, MOLDES, type ClavePaleta } from "@axs/cms-client";
 import { describe, expect, it } from "vitest";
 import {
+  BASE_AXS_DIA,
+  BASE_AXS_NOCHE,
   BASE_DECANTS_BOTELLA,
   PALETAS,
   PALETAS_DE_ESTUDIO,
   PALETAS_DE_SABRINA,
+  PALETA_AXS_DIA,
+  PALETA_AXS_NOCHE,
   PALETA_SABRINA_ALTERNATIVA,
   PALETA_SABRINA_CACAO,
   PALETA_SABRINA_ROSA,
@@ -87,7 +91,7 @@ function esSombraValida(valor: string): boolean {
 }
 
 /**
- * Las paletas armadas con la base del catálogo (`armarPaletaDelCatalogo`): las de los moldes genéricos y las de decants.
+ * Las paletas armadas con la base del catálogo (`armarPaletaDelCatalogo`): las de los moldes genéricos, las de decants y las de Axs.
  * Las de Sabrina no entran: se arman con los 76 tokens (`armarPaleta`) y su Rosa da 2,58:1 en los botones (D95 del
  * proyecto 3), un seguimiento aparte.
  */
@@ -257,12 +261,12 @@ describe("paletas", () => {
   });
 
   it("cada molde ofrece al menos una paleta oscura", () => {
-    // La medida: Noche, Oud y la de decants son oscuras; Lapacho, Azahar, la Rosa de Sabrina y la Botella, no.
-    for (const oscura of ["noche", "oud", "decantsNoche"] as const) expect(esOscura(oscura), oscura).toBe(true);
-    for (const clara of ["lapacho", "azahar", "sabrinaRosa", "sabrinaAlternativa", "decantsBotella"] as const) expect(esOscura(clara), clara).toBe(false);
+    // La medida: Noche, Oud y las de decants y de Axs son oscuras; Lapacho, Azahar, la Rosa de Sabrina, la Botella y el Día, no.
+    for (const oscura of ["noche", "oud", "decantsNoche", "axsNoche"] as const) expect(esOscura(oscura), oscura).toBe(true);
+    for (const clara of ["lapacho", "azahar", "sabrinaRosa", "sabrinaAlternativa", "decantsBotella", "axsDia"] as const) expect(esOscura(clara), clara).toBe(false);
 
     // Recorre todo molde del catálogo, genérico o a medida: uno que se sume después entra sin tocar el test (D86).
-    expect(CLAVES_DE_LOS_MOLDES).toEqual(expect.arrayContaining(["sabrina", "marcaPersonal", "perfumes", "decants"]));
+    expect(CLAVES_DE_LOS_MOLDES).toEqual(expect.arrayContaining(["sabrina", "marcaPersonal", "perfumes", "decants", "axs"]));
     const sinOscura = CLAVES_DE_LOS_MOLDES.filter((molde) => !MOLDES[molde].paletas.some(esOscura));
     expect(sinOscura).toEqual([]);
   });
@@ -776,5 +780,69 @@ describe("las paletas de decants con la banda de estudio (D7 del rediseño de lo
     expect(conGiros).toContain("decants");
     const sinEstudio = conGiros.flatMap((molde) => MOLDES[molde].paletas.filter((clave) => !Object.hasOwn(PALETAS_DE_ESTUDIO, clave)).map((clave) => `${molde}: ${clave}`));
     expect(sinEstudio).toEqual([]);
+  });
+});
+
+describe("las paletas del sitio de Axs (DP4 del sitio de Axs)", () => {
+  /**
+   * Los 24 valores de `BASE_DE_AXS` de `sites/axs/lib/paleta.ts`, la paleta del alta, copiados como dato esperado: este paquete no puede
+   * importar el sitio. La paleta pasa al paquete sin cambiar uno (D56); el test del sitio prueba después que es la misma.
+   */
+  const DIA_DEL_ALTA = {
+    fondo: "#F4F5F7",
+    fondoAlterno: "#E9ECF1",
+    superficie: "#FFFFFF",
+    acento: "#2346B8",
+    acentoSuave: "#DCE3F5",
+    acentoTexto: "#1C3AA0",
+    texto: "#151A22",
+    textoSecundario: "#3D4553",
+    textoTenue: "#555D6B",
+    borde: "#D3D8E0",
+    bordeTenue: "#E2E6EC",
+    textoSobreAcento: "#FFFFFF",
+    textoDeTarjeta: "#151A22",
+    fondoTenido: "#ECEFF4",
+    fondoTenidoIntenso: "#E0E5EE",
+    fondoProposito: "#ECEFF4",
+    botonSecundarioBorde: "#B7BECA",
+    marcoFotoFin: "#DCE3F5",
+    destacadoInicio: "#FFFFFF",
+    destacadoFin: "#EFF2F8",
+    franjaBorde: "#DADFE7",
+    campoFondo: "#FFFFFF",
+    campoBorde: "#7A8494",
+    tinteDeSombra: "#1B2742",
+  } as const;
+
+  it("axsDia tiene los mismos valores que BASE_DE_AXS del alta, uno por uno", () => {
+    expect(Object.keys(DIA_DEL_ALTA)).toHaveLength(24);
+    for (const [token, valor] of Object.entries(DIA_DEL_ALTA)) {
+      expect(BASE_AXS_DIA[token as keyof typeof BASE_AXS_DIA], token).toBe(valor);
+    }
+    expect(Object.keys(BASE_AXS_DIA).sort()).toEqual(Object.keys(DIA_DEL_ALTA).sort());
+  });
+
+  it("las dos tienen valores, son las que ofrece el molde, y traen los tokens del catálogo y ninguno de más", () => {
+    expect(MOLDES.axs.paletas).toEqual(["axsDia", "axsNoche"]);
+    expect(PALETAS.axsDia).toBe(PALETA_AXS_DIA);
+    expect(PALETAS.axsNoche).toBe(PALETA_AXS_NOCHE);
+    for (const clave of MOLDES.axs.paletas) {
+      expect(Object.keys(PALETAS[clave]!).sort(), clave).toEqual([...TOKENS_DEL_CATALOGO].sort());
+    }
+  });
+
+  it("axsNoche conserva los valores de partida de la sección 5 del diseño, y es oscura (D86)", () => {
+    const partida = {
+      fondo: "#111318",
+      superficie: "#1A1D24",
+      texto: "#ECEEF2",
+      acento: "#8FA6FF",
+      textoSobreAcento: "#111318",
+      acentoTexto: "#8FA6FF",
+    } as const;
+    for (const [token, valor] of Object.entries(partida)) expect(BASE_AXS_NOCHE[token as keyof typeof BASE_AXS_NOCHE], token).toBe(valor);
+    expect(esquemaDeColorDe(PALETA_AXS_NOCHE)).toBe("dark");
+    expect(esquemaDeColorDe(PALETA_AXS_DIA)).toBeNull();
   });
 });

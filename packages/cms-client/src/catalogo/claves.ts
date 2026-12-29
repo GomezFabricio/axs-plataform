@@ -17,6 +17,8 @@ export * from "../cobros/claves";
 // Y las del alta, por lo mismo (D70).
 export * from "../alta/claves";
 export { TIPOS_DE_DECANTS } from "./decants/claves";
+// Las del sitio de Axs, también por la entrada liviana: el panel lee las marcas de cada texto sin cargar Zod (DP5).
+export { ETIQUETAS_DE_AXS, FAMILIAS_DE_AXS, MARCAS_DE_AXS, TIPOS_DE_AXS, VARIANTES_DE_AXS, type MarcaDeAxs, type TipoDeAxs } from "./axs/claves";
 export { SLUGS_RESERVADOS, esSlugDeSubdominio, esSlugReservado } from "./reservados";
 export * from "./productos";
 
@@ -125,7 +127,8 @@ export type Familia =
   | "productos"
   | "listaDePrecios"
   | "datos"
-  | "escenario";
+  | "escenario"
+  | "documento";
 
 export const FAMILIAS = {
   faq: { acordeon: "preguntas", abierta: "preguntas" },
@@ -152,9 +155,9 @@ export const FAMILIAS = {
 } as const satisfies { readonly [T in TipoDeSeccion]: { readonly [V in VarianteDe<T>]: Familia } };
 
 /**
- * Las de Sabrina, las cuatro del molde de marca personal, las tres del de perfumes, las dos de Casa Benítez y las dos del sitio de
- * decants; una paleta sin valores todavía no la lista ningún molde. `sabrinaCacao`, la oscura de Sabrina (D86), y las dos de decants
- * van al final: es el orden de los valores en la base, donde Postgres suma cada valor nuevo de un tipo enumerado al final.
+ * Las de Sabrina, las cuatro del molde de marca personal, las tres del de perfumes, las dos de Casa Benítez, las dos del sitio de
+ * decants y las dos del sitio de Axs; una paleta sin valores todavía no la lista ningún molde. `sabrinaCacao`, la oscura de Sabrina
+ * (D86), las dos de decants y las dos de Axs van al final: es el orden de los valores en la base, donde Postgres suma cada valor nuevo de un tipo enumerado al final.
  *
  * `casaBenitezPiedra` y `casaBenitezNoche` quedaron del sitio de demostración que se quitó (D1 y D4 del rediseño de los sitios): las
  * migraciones no se editan, así que siguen en el tipo enumerado de la base y en esta lista, aceptadas para una fila vieja, pero ya no
@@ -175,6 +178,8 @@ export const CLAVES_DE_PALETA = [
   "sabrinaCacao",
   "decantsBotella",
   "decantsNoche",
+  "axsDia",
+  "axsNoche",
 ] as const;
 export type ClavePaleta = (typeof CLAVES_DE_PALETA)[number];
 
@@ -187,7 +192,7 @@ export type ClaveEstilo = (typeof CLAVES_DE_ESTILO)[number];
  * no se editan, así que el valor sigue en la base y en esta lista, aceptado para leer una fila vieja, pero no tiene molde en `MOLDES`,
  * el panel no lo ofrece y ningún sitio nuevo lo usa (`CLAVES_DE_MOLDE_QUITADAS`).
  */
-export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants"] as const;
+export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants", "axs"] as const;
 export type ClaveMolde = (typeof CLAVES_DE_MOLDE)[number];
 
 /** Los valores de `CLAVES_DE_MOLDE` que quedaron en la base sin molde: aceptados y sin usar. */
@@ -335,6 +340,9 @@ export const ETIQUETAS_DE_PALETA = {
   // Las dos del sitio de decants, por su color: el verde de la botella y la noche de la misma botella (sección 12 del diseño).
   decantsBotella: "Botella",
   decantsNoche: "Noche",
+  // Las dos del sitio de Axs: el día, que es la paleta de siempre de la vidriera, y la noche (DP4 del sitio de Axs).
+  axsDia: "Día",
+  axsNoche: "Noche",
 } as const satisfies Record<ClavePaleta, string>;
 
 export const ETIQUETAS_DE_ESTILO = {
