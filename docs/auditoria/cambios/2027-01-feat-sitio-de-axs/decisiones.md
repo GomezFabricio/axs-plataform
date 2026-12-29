@@ -759,3 +759,136 @@ está: lo que esas entradas dicen de «cuando el rediseño esté juntado» vale 
 siguen esperando solo las fotos reales de Rocío Villalba y Acosta (D59, a). **Por qué:** D59 (b): juntar antes de la tarea
 2 es la única forma de que nadie renombre migraciones dos veces. **Si está mal:** la junta es un merge: se revierte con
 `git revert -m 1` mientras no haya nada encima. [Decidido por Axs el 2026-12-29]
+
+## D63: La maqueta de la vidriera queda aprobada, y lo que cambia del diseño (2026-12-29)
+
+**Qué:** Fabricio miró la maqueta el 2026-12-29 y respondió: «si, aprobala así y seguí con el proyecto 7». Con esto la
+tarea 6b está hecha y las tareas 7 a 13 pueden empezar (D58). [Decidido por Fabricio]
+
+**La versión aprobada** está fuera de git, en `.superpowers/sdd/rediseno/maquetas/axs/` (la sirve
+`http://127.0.0.1:4301/maquetas/axs/`, vistas `#inicio`, `#planes` y `#a-medida`), escrita el 2026-12-29 entre las 16:11 y
+las 16:52. El informe de su autor está en `.superpowers/sdd/tareas-2027-01-feat-sitio-de-axs/maqueta-report.md`. Sus
+huellas (SHA-256), para saber si lo que se mira después es lo mismo:
+
+| Archivo | SHA-256 |
+|---|---|
+| `index.html` | `fd96ac44ee37d260e791ef53910a53afc8beea2c2d0f231e46300989eedaac3a` |
+| `estilos.css` | `0fee6e8148eee8ccb0c4844f12762931ee71d97c7f41aec47dd28b6fdbf11083` |
+| `assets/abanico.png` | `0f75da7fa93d5347b624ab3c2700f74844cb3699f0bfeaa845fbd7e18045fcdf` |
+| `assets/portada-celular.png` | `0bd7f4af7543bfe117fc4ad46c6cd175e03912b7c0c2ec08288ba36fd63fafef` |
+| `capturas/inicio-1440.png` | `84b6edc3aeb69672b245482d08ed1cde7875b9214e342c4f497a5e7de113d060` |
+| `capturas/inicio-390.png` | `37ea132efb7fc215ec44f436f92d49a13c0bbee8ad239d85f1e133d6d0730716` |
+| `capturas/planes-1440.png` | `184a2ff8f58a313bbc0cd5a26613c6df9153183ed7b8ec8d4b72e90fdb0d8a1c` |
+| `capturas/planes-390.png` | `7e99f0a1e117e1c0c16d842146c9cde419759ba9dff9ddb0b16e91540e9a005e` |
+| `capturas/a-medida-1440.png` | `194445944bd032d09d3ebca10087718719b3742a5c88f03b1e03b45e12c0244c` |
+| `capturas/a-medida-390.png` | `d8c3bb839759325a18059cd0254af6ad2d2d8128d6a60bb98b61181f9252a5d3` |
+
+**Lo que no cambia:** la paleta `axsDia` (los 24 valores de `BASE_DE_AXS`, uno por uno) y la tipografía (Bricolage
+Grotesque sola, más los íconos de Phosphor, las dos locales). La tarea 7 no toca `sites/axs/lib/fuentes.ts` ni los tests
+que fijan las fuentes y `PALETA_DE_AXS`, y el alta queda igual. La alternativa amarilla de D16 queda descartada. `axsNoche`
+sigue de partida: la maqueta dibuja solo `axsDia`, así que la fijan el test de contraste de la tarea 2 y las capturas de la
+tarea 14.
+
+**En qué difiere de la sección 5 del diseño:**
+
+1. **La portada:** el abanico es de cinco tiras de celular (Rocío Villalba en Lapacho, Laguna y Noche; Perfumería Acosta
+   en Azahar y Oud), cada una con su rótulo debajo (nombre, paleta y dos muestras de color), en PNG con fondo
+   transparente; el diseño decía cuatro portadas, dos por sitio. En el celular va la tira de Rocío en Lapacho, derecha.
+   Debajo de la imagen, una leyenda dice que los sitios son de muestra.
+2. **Los rubros:** cada uno muestra su captura en varias paletas (Lapacho, Bañado, Laguna y Noche; Azahar, Iris y Oud), y la
+   persona las cambia con botones de opción nativos, sin JavaScript (`:has`) y con el teclado, con un fundido de 260 ms. El
+   de perfumerías muestra el catálogo, no la portada. Las filas alternan 7 y 4 columnas.
+3. **El panel:** recortes de capturas de computadora (una grande y dos chicas corridas), no de celular.
+4. **La frase y los pasos:** la frase va en dos párrafos (la grande y la aclaración), y los tres pasos tienen anchos
+   distintos, con la captura de la vista previa del alta en el del medio.
+5. **El a medida:** los ejemplos son Decants (su catálogo) y Sabrina (su sitio en el celular); el lujo es el giro de un
+   frasco de decants, que arranca con un botón «Ver la grabación», más la captura de la sección quieta con su leyenda. El
+   diseño pedía la grabación de la sección entera.
+6. **El movimiento:** el del diseño, con números: los bloques suben 14 px una vez, en 520 ms; la flecha de los enlaces se
+   corre 3 px; nada con `prefers-reduced-motion`.
+7. **El botón lleno** pinta con `--acento` (`#2346B8`); el diseño, con `--acento-texto` (`#1C3AA0`).
+
+**Las reglas sobre la maqueta (paso 2 de la tarea 6b):**
+
+- **Sin raya:** ninguna en `index.html`, `estilos.css` ni en el HTML del abanico. Pasa.
+- **Un solo acento:** el cobalto, con sus dos derivados de `BASE_DE_AXS` (`#1C3AA0` y `#DCE3F5`); el resto son grises. Los
+  colores escritos en línea (las muestras de las paletas de los rubros y el fondo `#0F2A22` del reproductor) no son un
+  segundo acento, pero en el código no pueden ir escritos: salen de `PALETAS` y de los tokens (cambio al construir).
+- **Ninguna sección pintada con el acento** (D38): rubros, extras y lujo van sobre `--fondo-alterno`, el cierre sobre
+  `--superficie` y el pie sobre `--fondo-alterno`. Pasa. El acento llena solo controles: el botón y el círculo del botón de
+  la grabación, que se acepta porque es un botón y no una sección.
+- **Fuentes:** solo Bricolage Grotesque y Phosphor, locales. Ninguna prohibida ni Archivo. Pasa.
+- **Fotos reales y ningún degradé de `fotos.mjs`:** Rocío y Acosta con las fotos de Unsplash del rediseño
+  (`.superpowers/sdd/rediseno/fotos/fuentes.md`, «Ninguna es generada con IA»), Sabrina, decants y el panel con capturas
+  reales; la de la vista previa del alta muestra la silueta del propio alta, que es lo que la persona ve antes de cargar
+  sus fotos, no un degradé. Pasa.
+- **Ninguna imagen generada con IA:** no pasa. El material de decants (los giros, los frascos) está hecho con Higgsfield.
+  Queda como excepción (duda 2, abajo).
+- **El panel solo con sitios de muestra:** no pasa. Un recorte es del panel de Sabrina (dice «Sabrina Báez» en el campo
+  Cliente). Queda con la misma condición que su ejemplo (duda 1).
+- **La aclaración de un ejemplo inventado:** no pasa. Decants se dibuja sin «Sitio a medida en preparación. Los perfumes y
+  los textos son de prueba.». Cambio al construir: la aclaración va debajo de su captura, porque el esquema la exige a todo
+  ejemplo inventado (D54, sección 14).
+- **Sin «tells»:** sin etiquetas en mayúsculas, sin numeritos, sin tres tarjetas iguales, sin pastillas sobre fotos (los
+  botones de las paletas van debajo de la captura), íconos de Phosphor. Pasa.
+- **Sin JavaScript:** el cambio de paleta y el contenido de los bloques se ven sin él; el video del lujo no: en la maqueta
+  no tiene `controls` y solo lo arranca el botón. Cambio al construir: el `<video>` lleva `controls` en el HTML y el botón
+  es un agregado de JavaScript.
+- **Toda combinación del panel en las dos paletas:** no se puede comprobar sobre la maqueta, que dibuja un solo orden y
+  solo `axsDia`. Queda para las capturas de la tarea 14 (las dos paletas) y la regla de las familias del inicio (D40).
+
+**Las siete dudas del informe, resueltas como están en la maqueta.** [Decidido por Axs el 2026-12-29, a confirmar por
+Fabricio]
+
+1. **Sabrina y decants como ejemplos, y el panel de Sabrina:** se muestran. Decants va con su nombre provisorio y su
+   aclaración (D54). Sabrina entra en la carga como segundo ejemplo, real; esto cambia lo que D54 decía («hasta entonces la
+   carga no la pone»). Su permiso escrito, y el de los dueños de decants para su nombre real, siguen siendo condición para
+   publicar la vidriera (proyecto 8); sin él, su ejemplo y la captura de su panel se cambian desde el panel antes de
+   publicar.
+2. **El material de decants hecho con IA:** vale en la vidriera, como excepción a «ninguna imagen generada con IA»: es el
+   trabajo entregado de un sitio, tal como se ve en él. Nada más de la vidriera puede ser generado.
+3. **El proceso del encargo:** queda como lo dice la maqueta: «Nos contás qué vendés y cómo lo contás hoy. Te mostramos una
+   dirección de diseño, la ajustamos juntos y la construimos.» y, en el cierre del a medida, «Te respondemos con una
+   propuesta y el precio del diseño para tu caso.».
+4. **«Tu sitio en una dirección de Axs, o en tu dominio con el extra»:** queda así, sin nombrar el dominio; la forma real de
+   la dirección es del proyecto 8.
+5. **Las preguntas frecuentes:** «Pagás el mes o el año y te das de baja cuando quieras, desde tu panel.» y el aviso por
+   correo antes de un aumento quedan como textos de partida.
+6. **«Si sabés mandar una foto por WhatsApp, sabés cambiar tu sitio.»:** queda.
+7. **El enlace «Ver la sección en Decants»:** la carga pone la dirección provisoria de la maqueta (`https://decants.example`),
+   y `axsLujo` nace oculta hasta que el enlace tenga la dirección real (proyecto 8), así nadie ve un enlace roto.
+
+Los textos de la maqueta son los de partida de la plantilla (tarea 6) donde hay un campo para ellos.
+
+**Lo que cambia en el diseño y en las tareas** [Propuesta]:
+
+- **Diseño, sección 5:** la portada, los rubros, la composición por página, las imágenes (las dos excepciones), el
+  movimiento y la paleta (la alternativa descartada, `axsNoche` todavía de partida).
+- **Sección 8.1:** `axsPortada` suma `leyenda` y `leyendaCelular` (120 cada una, obligatorias), que no cuentan entre los
+  cuatro elementos de la portada. Tareas 3 y 8.
+- **Sección 8.2:** `axsRubros` suma `textoDeLasPaletas` (20) y cada rubro cambia `imagen` por `muestras` (de 1 a 4, cada una
+  `{ paleta, imagen, imagenCelular }`, con una paleta del molde del rubro y sin repetir); la etiqueta y los dos colores de
+  cada botón salen de `ETIQUETAS_DE_PALETA` y de `PALETAS`, nunca escritos. Tareas 4, 6, 8 y 10. Es un cambio de esquema,
+  pero la tarea 4 todavía no empezó: no hay migración que rehacer.
+- **Sección 8.3:** las capturas del panel pueden ser de computadora; la variante sigue llamándose `celulares`.
+- **Sección 8.6:** `axsLujo` suma `textoDelBoton` (30), `detalleDelVideo` (40) y `captura` (opcional, `{ imagen, leyenda
+  (160) }`); el video es el giro de un producto de decants; el `<video>` lleva `controls` en el HTML y el botón tapa el
+  póster solo con JavaScript. Tareas 3, 6 y 11.
+- **Sección 14:** Sabrina entra como ejemplo real; Decants con su aclaración; las capturas del panel; el script saca una
+  captura por paleta de cada rubro y arma el abanico de cinco tiras con sus rótulos en PNG. Tareas 6 y 8.
+- **Lo que no se construye como en la maqueta, y la tarea 14 no cuenta como diferencia:** el botón lleno es `BotonDeAccion`
+  `principal` (con `--acento-texto`), como pide la sección 8 para todo botón; la frase y los pasos se dibujan con los
+  componentes del catálogo (`proposito` tiene un ícono y un solo texto, `comoTrabajo` un copete y ningún paso con foto), sin
+  los dos párrafos ni la captura del paso del medio, porque cambiarlos cambia esas secciones en todos los sitios
+  (restricción «lo compartido no cambia»); los colores que la maqueta escribe en línea salen de la paleta.
+- **Tareas:** la 7 (lo que no se toca y lo que vale al construir para las 8 a 14), la 3, la 4, la 6, la 8, la 10, la 11 y
+  la 14 (la pasada compara con esta versión y las capturas con `axsNoche` hacen la comprobación que la maqueta no da). La
+  tarea 6b pedía corregir solo las tareas 7 a 14, pero los campos nuevos son de los esquemas y la carga (tareas 3, 4 y 6),
+  que todavía no empezaron.
+
+**Por qué:** es la regla de D58: la maqueta aprobada fija la dirección y el código la sigue; lo que no se construye igual se
+dice acá con su razón, para que la tarea 14 no lo cuente como un error. **Si está mal:** cambiar un texto de partida, un
+ejemplo o una captura se hace desde el panel. Si la baja desde el panel no existe al publicar (el informe de la maqueta no
+encontró nada que la haga), la respuesta de esa pregunta se cambia desde el panel antes de publicar. Volver a una captura
+fija por rubro es quitar `muestras` antes de la tarea 4; después, una migración más. Si Fabricio no acepta el material de
+IA de decants, el lujo sigue oculto y el ejemplo de decants usa una captura sin él.

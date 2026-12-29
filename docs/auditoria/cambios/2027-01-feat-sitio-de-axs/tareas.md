@@ -297,13 +297,14 @@ el 404 (8 a 12), la navegación y los enlaces del pie (7), `robots.txt` y `sitem
 
 **Interfaces:**
 - Consumes: las claves de la tarea 2.
-- Produces: `SeccionDeAxsPortada` (con `imagen`, `imagenCelular` y `textoDelBotonSinAlta`, D36 y D37), `SeccionDeAxsPanel`,
-  `SeccionDeAxsAMedida`, `SeccionDeAxsLujo`, `SeccionDeAxsCierre`, `Ejemplo` (tipos del contrato con los campos de las
+- Produces: `SeccionDeAxsPortada` (con `imagen`, `imagenCelular`, `leyenda`, `leyendaCelular` y `textoDelBotonSinAlta`,
+  D36, D37 y D63), `SeccionDeAxsPanel`, `SeccionDeAxsAMedida`, `SeccionDeAxsLujo` (con `textoDelBoton`, `detalleDelVideo`
+  y `captura` opcional, D63), `SeccionDeAxsCierre`, `Ejemplo` (tipos del contrato con los campos de las
   secciones 8 y 14 del diseño); en el CMS, `campoSeo` y `campoEjemplos` de `bloques/axs/comunes.ts`.
 
 - [ ] **Step 1: Tests, en rojo:** `cada bloque guarda y se lee por REST y por la API local`; `los topes de la sección 8 se
   rechazan con el mensaje de Payload en castellano`; `el destino del enlace secundario de la portada solo acepta planes o
-  aMedida`; `la portada no se publica sin imagenCelular`; `un enlace de ejemplo sin https se rechaza` (regla 8); `el video
+  aMedida`; `la portada no se publica sin imagenCelular ni sin sus dos leyendas` (D63); `un enlace de ejemplo sin https se rechaza` (regla 8); `el video
   del lujo es de la biblioteca de videos del mismo cliente`; `el mapeador arma cada sección como su esquema y una foto de
   otro cliente sale ausente`; `la migración sube, baja y vuelve a subir`; `revertirla con una fila real en una tabla de
   axs se niega sin cambiar nada` (D43).
@@ -335,14 +336,16 @@ el 404 (8 a 12), la navegación y los enlaces del pie (7), `robots.txt` y `sitem
 
 **Interfaces:**
 - Consumes: `lugaresDeMolde(payload, molde, req?)`.
-- Produces: `SeccionDeAxsPlanes`, `SeccionDeAxsRubros` (cada rubro con `lugares: number`), `SeccionDeAxsLegales` (dos
+- Produces: `SeccionDeAxsPlanes`, `SeccionDeAxsRubros` (con `textoDeLasPaletas`, y cada rubro con `lugares: number` y
+  `muestras` en lugar de `imagen`, D63), `SeccionDeAxsLegales` (dos
   documentos, `privacidad` y `arrepentimiento`); `VAN_AL_INICIO: readonly TipoDeSeccion[]` (`axsPortada`, `proposito`,
   `comoTrabajo`, `axsRubros`, `axsPanel`, `axsPlanes`, `axsAMedida`, `testimonios`, `axsCierre`);
   `lugaresParaLasSecciones(payload: Payload, bloques: readonly { blockType: string }[], req?: PayloadRequest):
   Promise<Readonly<Record<ClaveMoldeGenerico, number>> | undefined>` (indefinido si ninguna sección es `axsRubros`).
 
 - [ ] **Step 1: Tests, en rojo:**
-  - `planes tiene exactamente dos, uno por clave`, `rubros acepta solo claves de CLAVES_DE_MOLDE_GENERICO`, `legales tiene
+  - `planes tiene exactamente dos, uno por clave`, `rubros acepta solo claves de CLAVES_DE_MOLDE_GENERICO`, `una muestra con una paleta de
+    otro molde o repetida se rechaza` y `un rubro sin muestras o con más de cuatro se rechaza` (D63), `legales tiene
     los dos documentos` (topes de Payload); `el molde axs queda igual a la tabla de la sección 7 del diseño`; `un apartado
     legal pasa de 3000 y se rechaza`.
   - `el contenido publicado del sitio de Axs trae en cada rubro los lugares del parámetro` y `después de cambiar el
@@ -415,17 +418,21 @@ el 404 (8 a 12), la navegación y los enlaces del pie (7), `robots.txt` y `sitem
   fotos de prueba de `sites/genericos/pruebas/fotos.mjs` como respaldo, solo para los tests y para arrancar (D58).
 - Produces: `cargarSitioDeAxs(payload, opciones: { capturas?: string }): Promise<void>`, idempotente; pone `generacion`
   en el sitio, como `decants.ts:303` (sin ella, la regla del texto de ejemplo no pide nada). Los ejemplos de partida son
-  los de la sección 14 del diseño: Rocío Villalba, Perfumería Acosta y decants con su aclaración; Sabrina no (D54).
+  los de la sección 14 del diseño: Rocío Villalba, Perfumería Acosta, decants con su aclaración y Sabrina, real (D63).
+  `axsLujo` nace oculta, con `enlaceALaDemo` en `https://decants.example` (D63).
 
 - [ ] **Step 1: Escribir la plantilla** con los textos de partida (diseño, secciones 8.1 y 25), con las reglas del copy y
-  sin raya. Los dos documentos legales con `reemplazar(...)`.
+  sin raya. Donde la maqueta aprobada tiene un texto para un campo, el de partida es el suyo (`index.html` de la versión de
+  D63): el encargo, el plazo, las preguntas frecuentes, la frase del propósito, los puntos de los planes y del a medida, el
+  lujo y los cierres (D63, dudas 3 a 6). Los dos documentos legales con `reemplazar(...)`.
 - [ ] **Step 2: Tests, en rojo:** `la carga crea el cliente sitio-de-axs con nombre Axs, su cortesía y su sitio con el
   molde axs y su generacion`; `repetirla no duplica nada`; `el sitio nace con las visibles y ocultas de la sección 7, en
   ese orden`; `publicarlo se rechaza por los textos legales de ejemplo` y `al reemplazarlos, se publica`; `con capturas,
   quedan en la biblioteca del cliente con su texto alternativo`; `sin capturas, usa las fotos de prueba de la aplicación
   genérica y el sitio se lee igual` (D47); `ningún texto de partida tiene raya`; `con la cortesía a medida, se publica sin
   el pago del diseño` (`reglas/contexto.ts:112-134`, D57); `el ejemplo de decants es inventado y lleva su aclaración, y
-  Sabrina no está` (D54).
+  el de Sabrina es real y sin aclaración` (D54, D63); `cada rubro carga una muestra por paleta de la sección 14, la
+  primera la de la maqueta` (D63).
 - [ ] **Step 3: Correrlos y verlos fallar.**
 - [ ] **Step 4: Implementar** con el patrón de `seed/decants.ts` y de `seed/muestra.ts`, y sumarla al final de `main()` en
   `seed/index.ts`.
@@ -452,17 +459,20 @@ el 404 (8 a 12), la navegación y los enlaces del pie (7), `robots.txt` y `sitem
 - Produces: la D de aprobación, que las tareas 7 a 14 citan; los valores de `axsDia`, `axsNoche` y la tipografía, si la
   maqueta los cambia, para la tarea 7.
 
-- [ ] **Step 1: Leer la maqueta** cuando su autor la entregue, y anotar en una lista corta lo que difiere de la sección 5
+- [x] **Step 1: Leer la maqueta** cuando su autor la entregue, y anotar en una lista corta lo que difiere de la sección 5
   del diseño (paleta, tipografía, composición del inicio, tratamiento de las capturas, movimiento).
-- [ ] **Step 2: Comprobar las reglas** sobre la maqueta: anti-IA (sin raya, un solo acento, ninguna sección pintada con el
+- [x] **Step 2: Comprobar las reglas** sobre la maqueta: anti-IA (sin raya, un solo acento, ninguna sección pintada con el
   acento, D38, salvo excepción escrita), ninguna fuente prohibida ni Archivo (D59), fotos reales y ningún degradé de
   `fotos.mjs` (D58), y que toda combinación del panel se vea bien en las dos paletas.
-- [ ] **Step 3: Pedirle a Fabricio la aprobación** con la maqueta abierta. Si pide cambios, vuelven a su autor y se repite
+- [x] **Step 3: Pedirle a Fabricio la aprobación** con la maqueta abierta. Si pide cambios, vuelven a su autor y se repite
   el paso 1.
-- [ ] **Step 4: Anotar** la D de aprobación y corregir en el lugar el diseño y las tareas que la maqueta cambie. Si cambia
+- [x] **Step 4: Anotar** la D de aprobación y corregir en el lugar el diseño y las tareas que la maqueta cambie. Si cambia
   la paleta o la tipografía, la tarea 7 suma esos archivos (con el test de `PALETA_DE_AXS` o el de las fuentes cambiado a
   propósito) y la D lo dice, porque cambia también el alta.
-- [ ] **Step 5: Commit** de los documentos. `docs(sitio-de-axs): maqueta aprobada`
+- [x] **Step 5: Commit** de los documentos. `docs(sitio-de-axs): maqueta aprobada`
+
+Hecha el 2026-12-29: aprobada por Fabricio («si, aprobala así y seguí con el proyecto 7»), D63. La paleta y la tipografía
+no cambian; cambian las secciones 5, 8.1, 8.2, 8.3, 8.6 y 14 del diseño y las tareas 3, 4, 6, 7, 8, 10, 11 y 14.
 
 ---
 
@@ -505,9 +515,9 @@ D58).
 - Modify: `sites/axs/lib/textos.ts` del 6 (las etiquetas de la navegación de la vidriera; «Saltar al contenido» ya está,
   D56), `sites/axs/lib/paleta.ts` del 6 (`BASE_DE_AXS` y `PALETA_DE_AXS` reexportan `BASE_AXS_DIA` y `PALETA_AXS_DIA`),
   `sites/axs/next.config.ts` (quita `images.unoptimized` y suma `images.remotePatterns`, D42, D56)
-- Modify (solo si la maqueta aprobada los cambia, con una D): `sites/axs/lib/fuentes.ts`,
-  `packages/secciones/src/paletas/axs.ts`, y el test que los fija (`sites/axs/tests/marco.test.tsx` o
-  `sites/axs/tests/paleta.test.ts`)
+- No se tocan: `sites/axs/lib/fuentes.ts` ni los tests que fijan las fuentes y `PALETA_DE_AXS`
+  (`sites/axs/tests/marco.test.tsx`, `sites/axs/tests/paleta.test.ts`): la maqueta aprobada no cambia la paleta ni la
+  tipografía, y el alta queda igual (D63)
 - Create: `sites/axs/app/(vidriera)/layout.tsx` (layout raíz: `<html>` con las fuentes y la paleta del panel, el salto
   al contenido primero, `CabeceraDeAxs` y `PieDeAxs` con sus huecos llenos), `sites/axs/app/(vidriera)/not-found.tsx` si el
   `global-not-found` del 6 no alcanza para una ruta del grupo
@@ -518,7 +528,7 @@ D58).
 - Consumes: `direccionDelAlta` (por `lib/alta/direccion.ts`), `leerLasOpcionesDelAlta`, `leerLosPrecios`, `opcionesDelCms`,
   `enPesos`, `CabeceraDeAxs`, `PieDeAxs`, `FUENTES_DE_AXS`, `TEXTOS_DEL_SITIO.saltarAlContenido` (6, D56);
   `PEDIDOS_DE_LA_VIDRIERA` (tarea 1); `obtenerSitio`, `SitioNoDisponible` (5); `PALETA_AXS_DIA`, `PALETA_AXS_NOCHE`
-  (tarea 2); `VAN_AL_INICIO` (tarea 4); la D de la maqueta aprobada (tarea 6b).
+  (tarea 2); `VAN_AL_INICIO` (tarea 4); la maqueta aprobada y lo que D63 cambia de ella (tarea 6b).
 - Produces:
   - `leerVidriera(): Promise<LecturaDeLaVidriera>`, con `cache` de React: `{ estado: "encontrado"; contenido } | {
     estado: "noDisponible"; mensaje }`; `SitioNoDisponible` se atrapa y el layout dibuja `SitioNoDisponible` del paquete
@@ -577,7 +587,11 @@ D58).
     (`app/(vidriera)/`, `components/vidriera/` y los `lib/` que suma; no el pie del 6 ni `lib/alta/`, D56); `ninguna sección
     pinta su fondo con --acento ni --acento-texto` (D38).
 - [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar** con la maqueta aprobada como referencia (tarea 6b). Comprobar en la documentación de Next
+- [ ] **Step 3: Implementar** con la maqueta aprobada como referencia (tarea 6b, la versión de D63) y lo que D63 cambia
+  de ella al construir, que vale también para las tareas 8 a 14: el botón lleno es `BotonDeAccion` `principal` (con
+  `--acento-texto`, no el `--acento` de la maqueta); los colores que la maqueta escribe en línea (las muestras de las
+  paletas, el fondo del reproductor del lujo) salen de `PALETAS` y de los tokens; la frase y los pasos se dibujan con los
+  componentes del catálogo. Comprobar en la documentación de Next
   16 si `next/image` bloquea en desarrollo las direcciones locales del CMS y, si es así, sumar el permiso solo en
   desarrollo; anotarlo. El layout de la vidriera no monta Lenis (D56). Cada página de las tareas 8 a
   12 exporta `generateMetadata` con `metadatosDe` y el `seo` de su sección (diseño, sección 16), con su test de título,
@@ -604,21 +618,25 @@ D58).
 **Interfaces:**
 - Consumes: todo lo de la tarea 7; `Reveal` y `useSeMueve` del paquete (nunca en la portada).
 - Produces: `datosEstructuradosDelInicio(ajustes): object` y su versión para el script con `jsonParaUnScript`; el script
-  escribe `salida/portada-abanico.jpg` (1440), `salida/portada-celular.jpg` (390), `salida/<rubro>.jpg` y
-  `salida/decants.jpg`, con las direcciones del muestrario de la sección 14 del diseño (`MUESTRARIO=1`, el host sin
+  escribe `salida/portada-abanico.png` (las cinco tiras con sus rótulos) y `salida/portada-celular.png` (390), en PNG con
+  fondo transparente, `salida/<rubro>-<paleta>-1440.jpg` y `-390.jpg` por cada paleta del muestrario (sección 14),
+  `salida/decants.jpg` y `salida/sabrina-390.jpg` (D63), con las direcciones del muestrario de la sección 14 del diseño (`MUESTRARIO=1`, el host sin
   slug, `molde=<m>&tipo=portada&variante=<v>&paleta=<p>`, con `molde=perfumes` para Acosta, D57).
 
 - [ ] **Step 1: Tests, en rojo:** `el inicio dibuja las secciones del inicio en el orden del documento`; `la portada tiene
   un h1, el texto, el botón al alta del genérico y el enlace secundario a /planes` y `no tiene más de cuatro elementos de
-  texto`; `la portada no usa Reveal ni opacidad inicial 0, y su imagen y su título están en el HTML del servidor` (D36);
+  texto` (la leyenda de la imagen no cuenta); `la leyenda va en el figcaption, debajo de la imagen, leyenda desde 768 px y
+  leyendaCelular hasta 767` (D63); `la portada no usa Reveal ni opacidad inicial 0, y su imagen y su título están en el HTML del servidor` (D36);
   `la portada es un <picture> con la imagen del celular hasta 767 px y el abanico desde 768, las dos fuentes salidas de
   getImageProps`; `la <img> de la portada es la única con fetchPriority="high" y no hay preload de imagen` (D52); `con el alta sola cerrada, los botones del genérico dicen textoDelBotonSinAlta` (Foco 8); `el
   resumen de planes muestra el mensual de cada plan con enPesos` y `sin precios muestra textos.sinPrecios y ningún
   número`; `el resumen de rubros enlaza a /rubros/marca-personal y /rubros/perfumerias` y `sin rubros abiertos los
-  muestra sin botón ni enlace` (D45); `el cierre va sobre --superficie, lleva al genérico y su secundario a aMedida`
+  muestra sin botón ni enlace` (D45); `el muestrario de cada rubro tiene un botón de opción por muestra en un fieldset con
+  textoDeLasPaletas, con la etiqueta de la paleta y sus dos colores de PALETAS, debajo de la captura`, `cambia de captura
+  sin JavaScript` y `con una sola muestra no hay botones` (D63); `el cierre va sobre --superficie, lleva al genérico y su secundario a aMedida`
   (D38); `las capturas del panel no tienen el mismo tamaño` (D47); `la Organization escapa un </script> del pie`.
 - [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar** con la maqueta aprobada (tarea 6b) y la sección 5 del diseño (impeccable,
+- [ ] **Step 3: Implementar** con la maqueta aprobada (tarea 6b, D63) y la sección 5 del diseño (impeccable,
   `reference/brand.md`, y modern-web-guidance para la parte técnica); el script con el patrón de `capturar.mjs` (viewport
   exacto, `deviceScaleFactor` 1, menos movimiento, se detiene si el ancho no es el pedido).
 - [ ] **Step 4: Correr el script** contra la aplicación genérica (3102) y decants (3105) cuando el rediseño esté juntado y
@@ -679,8 +697,8 @@ D58).
 - Produces: `generateStaticParams()` (uno por rubro del contenido publicado que se ofrece con página),
   `generateMetadata` con el `seo` del rubro.
 
-- [ ] **Step 1: Tests, en rojo** (Foco 3, 4 y 8): `la página del rubro muestra su captura, lo que trae, el texto de
-  lugares con el número del contrato y sus ejemplos`; `el botón lleva al genérico con ese rubro y el secundario al a
+- [ ] **Step 1: Tests, en rojo** (Foco 3, 4 y 8): `la página del rubro muestra su captura con el muestrario de paletas, lo
+  que trae, el texto de lugares con el número del contrato y sus ejemplos` (D63); `el botón lleva al genérico con ese rubro y el secundario al a
   medida, sin rubro`; `un ejemplo inventado muestra su aclaración debajo de la captura, fuera de la imagen`; `un ejemplo
   sin enlace no dibuja un enlace vacío`; `/rubros/perfumes, /rubros/Perfumerias, /rubros/%2e%2e y un rubro quitado del
   documento dan 404`; `los parámetros estáticos son los rubros del contenido`; `un rubro cerrado en las opciones del alta
@@ -703,14 +721,17 @@ D58).
 **Interfaces:**
 - Consumes: `textosDePrecioDelPlan` (tarea 9) y los `textosDePrecio` del registro (tarea 7, D39).
 
-- [ ] **Step 1: Grabar el video del lujo** de decants (3105) a 1280 px, menos de 10 MB en MP4, con su póster, y subirlos
-  desde el panel al cliente `sitio-de-axs` (no va a git). En esta cadena el manifiesto de decants está vacío y sus dos
-  secciones de lujo se ven estáticas: se graba esa versión y `axsLujo` sigue oculta (D11, D54). Con el rediseño juntado y
-  el material traído (`pnpm --filter @axs/decants lujo:traer <carpeta>`, ADR-007), se graba otra vez con los giros.
+- [ ] **Step 1: Preparar el video del lujo** como en la maqueta aprobada (D63): el giro de un producto de decants, de su
+  material (en la maqueta, `afnan-9pm/bucle-720`, en WebM con el MP4 de respaldo), de menos de 10 MB, con su póster, y la
+  captura de la sección quieta en decants (3105) a 1440, y subirlos desde el panel al cliente `sitio-de-axs` (no van a
+  git). El material está fuera de git (`pnpm --filter @axs/decants lujo:traer <carpeta>`, ADR-007). `axsLujo` sigue oculta
+  hasta que su enlace tenga la dirección real (D11, D54, D63).
 - [ ] **Step 2: Tests, en rojo** (Foco 3 y 4): `la página muestra los puntos, el plazo, los ejemplos (decants con su
   aclaración; Sabrina, real, sin ella) y el pago del diseño desde los precios`; `sin precios muestra el sinPrecios de axsPlanes, aunque axsPlanes no se dibuje en la página` y `con
   cuotas 1, el pagoInicialDeContado de axsPlanes` (D39); `el botón lleva a /alta?plan=aMedida`; `el video tiene controles,
-  póster y preload none, y no tiene autoplay`; `el precio del lujo usa el extra productoDeLujo con el «Desde» de
+  póster y preload none en el HTML del servidor, y no tiene autoplay`; `con JavaScript, el botón con textoDelBoton y
+  detalleDelVideo tapa el póster y al tocarlo reproduce el video con sus controles` y `la captura de la sección va con su
+  leyenda debajo, y sin captura no hay figura` (D63); `el precio del lujo usa el extra productoDeLujo con el «Desde» de
   axsPlanes.textos`; `sin axsLujo visible la página no la dibuja`; `con axsAMedida oculta, /a-medida da 404 y el inicio no
   la resume`.
 - [ ] **Step 3: Correrlos y verlos fallar.**
@@ -844,12 +865,13 @@ aprobada (tarea 6b).
 - [ ] **Step 1: Sumar a `PRODUCT.md`** lo de la vidriera: usuarios, propósito, personalidad (las tres palabras y el
   objeto de la sección 5 del diseño), calibración (variación media, motion bajo, densidad baja), anti-referencias y la
   regla de las capturas reales.
-- [ ] **Step 2: Pasada de diseño contra la maqueta aprobada** (tarea 6b, D58) con las skills impeccable (`SKILL.md` y
+- [ ] **Step 2: Pasada de diseño contra la maqueta aprobada** (tarea 6b, D58; la versión de D63, y lo que D63 cambia al
+  construir no cuenta como diferencia) con las skills impeccable (`SKILL.md` y
   `reference/brand.md`, sin sus scripts de navegador) y modern-web-guidance: lo que difiere de la maqueta, la prueba de la
   IA, la frase del competidor, eyebrows, tarjetas iguales, raya, largos de línea; a 390 px, si la captura del celular de la
   portada se lee. La dirección no se decide acá: la decidió la maqueta.
-- [ ] **Step 3: Capturas** con `capturar.mjs` de cada página a 1440 y 390, con `axsDia` y `axsNoche`, con `suave` y
-  `sin-animacion`, en `sites/axs/pruebas/capturas/salida/`, con los ejemplos reales de D59 (a) y ninguna foto de degradé
+- [ ] **Step 3: Capturas** con `capturar.mjs` de cada página a 1440 y 390, con `axsDia` y `axsNoche` (es la comprobación
+  de las dos paletas que la maqueta no da, porque dibuja solo `axsDia`, D63), con `suave` y `sin-animacion`, en `sites/axs/pruebas/capturas/salida/`, con los ejemplos reales de D59 (a) y ninguna foto de degradé
   (D58). Las mira Fabricio al lado de la maqueta y se anota su respuesta en `decisiones.md`.
 - [ ] **Step 4: `pnpm test`, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): diseño final de la vidriera`
 

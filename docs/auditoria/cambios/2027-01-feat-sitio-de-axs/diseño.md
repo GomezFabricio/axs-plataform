@@ -138,20 +138,22 @@ tipo va una sola vez (regla 2 del proyecto 3).
 [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D16). Con `.claude/skills/impeccable/reference/brand.md`:
 registro de marca, la página es el producto.
 
-**Esta sección es la propuesta de partida de la maqueta** (D58): la maqueta se hace con las skills `impeccable` y
-`modern-web-guidance`, con fuentes que no sean las típicas de IA y con fotos reales, y Fabricio la aprueba antes del código
-de las páginas. Lo que la maqueta aprobada cambie (paleta, tipografía, composición) se anota en `decisiones.md` y se corrige
-acá en la tarea 6b.
+**La maqueta quedó aprobada el 2026-12-29** (D63): esta sección era su propuesta de partida (D58) y ya dice lo que la
+maqueta fijó. La referencia visual de las tareas 7 a 14 es la versión aprobada, en `.superpowers/sdd/rediseno/maquetas/axs/`
+(fuera de git, con sus capturas en `capturas/`; D63 da sus huellas). Lo que la maqueta dibuja y no se construye igual está
+en D63, con su razón.
 
 **Tres palabras:** concreto, de mostrador, a la vista. **El objeto físico:** el muestrario de colores de una pinturería
 del centro, el abanico de tarjetas que se abre sobre el mostrador para elegir. Es exactamente lo que vende Axs: la
 clienta elige entre opciones ya diseñadas (modelo, sección 1).
 
 **Lo que hace distinta a esta vidriera:** el producto está a la vista. La portada no tiene un dibujo ni un bloque de
-color: tiene **sitios de muestra en varias paletas, abiertos en abanico** (capturas reales de Rocío Villalba en Lapacho y
-Noche y de Perfumería Acosta en dos de las suyas, compuestas en una sola imagen quieta; en el celular, una sola captura
-grande en su lugar, D36). Cada rubro muestra su sitio. El panel se muestra con
-capturas del panel. Nada se finge con `<div>`.
+color: tiene **sitios de muestra en varias paletas, abiertos en abanico** (cinco tiras de celular, capturas reales de
+Rocío Villalba en Lapacho, Laguna y Noche y de Perfumería Acosta en Azahar y Oud, cada una con su rótulo debajo: el nombre
+del sitio, la paleta y dos muestras de color; compuestas en una sola imagen quieta; en el celular, la tira de Rocío en
+Lapacho, derecha y con su rótulo, D36, D63). Cada rubro muestra su sitio en varias de sus paletas, y la persona las cambia
+con las muestras de color: es la frase del producto hecha interacción (D63). El panel se muestra con capturas del panel.
+Nada se finge con `<div>`.
 
 **La frase del competidor** (prueba inversa de `brand.md`): «Creá tu web profesional en minutos con plantillas
 modernas». Si una pantalla se puede describir así, se rehace. La de Axs: «Elegís cómo se ve tu sitio entre opciones ya
@@ -172,41 +174,54 @@ el grupo `(marco)` sigue en `axsDia` (D35).
 | `axsNoche` (oscura, nueva) | `#111318` | `#1A1D24` | `#ECEEF2` | `#8FA6FF` cobalto claro | `#111318` | `#8FA6FF` |
 
 - `axsDia` es `BASE_DE_AXS` entera (`sites/axs/lib/paleta.ts:10-35`, 24 valores), no solo las columnas de la tabla
-  (D56). El botón lleno pinta con el acento como texto, `#1C3AA0`.
-- `axsNoche` es de partida: la fijan la maqueta (D58) y el test de contraste (AA en los pares del proyecto 4). Es la
+  (D56). La maqueta aprobada la usa sin cambiar un valor (D63). El botón lleno pinta con el acento como texto,
+  `#1C3AA0`, el de `BotonDeAccion` (la maqueta lo pinta con `--acento`; se construye con `BotonDeAccion`, D63).
+- `axsNoche` es de partida: la maqueta aprobada dibuja solo `axsDia`, así que la fijan el test de contraste de la tarea 2
+  (AA en los pares del proyecto 4) y las capturas de la tarea 14 (D63). Es la
   paleta oscura que pide la regla de que todo sitio tenga una (D59). Ningún crema ni ocre (reglas anti-IA, sección 1).
 - El cobalto se distingue de las paletas de las clientas que la vidriera muestra (rosa, fucsia, verdes, azul petróleo,
   piedra) y no compite con ellas en las capturas.
-- **Alternativa para Fabricio** (D16): un amarillo de señal `#F5C21B` con tinta `#15171C` sobre el mismo gris, que se lee
-  más propio y menos «tecnológico»; cambiarla son los valores de las dos paletas y sus capturas.
+- **La alternativa de D16** (un amarillo de señal `#F5C21B` con tinta `#15171C`) queda descartada: la maqueta aprobada
+  sigue con el cobalto (D63).
 
 **Tipografía:** Bricolage Grotesque, la del 6, como una sola familia en varios pesos: títulos en 700 u 800 con
 interletra apretada, texto en 400 y 500. No está en la lista prohibida ni la usa otro sitio (Sabrina: Cormorant Garamond y
 Mulish; marca personal: Newsreader y Schibsted Grotesk; perfumes: Bodoni Moda y Jost; decants: DM Serif Display y Hanken
 Grotesk en esta cadena, Piazzolla y Archivo con el rediseño). La alternativa que nombraba D16, Archivo, ya no vale: es la
-de decants con el rediseño (D59). La tipografía final la elige la maqueta (D58); si cambia, cambia también la del alta
-(`sites/axs/lib/fuentes.ts`).
+de decants con el rediseño (D59). La maqueta aprobada la confirma (D63): títulos en 700 a 750 con interletra de -0,025
+a -0,035em, la marca «Axs» en 800, texto en 400 y 500, y el título de la portada con un tope de 4,4rem, que entra en dos
+líneas a 1440 y a 390. `sites/axs/lib/fuentes.ts` no cambia, ni la del alta.
 
-**Composición por página:**
+**Composición por página** (la de la maqueta aprobada, D63):
 
-- **Inicio:** portada a sangre con el abanico de capturas a la derecha (abajo en el celular), título de dos líneas como
-  máximo, subtexto de 20 palabras o menos, el botón y un enlace secundario (cuatro elementos, sin etiqueta arriba). Después
-  una frase grande, los tres pasos, los rubros en filas alternadas (captura grande y texto), el panel en una fila de
-  capturas de celular, los dos planes (asimétricos: el genérico protagonista, el a medida al costado y más callado), el a
-  medida en una fila de imagen y texto, y el cierre sobre la superficie, con el botón lleno de siempre.
+- **Inicio:** portada a sangre con el abanico de capturas a la derecha (abajo en el celular) y su leyenda debajo, que dice
+  que son sitios de muestra; título de dos líneas como máximo, subtexto de 20 palabras o menos, el botón y un enlace
+  secundario (cuatro elementos, sin etiqueta arriba). Después la frase grande, los tres pasos, los rubros en filas
+  alternadas de 7 y 4 columnas (la captura con el muestrario de paletas, y el texto), el panel con una captura grande y dos
+  chicas corridas hacia abajo, los dos planes (asimétricos: el genérico sobre la superficie y protagonista, el a medida
+  sobre un filete, al costado y más callado), el a medida en una fila de imagen y texto, y el cierre sobre la superficie,
+  con el botón lleno de siempre. La frase y los pasos son las secciones del catálogo y se dibujan con sus componentes: la
+  maqueta los dibuja en dos párrafos y con una captura en el paso del medio, y eso no se construye (D63).
 - **Planes:** los dos planes con todo lo que incluyen, los dos precios (mensual y anual) a la vista, la lista de extras
   como una lista de precios con filetes finos (no tarjetas), las preguntas frecuentes.
-- **Rubro:** la captura del sitio del rubro grande, lo que trae, cuántas secciones, los ejemplos y el botón con el rubro
-  elegido.
-- **A medida:** cómo es el encargo, el ejemplo de decants (y el de Sabrina, con su permiso) y la grabación del lujo.
+- **Rubro:** la captura del sitio del rubro grande, con su muestrario de paletas, lo que trae, cuántas secciones, los
+  ejemplos y el botón con el rubro elegido. El de perfumerías muestra el catálogo, que es lo que define el rubro.
+- **A medida:** los ejemplos (decants y Sabrina, D63), cómo es el encargo, el precio con el pago del diseño, el plazo, y las
+  secciones de lujo: el giro de un producto de decants, que arranca con un botón, y la sección quieta en el sitio de
+  decants, con su leyenda.
 
 **Imágenes:** capturas reales (sección 14) y fotos del panel en un celular real o capturas del panel. Ninguna imagen
-generada con IA en la vidriera: Axs vende sitios y lo que muestra tiene que ser lo que se obtiene. Las del panel muestran
-solo sitios de muestra, nunca datos de un cliente real. Las capturas de los sitios de muestra se sacan con sus fotos
-reales, nunca con los degradés de prueba (D58, D59).
+generada con IA en la vidriera: Axs vende sitios y lo que muestra tiene que ser lo que se obtiene. **Una excepción** (D63):
+el material de decants, hecho con Higgsfield, se muestra porque es el trabajo entregado de un sitio, tal como se ve en él;
+nada más de la vidriera puede ser generado. Las del panel muestran solo sitios de muestra, nunca datos de un cliente real,
+salvo el de Sabrina con su permiso escrito (D63). Las capturas de los sitios de muestra se sacan con sus fotos reales,
+nunca con los degradés de prueba (D58, D59).
 
 **Movimiento:** bajo. El estilo `suave` del paquete (entradas con `whileInView`, ease-out, solo `transform` y
-`opacity`) y `sin-animacion` como alternativa. **La portada no se mueve al entrar:** su imagen y su título están en el
+`opacity`) y `sin-animacion` como alternativa. En la maqueta, los bloques de abajo suben 14 px y aparecen una vez, en 520
+ms; se construyen con `Reveal` del paquete y sus valores, con el contenido visible sin JavaScript. El cambio de paleta de un
+rubro es un fundido de opacidad de 260 ms, y la flecha de los enlaces se corre 3 px al pasar el puntero; con
+`prefers-reduced-motion`, nada se mueve (D63). **La portada no se mueve al entrar:** su imagen y su título están en el
 HTML y se ven sin JavaScript (D69 del proyecto 4), sin `Reveal` ni opacidad inicial 0, porque cualquier entrada atrasaría
 el LCP (D36). La base del 6 tiene Lenis entre sus dependencias pero no lo monta, y la vidriera tampoco
 (D22, D56).
@@ -311,23 +326,27 @@ Campo `seo` de una sección dueña de página: `{ titulo (60), descripcion (160)
 | `texto` | texto | 140 | 20 palabras o menos |
 | `imagen` | foto | | obligatoria: el abanico de capturas, desde 768 px (sección 14) |
 | `imagenCelular` | foto | | obligatoria: una sola captura, hasta 767 px (`<picture>` con dirección de arte, D36) |
+| `leyenda`, `leyendaCelular` | texto | 120 cada una | obligatorias: van debajo de la imagen (`<figcaption>`), la primera desde 768 px y la segunda hasta 767, y dicen que los sitios son de muestra (D63); no cuentan entre los cuatro elementos de la portada |
 | `textoDelBoton` | texto | 30 | lleva a `direccionDelAlta({ plan: "generico" })`; la cabecera repite este botón (D20) |
 | `textoDelBotonSinAlta` | texto | 30 | el de todo botón del genérico con el alta sola cerrada (D37) |
 | `enlaceSecundario` | `{ texto (40), destino: "planes" \| "aMedida" }` | | destino de una lista cerrada |
 
 Textos de partida (plantilla): título «Elegís cómo se ve. Ya está diseñado.»; texto «Sitios para marcas personales y
 perfumerías de Formosa. Lo cambiás vos desde el celular y pagás por mes.»; botón «Armá tu sitio»; secundario «Ver planes
-y precios». [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D19)
+y precios»; leyendas «Rocío Villalba y Perfumería Acosta, en cinco de sus paletas. Son sitios de muestra: las dos son
+inventadas.» y «El sitio de Rocío Villalba con la paleta Lapacho. Es un sitio de muestra: Rocío es inventada.» (las de la
+maqueta, D63). [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D19)
 
 ### 8.2 `axsRubros`, variante `filas` (familia `imagenYTexto`)
 
 | Campo | Tipo | Tope | Notas |
 |---|---|---|---|
 | `titulo`, `texto`, `etiquetaDelMenu` | texto | 60, 200, 20 | |
+| `textoDeLasPaletas` | texto | 20 | el nombre del grupo de muestras de color («Paletas», el `<legend>`, D63) |
 | `rubros` | lista, de 1 a la cantidad de `CLAVES_DE_MOLDE_GENERICO` | | uno por rubro |
 | `rubros.rubro` | lista cerrada | | `CLAVES_DE_MOLDE_GENERICO`, sin repetir |
 | `rubros.nombre`, `rubros.frase` | texto | 40, 140 | |
-| `rubros.imagen` | foto | | la captura del sitio del rubro |
+| `rubros.muestras` | lista, de 1 a 4 | | el muestrario (D63): cada una `{ paleta, imagen (foto, 1440), imagenCelular (foto, 390) }`; `paleta` es una de las paletas del molde del rubro, sin repetir; la primera es la que se ve al entrar |
 | `rubros.textoDeLugares` | texto | 80 | con `{lugares}`, por ejemplo «Hasta {lugares} secciones a la vez, y sumás más cuando quieras.» |
 | `rubros.loQueTrae` | lista de textos | de 3 a 8, 80 cada uno | |
 | `rubros.ejemplos` | lista | de 1 a 3 | sección 14 |
@@ -337,11 +356,18 @@ y precios». [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D19)
 
 El contrato suma, en cada rubro, `lugares: number`, que pone el armado (sección 11), y `ruta` no viaja: la arma el sitio.
 
+**El muestrario** (D63): las capturas de un rubro se apilan en un mismo marco y la persona elige la paleta con botones de
+opción nativos, uno por muestra, que funcionan sin JavaScript (`:has`) y con el teclado; el cambio es un fundido de
+opacidad. Cada botón dice la etiqueta de la paleta (`ETIQUETAS_DE_PALETA`) y lleva dos muestras de color, el acento y el
+fondo de esa paleta, de `PALETAS` de `packages/secciones`: ningún color escrito. Los botones van debajo de la captura, nunca
+encima. Con una sola muestra no hay botones.
+
 ### 8.3 `axsPanel`, variante `celulares` (familia `imagenYTexto`)
 
 `titulo` (60), `texto` (200), `capturas`: de 2 a 4, cada una `{ imagen (foto), titulo (60), texto (160) }`. No van
 como celulares iguales en fila: la primera grande y las otras más chicas y corridas, para no caer en «tres tarjetas
-iguales» (anti-IA §4). Lo que la
+iguales» (anti-IA §4). Las capturas pueden ser de computadora recortadas, como en la maqueta (D63); la clave de la
+variante sigue siendo `celulares`. Lo que la
 clienta hace sola (modelo, sección 3): cambiar un texto o una foto, elegir la paleta, reordenar, publicar.
 
 ### 8.4 `axsPlanes`, variante `dosPlanes` (familia `ofertas`)
@@ -377,14 +403,22 @@ sus cuotas se muestran desde los precios con los textos de `axsPlanes`.
 
 `titulo` (60), `texto` (240), `video` (de la biblioteca de videos, obligatorio), `poster` (foto, obligatoria),
 `textoDelPrecio` (120, con `{monto}`: el extra «Producto nuevo en una sección de lujo»), `enlaceALaDemo` (`{ texto (40),
-url https }`), `nota` (120: «Se cotizan aparte del diseño.», modelo 2.4).
+url https }`), `nota` (120: «Se cotizan aparte del diseño.», modelo 2.4), `textoDelBoton` (30: «Ver la grabación»),
+`detalleDelVideo` (40: «10 s, sin sonido») y `captura` (opcional: `{ imagen (foto), leyenda (160) }`, la sección quieta en
+el sitio de decants, debajo del texto, D63).
 
-- **Una grabación, no la sección de lujo en vivo:** el video muestra las secciones de lujo de decants (la pasarela de
-  productos y el producto estrella; con el rediseño juntado, también sus giros), y el enlace lleva al sitio de decants
-  cuando tenga dominio. Se reproduce cuando la persona lo toca (`preload="none"`, con controles y el póster); nunca solo.
-  [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D11, D54)
-- **Nace oculta.** Se muestra cuando las secciones de lujo de decants tengan material: en esta cadena su manifiesto está
-  vacío y se dibujan estáticas (ADR-007). El modelo deja abierto si el lujo entra en el lanzamiento (sección 2.4).
+- **El botón sobre el póster** (D63): el `<video>` del HTML tiene `controls`, el póster y `preload="none"`, y se mira sin
+  JavaScript. Con JavaScript, un botón con `textoDelBoton` y `detalleDelVideo` tapa el póster y, al tocarlo, reproduce el
+  video con los controles del navegador. El círculo del botón lleva el acento (es un botón, no una sección, D38).
+
+- **Una grabación, no la sección de lujo en vivo:** el video es el giro de un producto de decants, de su material (en la
+  maqueta, el bucle de `afnan-9pm`, de 10 segundos y sin sonido), y la sección quieta en el sitio va en `captura` (D63). El
+  enlace lleva al sitio de decants cuando tenga dominio; hasta entonces, la carga pone la dirección provisoria de la
+  maqueta, `https://decants.example` (D63). Se reproduce cuando la persona lo toca (`preload="none"`, con controles y el
+  póster); nunca solo. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D11, D54, D63)
+- **Nace oculta.** Se muestra cuando las secciones de lujo de decants tengan material y el enlace tenga la dirección real
+  (proyecto 8, D63): con el rediseño juntado los giros ya están en la cadena (D62), y el material vive fuera de git
+  (ADR-007). El modelo deja abierto si el lujo entra en el lanzamiento (sección 2.4).
 
 ### 8.7 `axsCierre`, variante `llamado` (familia `frase`)
 
@@ -506,24 +540,38 @@ por Fabricio] (D10)
 |---|---|
 | Marca personal | Rocío Villalba (sitio de muestra del proyecto 4) |
 | Perfumerías | Perfumería Acosta (muestra del 4b) |
-| A medida | decants, con su nombre provisorio «Decants» y sus datos de prueba, como ejemplo inventado; Sabrina, con su permiso |
+| A medida | decants, con su nombre provisorio «Decants» y sus datos de prueba, como ejemplo inventado; Sabrina, real (D63) |
 
 - **Decants** aparece con su nombre provisorio y sus datos de prueba, con la aclaración «Sitio a medida en preparación.
   Los perfumes y los textos son de prueba.». El nombre real del negocio y sus fotos propias, como cliente real, solo con el
-  permiso escrito de sus dueños. [Decidido por Axs el 2026-12-29, a confirmar por Fabricio] (D54)
-- **Sabrina** es una clienta real: aparece como segundo ejemplo del a medida solo con su permiso escrito, que Fabricio
-  pide. Hasta entonces no está. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D10, D54)
+  permiso escrito de sus dueños. La maqueta lo dibuja sin la aclaración; se construye con ella, porque el esquema la pide
+  a todo ejemplo inventado (D63). [Decidido por Axs el 2026-12-29, a confirmar por Fabricio] (D54)
+- **Sabrina** es una clienta real: aparece como segundo ejemplo del a medida, como en la maqueta aprobada: la carga la
+  pone real (`inventado: false`, sin aclaración), con su captura de celular y el texto «Sabrina Báez, creadora de
+  contenido. Su diseño, sus tipografías.». Su permiso escrito, que pide Fabricio, sigue siendo condición para publicar la
+  vidriera (proyecto 8); sin él, su ejemplo se quita desde el panel antes de publicar. [Decidido por Axs el 2026-12-29, a
+  confirmar por Fabricio] (D10, D54, D63)
+- **Las capturas del panel** son de sitios de muestra o de prueba. La maqueta usa tres recortes de 1440: la paleta de
+  Sabrina con la vista al costado (dice «Sabrina Báez» en el campo Cliente), la lista de secciones de Perfumería Yolanda y
+  la vista al costado de Ana Gauna. La de Sabrina sigue la misma condición que su ejemplo; si no hay permiso, se reemplaza
+  desde el panel por la de un sitio de muestra (D63).
 - **El enlace a un sitio de muestra** necesita que ese sitio esté publicado con su dirección (proyecto 8). Hasta entonces el
   ejemplo va sin enlace, salvo decants si ya tiene dominio.
 
 **Las capturas** las saca `sites/axs/pruebas/capturas/ejemplos.mjs`, con el mismo `playwright-core` fuera de las
 dependencias que usa `capturar.mjs` de Sabrina (versión fijada, Chromium instalado aparte): a 1440 y a 390, con menos
-movimiento, la primera pantalla, en JPEG de calidad 82. El abanico de la portada lo arma el mismo script: la portada de
-Rocío Villalba y la de Perfumería Acosta en dos paletas cada una, del muestrario de la aplicación genérica (`MUESTRARIO=1`,
-el host sin slug, `/muestrario?molde=<m>&tipo=portada&variante=<v>&paleta=<p>&contenido=muestra`; `tipo` y `variante` son
-obligatorios y sin `molde` va el de marca personal, así que Acosta pide `molde=perfumes`, `sites/genericos/lib/muestrario.ts`),
-compuestas con
-`page.setContent` sobre un lienzo y capturadas como una sola imagen. La salida va a `sites/axs/pruebas/capturas/salida/`,
+movimiento, la primera pantalla, en JPEG de calidad 82. Para el muestrario de cada rubro (sección 8.2, D63), una captura
+por paleta a 1440 y a 390: la portada de Rocío Villalba en Lapacho, Bañado, Laguna y Noche, y el catálogo de Perfumería
+Acosta en Azahar, Iris y Oud. El abanico de la portada lo arma el mismo script (D63): cinco tiras, la portada a 390 de
+Rocío Villalba en Lapacho, Laguna y Noche y la de Perfumería Acosta en Azahar y Oud, cada una con su rótulo debajo (el
+nombre del sitio, la paleta y dos muestras de color, de `PALETAS`), y la tira de Rocío en Lapacho sola, derecha, para el
+celular; las dos en PNG con fondo transparente, que el JPEG no tiene (`next/image` las sirve en AVIF o WebP). Las capturas
+salen del muestrario de la aplicación genérica (`MUESTRARIO=1`,
+el host sin slug, `/muestrario?molde=<m>&tipo=<t>&variante=<v>&paleta=<p>&contenido=muestra`, con `tipo=portada` o, para
+el catálogo de Acosta, el tipo del catálogo; `tipo` y `variante` son obligatorios y sin `molde` va el de marca personal, así
+que Acosta pide `molde=perfumes`, `sites/genericos/lib/muestrario.ts`); si el muestrario no dibuja el catálogo con sus
+productos, esa captura sale del sitio de Acosta en la aplicación genérica (3102). Las tiras del abanico se componen con
+`page.setContent` sobre un lienzo y se capturan como una sola imagen. La salida va a `sites/axs/pruebas/capturas/salida/`,
 fuera de git (`.gitignore`); la carga inicial las sube a la biblioteca de fotos del cliente `sitio-de-axs` con su texto
 alternativo. Se regeneran cuando cambia un sitio de muestra. Sin la carpeta (un entorno nuevo), la carga usa las fotos de
 prueba de la aplicación genérica (`sites/genericos/pruebas/fotos.mjs`) en su lugar, así la vidriera arranca; las reales se
