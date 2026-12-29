@@ -58,6 +58,12 @@ const ETIQUETAS_DE_VARIANTE: Record<string, string> = {
   fotoYExplicacion: "Foto y explicación",
   definicion: "Definición",
   porOcasion: "Por ocasión",
+  // Las de Axs (sección 8 del diseño del sitio de Axs): una variante cada una.
+  muestrario: "Muestrario",
+  celulares: "Celulares",
+  encargo: "Encargo",
+  grabacion: "Grabación",
+  llamado: "Llamado",
 };
 
 const ETIQUETAS_DE_ACCION: Record<Accion["tipo"], string> = {

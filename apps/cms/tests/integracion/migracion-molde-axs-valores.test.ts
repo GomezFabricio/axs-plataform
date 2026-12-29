@@ -8,11 +8,11 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 
 /**
  * La migración del molde y de las paletas del sitio de Axs (tarea 2 del sitio de Axs): suma `axs` al molde de un sitio
- * (`enum_sitios_molde` y `enum__sitios_v_version_molde`) y `axsDia` y `axsNoche` a su paleta. Es la última registrada, así que es la
- * primera que baja. Postgres no quita un valor de un tipo enumerado: `down()` rearma cada tipo sin ellos, y eso no se puede hacer si
+ * (`enum_sitios_molde` y `enum__sitios_v_version_molde`) y `axsDia` y `axsNoche` a su paleta. Cuando se escribió era la última registrada, la
+ * primera que baja; hoy le sigue la de los bloques de Axs (tarea 3), que baja antes. Postgres no quita un valor de un tipo enumerado: `down()` rearma cada tipo sin ellos, y eso no se puede hacer si
  * un sitio o una versión los usa. Por eso se niega antes de tocar nada y dice qué tabla y qué valor (el patrón de D55 del proyecto 4,
  * D43 del sitio de Axs). Lo rearma con los valores que ya sumaron otras migraciones, entre ellos los de decants y `sabrinaCacao`.
- * Su negativa va primera en la tanda (`lib/tandaDeMigraciones.ts`, D62 y D64), y `migracion-molde-axs-valores-sin-la-tanda.test.ts`
+ * Su negativa fue la primera de la tanda (`lib/tandaDeMigraciones.ts`, D62 y D64) y hoy va después de las dos de los bloques de Axs, y `migracion-molde-axs-valores-sin-la-tanda.test.ts`
  * prueba la propia sin la tanda.
  *
  * Los tests corren en orden sobre la base de este archivo: primero la migración sin filas que la traben, después con ellas.
@@ -57,12 +57,12 @@ function mensaje(tabla: string, valor: string, columna: string): string {
 }
 
 describe("la migración del molde y de las paletas de Axs", () => {
-  it("va después de la del contador de la vitrina, que era la última, y es la última registrada y la primera que baja", () => {
+  it("va después de la del contador de la vitrina, que era la última, y antes de la de los bloques de Axs, que es la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-2)).toEqual(["rediseno_contador", "molde_axs_valores"]);
-    expect(migrations.at(-1)?.name).toBe(NOMBRE);
-    expect(NOMBRE > migrations.at(-2)!.name).toBe(true);
+    expect(nombres.slice(-3)).toEqual(["rediseno_contador", "molde_axs_valores", "bloques_de_axs_1"]);
+    expect(migrations.at(-2)?.name).toBe(NOMBRE);
+    expect(NOMBRE > migrations.at(-3)!.name).toBe(true);
   });
 
   it("la comprobación mira cada columna que usa los tipos del molde y de la paleta, con los valores que suma", async () => {
@@ -165,7 +165,7 @@ describe("la migración del molde y de las paletas de Axs", () => {
   });
 
   it("con un producto cargado, la primera que baja se niega por la tanda antes de tocar nada: un lote con todo el molde no queda a medio revertir", async () => {
-    // Esta es la última registrada: la comprobación de los productos (D57 del molde de perfumerías) vive en la tanda que corre primero.
+    // La comprobación de los productos (D57 del molde de perfumerías) vive en la tanda, que cada `down()` corre primero.
     const producto = await crearProducto(await crearClienta(), { nombre: "Ámbar Wadi" });
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();

@@ -24,6 +24,13 @@ import { VARIANTES } from "./catalogo/claves";
 import { GRUPOS_DE_FILTROS, MAXIMO_DE_GRUPOS_DE_FILTROS } from "./catalogo/productos";
 import { ProductoSchema } from "./catalogo/producto";
 import {
+  SeccionDeAxsAMedidaSchema,
+  SeccionDeAxsCierreSchema,
+  SeccionDeAxsLujoSchema,
+  SeccionDeAxsPanelSchema,
+  SeccionDeAxsPortadaSchema,
+} from "./catalogo/axs/esquemas";
+import {
   SeccionDeDecantsComoPedirSchema,
   SeccionDeDecantsCombosSchema,
   SeccionDeDecantsQueEsSchema,
@@ -369,7 +376,10 @@ export const SeccionDeProductoEstrellaSchema = z.object({
   boton: BotonSchema,
 });
 
-/** Las de catálogo primero, después las exclusivas de Sabrina, las de decants y al final las de lujo, como `TIPOS_DE_SECCION`. */
+/**
+ * Las de catálogo primero, después las exclusivas de Sabrina, las de decants, las de Axs que ya tienen bloque y al final las de lujo,
+ * como `TIPOS_DE_SECCION`.
+ */
 export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeFaqSchema,
   SeccionDeTestimoniosSchema,
@@ -396,6 +406,11 @@ export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeDecantsQueEsSchema,
   SeccionDeDecantsComoPedirSchema,
   SeccionDeDecantsCombosSchema,
+  SeccionDeAxsPortadaSchema,
+  SeccionDeAxsPanelSchema,
+  SeccionDeAxsAMedidaSchema,
+  SeccionDeAxsLujoSchema,
+  SeccionDeAxsCierreSchema,
   SeccionDePasarelaDeProductosSchema,
   SeccionDeProductoEstrellaSchema,
 ]);

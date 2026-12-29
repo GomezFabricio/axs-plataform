@@ -91,6 +91,11 @@ export interface Config {
     decantsQueEs: DecantsQueEs;
     decantsComoPedir: DecantsComoPedir;
     decantsCombos: DecantsCombos;
+    axsPortada: AxsPortada;
+    axsPanel: AxsPanel;
+    axsAMedida: AxsAMedida;
+    axsLujo: AxsLujo;
+    axsCierre: AxsCierre;
     pasarelaDeProductos: PasarelaDeProductos;
     productoEstrella: ProductoEstrella;
   };
@@ -497,6 +502,11 @@ export interface Portada {
             | 'decantsQueEs'
             | 'decantsComoPedir'
             | 'decantsCombos'
+            | 'axsPortada'
+            | 'axsPanel'
+            | 'axsAMedida'
+            | 'axsLujo'
+            | 'axsCierre'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -545,6 +555,11 @@ export interface Portada {
             | 'decantsQueEs'
             | 'decantsComoPedir'
             | 'decantsCombos'
+            | 'axsPortada'
+            | 'axsPanel'
+            | 'axsAMedida'
+            | 'axsLujo'
+            | 'axsCierre'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -815,6 +830,11 @@ export interface Enlaces {
                 | 'decantsQueEs'
                 | 'decantsComoPedir'
                 | 'decantsCombos'
+                | 'axsPortada'
+                | 'axsPanel'
+                | 'axsAMedida'
+                | 'axsLujo'
+                | 'axsCierre'
                 | 'pasarelaDeProductos'
                 | 'productoEstrella'
               )
@@ -998,6 +1018,11 @@ export interface Propuestas {
                   | 'decantsQueEs'
                   | 'decantsComoPedir'
                   | 'decantsCombos'
+                  | 'axsPortada'
+                  | 'axsPanel'
+                  | 'axsAMedida'
+                  | 'axsLujo'
+                  | 'axsCierre'
                   | 'pasarelaDeProductos'
                   | 'productoEstrella'
                 )
@@ -1106,6 +1131,11 @@ export interface Catalogo {
           | 'decantsQueEs'
           | 'decantsComoPedir'
           | 'decantsCombos'
+          | 'axsPortada'
+          | 'axsPanel'
+          | 'axsAMedida'
+          | 'axsLujo'
+          | 'axsCierre'
           | 'pasarelaDeProductos'
           | 'productoEstrella'
         )
@@ -1245,6 +1275,11 @@ export interface Destacados {
           | 'decantsQueEs'
           | 'decantsComoPedir'
           | 'decantsCombos'
+          | 'axsPortada'
+          | 'axsPanel'
+          | 'axsAMedida'
+          | 'axsLujo'
+          | 'axsCierre'
           | 'pasarelaDeProductos'
           | 'productoEstrella'
         )
@@ -1317,6 +1352,11 @@ export interface Promociones {
           | 'decantsQueEs'
           | 'decantsComoPedir'
           | 'decantsCombos'
+          | 'axsPortada'
+          | 'axsPanel'
+          | 'axsAMedida'
+          | 'axsLujo'
+          | 'axsCierre'
           | 'pasarelaDeProductos'
           | 'productoEstrella'
         )
@@ -1401,6 +1441,11 @@ export interface Local {
             | 'decantsQueEs'
             | 'decantsComoPedir'
             | 'decantsCombos'
+            | 'axsPortada'
+            | 'axsPanel'
+            | 'axsAMedida'
+            | 'axsLujo'
+            | 'axsCierre'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -1464,6 +1509,11 @@ export interface SabrinaHero {
             | 'decantsQueEs'
             | 'decantsComoPedir'
             | 'decantsCombos'
+            | 'axsPortada'
+            | 'axsPanel'
+            | 'axsAMedida'
+            | 'axsLujo'
+            | 'axsCierre'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -1512,6 +1562,11 @@ export interface SabrinaHero {
             | 'decantsQueEs'
             | 'decantsComoPedir'
             | 'decantsCombos'
+            | 'axsPortada'
+            | 'axsPanel'
+            | 'axsAMedida'
+            | 'axsLujo'
+            | 'axsCierre'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -1764,6 +1819,11 @@ export interface SabrinaPack {
             | 'decantsQueEs'
             | 'decantsComoPedir'
             | 'decantsCombos'
+            | 'axsPortada'
+            | 'axsPanel'
+            | 'axsAMedida'
+            | 'axsLujo'
+            | 'axsCierre'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -1913,6 +1973,11 @@ export interface DecantsQueEs {
             | 'decantsQueEs'
             | 'decantsComoPedir'
             | 'decantsCombos'
+            | 'axsPortada'
+            | 'axsPanel'
+            | 'axsAMedida'
+            | 'axsLujo'
+            | 'axsCierre'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -1996,6 +2061,11 @@ export interface DecantsComoPedir {
             | 'decantsQueEs'
             | 'decantsComoPedir'
             | 'decantsCombos'
+            | 'axsPortada'
+            | 'axsPanel'
+            | 'axsAMedida'
+            | 'axsLujo'
+            | 'axsCierre'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -2091,6 +2161,11 @@ export interface DecantsCombos {
           | 'decantsQueEs'
           | 'decantsComoPedir'
           | 'decantsCombos'
+          | 'axsPortada'
+          | 'axsPanel'
+          | 'axsAMedida'
+          | 'axsLujo'
+          | 'axsCierre'
           | 'pasarelaDeProductos'
           | 'productoEstrella'
         )
@@ -2109,6 +2184,234 @@ export interface DecantsCombos {
   id?: string | null;
   blockName?: string | null;
   blockType: 'decantsCombos';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "axsPortada".
+ */
+export interface AxsPortada {
+  variante: 'muestrario';
+  visible?: boolean | null;
+  /**
+   * Entra en dos líneas como máximo en el celular.
+   */
+  titulo: string;
+  /**
+   * Hasta 20 palabras.
+   */
+  texto: string;
+  /**
+   * Las capturas de los sitios de muestra, en una sola imagen. Se ve desde 768 px de ancho. Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen: number | Medio;
+  /**
+   * Una sola captura. Se ve hasta 767 px de ancho. Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagenCelular: number | Medio;
+  /**
+   * Va debajo de la foto. Tiene que decir que los sitios son de muestra.
+   */
+  leyenda: string;
+  /**
+   * Va debajo de la foto del celular. Tiene que decir que el sitio es de muestra.
+   */
+  leyendaCelular: string;
+  /**
+   * Lleva al alta con el plan genérico. También lo repite la cabecera.
+   */
+  textoDelBoton: string;
+  /**
+   * Es el de todo botón del plan genérico cuando el alta sola está cerrada o no hay ningún rubro abierto.
+   */
+  textoDelBotonSinAlta: string;
+  enlaceSecundario: {
+    texto: string;
+    destino: 'planes' | 'aMedida';
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'axsPortada';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "axsPanel".
+ */
+export interface AxsPanel {
+  variante: 'celulares';
+  visible?: boolean | null;
+  titulo: string;
+  texto: string;
+  /**
+   * De 2 a 4. La primera se ve grande y las demás, más chicas. Solo de sitios de muestra.
+   */
+  capturas: {
+    /**
+     * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+     */
+    imagen: number | Medio;
+    titulo: string;
+    texto: string;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'axsPanel';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "axsAMedida".
+ */
+export interface AxsAMedida {
+  variante: 'encargo';
+  visible?: boolean | null;
+  titulo: string;
+  texto: string;
+  /**
+   * Lo que dice el menú de la cabecera para llegar a esta página.
+   */
+  etiquetaDelMenu: string;
+  /**
+   * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen: number | Medio;
+  /**
+   * De 3 a 5, en el orden en que se ven: cómo es el encargo, paso a paso.
+   */
+  puntos: {
+    titulo: string;
+    texto: string;
+    id?: string | null;
+  }[];
+  /**
+   * De 1 a 2, en el orden en que se ven.
+   */
+  ejemplos: {
+    nombre: string;
+    /**
+     * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+     */
+    imagen: number | Medio;
+    /**
+     * Desmarcalo solo si es el sitio real de un negocio, con su permiso.
+     */
+    inventado?: boolean | null;
+    /**
+     * Va debajo de la captura. Es obligatoria si el sitio es inventado, por ejemplo «Sitio de muestra. Rocío Villalba es una persona inventada.».
+     */
+    aclaracion?: string | null;
+    enlace?: {
+      /**
+       * Si lo dejás vacío, el ejemplo no lleva enlace.
+       */
+      texto?: string | null;
+      /**
+       * Empieza con https://. Si lo dejás vacío, el ejemplo no lleva enlace.
+       */
+      url?: string | null;
+    };
+    id?: string | null;
+  }[];
+  /**
+   * Por ejemplo «Lo entregamos en 15 días desde que nos mandás tu material.».
+   */
+  plazo: string;
+  /**
+   * Lleva al alta con el plan a medida.
+   */
+  textoDelBoton: string;
+  /**
+   * El enlace del resumen del inicio a la página de «A medida».
+   */
+  textoDelEnlace: string;
+  seo: {
+    titulo: string;
+    descripcion: string;
+    /**
+     * Opcional. Se ve cuando se comparte la página en redes. Mejor de 1200 por 630 píxeles. Formatos: JPG, PNG, WebP o AVIF.
+     */
+    imagen?: (number | null) | Medio;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'axsAMedida';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "axsLujo".
+ */
+export interface AxsLujo {
+  variante: 'grabacion';
+  visible?: boolean | null;
+  titulo: string;
+  texto: string;
+  /**
+   * Video nuevo o uno ya cargado en la biblioteca. Solo MP4, de hasta 10 MB.
+   */
+  video: number | Video;
+  /**
+   * Se ve antes de reproducir el video. Formatos: JPG, PNG, WebP o AVIF.
+   */
+  poster: number | Medio;
+  /**
+   * Se puede usar {monto}: el precio del extra, tal como está en la lista de precios.
+   */
+  textoDelPrecio: string;
+  enlaceALaDemo?: {
+    /**
+     * Si lo dejás vacío, la sección no lleva enlace.
+     */
+    texto?: string | null;
+    /**
+     * Empieza con https://. Si lo dejás vacío, la sección no lleva enlace.
+     */
+    url?: string | null;
+  };
+  /**
+   * Por ejemplo «Se cotizan aparte del diseño.».
+   */
+  nota: string;
+  textoDelBoton: string;
+  /**
+   * Va dentro del botón, por ejemplo «10 s, sin sonido».
+   */
+  detalleDelVideo: string;
+  /**
+   * Opcional. La misma sección, quieta, en el sitio del cliente. Sin foto, no se ve.
+   */
+  captura?: {
+    /**
+     * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+     */
+    imagen?: (number | null) | Medio;
+    /**
+     * Va debajo de la captura.
+     */
+    leyenda?: string | null;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'axsLujo';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "axsCierre".
+ */
+export interface AxsCierre {
+  variante: 'llamado';
+  visible?: boolean | null;
+  titulo: string;
+  texto: string;
+  /**
+   * Lleva al alta con el plan genérico.
+   */
+  textoDelBoton: string;
+  /**
+   * Lleva al alta con el plan a medida.
+   */
+  textoDelSecundario: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'axsCierre';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2179,6 +2482,11 @@ export interface PasarelaDeProductos {
           | 'decantsQueEs'
           | 'decantsComoPedir'
           | 'decantsCombos'
+          | 'axsPortada'
+          | 'axsPanel'
+          | 'axsAMedida'
+          | 'axsLujo'
+          | 'axsCierre'
           | 'pasarelaDeProductos'
           | 'productoEstrella'
         )
@@ -2273,6 +2581,11 @@ export interface ProductoEstrella {
             | 'decantsQueEs'
             | 'decantsComoPedir'
             | 'decantsCombos'
+            | 'axsPortada'
+            | 'axsPanel'
+            | 'axsAMedida'
+            | 'axsLujo'
+            | 'axsCierre'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -2474,6 +2787,11 @@ export interface Sitio {
         | DecantsQueEs
         | DecantsComoPedir
         | DecantsCombos
+        | AxsPortada
+        | AxsPanel
+        | AxsAMedida
+        | AxsLujo
+        | AxsCierre
         | PasarelaDeProductos
         | ProductoEstrella
       )[]
@@ -2563,6 +2881,11 @@ export interface Sitio {
               | 'decantsQueEs'
               | 'decantsComoPedir'
               | 'decantsCombos'
+              | 'axsPortada'
+              | 'axsPanel'
+              | 'axsAMedida'
+              | 'axsLujo'
+              | 'axsCierre'
               | 'pasarelaDeProductos'
               | 'productoEstrella'
             )
@@ -2716,6 +3039,11 @@ export interface Sitio {
             | 'decantsQueEs'
             | 'decantsComoPedir'
             | 'decantsCombos'
+            | 'axsPortada'
+            | 'axsPanel'
+            | 'axsAMedida'
+            | 'axsLujo'
+            | 'axsCierre'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )

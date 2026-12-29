@@ -22,7 +22,7 @@ beforeAll(async () => {
 async function tablasConLaColumna(): Promise<string[]> {
   const { rows } = await payload.db.drizzle.execute(sql`
     SELECT table_name FROM information_schema.columns
-    WHERE table_schema = 'public' AND column_name = 'texto_del_enlace' ORDER BY table_name`);
+    WHERE table_schema = 'public' AND column_name = 'texto_del_enlace' AND table_name LIKE '%sabrina_reels' ORDER BY table_name`);
   return rows.map((fila) => String(fila["table_name"]));
 }
 

@@ -80,6 +80,9 @@ export const LISTAS_CON_MINIMO: Readonly<Partial<Record<TipoDeSeccion, { campo: 
  * - `decantsComoPedir.pasos`: son exactamente tres y los pide Payload (`required`, `minRows` y `maxRows` de 3), con su propio mensaje.
  * - `decantsQueEs.medidas`: son de cero a tres y la sección se dibuja igual sin ninguna (DP13 del rediseño de los sitios); las pide el
  *   diseño del negocio, no el contrato.
+ * - `axsPanel.capturas`, `axsAMedida.puntos` y `axsAMedida.ejemplos`: las pide Payload (`required`, `minRows` y `maxRows`) solo si la
+ *   sección se ve, con su propio mensaje (`listaDeAxs`): una oculta puede quedar a medio cargar. Quedan fuera de `LISTAS_CON_MINIMO`
+ *   porque esa tabla guarda un solo mínimo por sección y «A medida» tiene dos listas con el suyo.
  * - `ajustes.pie.enlaces`: el pie se dibuja sin enlaces, y quien no tiene redes tiene que poder publicar.
  */
 export const LISTAS_SIN_MINIMO: readonly string[] = [
@@ -87,6 +90,9 @@ export const LISTAS_SIN_MINIMO: readonly string[] = [
   "sabrinaExperiencias.tambienOrganizo",
   "decantsComoPedir.pasos",
   "decantsQueEs.medidas",
+  "axsPanel.capturas",
+  "axsAMedida.puntos",
+  "axsAMedida.ejemplos",
   "ajustes.pie.enlaces",
 ];
 

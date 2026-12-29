@@ -25,8 +25,12 @@ const TRAMO = migracionesEntre("_decants_secciones_valores", "_decants_secciones
 const VALORES = migracionDelTramo(TRAMO, "_decants_secciones_valores");
 const BLOQUES = migracionDelTramo(TRAMO, "_decants_secciones_bloques");
 const SECCIONES_DEL_REDISENO = migracionDelTramo(migracionesEntre("_rediseno_secciones", "_rediseno_secciones"), "_rediseno_secciones");
+/** Los bloques de Axs (tarea 3 del sitio de Axs) suman cinco destinos que la de valores de decants suelta al rearmar el tipo: bajan antes y suben después. */
+const BLOQUES_DE_AXS = migracionDelTramo(migracionesEntre("_bloques_de_axs_1", "_bloques_de_axs_1"), "_bloques_de_axs_1");
 
 const DESTINOS_NUEVOS = ["decantsQueEs", "decantsComoPedir", "decantsCombos"];
+/** Los que suman los bloques de Axs: van antes de la pasarela, después de los de decants. */
+const DESTINOS_DE_AXS = ["axsPortada", "axsPanel", "axsAMedida", "axsLujo", "axsCierre"];
 
 /** Las tablas que crea la de bloques: las tres secciones, sus listas y sus versiones. */
 const TABLAS_NUEVAS = /^_?sitios(_v)?_blocks_decants_/;
@@ -64,7 +68,7 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
   it("son las dos que anteceden a las veinticinco últimas registradas (la del molde, la de la nota de la pasarela, la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas, la de los datos del pagador, la del link de los cobros, la de la resolución de las transferencias, la de los avisos que no salieron, la de los intentos de cancelar, las que siguen de cobros y del alta, y las cinco del rediseño), la de valores antes que la de bloques", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-28)).toEqual([
+    expect(nombres.slice(-29)).toEqual([
       "decants_secciones_valores",
       "decants_secciones_bloques",
       "decants_valores",
@@ -93,8 +97,9 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
       "rediseno_secciones",
       "rediseno_contador",
       "molde_axs_valores",
+      "bloques_de_axs_1",
     ]);
-    expect(migrations.at(-27)?.name).toBe(BLOQUES.name);
+    expect(migrations.at(-28)?.name).toBe(BLOQUES.name);
   });
 
   it("la comprobación mira cada columna que usa el destino de una acción, también las de los tres bloques nuevos", async () => {
@@ -120,7 +125,9 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
-    // Las medidas de «Qué es» (tarea 4 del rediseño) cuelgan de la tabla de la sección: su migración baja antes y sube después.
+    // Las medidas de «Qué es» (tarea 4 del rediseño) cuelgan de la tabla de la sección: su migración baja antes y sube después. Los
+    // bloques de Axs, la última registrada, bajan primero y suben última.
+    await BLOQUES_DE_AXS.down(argumentos);
     await SECCIONES_DEL_REDISENO.down(argumentos);
     await BLOQUES.down(argumentos);
     await VALORES.down(argumentos);
@@ -128,12 +135,13 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
     await VALORES.up(argumentos);
     await BLOQUES.up(argumentos);
     await SECCIONES_DEL_REDISENO.up(argumentos);
+    await BLOQUES_DE_AXS.up(argumentos);
 
     for (const destino of DESTINOS_NUEVOS) expect(revertido.destinos).not.toContain(destino);
     expect(revertido.destinos).toContain("productoEstrella");
     expect(revertido.destinos).toContain("sabrinaReels");
     expect(revertido.tablas).toEqual([]);
-    expect(await destinos()).toEqual([...revertido.destinos.slice(0, -2), ...DESTINOS_NUEVOS, "pasarelaDeProductos", "productoEstrella"]);
+    expect(await destinos()).toEqual([...revertido.destinos.slice(0, -2), ...DESTINOS_NUEVOS, ...DESTINOS_DE_AXS, "pasarelaDeProductos", "productoEstrella"]);
     expect(await esquema()).toEqual(antes);
   });
 
@@ -211,7 +219,7 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
       "No se puede revertir la colección de productos: la tabla «productos» tiene 1 producto. Pasalo a mano a otro lado o borralo antes de revertir: la migración no borra productos.";
 
     try {
-      await expect(migrations.at(-1)!.down(argumentos)).rejects.toThrow(MENSAJE);
+      await expect(migrations.at(-2)!.down(argumentos)).rejects.toThrow(MENSAJE);
       // Y si quedaron en lotes distintos, la de bloques y la de valores, que bajan después, también se niegan.
       await expect(BLOQUES.down(argumentos)).rejects.toThrow(MENSAJE);
       await expect(VALORES.down(argumentos)).rejects.toThrow(MENSAJE);

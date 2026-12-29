@@ -47,6 +47,10 @@ import { comprobarQueNingunaPortadaTengaDatosDelGiro } from '../migrations/20261
 import { comprobarQueNingunaSeccionTengaDatosDelRediseno } from '../migrations/20261229_081710_rediseno_secciones'
 import { comprobarQueNingunCatalogoTengaElContadorCambiado } from '../migrations/20261229_121654_rediseno_contador'
 import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDelMoldeDeAxs } from '../migrations/20261229_204710_molde_axs_valores'
+import {
+  comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLosBloquesDeAxs,
+  comprobarQueNoHaySeccionesDeAxs,
+} from '../migrations/20261229_214028_bloques_de_axs_1'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
@@ -168,6 +172,8 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: (db) => existeLaTabla(db, 'sitios_blocks_axs_portada'), comprobar: comprobarQueNoHaySeccionesDeAxs },
+  { sigue: siempre, comprobar: valoresDeLosBloquesDeAxs },
   { sigue: siempre, comprobar: valoresDelMoldeDeAxs },
   { sigue: (db) => existeLaColumna(db, 'sitios_blocks_catalogo', 'textos_contador'), comprobar: comprobarQueNingunCatalogoTengaElContadorCambiado },
   { sigue: (db) => existeLaColumna(db, 'sitios_blocks_catalogo', 'textos_ver_la_ficha'), comprobar: comprobarQueNingunaSeccionTengaDatosDelRediseno },

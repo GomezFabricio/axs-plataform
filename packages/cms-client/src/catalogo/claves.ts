@@ -1,4 +1,10 @@
 import {
+  ETIQUETAS_DE_AXS_CON_BLOQUE,
+  FAMILIAS_DE_AXS_CON_BLOQUE,
+  TIPOS_DE_AXS_CON_BLOQUE,
+  VARIANTES_DE_AXS_CON_BLOQUE,
+} from "./axs/claves";
+import {
   ETIQUETAS_DE_DECANTS,
   FAMILIAS_DE_DECANTS,
   TIPOS_DE_DECANTS,
@@ -18,7 +24,19 @@ export * from "../cobros/claves";
 export * from "../alta/claves";
 export { TIPOS_DE_DECANTS } from "./decants/claves";
 // Las del sitio de Axs, también por la entrada liviana: el panel lee las marcas de cada texto sin cargar Zod (DP5).
-export { ETIQUETAS_DE_AXS, FAMILIAS_DE_AXS, MARCAS_DE_AXS, TIPOS_DE_AXS, VARIANTES_DE_AXS, type MarcaDeAxs, type TipoDeAxs } from "./axs/claves";
+export {
+  DESTINOS_DEL_ENLACE_SECUNDARIO,
+  ETIQUETAS_DE_AXS,
+  FAMILIAS_DE_AXS,
+  MARCAS_DE_AXS,
+  TIPOS_DE_AXS,
+  TIPOS_DE_AXS_CON_BLOQUE,
+  VARIANTES_DE_AXS,
+  type DestinoDelEnlaceSecundario,
+  type MarcaDeAxs,
+  type TipoDeAxs,
+  type TipoDeAxsConBloque,
+} from "./axs/claves";
 export { SLUGS_RESERVADOS, esSlugDeSubdominio, esSlugReservado } from "./reservados";
 export * from "./productos";
 
@@ -66,8 +84,11 @@ export const TIPOS_DE_LUJO = ["pasarelaDeProductos", "productoEstrella"] as cons
 
 export type TipoDeLujo = (typeof TIPOS_DE_LUJO)[number];
 
-/** Catálogo, después las exclusivas de Sabrina, las de decants y al final las de lujo, en ese orden. */
-export const TIPOS_DE_SECCION = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_DECANTS, ...TIPOS_DE_LUJO] as const;
+/**
+ * Catálogo, después las exclusivas de Sabrina, las de decants, las de Axs que ya tienen bloque (tarea 3 del sitio de Axs; la tarea 4
+ * suma las otras tres) y al final las de lujo, en ese orden.
+ */
+export const TIPOS_DE_SECCION = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_DECANTS, ...TIPOS_DE_AXS_CON_BLOQUE, ...TIPOS_DE_LUJO] as const;
 
 export type TipoDeSeccion = (typeof TIPOS_DE_SECCION)[number];
 
@@ -97,6 +118,7 @@ export const VARIANTES = {
   local: ["fotoYDatos", "datos"],
   ...VARIANTES_DE_SABRINA,
   ...VARIANTES_DE_DECANTS,
+  ...VARIANTES_DE_AXS_CON_BLOQUE,
   pasarelaDeProductos: ["escenario", "giros"],
   productoEstrella: ["secuencia"],
 } as const satisfies Record<TipoDeSeccion, readonly string[]>;
@@ -150,6 +172,7 @@ export const FAMILIAS = {
   local: { fotoYDatos: "imagenYTexto", datos: "datos" },
   ...FAMILIAS_DE_SABRINA,
   ...FAMILIAS_DE_DECANTS,
+  ...FAMILIAS_DE_AXS_CON_BLOQUE,
   pasarelaDeProductos: { escenario: "escenario", giros: "escenario" },
   productoEstrella: { secuencia: "escenario" },
 } as const satisfies { readonly [T in TipoDeSeccion]: { readonly [V in VarianteDe<T>]: Familia } };
@@ -314,6 +337,7 @@ export const ETIQUETAS_DE_TIPO = {
   local: "Local",
   ...ETIQUETAS_DE_SABRINA,
   ...ETIQUETAS_DE_DECANTS,
+  ...ETIQUETAS_DE_AXS_CON_BLOQUE,
   pasarelaDeProductos: "Pasarela de productos",
   productoEstrella: "Producto estrella",
 } as const satisfies Record<TipoDeSeccion, string>;

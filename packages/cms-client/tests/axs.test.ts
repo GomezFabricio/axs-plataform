@@ -67,11 +67,13 @@ describe("las claves del sitio de Axs", () => {
     });
   });
 
-  it("las exclusivas todavía no están en TIPOS_DE_SECCION: entran con su bloque, en las tareas 3 y 4", () => {
+  it("cinco de las exclusivas ya están en TIPOS_DE_SECCION (tarea 3); las otras tres entran con su bloque en la tarea 4", () => {
+    const conBloque = ["axsPortada", "axsPanel", "axsAMedida", "axsLujo", "axsCierre"];
     for (const tipo of TIPOS_DE_AXS) {
-      expect(TIPOS_DE_SECCION as readonly string[], tipo).not.toContain(tipo);
-      expect(Object.hasOwn(VARIANTES, tipo), tipo).toBe(false);
-      expect(Object.hasOwn(FAMILIAS, tipo), tipo).toBe(false);
+      const entro = conBloque.includes(tipo);
+      expect((TIPOS_DE_SECCION as readonly string[]).includes(tipo), tipo).toBe(entro);
+      expect(Object.hasOwn(VARIANTES, tipo), tipo).toBe(entro);
+      expect(Object.hasOwn(FAMILIAS, tipo), tipo).toBe(entro);
     }
   });
 
@@ -135,18 +137,24 @@ describe("el molde axs", () => {
     expect(Object.keys(MOLDES).at(-1)).toBe("axs");
   });
 
-  it("hasta que las exclusivas tengan su bloque, lista solo sus cinco tipos de catálogo, sin obligatorias y con un mínimo de 3", () => {
+  it("hasta la tarea 4 lista sus cinco tipos de catálogo y las cinco exclusivas con bloque, con la portada obligatoria y primera y un mínimo de 3", () => {
     expect(MOLDE_AXS.tipos).toEqual({
+      axsPortada: ["muestrario"],
       proposito: ["frase"],
       comoTrabajo: ["pasos"],
       testimonios: ["destacadoYLista"],
       faq: ["acordeon", "abierta"],
       contacto: ["formulario"],
+      axsPanel: ["celulares"],
+      axsAMedida: ["encargo"],
+      axsLujo: ["grabacion"],
+      axsCierre: ["llamado"],
     });
-    expect(MOLDE_AXS.obligatorias).toEqual([]);
-    expect(MOLDE_AXS.alPrincipio).toEqual([]);
+    expect(MOLDE_AXS.obligatorias).toEqual(["axsPortada"]);
+    expect(MOLDE_AXS.alPrincipio).toEqual(["axsPortada"]);
     expect(MOLDE_AXS.minimoDeVisibles).toBe(3);
-    for (const tipo of Object.keys(MOLDE_AXS.tipos)) expect(esTipoExclusivo(tipo as TipoDeSeccion), tipo).toBe(false);
+    for (const tipo of ["proposito", "comoTrabajo", "testimonios", "faq", "contacto"]) expect(esTipoExclusivo(tipo as TipoDeSeccion), tipo).toBe(false);
+    for (const tipo of ["axsPortada", "axsPanel", "axsAMedida", "axsLujo", "axsCierre"]) expect(esTipoExclusivo(tipo as TipoDeSeccion), tipo).toBe(true);
   });
 
   it("ofrece las paletas axsDia y axsNoche y los dos estilos de siempre", () => {

@@ -35,7 +35,7 @@ vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_molde_axs_valores");
+const TANDA = migracionesEntre("_marca_personal_valores", "_bloques_de_axs_1");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -68,7 +68,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes, las ocho de decants, las dieciocho de cobros y del alta (de la de los permisos de cobros a la de la colección de altas), las cinco del rediseño y la del molde de Axs, y la última registrada es la de los valores del molde de Axs", () => {
+  it("son las catorce de los dos moldes, las ocho de decants, las dieciocho de cobros y del alta (de la de los permisos de cobros a la de la colección de altas), las cinco del rediseño y las dos de Axs (el molde y los bloques), y la última registrada es la de los valores del molde de Axs", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -116,12 +116,13 @@ describe("la tanda de los moldes al bajar", () => {
       "rediseno_secciones",
       "rediseno_contador",
       "molde_axs_valores",
+      "bloques_de_axs_1",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });
 
-  it("un sitio del molde axs: cada una se niega por él, y es la primera negativa de la tanda: habla antes que un producto", async () => {
-    // Con un producto también, que es otra negativa de la tanda: habla la del molde de Axs, la primera.
+  it("un sitio del molde axs: cada una se niega por él y habla antes que un producto", async () => {
+    // Con un producto también, que es otra negativa de la tanda: habla la del molde de Axs, que va antes (la de los bloques de Axs no tiene nada que mirar).
     const clienta = await crearClienta();
     const sitio = await crearSitio(clienta, { publicado: false });
     await payload.db.drizzle.execute(sql`UPDATE sitios SET molde = 'axs' WHERE id = ${sitio.id}`);
@@ -133,6 +134,25 @@ describe("la tanda de los moldes al bajar", () => {
       await limpiarSinTaparElFallo(async () => {
         await payload.delete({ collection: "productos", id: producto.id, overrideAccess: true });
         await payload.db.drizzle.execute(sql`UPDATE sitios SET molde = 'sabrina' WHERE id = ${sitio.id}`);
+        await payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true });
+      });
+    }
+  });
+
+  it("una sección de Axs guardada: cada una se niega por ella, y es la primera negativa de la tanda: habla antes que el molde y que un producto", async () => {
+    // Con el molde axs y un producto también, que son otras negativas de la tanda: habla la de las secciones de Axs, la primera.
+    const clienta = await crearClienta();
+    const cierre = { blockType: "axsCierre", variante: "llamado", visible: false };
+    const sitio = await crearSitio(clienta, { publicado: false, datos: { molde: "axs", paleta: "axsDia", secciones: [cierre] } });
+    const producto = await crearProducto(clienta, { nombre: "Ámbar Wadi" });
+
+    try {
+      await cadaUnaSeNiega(
+        "No se pueden revertir las secciones de Axs: la tabla «sitios_blocks_axs_cierre» tiene 1 sección guardada. Quitala a mano de los sitios y de sus versiones antes de revertir: la migración no borra secciones.",
+      );
+    } finally {
+      await limpiarSinTaparElFallo(async () => {
+        await payload.delete({ collection: "productos", id: producto.id, overrideAccess: true });
         await payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true });
       });
     }

@@ -193,8 +193,11 @@ const MIGRACIONES_DE_PERFUMES = [
   // baja antes que todas y sube después.
   ...migracionesEntre("_rediseno_contador", "_rediseno_contador"),
   // El molde y las paletas de Axs (tarea 2 del sitio de Axs): valores nuevos de los tipos del molde y de la paleta, que la de decants
-  // suelta y vuelve a crear sin ellos. Es la última registrada: baja antes que todas y sube después.
+  // suelta y vuelve a crear sin ellos: baja después de la de los bloques de Axs y sube antes.
   ...migracionesEntre("_molde_axs_valores", "_molde_axs_valores"),
+  // Los bloques de Axs (tarea 3 del sitio de Axs): cinco valores nuevos del destino de una acción, que las de valores de esta tanda
+  // sueltan y vuelven a crear sin ellos, y las tablas de sus secciones. Es la última registrada: baja antes que todas y sube después.
+  ...migracionesEntre("_bloques_de_axs_1", "_bloques_de_axs_1"),
 ];
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */

@@ -964,3 +964,78 @@ hallazgos menores quedan para la revisión de cada tarea. Lo que se decidió:
 está mal:** son cambios de texto del plan; el más caro de revertir es B5, que, una vez construida la tarea 3, pide otra
 migración si se quiere volver a pedir siempre las fotos. Otra convención de nombres para las capturas es cambiar la
 constante antes de la tarea 6.
+
+
+## D65: La forma de `MARCAS_DE_AXS` (2026-12-29)
+
+**Qué:** `MARCAS_DE_AXS` (`packages/cms-client/src/catalogo/axs/claves.ts`) es un objeto cuya clave es el camino del campo tal cual lo
+escribe DP5 (`"axsRubros.rubros.textoDeLugares"`, `"axsPlanes.textos.conPagoInicial"`, `"axsLujo.textoDelPrecio"`) y cuyo valor es la lista
+de marcas con llaves (`["{monto}", "{cuotas}"]`), con el tipo `MarcaDeAxs` para cada una. El camino nombra el campo, no la fila: no lleva
+el número de elemento de una lista (`rubros.textoDeLugares`, no `rubros.0.textoDeLugares`). Sale también por `@axs/cms-client/claves`, sin
+Zod. **Por qué:** DP5 fijaba los campos y las marcas pero no la forma, y la leen dos consumidores que no comparten código: el panel (qué
+marcas decirle a quien edita) y la regla de cada guardado de la tarea 5 (rechazar una marca de otro campo o inventada). Un objeto
+indexado por el camino se consulta sin recorrer una lista. Un test de cada tarea (la 3 y la 4) comprueba que cada camino cae en un texto
+de su esquema y de su bloque. **Si está mal:** cambiar la forma a una lista de `{ seccion, campo, marcas }` es cambiar una constante y
+dos consumidores, ninguno de los cuales existe todavía salvo el test de la tarea 3. [Propuesta]
+
+## D66: Los valores de `axsNoche` que derivó la tarea 2 (2026-12-29)
+
+**Qué:** `axsNoche` (`packages/secciones/src/paletas/axs.ts`) tiene los seis valores de la sección 5 del diseño (`fondo #111318`,
+`superficie #1A1D24`, `texto #ECEEF2`, `acento #8FA6FF`, `textoSobreAcento #111318`, `acentoTexto #8FA6FF`) y el resto derivado de
+ellos, en el mismo tinte frío: `fondoAlterno #171A21`, `acentoSuave #232B45`, `textoSecundario #C3C8D3`, `textoTenue #A1A8B6`, `borde
+#2C313C`, `bordeTenue #22262F`, `textoDeTarjeta #ECEEF2`, `fondoTenido #161920`, `fondoTenidoIntenso #1D212A`, `fondoProposito #161920`,
+`botonSecundarioBorde #3A404D`, `marcoFotoFin #232B45`, `destacadoInicio #1A1D24`, `destacadoFin #171A22`, `franjaBorde #272C36`,
+`campoFondo #171A21`, `campoBorde #6B7487` y `tinteDeSombra #05060A`. **Por qué:** la maqueta aprobada dibuja solo `axsDia` (D63), así
+que la sección 5 solo fijaba seis valores y la paleta necesita todos los tokens del catálogo. Los derivados salen de la escala de grises
+fríos del propio `axsDia` espejada hacia lo oscuro, y pasan la matriz de contraste AA y la regla de la paleta oscura (luminancia menor
+que 0,05, D86) que ya recorren todo molde. **Si está mal:** la tarea 14 los ajusta con capturas de las dos paletas; cambiar un valor es
+una línea de ese archivo y `paletas.test.ts` solo fija los seis de la sección 5, así que el ajuste no rompe tests. [Propuesta]
+
+## D67: `sitios.test.ts` cambió: el panel de Axs ya ofrece el molde `axs` (2026-12-29)
+
+**Qué:** el test de `apps/cms/tests/integracion/sitios.test.ts` que fija la lista de valores y de opciones del campo `molde` de
+`sitios` pasó a incluir `axs` (valores: `sabrina`, `marcaPersonal`, `perfumes`, `casaBenitez`, `decants`, `axs`; ofrecidas: las mismas
+sin `casaBenitez`). **Por qué:** el campo `molde` lo edita solo Axs (`clientas.crear` y `clientas.editar`: «Lo fija Axs», no una
+clienta) y sus opciones son todos los moldes vigentes, así que desde la tarea 2 Axs puede elegir `axs` para cualquier sitio. El alta
+no se ve afectada: ofrece los rubros de `CLAVES_DE_MOLDE_GENERICO`, que no incluye `axs` (`collections/Altas.ts`). La tarea 2 no lo
+listaba en sus archivos porque el plan no lo preveía. **Costo si está mal:** un sitio de otra clienta con el molde `axs` mostraría
+secciones de la vidriera de Axs; hoy ese molde lista cinco tipos de catálogo y las cinco exclusivas con bloque, y la clienta no lo
+puede elegir. Ocultarlo del panel hasta la tarea 6 es un `filterOptions` más. [Propuesta]
+
+## D68: Las cinco exclusivas de la tarea 3, sus fotos y el ejemplo (2026-12-29)
+
+**Qué:** (a) Toda foto obligatoria de las cinco llega al contrato como `MedioOSiluetaSchema` (un medio, o `null` en la vista previa si falta
+o es de otro cliente, que el sitio dibuja como silueta) y todo video como `{ url }` con la dirección vacía si falta o es ajeno: es lo
+que ya hacen las fotos de catálogo y los reels. Lo publicado trae siempre un medio. (b) La captura de la sección de lujo y la imagen
+para compartir de cada `seo` son opcionales: sin foto del cliente, `captura` es `null` y `seo.imagen` es `null`. (c) Un ejemplo nace
+**inventado**: `inventado` es una casilla que parte tildada, así que lo que no se toca exige su aclaración y un negocio real se marca
+a propósito. (d) El enlace de un ejemplo y la demo del lujo son opcionales y llegan como `{ texto, url }` o `null` (nulo si falta el
+texto o la dirección; la dirección va por la regla 8). (e) Las listas con mínimo (`axsPanel.capturas` de 2 a 4, `axsAMedida.puntos` de
+3 a 5, `axsAMedida.ejemplos` de 1 a 2) las pide Payload (`required`, `minRows` y `maxRows`) solo si la sección se ve, y están en
+`LISTAS_SIN_MINIMO` con su razón: `LISTAS_CON_MINIMO` guarda un mínimo por sección y «A medida» tiene dos listas. **Por qué:** las
+secciones nacen ocultas y a medio cargar (B5, D64), y una sección oculta no se publica: quien la oculta no puede quedar sin publicar
+el resto. Sin el mínimo en el contrato, un borrador con una sola captura no rompe la vista previa. **Si está mal:** (a) y (b) cambian
+tipos que ya consumen las tareas 7 a 13, que todavía no empezaron; (c) invertir el valor de partida es una línea y una migración de
+datos de ninguna fila, porque la tabla nace en esta tarea; (e) mover las listas a una regla de publicación propia es una regla más en
+la tarea 5. [Propuesta]
+
+## D69: Una sola migración para las tablas y los destinos de la tarea 3 (2026-12-29)
+
+**Qué:** `20261229_214028_bloques_de_axs_1` crea las tablas de las cinco secciones y suma sus cinco claves al destino de una acción
+(`enum_accion_destino`) en la misma migración, a diferencia de `20261226_185037` y `20261226_185038` de decants, que los separaron.
+Su `down()` corre las negativas de la tanda y después las propias: se niega, sin tocar nada, si alguna de las cinco secciones está
+guardada (tabla principal o versiones) o si una acción lleva a una de ellas. En la tanda va con dos negativas, primeras de `NEGATIVAS`
+(las secciones y los valores). **Por qué:** D39 separa el valor nuevo de lo que lo usa porque Postgres no deja usar un valor agregado
+en la misma transacción, y acá ninguna tabla nueva tiene una columna `enum_accion_destino` (los bloques de Axs no tienen acciones:
+sus botones guardan solo el texto, D6, y el destino del enlace secundario de la portada es un tipo propio de dos valores). El brief
+de la tarea pedía una sola migración y el CLI generó una. **Si está mal:** separarla es mover los cinco `ALTER TYPE` y su `down()` a
+una migración anterior, como hizo decants; no cambia el esquema. [Propuesta]
+
+## D70: Una lista de transición para `TIPOS_DE_SECCION` hasta la tarea 4 (2026-12-29)
+
+**Qué:** `TIPOS_DE_AXS_CON_BLOQUE` (portada, panel, a medida, lujo y cierre, en el orden de `TIPOS_DE_AXS`) y sus variantes, familias y
+etiquetas (`catalogo/axs/claves.ts`) son lo que `TIPOS_DE_SECCION`, `VARIANTES`, `FAMILIAS` y `ETIQUETAS_DE_TIPO` suman hasta que la
+tarea 4 sume `axsRubros`, `axsPlanes` y `axsLegales` y los reemplace por `TIPOS_DE_AXS` entero. `MOLDE_AXS` lista esas cinco, con la
+portada obligatoria y al principio (`minimoDeVisibles` sigue en 3 hasta la tarea 4). **Por qué:** m7 del preflight: `BLOQUE_POR_TIPO`
+exige un bloque por cada tipo del catálogo, así que una exclusiva entra con su bloque. **Si está mal:** nada: es una constante que la
+tarea 4 borra. [Propuesta]

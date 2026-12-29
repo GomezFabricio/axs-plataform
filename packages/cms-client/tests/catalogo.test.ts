@@ -151,8 +151,18 @@ describe("catálogo de claves", () => {
     }
   });
 
-  it("los tipos son los de catálogo, después las exclusivas de Sabrina, las de decants y al final las de lujo, sin repetir", () => {
-    expect(TIPOS_DE_SECCION).toEqual([...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_DECANTS, ...TIPOS_DE_LUJO]);
+  it("los tipos son los de catálogo, después las exclusivas de Sabrina, las de decants, las de Axs que ya tienen bloque y al final las de lujo, sin repetir", () => {
+    expect(TIPOS_DE_SECCION).toEqual([
+      ...TIPOS_DE_CATALOGO,
+      ...TIPOS_DE_SABRINA,
+      ...TIPOS_DE_DECANTS,
+      "axsPortada",
+      "axsPanel",
+      "axsAMedida",
+      "axsLujo",
+      "axsCierre",
+      ...TIPOS_DE_LUJO,
+    ]);
     expect(TIPOS_DE_DECANTS).toEqual(["decantsQueEs", "decantsComoPedir", "decantsCombos"]);
     expect(TIPOS_DE_LUJO).toEqual(["pasarelaDeProductos", "productoEstrella"]);
     expect(new Set(TIPOS_DE_SECCION).size).toBe(TIPOS_DE_SECCION.length);
@@ -191,6 +201,11 @@ describe("catálogo de claves", () => {
       decantsQueEs: ["fotoYExplicacion", "definicion"],
       decantsComoPedir: ["pasos"],
       decantsCombos: ["porOcasion"],
+      axsPortada: ["muestrario"],
+      axsPanel: ["celulares"],
+      axsAMedida: ["encargo"],
+      axsLujo: ["grabacion"],
+      axsCierre: ["llamado"],
       pasarelaDeProductos: ["escenario", "giros"],
       productoEstrella: ["secuencia"],
     });
@@ -223,6 +238,11 @@ describe("catálogo de claves", () => {
       decantsQueEs: { fotoYExplicacion: "imagenYTexto", definicion: "frase" },
       decantsComoPedir: { pasos: "pasos" },
       decantsCombos: { porOcasion: "ofertas" },
+      axsPortada: { muestrario: "portada" },
+      axsPanel: { celulares: "imagenYTexto" },
+      axsAMedida: { encargo: "imagenYTexto" },
+      axsLujo: { grabacion: "video" },
+      axsCierre: { llamado: "frase" },
       pasarelaDeProductos: { escenario: "escenario", giros: "escenario" },
       productoEstrella: { secuencia: "escenario" },
     });

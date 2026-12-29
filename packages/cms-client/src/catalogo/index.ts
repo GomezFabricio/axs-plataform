@@ -16,3 +16,4 @@ export { NOMBRE_PROVISORIO_DE_DECANTS, PLANTILLA_DECANTS } from "./decants/plant
 export * from "./esquemas";
 export * from "./sabrina/esquemas";
 export * from "./decants/esquemas";
+export * from "./axs/esquemas";

@@ -10,6 +10,19 @@ import type {
   PrecioSchema,
 } from "./catalogo/esquemas";
 import type {
+  CapturaDelLujoSchema,
+  CapturaDelPanelSchema,
+  EjemploSchema,
+  EnlaceDeAxsSchema,
+  PuntoDeAMedidaSchema,
+  SeccionDeAxsAMedidaSchema,
+  SeccionDeAxsCierreSchema,
+  SeccionDeAxsLujoSchema,
+  SeccionDeAxsPanelSchema,
+  SeccionDeAxsPortadaSchema,
+  SeoDePaginaSchema,
+} from "./catalogo/axs/esquemas";
+import type {
   ComboSchema,
   PasoDeComoPedirSchema,
   SeccionDeDecantsComoPedirSchema,
@@ -137,3 +150,14 @@ export type PasoDeComoPedir = z.infer<typeof PasoDeComoPedirSchema>;
 export type SeccionDeDecantsComoPedir = z.infer<typeof SeccionDeDecantsComoPedirSchema>;
 export type Combo = z.infer<typeof ComboSchema>;
 export type SeccionDeDecantsCombos = z.infer<typeof SeccionDeDecantsCombosSchema>;
+export type EnlaceDeAxs = z.infer<typeof EnlaceDeAxsSchema>;
+export type Ejemplo = z.infer<typeof EjemploSchema>;
+export type SeoDePagina = z.infer<typeof SeoDePaginaSchema>;
+export type SeccionDeAxsPortada = z.infer<typeof SeccionDeAxsPortadaSchema>;
+export type CapturaDelPanel = z.infer<typeof CapturaDelPanelSchema>;
+export type SeccionDeAxsPanel = z.infer<typeof SeccionDeAxsPanelSchema>;
+export type PuntoDeAMedida = z.infer<typeof PuntoDeAMedidaSchema>;
+export type SeccionDeAxsAMedida = z.infer<typeof SeccionDeAxsAMedidaSchema>;
+export type CapturaDelLujo = z.infer<typeof CapturaDelLujoSchema>;
+export type SeccionDeAxsLujo = z.infer<typeof SeccionDeAxsLujoSchema>;
+export type SeccionDeAxsCierre = z.infer<typeof SeccionDeAxsCierreSchema>;
