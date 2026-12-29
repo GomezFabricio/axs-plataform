@@ -14,7 +14,7 @@ import { alSuceder, entregarSucesos, olvidarOyentes } from "@/cobros/eventos";
 import type { Correo, MensajeDeCorreo } from "@/cobros/puertos";
 import { enlaceDelBotonDeArrepentimiento, oyenteDeCorreos } from "@/cobros/servicios/avisar";
 import { conCandado, conCandadoDeLaCorrida } from "@/cobros/servicios/candado";
-import { descartarSuscripcionPendiente, iniciarSuscripcion } from "@/cobros/servicios/iniciarSuscripcion";
+import { MENSAJE_DEL_DESCARTE, descartarSuscripcionPendiente, iniciarSuscripcion } from "@/cobros/servicios/iniciarSuscripcion";
 import { confirmarTransferencia, informarTransferencia, rechazarTransferencia } from "@/cobros/servicios/transferencias";
 import { pieDeLosCorreosALaClienta } from "@/cobros/textos";
 import { parametrosDeAltas } from "@/globals/Parametros";
@@ -33,6 +33,7 @@ import {
   crearFilaDeAlta,
   crearPersona,
   crearProducto,
+  crearSuscripcion,
   obtenerPayloadDeTest,
   peticionDe,
   peticionDeSistema,
@@ -504,6 +505,113 @@ describe("vencerAlta: lo que no borra (Foco 9)", () => {
   });
 });
 
+describe("vencerAlta: lo que es de Axs y lo que no es del alta (ronda 1)", () => {
+  it("una suscripción que Axs creó desde Cobros (no cortesía) da tocadaPorAxs, pendiente o activa: no se descarta ni se entregan accesos", async () => {
+    // Con el mismo correo en el alta y en la suscripción: lo único que las distingue es que el alta todavía no pasó a `pagando`.
+    const correoPendiente = `pendiente-${Date.now()}@ejemplo.invalid`;
+    const correoActiva = `activa-${Date.now()}@ejemplo.invalid`;
+    const pendiente = await altaNueva(deps, payload, { correo: correoPendiente });
+    const activa = await altaNueva(deps, payload, { correo: correoActiva });
+    const sPendiente = await crearSuscripcion({ id: pendiente.clientaId }, { estado: "pendiente", pagadoHasta: null, inicioDelServicio: null, correoDelPagador: correoPendiente });
+    const sActiva = await crearSuscripcion({ id: activa.clientaId }, { correoDelPagador: correoActiva });
+
+    for (const [alta, suscripcion] of [[pendiente, sPendiente], [activa, sActiva]] as const) {
+      expect(await vencerAlta(payload, alta.altaId, deps, enHoras(25))).toEqual({ salteada: "tocadaPorAxs" });
+      expect(await existe("clientas", alta.clientaId)).toBe(true);
+      expect(await existe("sitios", alta.sitioId)).toBe(true);
+      expect(await suscripcionesDe(alta.clientaId)).toEqual([expect.objectContaining({ id: suscripcion.id, estado: suscripcion.estado })]);
+      expect(await leerAlta(alta.altaId)).toMatchObject({ estado: "vistaPrevia", venciendoDesde: null, saltadaPorque: "tocadaPorAxs" });
+    }
+    expect(vi.mocked(descartarSuscripcionPendiente)).not.toHaveBeenCalled();
+    expect(deps.correo.enviados).toEqual([]);
+  });
+
+  it("una suscripción de Axs a nombre de otro correo, sobre un alta que ya estaba pagando y todavía sin suscripción guardada, tampoco es del alta", async () => {
+    const alta = await altaNueva(deps, payload, { correo: `pagando-${Date.now()}@ejemplo.invalid` });
+    await escribirAlta(alta.altaId, { estado: "pagando" });
+    await crearSuscripcion({ id: alta.clientaId }, { estado: "pendiente", pagadoHasta: null, inicioDelServicio: null, correoDelPagador: "otra.persona@ejemplo.invalid" });
+
+    expect(await vencerAlta(payload, alta.altaId, deps, enHoras(25))).toEqual({ salteada: "tocadaPorAxs" });
+
+    expect(await existe("sitios", alta.sitioId)).toBe(true);
+    expect(vi.mocked(descartarSuscripcionPendiente)).not.toHaveBeenCalled();
+  });
+
+  it("un rechazo de B3 sobre una suscripción que no está paga no entrega accesos (pendiente, o terminada por otro motivo)", async () => {
+    for (const terminada of [false, true]) {
+      const alta = await altaConPagoPedido();
+      const [suscripcion] = await suscripcionesDe(alta.clientaId);
+      vi.mocked(descartarSuscripcionPendiente).mockImplementationOnce(async () => {
+        if (terminada) await payload.db.updateOne({ collection: "suscripciones", id: suscripcion!.id, data: { estado: "dadaDeBaja", motivoDeBaja: "baja" }, returning: false });
+        throw new ReglaIncumplida(MENSAJE_DEL_DESCARTE);
+      });
+
+      expect(await vencerAlta(payload, alta.altaId, deps, enHoras(73))).toEqual({ salteada: "pagoEnCurso" });
+
+      expect(await existe("clientas", alta.clientaId)).toBe(true);
+      expect(await leerAlta(alta.altaId)).toMatchObject({ estado: "pagando", venciendoDesde: null, saltadaPorque: "pagoEnCurso" });
+      const personas = await payload.find({ collection: "usuarios", where: { email: { equals: alta.correo } }, depth: 0, overrideAccess: true });
+      expect(personas.totalDocs).toBe(0);
+      expect(deps.correo.enviados.filter((mensaje) => mensaje.para === alta.correo)).toEqual([]);
+    }
+  });
+
+  /** Retiene el candado `alta:<cliente>` (el de `iniciarSuscripcion` y «Borrar el contenido» del 5) hasta que se llame a `soltar`. */
+  async function retenerElCandadoDelCliente(clientaId: number): Promise<{ dentro: Promise<void>; soltar: () => void; terminado: Promise<void> }> {
+    let soltar!: () => void;
+    let tomado!: () => void;
+    const puerta = new Promise<void>((resolver) => (soltar = resolver));
+    const dentro = new Promise<void>((resolver) => (tomado = resolver));
+    const terminado = conCandado(payload, `alta:${clientaId}`, async () => {
+      tomado();
+      await puerta;
+    });
+    return { dentro, soltar, terminado };
+  }
+
+  const ESPERA_PARA_VER_QUE_ESPERA_MS = 600;
+
+  it("el paso 1 espera el candado alta:<cliente>: no borra mientras otro lo tiene", async () => {
+    const alta = await altaNueva(deps, payload);
+    const retenido = await retenerElCandadoDelCliente(alta.clientaId);
+    await retenido.dentro;
+
+    const vence = vencerAlta(payload, alta.altaId, deps, enHoras(25));
+    await new Promise((resolver) => setTimeout(resolver, ESPERA_PARA_VER_QUE_ESPERA_MS));
+    expect(await existe("clientas", alta.clientaId)).toBe(true);
+    expect((await leerAlta(alta.altaId)).estado).toBe("vistaPrevia");
+
+    retenido.soltar();
+    await retenido.terminado;
+    expect(await vence).toBe("vencida");
+    expect(await existe("clientas", alta.clientaId)).toBe(false);
+  });
+
+  it("el paso 3 espera el candado alta:<cliente>: no anonimiza mientras otro lo tiene", async () => {
+    const alta = await altaConPagoPedido();
+    let retenido: Awaited<ReturnType<typeof retenerElCandadoDelCliente>> | undefined;
+    const verdadera = vi.mocked(descartarSuscripcionPendiente).getMockImplementation()!;
+    vi.mocked(descartarSuscripcionPendiente).mockImplementation(async (...args) => {
+      await verdadera(...args);
+      retenido = await retenerElCandadoDelCliente(alta.clientaId);
+      await retenido.dentro;
+    });
+
+    const vence = vencerAlta(payload, alta.altaId, deps, enHoras(73));
+    while (retenido === undefined) await new Promise((resolver) => setTimeout(resolver, 20));
+    await retenido.dentro;
+    await new Promise((resolver) => setTimeout(resolver, ESPERA_PARA_VER_QUE_ESPERA_MS));
+    const clienta = await payload.findByID({ collection: "clientas", id: alta.clientaId, depth: 0, overrideAccess: true });
+    expect(clienta.anonimizadaEn).toBeFalsy();
+    expect(await existe("sitios", alta.sitioId)).toBe(true);
+
+    retenido.soltar();
+    await retenido.terminado;
+    expect(await vence).toBe("vencida");
+    expect(await existe("sitios", alta.sitioId)).toBe(false);
+  });
+});
+
 describe("vencerAlta: tres fases y un solo candado a la vez (D49, D64)", () => {
   it("pagar y vencerAlta a la vez sobre un alta sin suscripción: o se paga o se vence, nunca una suscripción de un cliente borrado", async () => {
     for (let vuelta = 0; vuelta < 4; vuelta++) {
@@ -792,26 +900,53 @@ describe("avanzarAltas: accesos, huellas y consultas", () => {
     expect(quedan.docs.map((fila) => fila.id).sort()).toEqual([reciente.id, unAltaVencida.id].sort());
   });
 
-  it("pasadas 10 consultas del día sale un solo consultasDelDia", async () => {
-    const ahora = new Date(AHORA);
-    for (let n = 0; n < 13; n++) {
-      await crearFilaDeAlta({ plan: "aMedida", estado: "consulta", nombre: `Persona ${n}`, createdAt: new Date(ahora.getTime() - (n + 1) * 60_000).toISOString() });
+  /** Las consultas de un día, de la más vieja a la más nueva: `Persona 0` es la primera. Cada una, un minuto después de la anterior. */
+  async function consultasDelDia(desde: Date, cuantas: number): Promise<void> {
+    for (let n = 0; n < cuantas; n++) {
+      await crearFilaDeAlta({ plan: "aMedida", estado: "consulta", nombre: `Persona ${n}`, createdAt: new Date(desde.getTime() + n * 60_000).toISOString() });
     }
+  }
 
-    await avanzarAltas(payload, deps, ahora);
-    await avanzarAltas(payload, deps, new Date(ahora.getTime() + 60_000));
+  it("pasadas 10 consultas del día sale un solo consultasDelDia, con las que pasaron de 10 y al día siguiente", async () => {
+    const dia = new Date("2027-03-10T09:00:00-03:00");
+    await consultasDelDia(dia, 12);
+    // Una más, llegada después de todo lo demás del día: también tiene que estar en el correo.
+    await crearFilaDeAlta({ plan: "aMedida", estado: "consulta", nombre: "Persona tardía", createdAt: new Date("2027-03-10T23:30:00-03:00").toISOString() });
 
+    // Durante el día no sale: el día no cerró y todavía pueden llegar más.
+    const delMismoDia = await avanzarAltas(payload, deps, new Date("2027-03-10T23:45:00-03:00"));
+    expect(delMismoDia.consultasDelDia).toBe(false);
+    expect(deps.correo.enviados.filter((mensaje) => mensaje.para === CORREO_DE_AXS)).toEqual([]);
+
+    const alDiaSiguiente = await avanzarAltas(payload, deps, new Date("2027-03-11T00:05:00-03:00"));
+    const otraVez = await avanzarAltas(payload, deps, new Date("2027-03-11T12:00:00-03:00"));
+
+    expect(alDiaSiguiente.consultasDelDia).toBe(true);
+    expect(otraVez.consultasDelDia).toBe(false);
     const aAxs = deps.correo.enviados.filter((mensaje) => mensaje.para === CORREO_DE_AXS);
     expect(aAxs).toHaveLength(1);
-    expect(aAxs[0]!.asunto).toBe("Consultas del día: 13");
+    // Las que pasaron de 10: la 11, la 12 y la tardía. Las diez primeras ya habían salido una por una.
+    expect(aAxs[0]!.asunto).toBe("Consultas del día: 3");
+    for (const nombre of ["Persona 10", "Persona 11", "Persona tardía"]) expect(aAxs[0]!.texto).toContain(`- ${nombre}:`);
+    for (const nombre of ["Persona 0", "Persona 9"]) expect(aAxs[0]!.texto).not.toContain(`- ${nombre}:`);
+  });
+
+  it("un día que pasó sin corrida se avisa en la siguiente que corre, una sola vez", async () => {
+    await consultasDelDia(new Date("2027-03-10T09:00:00-03:00"), 12);
+
+    await avanzarAltas(payload, deps, new Date("2027-03-12T08:00:00-03:00"));
+    await avanzarAltas(payload, deps, new Date("2027-03-12T09:00:00-03:00"));
+
+    const aAxs = deps.correo.enviados.filter((mensaje) => mensaje.para === CORREO_DE_AXS);
+    expect(aAxs.map((mensaje) => mensaje.asunto)).toEqual(["Consultas del día: 2"]);
   });
 
   it("con 10 consultas o menos en el día no sale consultasDelDia", async () => {
-    const ahora = new Date(AHORA);
-    for (let n = 0; n < 10; n++) await crearFilaDeAlta({ plan: "aMedida", estado: "consulta", createdAt: new Date(ahora.getTime() - (n + 1) * 60_000).toISOString() });
+    await consultasDelDia(new Date("2027-03-10T09:00:00-03:00"), 10);
 
-    await avanzarAltas(payload, deps, ahora);
+    const resumen = await avanzarAltas(payload, deps, new Date("2027-03-11T12:00:00-03:00"));
 
+    expect(resumen.consultasDelDia).toBe(false);
     expect(deps.correo.enviados.filter((mensaje) => mensaje.para === CORREO_DE_AXS)).toEqual([]);
   });
 });

@@ -791,3 +791,19 @@ tope es una constante; el momento de apagar `enAlta` es una línea. [Propuesta]
 
 **Por qué:** cada punto cierra algo del Foco 4, 9 o 3, o que el código no dejaba hacer como decía el plan. **Si está mal:** `vigente` es
 una palabra del resultado; el orden de la corrida son dos líneas; la excepción del D68 es una línea. [Propuesta]
+
+## D81: Ronda 1 de la tarea 12: lo que es de Axs, el correo de las consultas y el orden de los candados (2026-12-29)
+
+**Qué:** la revisión de `altas:avanzar` cambió cuatro cosas de D80.
+- **Qué suscripción es del alta.** Una cortesía nunca; la de `alta.suscripcion` siempre; y las que `pagar` armó y todavía no guardó, o que se
+  descartaron al cambiar de idea, solo si el alta ya estaba `pagando` y la suscripción es a nombre del correo del alta. En `vistaPrevia`
+  toda suscripción del cliente la armó Axs (por ejemplo desde «Cobros»): `tocadaPorAxs`, la limpieza no la descarta ni borra nada (D50).
+- **`consultasDelDia` mira el día cerrado.** La primera corrida después de la medianoche manda **un** correo por el día anterior, con las
+  consultas que pasaron de `consultasPorDiaSinAgrupar` (las primeras ya salieron solas) y las que llegaron tarde. Mira hasta tres días para
+  atrás, para que un comando caído no pierda un día. Reemplaza lo de D80. El texto inicial del correo dice «Hoy llegaron…»: es un parámetro
+  que Axs puede cambiar; ajustarlo a «ayer» pide cambiar el valor inicial.
+- **Los accesos solo con la suscripción paga.** Si B3 se niega y la suscripción no está paga (o terminó por otro motivo), no se entregan accesos.
+- **El candado `alta:<cliente>`** se toma en los pasos 1 y 3, después del del alta y antes de leer, como `borrarContenido`.
+
+**Por qué:** la limpieza borra datos, y lo que no se puede probar que es del alta se trata como de Axs. **Si está mal:** cada punto es una
+condición o una línea. [Propuesta]

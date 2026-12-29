@@ -31,7 +31,7 @@ import { hayDebitosSinCancelar, vencerAlta } from "./vencer";
  *    (`reintentarAccesos`), solo si `necesitaReintento` lo dice: `reintentarAccesos` responde `fallido` también cuando no había nada que
  *    reenviar, y sin ese filtro cada alta con sus accesos ya enviados contaría como un fallo.
  * 4. **Huellas de la dirección** de más de 24 horas, en altas y en consultas (D59).
- * 5. **Consultas viejas** (más de `diasDeConservacionDeConsultas` días) y el correo `consultasDelDia`, uno por día.
+ * 5. **Consultas viejas** (más de `diasDeConservacionDeConsultas` días) y el correo `consultasDelDia`: uno por cada día ya cerrado, con las consultas que pasaron de `consultasPorDiaSinAgrupar`.
  * 6. **El correo de las vencidas**, que quedó mientras algún débito seguía cancelándose: se borra cuando todos están cancelados.
  *
  * **La salida no lleva ningún dato personal:** el resumen son cuentas, y los logs dicen el nombre del error y nada más.
@@ -295,34 +295,47 @@ async function borrarLasConsultasViejas(payload: Payload, ahora: Date): Promise<
   return docs.length;
 }
 
+/** Cuántos días para atrás mira `consultasDelDia`: un día que pasó sin corrida (el comando caído) se avisa en la siguiente. */
+const DIAS_QUE_SE_MIRAN_PARA_ATRAS = 3;
+
 /**
- * El correo `consultasDelDia` (D59): pasadas `consultasPorDiaSinAgrupar` consultas en el día de Argentina, las que llegan ya no salen una por
- * una (`avisarDeLaConsulta`): sale **un** correo por día a `correoDeAvisosDeAxs` con la cuenta y quién escribió. Si llegan más después de
- * ese correo, quedan en «Consultas» del panel: el correo del día ya salió. Devuelve si salió.
+ * El correo `consultasDelDia` (D59): pasadas `consultasPorDiaSinAgrupar` consultas en un día de Argentina, las que llegan ya no salen una
+ * por una (`avisarDeLaConsulta`). De cada **día ya cerrado** sale **un** correo a `correoDeAvisosDeAxs` con las que pasaron de ese número
+ * (las primeras ya salieron solas): la primera corrida después de la medianoche lo manda, con la cuenta y quién escribió, y la clave
+ * `(consultasDelDia, consultas, <día>)` hace que no salga dos veces. Mirar el día cerrado y no el de hoy es lo que deja entrar en el
+ * correo las que llegan tarde. Devuelve si salió alguno en esta corrida.
  */
 async function avisarLasConsultasDelDia(payload: Payload, deps: DependenciasDeCobros, ahora: Date): Promise<boolean> {
   const req = await sistema(payload);
   const { consultasPorDiaSinAgrupar } = await parametrosDeAltas(req);
-  const { docs } = await payload.db.find<Alta>({
-    collection: "altas",
-    where: { and: [SON_CONSULTAS, { createdAt: { greater_than_equal: inicioDelDiaArgentino(ahora).toISOString() } }] },
-    sort: "createdAt",
-    pagination: false,
-  });
-  if (docs.length <= consultasPorDiaSinAgrupar) return false;
-  const para = await correoDeAvisosDeAxs(req);
-  if (para === null) {
-    payload.logger.info("Pasaron las consultas del día sin agrupar y no hay un correo de avisos de Axs: el resumen no sale.");
-    return false;
+  const inicioDeHoy = inicioDelDiaArgentino(ahora).getTime();
+  let salio = false;
+  for (let atras = 1; atras <= DIAS_QUE_SE_MIRAN_PARA_ATRAS; atras++) {
+    const desde = new Date(inicioDeHoy - atras * MS_DE_UN_DIA);
+    const hasta = new Date(inicioDeHoy - (atras - 1) * MS_DE_UN_DIA);
+    const { docs } = await payload.db.find<Alta>({
+      collection: "altas",
+      where: { and: [SON_CONSULTAS, { createdAt: { greater_than_equal: desde.toISOString() } }, { createdAt: { less_than: hasta.toISOString() } }] },
+      sort: "createdAt",
+      pagination: false,
+    });
+    const agrupadas = docs.slice(consultasPorDiaSinAgrupar);
+    if (agrupadas.length === 0) continue;
+    const para = await correoDeAvisosDeAxs(req);
+    if (para === null) {
+      payload.logger.info("Pasaron las consultas del día sin agrupar y no hay un correo de avisos de Axs: el resumen no sale.");
+      return salio;
+    }
+    const lista = agrupadas.map((consulta) => `- ${consulta.nombre?.trim() || VALOR_DE_UNA_MARCA_SIN_DATO}: ${enlaceDeLaFichaDelAlta(payload, consulta.id)}`).join("\n");
+    const resultado = await mandarCorreoDelAlta(
+      req,
+      "consultasDelDia",
+      { objeto: "consultas", momento: diaArgentino(desde), para: [para], valores: { cantidad: String(agrupadas.length), lista: `\n${lista}` } },
+      deps,
+    );
+    if (resultado === "enviado") salio = true;
   }
-  const lista = docs.map((consulta) => `- ${consulta.nombre?.trim() || VALOR_DE_UNA_MARCA_SIN_DATO}: ${enlaceDeLaFichaDelAlta(payload, consulta.id)}`).join("\n");
-  const resultado = await mandarCorreoDelAlta(
-    req,
-    "consultasDelDia",
-    { objeto: "consultas", momento: diaArgentino(ahora), para: [para], valores: { cantidad: String(docs.length), lista: `\n${lista}` } },
-    deps,
-  );
-  return resultado === "enviado";
+  return salio;
 }
 
 /**

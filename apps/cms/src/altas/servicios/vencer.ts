@@ -6,7 +6,7 @@ import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/S
 import type { DependenciasDeCobros } from "../../cobros/puertos";
 import { borrarElContenidoDelCliente, borrarLosArchivosYCerrarLaRevision, dejarLaRevisionDeLosArchivos } from "../../cobros/servicios/borrarContenido";
 import type { ArchivoDelDisco } from "../../cobros/servicios/borrarContenido";
-import { conCandado } from "../../cobros/servicios/candado";
+import { conCandado, tomarOtroCandado } from "../../cobros/servicios/candado";
 import { MENSAJE_DEL_DESCARTE, MENSAJE_DE_UNA_TRANSFERENCIA_INFORMADA, descartarSuscripcionPendiente } from "../../cobros/servicios/iniciarSuscripcion";
 import { ACTOR_DE_SISTEMA } from "../../permisos/actorDeSistema";
 import { esReglaIncumplida } from "../../permisos/errores";
@@ -24,7 +24,8 @@ import { entregarAccesos } from "./entregarAccesos";
  * datos), nunca lo de otro cliente ni lo de uno que ya pagó. Va en tres pasos (D64): **nada del 5 que abra su transacción o llame a
  * Mercado Pago corre dentro del candado del alta**, y nunca se anidan dos `conCandado` (cada uno ocupa una conexión del pool).
  *
- * 1. **Con el candado del alta.** Relee el alta y mira si corresponde (sigue sin pagar, `sola`, con `venceEl` pasado). Mira si Axs tocó
+ * 1. **Con el candado del alta** (y, después de él, el de `alta:<cliente>`, el de `iniciarSuscripcion` y «Borrar el contenido» del 5: el orden
+ *    de D49, alta, cliente, suscripción, así la limpieza no se cruza con lo que Axs haga sobre ese cliente). Relee el alta y mira si corresponde (sigue sin pagar, `sola`, con `venceEl` pasado). Mira si Axs tocó
  *    al cliente (`tocadaPorAxs`: una suscripción que no es la del alta, una persona, un sitio publicado alguna vez). Sin suscripción
  *    viva, borra y vence **en esa misma transacción**. Con una, escribe `venciendoDesde`, confirma y sigue: mientras está escrito, el
  *    alta responde como una vencida para sus rutas, así ningún «Pagar» nuevo se cruza.
@@ -107,12 +108,17 @@ function estaTerminada(suscripcion: Pick<Suscripcion, "estado">): boolean {
 }
 
 /**
- * ¿La armó el alta? La de ahora (`alta.suscripcion`), las que se descartaron al cambiar de idea en el pago y, si `pagar` no llegó a
- * guardar la suya, la viva que no es una cortesía. Una cortesía nunca es del alta: la da Axs.
+ * ¿La armó el alta? Solo lo que se puede **probar**, porque lo que no es del alta es de Axs y la limpieza no lo borra (D50). Una cortesía
+ * nunca es del alta. Lo es la de ahora (`alta.suscripcion`). Y lo son las que `pagar` armó y todavía no guardó, o que se descartaron al
+ * cambiar de idea, **solo si** el alta ya estaba `pagando` (`pagar` la pasa a `pagando` antes de `iniciarSuscripcion`; en `vistaPrevia`
+ * toda suscripción del cliente la armó Axs, por ejemplo desde «Cobros») y si es a nombre del correo que la persona dio al pagar.
  */
-function esDelAlta(suscripcion: Suscripcion, delAlta: number | undefined): boolean {
+function esDelAlta(suscripcion: Suscripcion, alta: Pick<Alta, "estado" | "correo">, delAlta: number | undefined): boolean {
   if (suscripcion.medio === "cortesia") return false;
   if (delAlta !== undefined && suscripcion.id === delAlta) return true;
+  if (alta.estado !== "pagando") return false;
+  const correo = alta.correo?.trim().toLowerCase() ?? "";
+  if (correo === "" || suscripcion.correoDelPagador?.trim().toLowerCase() !== correo) return false;
   if (suscripcion.estado === "dadaDeBaja" && suscripcion.motivoDeBaja === "descartada") return true;
   return delAlta === undefined && !estaTerminada(suscripcion);
 }
@@ -129,8 +135,8 @@ async function leerElContexto(req: PayloadRequest, alta: Alta, clientaId: number
     req,
   });
   const delAlta = idDeRelacion(alta.suscripcion);
-  const propias = suscripciones.filter((suscripcion) => esDelAlta(suscripcion, delAlta));
-  const ajenas = suscripciones.filter((suscripcion) => !esDelAlta(suscripcion, delAlta));
+  const propias = suscripciones.filter((suscripcion) => esDelAlta(suscripcion, alta, delAlta));
+  const ajenas = suscripciones.filter((suscripcion) => !esDelAlta(suscripcion, alta, delAlta));
   const { totalDocs: personas } = await req.payload.db.count({ collection: "usuarios", where: { clientas: { in: [clientaId] } }, req });
   const { totalDocs: publicaciones } = await req.payload.countVersions({
     collection: "sitios",
@@ -248,6 +254,7 @@ async function borrarYTerminar(
 
 /** Si la suscripción está paga y sin accesos: lo que B3 vio (un cobro aprobado) o lo que se ve en la fila (no es `pendiente`). */
 function estaPaga(suscripcion: Suscripcion): boolean {
+  if (estaTerminada(suscripcion)) return false;
   return suscripcion.estado !== "pendiente" || (suscripcion.pagadoHasta !== null && suscripcion.pagadoHasta !== undefined);
 }
 
@@ -270,6 +277,9 @@ async function decidirYEmpezar(req: PayloadRequest, altaId: number, ahora: Date,
 
   const clientaId = idDeRelacion(alta.clienta);
   if (clientaId === undefined) throw new Error("El alta no tiene cliente.");
+  // El candado del cliente, después del del alta y antes de los de sus suscripciones (D49): así la limpieza no se cruza con un
+  // `iniciarSuscripcion` ni con «Borrar el contenido» de Axs sobre el mismo cliente. Se toma antes de leer, para juzgar lo que va a borrar.
+  await tomarOtroCandado(req, `alta:${clientaId}`);
   const contexto = await leerElContexto(req, alta, clientaId);
   const motivo = motivoParaNoBorrar(contexto, opciones);
   if (motivo !== null) return { tipo: "listo", resultado: await anotarElSalto(req, alta, motivo, ahora) };
@@ -306,7 +316,14 @@ async function descartarLaSuscripcion(payload: Payload, suscripcionId: number, d
 }
 
 /** El paso 3 (ver arriba), dentro del candado del alta: relee todo y borra, o deshace la marca. */
-async function terminar(req: PayloadRequest, altaId: number, ahora: Date, opciones: OpcionesDeVencer, delDescarte: DelDescarte): Promise<PasoUno> {
+async function terminar(
+  req: PayloadRequest,
+  altaId: number,
+  suscripcionId: number,
+  ahora: Date,
+  opciones: OpcionesDeVencer,
+  delDescarte: DelDescarte,
+): Promise<PasoUno> {
   const alta = await leerElAlta(req.payload, altaId, req);
   if (alta.estado === "vencida" || alta.estado === "descartada") return { tipo: "listo", resultado: alta.estado };
   // El pago entró y el alta ya pasó a `pagada`: lo único que queda es quitar la marca.
@@ -317,13 +334,17 @@ async function terminar(req: PayloadRequest, altaId: number, ahora: Date, opcion
 
   if (delDescarte !== "descartada") {
     const resultado = await anotarElSalto(req, alta, delDescarte, ahora);
-    // Un cobro aprobado con la suscripción ya activa y sin accesos: se entregan, afuera de este candado.
-    return { tipo: "listo", resultado, despues: { archivos: [], revision: null, suscripcion: null, entregarLosAccesos: delDescarte === "pagoEnCurso" } };
+    // Un cobro aprobado con la suscripción ya activa y sin accesos: se entregan, afuera de este candado. Solo si está paga: B3 se niega
+    // también ante una suscripción que terminó por otro motivo, y `entregarAccesos` no mira el pago.
+    const guardada = delDescarte === "pagoEnCurso" ? await req.payload.findByID({ collection: "suscripciones", id: suscripcionId, depth: 0, overrideAccess: true, req }) : null;
+    const entregarLosAccesos = guardada !== null && estaPaga(guardada);
+    return { tipo: "listo", resultado, despues: { archivos: [], revision: null, suscripcion: null, entregarLosAccesos } };
   }
 
   const clientaId = idDeRelacion(alta.clienta);
   if (clientaId === undefined) throw new Error("El alta no tiene cliente.");
   // Se vuelve a mirar todo: en el medio Axs pudo tocar al cliente, o aparecer una suscripción que no se descartó.
+  await tomarOtroCandado(req, `alta:${clientaId}`);
   const contexto = await leerElContexto(req, alta, clientaId);
   const motivo = motivoParaNoBorrar(contexto, opciones);
   if (motivo !== null) return { tipo: "listo", resultado: await anotarElSalto(req, alta, motivo, ahora) };
@@ -344,8 +365,9 @@ export async function vencerAlta(payload: Payload, altaId: number, deps: Depende
 
   let paso = await conCandado(payload, referencia, (req) => decidirYEmpezar(req, altaId, ahora, opciones));
   if (paso.tipo === "seguir") {
-    const delDescarte = await descartarLaSuscripcion(payload, paso.suscripcionId, deps);
-    paso = await conCandado(payload, referencia, (req) => terminar(req, altaId, ahora, opciones, delDescarte));
+    const suscripcionId = paso.suscripcionId;
+    const delDescarte = await descartarLaSuscripcion(payload, suscripcionId, deps);
+    paso = await conCandado(payload, referencia, (req) => terminar(req, altaId, suscripcionId, ahora, opciones, delDescarte));
   }
   if (paso.tipo === "seguir") throw new Error("El paso 3 de vencer un alta no puede seguir.");
 
