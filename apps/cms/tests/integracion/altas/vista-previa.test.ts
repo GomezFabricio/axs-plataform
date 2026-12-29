@@ -463,7 +463,7 @@ describe("el resumen: GET /api/altas/actual", () => {
     expect(respuesta.headers.get("set-cookie")).toBeNull();
     const resumen = await respuesta.json();
     expect(Object.keys(resumen).sort()).toEqual(
-      ["correo", "direccionDeLaVista", "direccionDelSitio", "estado", "marca", "nombre", "origen", "paleta", "referencia", "rubro", "venceEl"].sort(),
+      ["correo", "direccionDeLaVista", "direccionDelSitio", "estado", "marca", "motivoDelRechazo", "nombre", "origen", "paleta", "reabrible", "referencia", "rubro", "venceEl"].sort(),
     );
     expect(resumen).toMatchObject({
       referencia: alta.referencia,
@@ -606,6 +606,18 @@ describe("volver a abrir una vista previa (D46, D60)", () => {
     expect(new Date(fila["reabiertaEn"] as string).getTime()).toBe(deps.reloj.ahora().getTime());
     expect(new Date(fila["venceEl"] as string).getTime()).toBe(creada + 7 * DIA);
     expect(new Date(resumen.venceEl).getTime()).toBe(creada + 7 * DIA);
+  });
+
+  it("el resumen dice si se puede reabrir (reabrible): no antes de los 10 minutos, sí después, y no una vez reabierta", async () => {
+    const alta = await altaNueva();
+    expect((await (await pedirResumen(alta.clave)).json()).reabrible).toBe(false);
+
+    deps.reloj.avanzar(11 * MINUTO);
+    expect((await (await pedirResumen(alta.clave)).json()).reabrible).toBe(true);
+
+    const reabierto = await (await pedirResumen(alta.clave, await pruebaNueva())).json();
+    expect(reabierto.reabrible).toBe(false);
+    expect((await (await pedirResumen(alta.clave)).json()).reabrible).toBe(false);
   });
 
   it("a los 11 minutos sin prueba nueva, no", async () => {

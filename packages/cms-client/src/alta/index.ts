@@ -212,6 +212,8 @@ const LARGO_MAXIMO_DE_UNA_PALETA = 30;
  * - `direccionDelSitio` es la dirección que va a tener el sitio; `null` sin dominio de sitios.
  * - `venceEl` es `null` en el alta de Axs, que no vence sola.
  * - `correo` es el que cargó Axs en su alta; en la que armó la persona es siempre `null`: ya lo escribió ella.
+ * - `reabrible` dice si la pantalla puede reabrirla con una prueba de trabajo (la reabre una vez, a los 10 minutos de creada).
+ * - `motivoDelRechazo` es el que escribió Axs al rechazar la transferencia del pago en camino, o `null` (D51).
  */
 export const ResumenDelAltaSchema = z.object({
   referencia: z.string().regex(FORMA_DE_LA_REFERENCIA),
@@ -226,6 +228,10 @@ export const ResumenDelAltaSchema = z.object({
   direccionDeLaVista: z.string().nullable(),
   venceEl: z.string().nullable(),
   correo: z.string().nullable(),
+  /** Con la transferencia rechazada, lo que escribió Axs; `null` si no hay un rechazo en camino. Solo viaja con la clave, nunca por la referencia. */
+  motivoDelRechazo: z.string().nullable(),
+  /** Verdadero si pedir el resumen con una prueba de trabajo reabriría la vista previa (pasaron 10 minutos, vence y no se reabrió): D46, D60. */
+  reabrible: z.boolean(),
 });
 export type ResumenDelAlta = z.infer<typeof ResumenDelAltaSchema>;
 

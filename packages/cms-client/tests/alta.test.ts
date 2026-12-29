@@ -291,6 +291,8 @@ const RESUMEN = {
   direccionDeLaVista: "https://lucia.sitios.ejemplo.invalid/vista-previa/alta?token=datos.firma",
   venceEl: "2027-03-11T15:00:00.000Z",
   correo: null,
+  motivoDelRechazo: null,
+  reabrible: false,
 };
 
 describe("obtenerResumenDelAlta", () => {
@@ -332,6 +334,14 @@ describe("obtenerResumenDelAlta", () => {
     expect(
       ResumenDelAltaSchema.safeParse({ ...RESUMEN, origen: "axs", venceEl: null, direccionDeLaVista: null, direccionDelSitio: null, correo: "ana@ejemplo.invalid" }).success,
     ).toBe(true);
+  });
+
+  it("trae el motivo del rechazo de la transferencia, o null; sin el campo no es un resumen", () => {
+    expect(ResumenDelAltaSchema.safeParse({ ...RESUMEN, estado: "pagando", motivoDelRechazo: "No encontramos esa transferencia." }).success).toBe(true);
+    const { motivoDelRechazo: _sinMotivo, ...sinElCampo } = RESUMEN;
+    expect(ResumenDelAltaSchema.safeParse(sinElCampo).success).toBe(false);
+    const { reabrible: _sinReabrible, ...sinReabrible } = RESUMEN;
+    expect(ResumenDelAltaSchema.safeParse(sinReabrible).success).toBe(false);
   });
 
   it("un 404 lanza ErrorCms con el mensaje del CMS y un 429 con lo que pide esperar", async () => {

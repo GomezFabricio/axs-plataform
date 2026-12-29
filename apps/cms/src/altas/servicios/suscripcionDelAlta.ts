@@ -37,3 +37,26 @@ export async function intentosHechos(req: PayloadRequest, clientaId: number): Pr
   });
   return docs.reduce((total, suscripcion) => total + Math.max(1, suscripcion.debitos?.length ?? 0), 0);
 }
+
+/**
+ * El motivo con que Axs rechazó la transferencia del pago que hoy está en camino, o `null`: la suscripción viva del cliente es por
+ * transferencia y su último cobro está rechazado con un motivo escrito (diseño, sección 9, D51). Si la persona ya empezó de nuevo (otra
+ * suscripción, otro cobro), el motivo viejo no cuenta. Solo lee, con la petición que llega.
+ */
+export async function motivoDelRechazoVigente(req: PayloadRequest, clientaId: number): Promise<string | null> {
+  const suscripcion = await suscripcionViva(req, clientaId);
+  if (suscripcion === null || suscripcion.medio !== "transferencia") return null;
+  const { docs } = await req.payload.find({
+    collection: "cobros",
+    where: { suscripcion: { equals: suscripcion.id } },
+    sort: "-id",
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+  const ultimo = docs[0];
+  if (ultimo === undefined || ultimo.estado !== "rechazado") return null;
+  const motivo = ultimo.transferencia?.motivoDelRechazo?.trim() ?? "";
+  return motivo === "" ? null : motivo;
+}

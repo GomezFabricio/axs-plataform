@@ -195,6 +195,33 @@ describe("antes de pagar: lo que dice su pago", () => {
     expect(await estado(alta)).toEqual({ estado: "rechazado", correoOculto: null });
   });
 
+  it("el motivo del rechazo sale solo por el resumen de la clave: la ruta de la vuelta sigue diciendo `estado` y `correoOculto`", async () => {
+    const alta = await altaNueva(deps, payload);
+    const resumen = async (): Promise<Record<string, unknown>> => {
+      const respuesta = await pedir("GET", "/api/altas/actual", { cabeceras: { ...cabeceraDeLaClave(alta.clave), ...desdeUnaDireccionNueva() } });
+      expect(respuesta.status).toBe(200);
+      return respuesta.json() as Promise<Record<string, unknown>>;
+    };
+    expect((await resumen())["motivoDelRechazo"]).toBeNull();
+    await pagar(alta, { medio: "transferencia" });
+    expect((await resumen())["motivoDelRechazo"]).toBeNull();
+    const informada = await pedir("POST", "/api/altas/actual/transferencia", { json: { datos: "Banco de Formosa" }, cabeceras: { ...cabeceraDeLaClave(alta.clave), ...desdeUnaDireccionNueva() } });
+    expect(informada.status).toBe(200);
+
+    const { docs } = await payload.find({ collection: "cobros", where: { clienta: { equals: alta.clientaId } }, depth: 0, overrideAccess: true });
+    await rechazarTransferencia(await peticionDe(await crearAdministradorAxs()), docs[0]!.id, " No encontramos esa transferencia. ", deps);
+
+    expect((await resumen())["motivoDelRechazo"]).toBe("No encontramos esa transferencia.");
+    const vuelta = await pedirEstado(alta.referencia);
+    const texto = await vuelta.text();
+    expect(Object.keys(JSON.parse(texto) as object).sort()).toEqual(["correoOculto", "estado"]);
+    expect(texto).not.toContain("No encontramos");
+
+    // «Probar de nuevo» con tarjeta: la suscripción rechazada se descarta y el motivo ya no es de este pago.
+    await pagar(alta, { medio: "automatico" });
+    expect((await resumen())["motivoDelRechazo"]).toBeNull();
+  });
+
   it("una vista previa que pasó su plazo sin pago en camino ya venció", async () => {
     const alta = await altaNueva(deps, payload);
     deps.reloj.avanzar(25 * 60 * MS_DE_UN_MINUTO);

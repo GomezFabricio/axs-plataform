@@ -17,6 +17,7 @@ import { consultarRateLimit } from "../../lib/rateLimit";
 import { huellaDeLaClave } from "./crearAlta";
 import { limiteDeLaClave } from "./limites";
 import { confirmarLaPrueba, reservarLaPrueba, soltarLaPrueba } from "./pruebasGastadas";
+import { motivoDelRechazoVigente } from "./suscripcionDelAlta";
 import type { RutaConLimitePorClave } from "./limites";
 
 /**
@@ -171,6 +172,11 @@ export async function resumenDelAlta(req: PayloadRequest, alta: Alta, ahora: Dat
       direccionDeLaVista: base === null ? null : `${base}/vista-previa/alta?token=${token}`,
       venceEl: vigente.venceEl ?? null,
       correo: vigente.origen === "axs" ? (vigente.correo ?? null) : null,
+      // Solo acá, que lleva la clave: la ruta de la vuelta (`estado`), que es pública por su referencia, no dice nada de esto.
+      motivoDelRechazo: vigente.estado === "pagando" ? await motivoDelRechazoVigente(req, idDeLaClienta) : null,
+      // La pantalla, si es verdadero, resuelve una prueba de trabajo en segundo plano y pide el resumen con ella: una persona que vuelve a
+      // mirar tiene su semana (D46, D60) sin tocar nada. Falso con una vista previa nueva, ya reabierta, de Axs o sin plazo.
+      reabrible: puedeReabrirse(vigente, ahora),
     };
     // Reabrió: la prueba queda gastada para crear, consultar o reabrir otra.
     if (reservada !== null) confirmarLaPrueba(reservada, ahora);
