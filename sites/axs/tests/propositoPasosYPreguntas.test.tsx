@@ -67,28 +67,42 @@ describe("el registro: el propósito, los pasos y las preguntas son de Axs", () 
 });
 
 describe("el propósito", () => {
-  it("parte el texto del CMS en dos: la frase con la primera mitad de las oraciones y la aclaración con el resto", () => {
+  it("la frase es la primera oración del texto del CMS y la aclaración es el resto (D103)", () => {
     expect(partirElProposito(PROPOSITO.texto)).toEqual({
-      frase: "Cada sitio sale de un molde diseñado para tu rubro. Vos elegís los colores, el orden y lo que dice, y siempre queda bien.",
-      aclaracion: "No hay que saber de diseño ni de computación. Si sabés mandar una foto por WhatsApp, sabés cambiar tu sitio.",
+      frase: "Cada sitio sale de un molde diseñado para tu rubro.",
+      aclaracion:
+        "Vos elegís los colores, el orden y lo que dice, y siempre queda bien. No hay que saber de diseño ni de computación. Si sabés mandar una foto por WhatsApp, sabés cambiar tu sitio.",
     });
+    // Sumar oraciones no corre el corte: la frase sigue siendo la primera.
+    expect(partirElProposito("Uno. Dos. Tres. Cuatro.")).toEqual({ frase: "Uno.", aclaracion: "Dos. Tres. Cuatro." });
+    expect(partirElProposito("Uno. Dos. Tres. Cuatro. Cinco.")).toEqual({ frase: "Uno.", aclaracion: "Dos. Tres. Cuatro. Cinco." });
     expect(partirElProposito("Una sola oración.")).toEqual({ frase: "Una sola oración.", aclaracion: "" });
-    expect(partirElProposito("Uno. ¿Dos? Tres.")).toEqual({ frase: "Uno. ¿Dos?", aclaracion: "Tres." });
     expect(partirElProposito("Sin punto final")).toEqual({ frase: "Sin punto final", aclaracion: "" });
-    // Los montos no cortan una oración: el punto de los miles no lleva espacio después.
-    expect(partirElProposito("Desde $ 29.900 por mes. Sin permanencia.")).toEqual({ frase: "Desde $ 29.900 por mes.", aclaracion: "Sin permanencia." });
+    expect(partirElProposito("¿Tenés un negocio? Te armamos el sitio.")).toEqual({ frase: "¿Tenés un negocio?", aclaracion: "Te armamos el sitio." });
   });
 
-  it("dibuja la frase y la aclaración en dos columnas alineadas a la izquierda, sobre la columna de la página, sin ícono ni nada escondido", () => {
+  it("el corte no se rompe con abreviaturas, iniciales, montos ni una minúscula después del punto", () => {
+    expect(partirElProposito("La Dra. López atiende en Formosa. Pedí turno.")).toEqual({ frase: "La Dra. López atiende en Formosa.", aclaracion: "Pedí turno." });
+    expect(partirElProposito("Fotos de la Av. Gutnisky y del centro. Escribinos.")).toEqual({ frase: "Fotos de la Av. Gutnisky y del centro.", aclaracion: "Escribinos." });
+    expect(partirElProposito("Con J. Benítez desde 2019. Escribinos.")).toEqual({ frase: "Con J. Benítez desde 2019.", aclaracion: "Escribinos." });
+    expect(partirElProposito("Desde $ 29.900 por mes. Sin permanencia.")).toEqual({ frase: "Desde $ 29.900 por mes.", aclaracion: "Sin permanencia." });
+    expect(partirElProposito("Fotos, videos, etc. y más. Escribinos.")).toEqual({ frase: "Fotos, videos, etc. y más.", aclaracion: "Escribinos." });
+  });
+
+  it("dibuja el ícono, la frase y la aclaración en dos columnas alineadas a la izquierda, sobre la columna de la página, sin nada escondido", () => {
     const documento = documentoDe(<AxsProposito seccion={PROPOSITO} ajustes={AJUSTES} />);
     const seccion = documento.getElementById(anclaDe("proposito"))!;
     const [frase, aclaracion] = [...seccion.querySelectorAll("p")];
+    const icono = seccion.querySelector("i");
 
     expect(seccion.getAttribute("data-fondo")).toBe("base");
     expect(dentroDelContenedor(frase!)).toBe(true);
     expect(lleva(aclaracion, COLUMNA_ANGOSTA)).toBe(true);
     expect(`${frase!.textContent} ${aclaracion!.textContent}`).toBe(PROPOSITO.texto);
-    expect(seccion.querySelector("i, svg")).toBeNull();
+    // El ícono que elige Axs en el panel, chico, de Phosphor, antes de la frase y fuera del árbol de accesibilidad.
+    expect(icono?.className.split(/\s+/)).toEqual(expect.arrayContaining(["ph-light", `ph-${PROPOSITO.icono}`]));
+    expect(icono?.getAttribute("aria-hidden")).toBe("true");
+    expect(icono!.compareDocumentPosition(frase!) & 4).toBeTruthy();
     expect(seccion.outerHTML).not.toMatch(/text-center|text-align:\s*center|linear-gradient/);
   });
 
@@ -99,24 +113,62 @@ describe("el propósito", () => {
   });
 });
 
+/** Los pasos de partida repetidos hasta `cantidad`, con su número. */
+function conPasos(cantidad: number): SeccionDeComoTrabajo {
+  return {
+    ...PASOS,
+    pasos: Array.from({ length: cantidad }, (_, indice) => ({ ...PASOS.pasos[indice % PASOS.pasos.length]!, numero: String(indice + 1).padStart(2, "0"), titulo: `Paso ${indice + 1}` })),
+  };
+}
+
 describe("los pasos", () => {
-  it("dibujan el título como las otras secciones y los pasos en una lista ordenada de tres columnas, sin los numeritos", () => {
+  it("dibujan el copete, el título como las otras secciones y los pasos en una lista ordenada, cada uno con su número chico (D103)", () => {
     const documento = documentoDe(<AxsPasos seccion={PASOS} ajustes={AJUSTES} />);
     const seccion = documento.getElementById(anclaDe("comoTrabajo"))!;
     const titulo = seccion.querySelector("h2");
     const pasos = [...seccion.querySelectorAll("ol > li")];
+    const copete = titulo?.previousElementSibling;
 
     expect(seccion.getAttribute("data-fondo")).toBe("base");
     expect(titulo?.textContent).toBe(PASOS.titulo);
     expect(titulo?.className).toBe(TITULO_DE_SECCION);
     expect(dentroDelContenedor(titulo)).toBe(true);
-    expect(pasos.map((paso) => [paso.querySelector("h3")?.textContent, paso.querySelector("p")?.textContent])).toEqual(
-      PASOS.pasos.map((paso) => [paso.titulo, paso.descripcion]),
+    // El copete, una línea discreta sobre el título: no en mayúsculas espaciadas (anti-IA, sección 4).
+    expect(copete?.textContent).toBe(PASOS.copete);
+    expect(copete?.className).not.toMatch(/uppercase|tracking-\[0\.|tracking-wide/);
+    expect(pasos.map((paso) => [paso.querySelector("[data-numero]")?.textContent, paso.querySelector("h3")?.textContent, paso.querySelector("p")?.textContent])).toEqual(
+      PASOS.pasos.map((paso) => [paso.numero, paso.titulo, paso.descripcion]),
     );
-    // Los mismos anchos: cada paso ocupa 4 de las 12 columnas.
-    for (const paso of pasos) expect(lleva(paso, "col-span-4")).toBe(true);
-    // El orden lo dice la lista ordenada: ningún 01, 02, 03 en la sección (anti-IA, sección 4).
-    for (const paso of PASOS.pasos) expect(seccion.textContent).not.toContain(paso.numero);
+    // El número es chico, en el texto tenue y del tamaño del texto: no el numerito grande del catálogo.
+    for (const numero of seccion.querySelectorAll("[data-numero]")) {
+      expect(numero.className).toContain("text-[var(--texto-tenue)]");
+      expect(numero.className).not.toMatch(/acento|text-\[clamp/);
+    }
+  });
+
+  it("las columnas se reparten parejas según la cantidad: 1 a la columna entera, 2 a media, 3 a un tercio y 4 a un cuarto, en una sola fila", () => {
+    for (const [cantidad, ancho] of [[1, "col-span-full"], [2, "col-span-6"], [3, "col-span-4"], [4, "col-span-3"]] as const) {
+      const documento = documentoDe(<AxsPasos seccion={conPasos(cantidad)} ajustes={AJUSTES} />);
+      const lista = documento.querySelector("ol")!;
+
+      expect(lista.getAttribute("data-disposicion"), String(cantidad)).toBe("columnas");
+      expect(lista.children).toHaveLength(cantidad);
+      for (const paso of lista.children) expect(lleva(paso, ancho), `${cantidad}`).toBe(true);
+    }
+  });
+
+  it("con 5 pasos o más, cada uno es una fila completa de la grilla, con su filete: ninguno queda suelto en una fila a medias", () => {
+    for (const cantidad of [5, 6, 7]) {
+      const documento = documentoDe(<AxsPasos seccion={conPasos(cantidad)} ajustes={AJUSTES} />);
+      const lista = documento.querySelector("ol")!;
+
+      expect(lista.getAttribute("data-disposicion"), String(cantidad)).toBe("filas");
+      expect(lista.children).toHaveLength(cantidad);
+      for (const paso of lista.children) {
+        expect(lleva(paso, "col-span-full"), String(cantidad)).toBe(true);
+        expect(lleva(paso, "border-t"), String(cantidad)).toBe(true);
+      }
+    }
   });
 });
 
