@@ -211,11 +211,19 @@ describe("AxsDocumentoLegal, también para la página del arrepentimiento (12b)"
     expect([...documento.querySelectorAll("h3")].map(textoDe)).toEqual(ARREPENTIMIENTO.apartados.map(({ titulo }) => titulo));
   });
 
-  it("llena las marcas del texto con los valores que recibe y deja como están las que no tienen valor", () => {
-    const conMarcas: DocumentoLegal = { ...ARREPENTIMIENTO, apartados: [{ titulo: null, texto: "Tenés {dias} días para arrepentirte. {otra} queda." }] };
+  it("llena las marcas del texto con los valores que recibe y nunca dibuja una marca sin llenar: la quita (D112)", () => {
+    const conMarcas: DocumentoLegal = { ...ARREPENTIMIENTO, apartados: [{ titulo: null, texto: "Tenés {dias} días para arrepentirte. Esto {otra} queda." }] };
     const documento = documentoDe(<AxsDocumentoLegal documento={conMarcas} valores={{ dias: "10" }} />);
 
-    expect(textoDe(documento.querySelector("p[data-parrafo]"))).toBe("Tenés 10 días para arrepentirte. {otra} queda.");
+    expect(textoDe(documento.querySelector("p[data-parrafo]"))).toBe("Tenés 10 días para arrepentirte. Esto queda.");
+  });
+
+  it("sin valores, {plazo} dice el mínimo de la ley y no queda a la vista (la privacidad o la vista previa no lo llenan, D112)", () => {
+    const conPlazo: DocumentoLegal = { ...ARREPENTIMIENTO, apartados: [{ titulo: null, texto: "Tenés {plazo} desde tu primer pago." }] };
+    const documento = documentoDe(<AxsDocumentoLegal documento={conPlazo} />);
+
+    expect(textoDe(documento.querySelector("p[data-parrafo]"))).toBe(`Tenés ${TEXTOS_DEL_SITIO.formularioDeArrepentimiento.plazoSinDato} desde tu primer pago.`);
+    expect(textoDe(documento.body)).not.toMatch(/\{[A-Za-z]+\}/);
   });
 
   it("la página completa del registro dibuja axsLegales con los dos documentos (la vista previa, tarea 13), y el inicio no", () => {

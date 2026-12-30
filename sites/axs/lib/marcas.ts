@@ -12,6 +12,14 @@ export function completarMarcas(texto: string, valores: Readonly<Record<string, 
   return texto.replace(/\{([A-Za-z]+)\}/g, (marca, nombre: string) => (Object.hasOwn(valores, nombre) ? valores[nombre]! : marca));
 }
 
+/**
+ * Quita las marcas `{nombre}` que quedaron sin llenar, con el espacio que las separaba (D112): lo que se publica nunca muestra una llave. Es la
+ * red de quien dibuja un texto del CMS, después de `completarMarcas`; la regla de cada guardado ya rechaza una marca que el campo no admite.
+ */
+export function sinMarcasSueltas(texto: string): string {
+  return texto.replace(/ ?\{[A-Za-z]+\}/g, "");
+}
+
 const FECHA_LARGA = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /**

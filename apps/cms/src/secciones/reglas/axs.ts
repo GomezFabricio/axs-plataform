@@ -2,6 +2,7 @@ import {
   CLAVES_DE_DOCUMENTO_LEGAL,
   CLAVES_DE_PLAN,
   MARCAS_DE_AXS,
+  MARCAS_DE_LOS_DOCUMENTOS_LEGALES,
   TIPOS_DE_AXS,
   TITULOS_DE_LOS_DOCUMENTOS,
   VAN_AL_INICIO,
@@ -67,10 +68,42 @@ function reglaDeLasMarcas(secciones: ReturnType<typeof seccionesDeAxs>): Incumpl
       return valoresEn(datos, camino, `secciones.${indice}`).flatMap(({ ruta, valor }): Incumplimiento[] => {
         if (typeof valor !== "string") return [];
         const ajenas = [...new Set(valor.match(MARCA) ?? [])].filter((marca) => !admitidas.includes(marca));
-        return ajenas.map((marca) => ({ ruta, mensaje: `La marca ${marca} no existe en este texto. Se puede usar ${EN_LISTA.format(admitidas)}.`, regla: "marca" }));
+        return ajenas.map((marca) => ({ ruta, mensaje: mensajeDeLaMarca(marca, admitidas, "Este texto no admite marcas."), regla: "marca" }));
       });
     }),
   );
+}
+
+/** El mensaje de una marca que un texto no admite: dice las que sí, o que no admite ninguna. */
+function mensajeDeLaMarca(marca: string, admitidas: readonly string[], sinMarcas: string): string {
+  return `La marca ${marca} no existe en este texto. ${admitidas.length === 0 ? sinMarcas : `Se puede usar ${EN_LISTA.format(admitidas)}.`}`;
+}
+
+/**
+ * Las marcas de los apartados legales, por documento (`MARCAS_DE_LOS_DOCUMENTOS_LEGALES`, D112): el arrepentimiento admite `{plazo}`, que
+ * llena la página del botón; la privacidad, ninguna, porque su página no llena marcas y se verían tal cual. Como la de arriba, mira todas las
+ * secciones, también las ocultas. Un documento que todavía no eligió su clave no se mira: un borrador puede quedar a mitad de camino.
+ */
+function reglaDeLasMarcasDeLosDocumentos(secciones: ReturnType<typeof seccionesDeAxs>): Incumplimiento[] {
+  return secciones
+    .filter(({ tipo }) => tipo === "axsLegales")
+    .flatMap(({ indice, datos }) =>
+      filasDe(datos["documentos"]).flatMap(({ numero, fila }) => {
+        const clave = fila["documento"];
+        if (typeof clave !== "string" || !Object.hasOwn(MARCAS_DE_LOS_DOCUMENTOS_LEGALES, clave)) return [];
+        const admitidas: readonly string[] = MARCAS_DE_LOS_DOCUMENTOS_LEGALES[clave as keyof typeof MARCAS_DE_LOS_DOCUMENTOS_LEGALES];
+        return filasDe(fila["apartados"]).flatMap(({ numero: apartado, fila: delApartado }): Incumplimiento[] => {
+          const texto = delApartado["texto"];
+          if (typeof texto !== "string") return [];
+          const ajenas = [...new Set(texto.match(MARCA) ?? [])].filter((marca) => !admitidas.includes(marca));
+          return ajenas.map((marca) => ({
+            ruta: `secciones.${indice}.documentos.${numero}.apartados.${apartado}.texto`,
+            mensaje: mensajeDeLaMarca(marca, admitidas, "Este documento no admite marcas."),
+            regla: "marca",
+          }));
+        });
+      }),
+    );
 }
 
 /** Lo que va una sola vez en una lista: de qué sección, qué lista, qué campo la identifica y qué se dice de la repetida. */
@@ -123,7 +156,12 @@ function reglaDeLasPaletasDeLasMuestras(secciones: ReturnType<typeof seccionesDe
 /** Las reglas de Axs de cada guardado: `datos` es el documento entero (lo guardado con el cambio encima). */
 export function reglasDeAxsAlGuardar(datos: Registro): Incumplimiento[] {
   const secciones = seccionesDeAxs(datos);
-  return [...reglaDeLasMarcas(secciones), ...reglaDeLoQueVaUnaSolaVez(secciones), ...reglaDeLasPaletasDeLasMuestras(secciones)];
+  return [
+    ...reglaDeLasMarcas(secciones),
+    ...reglaDeLasMarcasDeLosDocumentos(secciones),
+    ...reglaDeLoQueVaUnaSolaVez(secciones),
+    ...reglaDeLasPaletasDeLasMuestras(secciones),
+  ];
 }
 
 /** Las claves que hay elegidas en una lista de la sección, sin importar el orden. */

@@ -2,7 +2,8 @@ import { anclaDe } from "@axs/cms-client/claves";
 import type { DocumentoLegal, SeccionDeAxsLegales } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { parrafosDe } from "@/lib/legales";
-import { completarMarcas, fechaLarga } from "@/lib/marcas";
+import { plazoDeArrepentimiento } from "@/lib/arrepentimiento";
+import { completarMarcas, fechaLarga, sinMarcasSueltas } from "@/lib/marcas";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
 import {
   AIRE_DE_SECCION,
@@ -27,8 +28,8 @@ export interface PropiedadesDelDocumentoLegal {
    */
   nivel?: 1 | 2;
   /**
-   * Los valores de las marcas `{nombre}` que pueda traer el texto (la 12b llena el plazo de arrepentimiento). Una marca sin valor queda
-   * como está, igual que en el resto de la vidriera (`completarMarcas`).
+   * Los valores de las marcas `{nombre}` que pueda traer el texto (la 12b llena el plazo de arrepentimiento). Sin el plazo, `{plazo}` dice el
+   * mínimo de la ley, como la página del botón sin el CMS; cualquier otra marca sin valor se quita: nunca se dibuja una llave (D112).
    */
   valores?: Readonly<Record<string, string>>;
 }
@@ -66,7 +67,7 @@ export function AxsDocumentoLegal({ documento, nivel = 1, valores = {} }: Propie
               <div className={`${COLUMNA_ANCHA_A_LA_DERECHA} max-w-[68ch] [&>p+p]:mt-4`}>
                 {parrafosDe(apartado.texto).map((parrafo, numero) => (
                   <p key={numero} data-parrafo="" className="m-0 text-[1.0625rem] leading-[1.7] text-pretty text-[var(--texto)]">
-                    {completarMarcas(parrafo, valores)}
+                    {sinMarcasSueltas(completarMarcas(parrafo, { plazo: plazoDeArrepentimiento(undefined), ...valores }))}
                   </p>
                 ))}
               </div>

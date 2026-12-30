@@ -3,6 +3,7 @@ import {
   CLAVES_DE_DOCUMENTO_LEGAL,
   FAMILIAS,
   MARCAS_DE_AXS,
+  MARCAS_DE_LOS_DOCUMENTOS_LEGALES,
   MOLDES,
   PLANTILLAS,
   PLANTILLA_AXS,
@@ -96,7 +97,8 @@ describe("la plantilla del molde de Axs", () => {
   it("cada marca de un texto es de las que admite su campo, y cada campo con marcas las usa todas", () => {
     const permitidas = MARCAS_DE_AXS as Readonly<Record<string, readonly string[]>>;
     const conMarcas = new Set<string>();
-    for (const { ruta, texto } of textosDeLasSecciones()) {
+    // Los documentos legales tienen sus marcas por documento (MARCAS_DE_LOS_DOCUMENTOS_LEGALES, D112): los mira el test de abajo.
+    for (const { ruta, texto } of textosDeLasSecciones().filter(({ ruta }) => !ruta.startsWith("axsLegales."))) {
       const marcas = texto.match(/\{[^{}]*\}/g) ?? [];
       if (marcas.length > 0) conMarcas.add(ruta);
       for (const marca of marcas) expect(permitidas[ruta] ?? [], `${ruta}: ${marca}`).toContain(marca);
@@ -116,6 +118,11 @@ describe("la plantilla del molde de Axs", () => {
     const textos = textosDe(arrepentimiento?.apartados ?? []).map(({ texto }) => texto);
     expect(textos.filter((texto) => texto.includes("{plazo}"))).toHaveLength(1);
     expect(textos.join(" ")).not.toContain("el plazo que fija la ley");
+    // Cada documento lleva solo las marcas que admite (D112): la privacidad, ninguna.
+    for (const documento of legales.documentos) {
+      const marcas = textosDe(documento.apartados).flatMap(({ texto }) => texto.match(/\{[^{}]*\}/g) ?? []);
+      for (const marca of marcas) expect(MARCAS_DE_LOS_DOCUMENTOS_LEGALES[documento.documento] as readonly string[], `${documento.documento}: ${marca}`).toContain(marca);
+    }
   });
 
   it("cada rubro trae una muestra por paleta de su molde, la primera la de la maqueta, sin repetir", () => {

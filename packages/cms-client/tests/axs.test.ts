@@ -9,6 +9,7 @@ import {
   FAMILIAS,
   FAMILIAS_DE_AXS,
   MARCAS_DE_AXS,
+  MARCAS_DE_LOS_DOCUMENTOS_LEGALES,
   MOLDE_AXS,
   MOLDES,
   TIPOS_DE_AXS,
@@ -102,6 +103,13 @@ describe("las claves del sitio de Axs", () => {
     expect(CLAVES_DE_DOCUMENTO_LEGAL).toEqual(["privacidad", "arrepentimiento"]);
   });
 
+  it("en los documentos legales, solo el del arrepentimiento admite una marca, {plazo}: la privacidad no la llena (D112)", () => {
+    expect(MARCAS_DE_LOS_DOCUMENTOS_LEGALES).toEqual({ privacidad: [], arrepentimiento: ["{plazo}"] });
+    expect(Object.keys(MARCAS_DE_LOS_DOCUMENTOS_LEGALES)).toEqual([...CLAVES_DE_DOCUMENTO_LEGAL]);
+    // El camino de los apartados no está en MARCAS_DE_AXS: ahí valdría para los dos documentos.
+    expect(Object.keys(MARCAS_DE_AXS)).not.toContain("axsLegales.documentos.apartados.texto");
+  });
+
   it("las marcas de MARCAS_DE_AXS son de la lista de DP5, cada campo con las suyas", () => {
     expect(MARCAS_DE_AXS).toEqual({
       "axsRubros.rubros.textoDeLugares": ["{lugares}"],
@@ -110,7 +118,6 @@ describe("las claves del sitio de Axs", () => {
       "axsPlanes.textos.pagoInicialDeContado": ["{monto}"],
       "axsPlanes.textos.cambioDePrecios": ["{fecha}"],
       "axsLujo.textoDelPrecio": ["{monto}"],
-      "axsLegales.documentos.apartados.texto": ["{plazo}"],
     });
     for (const [campo, marcas] of Object.entries(MARCAS_DE_AXS)) {
       expect(marcas.length, campo).toBeGreaterThan(0);

@@ -69,11 +69,6 @@ export const MARCAS_DE_AXS = {
   "axsPlanes.textos.pagoInicialDeContado": ["{monto}"],
   "axsPlanes.textos.cambioDePrecios": ["{fecha}"],
   "axsLujo.textoDelPrecio": ["{monto}"],
-  /**
-   * El plazo de arrepentimiento (`cobros.diasDeArrepentimiento`, «10 días corridos»), que llena la página del botón de arrepentimiento
-   * (D111). El camino es el de los dos documentos: la página de la privacidad no la llena.
-   */
-  "axsLegales.documentos.apartados.texto": ["{plazo}"],
 } as const satisfies Readonly<Record<string, readonly MarcaDeAxs[]>>;
 
 /**
@@ -97,6 +92,16 @@ export const VAN_AL_INICIO: readonly TipoDeSeccion[] = [
 export const CLAVES_DE_DOCUMENTO_LEGAL = ["privacidad", "arrepentimiento"] as const;
 
 export type ClaveDeDocumentoLegal = (typeof CLAVES_DE_DOCUMENTO_LEGAL)[number];
+
+/**
+ * Las marcas que admite el texto de los apartados de cada documento legal (D111, D112). Van por documento y no en `MARCAS_DE_AXS`, cuyo camino
+ * valdría para los dos: solo el arrepentimiento admite `{plazo}` (`cobros.diasDeArrepentimiento`, «10 días corridos»), porque solo su
+ * página, la del botón, lo llena. La privacidad no admite ninguna: la regla de cada guardado rechaza ahí cualquier marca.
+ */
+export const MARCAS_DE_LOS_DOCUMENTOS_LEGALES = {
+  privacidad: [],
+  arrepentimiento: ["{plazo}"],
+} as const satisfies Readonly<Record<ClaveDeDocumentoLegal, readonly MarcaDeAxs[]>>;
 
 /**
  * Cómo se titula cada documento legal al nacer el sitio (sección 8.8 y 15): los títulos de partida. La plantilla los pone en cada

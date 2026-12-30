@@ -98,6 +98,16 @@ describe("las marcas de cada texto, en cada guardado", () => {
     ]);
   });
 
+  it("en la política de privacidad, {plazo} se rechaza: su página no lo llena y se vería tal cual (D112)", () => {
+    const datos = documento();
+    const documentos = lista(laSeccion(datos, "axsLegales"), "documentos");
+    lista(documentos[0]!, "apartados")[0]!["texto"] = "Guardamos tus datos {plazo}.";
+
+    expect(alGuardar(datos)).toEqual([
+      { ruta: `secciones.${lugarDe(datos, "axsLegales")}.documentos.0.apartados.0.texto`, mensaje: "La marca {plazo} no existe en este texto. Este documento no admite marcas." },
+    ]);
+  });
+
   it("un apartado legal admite {plazo}, el plazo de arrepentimiento que llena la página del botón, y rechaza otra marca (D111)", () => {
     const datos = documento();
     const documentos = lista(laSeccion(datos, "axsLegales"), "documentos");
