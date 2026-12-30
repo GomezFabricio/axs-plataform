@@ -163,7 +163,7 @@ export function cmsDeMentira(respuestas: { contenido?: Respuesta; precios?: Resp
  * Los archivos que suma el proyecto 7 (D56, punto 12): las páginas y los componentes de la vidriera y los `lib/` que suma. No el marco
  * del 6 (su pie escribe `/alta/condiciones`) ni `lib/alta/`. Cada tarea que suma un `lib/` lo agrega acá.
  */
-export const LIB_DE_LA_VIDRIERA = ["sitio", "contenido", "precios", "rubros", "legales", "marcas", "registro", "metadatos", "paginas"] as const;
+export const LIB_DE_LA_VIDRIERA = ["sitio", "contenido", "precios", "rubros", "legales", "marcas", "registro", "metadatos", "paginas", "textosDePrecio"] as const;
 
 export function archivosDeLaVidriera(): string[] {
   return [

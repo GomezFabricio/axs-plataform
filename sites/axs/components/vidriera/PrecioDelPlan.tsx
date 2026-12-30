@@ -1,5 +1,5 @@
 import type { SeccionDeAxsPlanes } from "@axs/cms-client";
-import type { TextosDePrecioDelPlan } from "@/lib/precios";
+import type { TextosDePrecioDelPlan } from "@/lib/textosDePrecio";
 
 /**
  * El precio de un plan, como lo dibuja la maqueta aprobada (D63, D92): «Desde» chico delante, el mensual grande subrayado con el acento

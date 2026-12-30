@@ -1,9 +1,11 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { olvidarLasOpciones } from "@/lib/alta/opciones";
 import { olvidarLosPrecios } from "@/lib/alta/precios";
 import { leerOpcionesDelAlta, leerVidriera, tieneArchivo } from "@/lib/contenido";
 import { leerPrecios } from "@/lib/precios";
-import { OPCIONES_DEL_ALTA, PRECIOS, cmsDeMentira, contenidoDeLaVidriera } from "./soporte/vidriera";
+import { OPCIONES_DEL_ALTA, PRECIOS, RAIZ_DEL_SITIO, cmsDeMentira, contenidoDeLaVidriera } from "./soporte/vidriera";
 
 /**
  * Las tres lecturas de la vidriera (secciones 10 y 16 del diseño, D56): el contenido, los precios y las opciones del alta. Los precios y
@@ -50,6 +52,17 @@ describe("leerPrecios", () => {
 
     expect(console.error).toHaveBeenCalledTimes(1);
     expect(vi.mocked(console.error).mock.calls[0]).toHaveLength(1);
+  });
+});
+
+describe("los textos de precio, aparte de la lectura", () => {
+  it("lib/textosDePrecio.ts no importa nada del servidor: ni Next, ni React, ni el CMS, ni la lectura de los precios (D93)", () => {
+    const fuente = readFileSync(join(RAIZ_DEL_SITIO, "lib", "textosDePrecio.ts"), "utf8");
+    const importados = [...fuente.matchAll(/^import .* from "([^"]+)";$/gm)].map(([, modulo]) => modulo);
+
+    // Solo tipos del contrato y las dos ayudas puras que llenan un texto con un dato.
+    expect(importados).toEqual(["@axs/cms-client", "./alta/formato", "./marcas"]);
+    expect(fuente).toMatch(/^import type \{[^}]+\} from "@axs\/cms-client";$/m);
   });
 });
 

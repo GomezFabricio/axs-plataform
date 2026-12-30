@@ -1450,3 +1450,17 @@ el nombre de Axs (`ajustes.nombre`) como `provider`: sin un nombre, el `Service`
 **Por qué:** la tarea dejaba esas piezas sin decir, y la revisión de la tarea 8 pidió el resumen como la maqueta. **Si está mal:** (a) volver a
 tres frases es armar las cadenas en la función y partirlas en el componente; (e) el anual del a medida en el inicio es `conAnual` en una línea;
 (g) dibujar el cierre es sumar `axsCierre` a la lista de la página. [Propuesta]
+
+## D93: Los textos de precio salen de `lib/precios.ts` a su propio módulo (2026-12-30)
+
+**Qué:** `textosDePrecioDelPlan`, `montoDelExtra`, `avisoDelCambioDePrecios` y sus tipos (`TextosDePrecioDelPlan`, `PlanDeLaLista`,
+`ExtraDeLaLista`) pasan de `sites/axs/lib/precios.ts` a `sites/axs/lib/textosDePrecio.ts`, sin cambiar lo que hacen. `lib/precios.ts` queda
+solo con `leerPrecios`, la lectura del servidor (`cache` de React, `unstable_rethrow` de Next y el cliente del CMS). El módulo nuevo importa
+solo tipos del contrato, `enPesos` y `completarMarcas`/`fechaLarga`: un test lo fija (`tests/precios.test.ts`), y entra en
+`LIB_DE_LA_VIDRIERA`, así el detector de montos y el de direcciones del alta lo recorren. Cambian los imports de `AxsPlanesResumen`,
+`AxsPlanesCompletos`, `PrecioDelPlan` y `tests/planes.test.tsx`.
+
+**Por qué:** la revisión de la tarea 9 lo marcó y el ruling del orquestador lo puso al principio de la tarea 10: los componentes síncronos
+de las páginas y la vista al costado de la tarea 13, que dibuja en el navegador, usan las funciones puras, y no tienen que arrastrar la
+lectura del servidor. Hacerlo antes de que las tareas 10 y 11 sumen usos evita mover los imports dos veces. **Si está mal:** volver a
+juntarlas es mover un archivo y cuatro imports. [Propuesta]

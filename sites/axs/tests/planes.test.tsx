@@ -9,7 +9,7 @@ import { olvidarLasOpciones } from "@/lib/alta/opciones";
 import { olvidarLosPrecios } from "@/lib/alta/precios";
 import { datosEstructuradosDePlanes } from "@/lib/metadatos";
 import { PEDIDOS_DE_LA_VIDRIERA, RUTAS } from "@/lib/paginas";
-import { montoDelExtra, textosDePrecioDelPlan } from "@/lib/precios";
+import { montoDelExtra, textosDePrecioDelPlan } from "@/lib/textosDePrecio";
 import {
   OPCIONES_DEL_ALTA,
   ORIGEN_DEL_CMS,

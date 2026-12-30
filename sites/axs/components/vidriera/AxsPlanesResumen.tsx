@@ -4,7 +4,7 @@ import type { PlanDeAxs, PreciosPublicos, SeccionDeAxsPlanes } from "@axs/cms-cl
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Reveal } from "@axs/secciones/basicos";
 import { PEDIDOS_DE_LA_VIDRIERA, RUTAS, type TextoDelGenerico } from "@/lib/paginas";
-import { textosDePrecioDelPlan, type PlanDeLaLista } from "@/lib/precios";
+import { textosDePrecioDelPlan, type PlanDeLaLista } from "@/lib/textosDePrecio";
 import { BotonAlAlta } from "./BotonAlAlta";
 import { AIRE_DE_SECCION, CONTENEDOR, ENTRADA, INTRO_DE_SECCION, REVELAR, TITULO_DE_SECCION } from "./clases";
 import { EnlaceConFlecha } from "./EnlaceConFlecha";
