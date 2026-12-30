@@ -44,6 +44,15 @@ export const AIRE_DE_SECCION = "py-[clamp(80px,9vw,132px)]";
 /** Lo mismo, solo abajo: la portada, que arranca pegada a la cabecera. */
 export const AIRE_DE_SECCION_ABAJO = "pb-[clamp(80px,9vw,132px)]";
 
+/**
+ * La caja de un plan (D99): los dos planes en la misma, con la misma altura (la fila se estira) y los botones al pie, en la misma línea.
+ * El genérico se destaca por su precio más grande y su botón lleno, no por la caja.
+ */
+export const CAJA_DEL_PLAN = "flex h-full flex-col rounded-[var(--radio-lg)] bg-[var(--superficie)] p-[clamp(28px,3.4vw,52px)]";
+
+/** Lo que va al pie de la caja de un plan: los botones. */
+export const PIE_DEL_PLAN = "mt-auto flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-8";
+
 /** La distancia entre la introducción de una sección (el título y su texto) y lo que muestra. La misma en todas. */
 export const DEBAJO_DE_LA_INTRO = "mt-[clamp(40px,4vw,56px)]";
 

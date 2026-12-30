@@ -6,13 +6,13 @@ import { Reveal } from "@axs/secciones/basicos";
 import { PEDIDOS_DE_LA_VIDRIERA, type TextoDelGenerico } from "@/lib/paginas";
 import { avisoDelCambioDePrecios, montoDelExtra, textosDePrecioDelPlan, type PlanDeLaLista } from "@/lib/textosDePrecio";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { AIRE_DE_SECCION, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, INTRO_DE_SECCION, MITAD, REVELAR, TITULO_DE_SECCION } from "./clases";
+import { AIRE_DE_SECCION, CAJA_DEL_PLAN, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, INTRO_DE_SECCION, MITAD, PIE_DEL_PLAN, REVELAR, TITULO_DE_SECCION } from "./clases";
 import { PrecioDelPlan } from "./PrecioDelPlan";
 
 /**
  * Los planes enteros, la página `/planes` (variante `dosPlanes`, secciones 8.4 y 10, la maqueta aprobada de D63): el título de la
- * sección es el `h1` de la página; debajo, los dos planes, asimétricos como en el inicio (el genérico sobre la superficie y protagonista,
- * el a medida sobre un filete), cada uno con el nombre y la descripción de la lista, su precio (`PrecioDelPlan`), lo que incluye y su
+ * sección es el `h1` de la página; debajo, los dos planes en la misma caja y con la misma altura, como en el inicio (D99: el genérico se
+ * destaca por su precio y su botón lleno), cada uno con el nombre y la descripción de la lista, su precio (`PrecioDelPlan`), lo que incluye y su
  * botón al alta; y, sobre `--fondo-alterno`, los extras de la lista como una lista de precios con filetes finos, no tarjetas.
  *
  * Sin precios (el CMS no respondió o la lista no tiene la forma del contrato): `textos.sinPrecios` una vez, ningún número, sin la lista
@@ -41,7 +41,7 @@ export function AxsPlanesCompletos({
         {precios === null ? <p className="mt-6 mb-0 max-w-[56ch] text-pretty text-[var(--texto)]">{seccion.textos.sinPrecios}</p> : null}
       </div>
       <div className={`${CONTENEDOR} pb-[clamp(64px,8vw,112px)]`}>
-        <div className={`${GRILLA} items-start`}>
+        <div className={`${GRILLA} items-stretch`}>
           {seccion.planes.map((plan) => (
             <Plan
               key={plan.plan}
@@ -85,9 +85,12 @@ export function AxsPlanesCompletos({
   );
 }
 
-/** El botón de un plan al alta, lleno en los dos (la maqueta): el del genérico, con el texto del alta cerrada si hace falta (D37). */
+/**
+ * El botón de un plan al alta: el del genérico lleno, con el texto del alta cerrada si hace falta (D37); el del a medida, secundario,
+ * porque con las dos cajas iguales el protagonismo lo llevan el precio y el botón (D99).
+ */
 function BotonDelPlan({ plan, textoDelGenerico }: { plan: PlanDeAxs; textoDelGenerico: TextoDelGenerico }) {
-  if (plan.plan === "aMedida") return <BotonAlAlta texto={plan.textoDelBoton} pedido={PEDIDOS_DE_LA_VIDRIERA.aMedida} />;
+  if (plan.plan === "aMedida") return <BotonAlAlta texto={plan.textoDelBoton} pedido={PEDIDOS_DE_LA_VIDRIERA.aMedida} variante="secundario" />;
   return <BotonAlAlta texto={textoDelGenerico(plan.textoDelBoton)} pedido={PEDIDOS_DE_LA_VIDRIERA.generico} />;
 }
 
@@ -116,9 +119,7 @@ function Plan({
   return (
     <article
       aria-labelledby={precio ? titulo : undefined}
-      className={`${columna} ${
-        protagonista ? "rounded-[var(--radio-lg)] bg-[var(--superficie)] p-[clamp(28px,3.4vw,52px)]" : "border-t border-[var(--borde)] pt-[clamp(28px,3vw,44px)]"
-      }`}
+      className={`${columna} ${CAJA_DEL_PLAN}`}
     >
       {precio === null ? <p className="m-0 max-w-[50ch] text-[var(--texto-secundario)]">{textos.sinPrecios}</p> : null}
       {precio ? (
@@ -138,7 +139,7 @@ function Plan({
           </li>
         ))}
       </ul>
-      <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-1.5">{children}</div>
+      <div className={PIE_DEL_PLAN}>{children}</div>
     </article>
   );
 }

@@ -301,6 +301,19 @@ describe("la página de los planes", () => {
     expect(enlacesA(articuloDe(seccion, A_MEDIDA.nombre), "/alta?plan=aMedida").map((enlace) => enlace.textContent)).toEqual([PLANES.planes[1]!.textoDelBoton]);
   });
 
+  it("los dos planes van en la misma caja, con la misma altura; el genérico se destaca por su precio y su botón lleno (D99)", async () => {
+    const seccion = losPlanes(await dibujar());
+    const generico = articuloDe(seccion, GENERICO.nombre);
+    const aMedida = articuloDe(seccion, A_MEDIDA.nombre);
+
+    expect(generico.className).toBe(aMedida.className);
+    expect(generico.className.split(/\s+/)).toEqual(expect.arrayContaining(["bg-[var(--superficie)]", "h-full", "flex", "flex-col"]));
+    // Los botones al pie de cada caja: con la misma altura, quedan en la misma línea.
+    for (const articulo of [generico, aMedida]) expect(articulo.lastElementChild?.className.split(/\s+/)).toContain("mt-auto");
+    expect(enlacesA(generico, "/alta?plan=generico")[0]?.getAttribute("style")).toContain("background:var(--acento-texto)");
+    expect(enlacesA(aMedida, "/alta?plan=aMedida")[0]?.getAttribute("style")).toContain("border:1px solid var(--boton-secundario-borde)");
+  });
+
   it("con el alta sola cerrada, el botón del genérico dice el texto de la portada (D37)", async () => {
     cmsDeMentira({
       contenido: { estado: 200, cuerpo: PUBLICADO },

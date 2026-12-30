@@ -6,14 +6,14 @@ import { Reveal } from "@axs/secciones/basicos";
 import { PEDIDOS_DE_LA_VIDRIERA, RUTAS, type TextoDelGenerico } from "@/lib/paginas";
 import { textosDePrecioDelPlan, type PlanDeLaLista } from "@/lib/textosDePrecio";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { AIRE_DE_SECCION, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, INTRO_DE_SECCION, MITAD, REVELAR, TITULO_DE_SECCION } from "./clases";
+import { AIRE_DE_SECCION, CAJA_DEL_PLAN, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, INTRO_DE_SECCION, MITAD, PIE_DEL_PLAN, REVELAR, TITULO_DE_SECCION } from "./clases";
 import { EnlaceConFlecha } from "./EnlaceConFlecha";
 import { PrecioDelPlan } from "./PrecioDelPlan";
 
 /**
- * Los planes en el inicio, variante `dosPlanes` (secciones 8.4 y 10, D63): los dos, asimétricos. El genérico va sobre la superficie y
- * es el protagonista; el a medida, sobre un filete, al costado y más callado. Cada uno con el nombre y la descripción de la lista de
- * precios y su precio armado con `textosDePrecioDelPlan`, como en la maqueta (D92): el genérico con el mensual y el anual con su ahorro;
+ * Los planes en el inicio, variante `dosPlanes` (secciones 8.4 y 10, D63, D99): los dos en la misma caja, a media página cada uno y con
+ * la misma altura. El genérico es el protagonista por su precio más grande y su botón lleno; el a medida, con el botón secundario. Cada
+ * uno con el nombre y la descripción de la lista de precios y su precio armado con `textosDePrecioDelPlan`, como en la maqueta (D92): el genérico con el mensual y el anual con su ahorro;
  * el a medida con «Desde», el mensual y el pago del diseño. Lo que incluye cada plan y los extras están en `/planes`, adonde lleva el
  * enlace de arriba.
  *
@@ -46,7 +46,7 @@ export function AxsPlanesResumen({
               ))}</div>
           </Reveal>
         ) : (
-          <div className={`${DEBAJO_DE_LA_INTRO} ${GRILLA} items-start`}>
+          <div className={`${DEBAJO_DE_LA_INTRO} ${GRILLA} items-stretch`}>
             {seccion.planes.map((plan) => (
               <Reveal key={plan.plan} className={`${REVELAR} ${MITAD}`} {...ENTRADA}>
                 <Plan
@@ -90,11 +90,7 @@ function Plan({
   return (
     <article
       aria-labelledby={precio === null ? undefined : titulo}
-      className={
-        protagonista
-          ? "rounded-[var(--radio-lg)] bg-[var(--superficie)] p-[clamp(28px,3.4vw,52px)]"
-          : "border-t border-[var(--borde)] pt-[clamp(28px,3vw,44px)]"
-      }
+      className={CAJA_DEL_PLAN}
     >
       {precio === null ? (
         <p className="m-0 max-w-[50ch] text-[var(--texto-secundario)]">{textos.sinPrecios}</p>
@@ -113,7 +109,7 @@ function Plan({
           />
         </>
       )}
-      <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-1.5">{children}</div>
+      <div className={PIE_DEL_PLAN}>{children}</div>
     </article>
   );
 }

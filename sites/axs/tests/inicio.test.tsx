@@ -440,6 +440,17 @@ describe("el resumen de los planes", () => {
     expect(enlacesA(planes, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.aMedida)).map((enlace) => enlace.textContent)).toEqual([PLANES.planes[1]!.textoDelBoton]);
   });
 
+  it("los dos planes van en la misma caja, con la misma altura; el genérico se destaca por su precio y su botón lleno (D99)", async () => {
+    const planes = seccion(await dibujar(), "axsPlanes");
+    const [generico, aMedida] = [...planes.querySelectorAll("article")];
+
+    expect(generico!.className).toBe(aMedida!.className);
+    expect(generico!.className.split(/\s+/)).toEqual(expect.arrayContaining(["bg-[var(--superficie)]", "h-full", "flex", "flex-col"]));
+    for (const articulo of [generico!, aMedida!]) expect(articulo.lastElementChild?.className.split(/\s+/)).toContain("mt-auto");
+    expect(generico!.querySelector("[data-boton-al-alta]")?.getAttribute("style")).toContain("background:var(--acento-texto)");
+    expect(aMedida!.querySelector("[data-boton-al-alta]")?.getAttribute("style")).toContain("border:1px solid var(--boton-secundario-borde)");
+  });
+
   it("sin precios muestra textos.sinPrecios y ningún número", async () => {
     for (const precios of [{ estado: 500, cuerpo: {} }, { estado: 200, cuerpo: { moneda: "ARS" } }]) {
       const planes = seccion(await dibujar({ precios }), "axsPlanes");
