@@ -90,10 +90,11 @@ export const CAPTURAS_DEL_SITIO_DE_AXS: readonly CapturaDelSitioDeAxs[] = [
     textoAlternativo: "El catálogo de Decants: los filtros por casa, momento y estación, y los frascos sobre fondo verde.",
   },
   {
-    nombre: "decants-portada.jpg",
+    // La imagen principal de /a-medida: la portada de Sabrina, así decants no se ve tres veces seguidas (en el ejemplo y en el lujo, D108).
+    nombre: "sabrina-1440.jpg",
     campo: "axsAMedida.imagen",
-    produce: `${EL_SCRIPT}, desde el sitio de decants (3105)`,
-    textoAlternativo: "La portada de Decants: el frasco gira sobre un fondo verde, con frutas y gotas alrededor, y el título Probá el perfume antes de comprar el frasco.",
+    produce: `${EL_SCRIPT}, con la dirección de Sabrina que se le pase`,
+    textoAlternativo: "La portada del sitio de Sabrina Báez en la compu: su foto de cuerpo entero sobre rosa, su nombre y el título creadora de comunidad.",
   },
   {
     nombre: "sabrina-390.jpg",

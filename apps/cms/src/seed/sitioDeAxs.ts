@@ -124,7 +124,8 @@ function conLasFotos(seccion: SeccionNueva): SeccionNueva {
     case "axsAMedida":
       return {
         ...seccion,
-        imagen: fotoDe("decants-portada.jpg"),
+        // La portada de Sabrina (D108): decants ya está en el primer ejemplo y en el lujo. Su permiso escrito sigue pendiente (D63).
+        imagen: fotoDe("sabrina-1440.jpg"),
         ejemplos: seccion.ejemplos.map((ejemplo, posicion) => ({ ...ejemplo, imagen: fotoDe(posicion === 0 ? "decants-catalogo.jpg" : "sabrina-390.jpg") })),
       };
     case "axsLujo":

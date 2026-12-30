@@ -13,8 +13,9 @@
  *   una con su rótulo debajo: el nombre del sitio, la paleta y sus dos colores, que se leen de la página capturada (`--acento` y
  *   `--fondo`, m22). `portada-celular.png`: la tira de Rocío en Lapacho sola y derecha. Las dos en PNG con fondo transparente, compuestas
  *   con `page.setContent` y capturadas al doble de densidad (son una imagen que la portada achica, no una pantalla).
- * - `decants-portada.jpg` y `decants-catalogo.jpg`: la primera pantalla de decants a 1440 y la de su catálogo.
- * - `sabrina-390.jpg`: la primera pantalla de Sabrina a 390, solo si se pasa `--sabrina` (es una clienta real: su sitio, no un muestrario).
+ * - `decants-catalogo.jpg`: el catálogo de decants a 1440.
+ * - `sabrina-1440.jpg` y `sabrina-390.jpg`: la primera pantalla de Sabrina a 1440 (la imagen de `/a-medida`, D108) y a 390 (su ejemplo),
+ *   solo si se pasa `--sabrina` (es una clienta real: su sitio, no un muestrario).
  *
  * Las pantallas se sacan como `capturar.mjs` de Sabrina: un contexto por ancho con el viewport exacto, `deviceScaleFactor` 1 y menos
  * movimiento, y se detiene si `innerWidth` no es el ancho pedido. JPEG de calidad 82. `--fuente` es la letra de los rótulos del abanico
@@ -84,13 +85,14 @@ export const ABANICO = [
 /** La tira del celular: Rocío en Lapacho, derecha (D36, D63). */
 export const TIRA_DEL_CELULAR = { ...ROCIO, paleta: "lapacho", etiqueta: "Lapacho", giro: 0 };
 
-/** Las dos de decants, a 1440: la portada y, bajando hasta su ancla, el catálogo. */
-export const CAPTURAS_DE_DECANTS = [
-  { nombre: "decants-catalogo.jpg", ...COMPU, ancla: "catalogo" },
-  { nombre: "decants-portada.jpg", ...COMPU, ancla: null },
-];
+/** La de decants, a 1440: bajando hasta su ancla, el catálogo. Su portada ya no va: la imagen de `/a-medida` es la de Sabrina (D108). */
+export const CAPTURAS_DE_DECANTS = [{ nombre: "decants-catalogo.jpg", ...COMPU, ancla: "catalogo" }];
 
-const SABRINA = { nombre: "sabrina-390.jpg", ...CELULAR };
+/** Las de Sabrina: su portada a 1440, la imagen principal de `/a-medida` (D108), y su sitio a 390, su ejemplo. */
+export const CAPTURAS_DE_SABRINA = [
+  { nombre: "sabrina-1440.jpg", ...COMPU },
+  { nombre: "sabrina-390.jpg", ...CELULAR },
+];
 const ABANICO_PNG = "portada-abanico.png";
 const CELULAR_PNG = "portada-celular.png";
 
@@ -140,14 +142,14 @@ function nombreDeLaMuestra(molde, paleta, { ancho }) {
   return `${molde}-${paleta}-${ancho}.jpg`;
 }
 
-/** Los archivos que escribe una corrida con estos argumentos. Sin `--sabrina`, sin la de Sabrina. */
+/** Los archivos que escribe una corrida con estos argumentos. Sin `--sabrina`, sin las de Sabrina. */
 export function nombresDeSalida(argumentos) {
   return [
     ABANICO_PNG,
     CELULAR_PNG,
     ...MUESTRAS.flatMap(({ molde, paletas }) => paletas.flatMap(({ clave }) => [nombreDeLaMuestra(molde, clave, COMPU), nombreDeLaMuestra(molde, clave, CELULAR)])),
     ...CAPTURAS_DE_DECANTS.map(({ nombre }) => nombre),
-    ...(argumentos.sabrina === null ? [] : [SABRINA.nombre]),
+    ...(argumentos.sabrina === null ? [] : CAPTURAS_DE_SABRINA.map(({ nombre }) => nombre)),
   ];
 }
 
@@ -316,8 +318,10 @@ async function main() {
       escribir(argumentos.salida, nombre, imagen);
     }
     if (argumentos.sabrina !== null) {
-      const { imagen } = await primeraPantalla(navegador, `${argumentos.sabrina}/`, SABRINA);
-      escribir(argumentos.salida, SABRINA.nombre, imagen);
+      for (const { nombre, ...pantalla } of CAPTURAS_DE_SABRINA) {
+        const { imagen } = await primeraPantalla(navegador, `${argumentos.sabrina}/`, pantalla);
+        escribir(argumentos.salida, nombre, imagen);
+      }
     }
   } finally {
     await navegador.close();

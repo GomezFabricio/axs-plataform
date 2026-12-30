@@ -394,7 +394,7 @@ describe("las capturas del sitio de Axs", () => {
   });
 
   it("cada nombre de CAPTURAS_DEL_SITIO_DE_AXS que está en la carpeta queda en su campo, y uno que falta usa el respaldo", async () => {
-    const estan = ["portada-abanico.png", "marcaPersonal-lapacho-1440.jpg", "marcaPersonal-lapacho-390.jpg", "decants-portada.jpg", "sabrina-390.jpg", "panel-2.jpg"];
+    const estan = ["portada-abanico.png", "marcaPersonal-lapacho-1440.jpg", "marcaPersonal-lapacho-390.jpg", "sabrina-1440.jpg", "sabrina-390.jpg", "panel-2.jpg"];
     const { secciones } = await cargarYLeer(carpetaDeCapturas(estan));
 
     const nombreDe = async (id: unknown) => (await medio(id)).filename;
@@ -412,7 +412,9 @@ describe("las capturas del sitio de Axs", () => {
     expect(await nombreDe(lista(perfumes!["muestras"])[0]!["imagen"])).toBe("sitio-de-axs-perfumes-azahar-1440-respaldo.png");
 
     const aMedida = seccionDe(secciones, "axsAMedida");
-    expect(await nombreDe(aMedida["imagen"])).toBe("sitio-de-axs-decants-portada.jpg");
+    // La imagen principal de /a-medida es la portada de Sabrina en la compu: decants queda en el ejemplo y en el lujo, no tres veces seguidas
+    // (D108).
+    expect(await nombreDe(aMedida["imagen"])).toBe("sitio-de-axs-sabrina-1440.jpg");
     const [decants, sabrina] = lista(aMedida["ejemplos"]);
     expect(await nombreDe(decants!["imagen"])).toBe("sitio-de-axs-decants-catalogo-respaldo.png");
     expect(await nombreDe(sabrina!["imagen"])).toBe("sitio-de-axs-sabrina-390.jpg");

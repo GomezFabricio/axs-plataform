@@ -1733,7 +1733,7 @@ corre en node, como las otras páginas.
 está mal:** (a) sacar la imagen es una línea, pero el panel la sigue pidiendo; (b) un campo de cierre es una migración y un bloque; (e) que
 `{monto}` sea solo el número es cambiar una rama. [Propuesta]
 
-## D108: La ronda 1 de la revisión de la tarea 11: el llamado después del lujo y las filas de los pasos (2026-12-30)
+## D108: La ronda 1 de la revisión de la tarea 11: el llamado después del lujo, las filas de los pasos y la imagen del a medida (2026-12-30)
 
 **Qué:** (a) **Con el lujo a la vista, la página cierra con el botón al alta del a medida** (`LlamadoDelEncargo`, en
 `AxsAMedidaCompleta.tsx`): una fila después del lujo, sobre el fondo de la página y la grilla, con `BotonAlAlta` y `axsAMedida.textoDelBoton`
@@ -1741,7 +1741,16 @@ está mal:** (a) sacar la imagen es una línea, pero el panel la sigue pidiendo;
 dibuja: el botón del precio ya es lo último y no se repite dos veces seguidas. Esto corrige D107 b («con el lujo a la vista, el lujo queda
 último, sin otro botón después»); el cierre con su título sigue sin campo (D87 a). (b) **Los pasos con 5 o más** usan
 `COLUMNAS_DE_LA_GRILLA` en la rama de filas: el `gap-y-0` sumado a `GRILLA` no le ganaba a su `gap-y-10` y entre filas quedaban 64 px debajo
-del contenido y 24 arriba (D107 h). Un test fija que la lista no lleve `gap-y-10`.
+del contenido y 24 arriba (D107 h). Un test fija que la lista no lleve `gap-y-10`. (c) **La imagen principal de `/a-medida` en la carga de
+partida es la portada de Sabrina**, no la de decants: con la carga, decants se veía tres veces seguidas (la portada, el catálogo del primer
+ejemplo y la sección de giros del lujo). `CAPTURAS_DEL_SITIO_DE_AXS` cambia `decants-portada.jpg` por `sabrina-1440.jpg` (la primera
+pantalla de Sabrina a 1440, para `axsAMedida.imagen`); el script de la tarea 8 la saca con `--sabrina`, junto con `sabrina-390.jpg`, y ya no
+saca la portada de decants. Sin la carpeta, la carga sube la foto de prueba con el sufijo `-respaldo` (`sitio-de-axs-sabrina-1440-respaldo`),
+que no pisa la real (D86). Decants queda en el ejemplo y en el lujo. **El permiso escrito de Sabrina sigue pendiente (D63):** ahora aparece
+dos veces en `/a-medida` (la imagen principal y su ejemplo) y en el panel; sin el permiso, las dos se cambian desde el panel antes de
+publicar. Corrige D107 a en lo que dice de la carga.
 
-**Por qué:** Important 1 y 2 de la revisión de la tarea 11. Decisión del controlador: seguir la maqueta. **Si está mal:** (a) quitar el
-llamado es una línea de la página; un cierre con título es un campo de `axsAMedida` y su migración. [Propuesta]
+**Por qué:** Important 1 y 2 de la revisión de la tarea 11, con la decisión del controlador de seguir la maqueta; (c), pedido de Fabricio el
+2026-12-30 («si, dejalo así», sobre la recomendación del controlador). **Si está mal:** (a) quitar el llamado es una línea de la página; un
+cierre con título es un campo de `axsAMedida` y su migración; (c) volver a decants es cambiar el nombre en la tabla y en la carga.
+[Decidido por Fabricio el 2026-12-30 en (c); el resto, Propuesta]

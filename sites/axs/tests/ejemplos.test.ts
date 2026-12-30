@@ -6,6 +6,7 @@ import { CAPTURAS_DEL_SITIO_DE_AXS } from "../../../apps/cms/src/seed/capturasDe
 import {
   ABANICO,
   CAPTURAS_DE_DECANTS,
+  CAPTURAS_DE_SABRINA,
   MUESTRAS,
   RUTA_DEL_MUESTRARIO,
   TIRA_DEL_CELULAR,
@@ -104,10 +105,14 @@ describe("las direcciones del muestrario", () => {
     expect(ABANICO.filter((tira) => tira.giro === 0)).toEqual([expect.objectContaining({ paleta: "lapacho" })]);
   });
 
-  it("decants: la portada y el catálogo, a 1440, del sitio de decants", () => {
-    expect(CAPTURAS_DE_DECANTS.map(({ nombre, ancho }) => [nombre, ancho])).toEqual([
-      ["decants-catalogo.jpg", 1440],
-      ["decants-portada.jpg", 1440],
+  it("decants: el catálogo, a 1440, del sitio de decants; la portada de /a-medida es la de Sabrina (D108)", () => {
+    expect(CAPTURAS_DE_DECANTS.map(({ nombre, ancho }) => [nombre, ancho])).toEqual([["decants-catalogo.jpg", 1440]]);
+  });
+
+  it("Sabrina: su portada a 1440 (la imagen de /a-medida) y su sitio a 390 (su ejemplo)", () => {
+    expect(CAPTURAS_DE_SABRINA.map(({ nombre, ancho }) => [nombre, ancho])).toEqual([
+      ["sabrina-1440.jpg", 1440],
+      ["sabrina-390.jpg", 390],
     ]);
   });
 });
@@ -121,10 +126,10 @@ describe("los nombres que escribe", () => {
     expect(DEL_SCRIPT.length).toBe(CAPTURAS_DEL_SITIO_DE_AXS.length - 3);
   });
 
-  it("sin la dirección de Sabrina no saca sabrina-390.jpg", () => {
+  it("sin la dirección de Sabrina no saca ninguna de las suyas", () => {
     const nombres = nombresDeSalida(leerArgumentos([]));
 
-    expect([...nombres].sort()).toEqual(DEL_SCRIPT.filter((nombre) => nombre !== "sabrina-390.jpg").sort());
+    expect([...nombres].sort()).toEqual(DEL_SCRIPT.filter((nombre) => !nombre.startsWith("sabrina-")).sort());
   });
 
   it("las capturas de los sitios son JPEG y las del abanico PNG (con fondo transparente)", () => {

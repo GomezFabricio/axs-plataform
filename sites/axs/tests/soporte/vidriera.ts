@@ -92,7 +92,7 @@ export function conFotos(contenido: ContenidoDeSitio, origen: string = ORIGEN_DE
         ];
         return {
           ...seccion,
-          imagen: foto("decants-portada.jpg", 1440, 900),
+          imagen: foto("sabrina-1440.jpg", 1440, 900),
           ejemplos: seccion.ejemplos.map((ejemplo, indice) => ({ ...ejemplo, imagen: foto(...(ejemplos[indice] ?? ejemplos[0]!)) })),
         };
       }
