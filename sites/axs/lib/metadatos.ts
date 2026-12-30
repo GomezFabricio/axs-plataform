@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { Ajustes, Medio } from "@axs/cms-client";
+import { jsonParaUnScript } from "@axs/secciones/json-para-un-script";
 import { PALETA_AXS_DIA, PALETA_AXS_NOCHE, PALETA_NEUTRA, type PaletaDelCatalogo } from "@axs/secciones/paletas";
 import { tieneArchivo, type LecturaDeLaVidriera } from "./contenido";
 import { direccionDelSitio, sePuedeIndexar } from "./sitio";
@@ -111,4 +112,27 @@ export function metadatosDelLayout(lectura: LecturaDeLaVidriera): Metadata {
   const { alternates: _canonica, openGraph, ...resto } = metadatosDe(lectura, { titulo: seo.titulo, descripcion: seo.descripcion, imagen: seo.imagen, ruta: "/" });
   const { url: _url, ...openGraphSinUrl } = (openGraph ?? {}) as NonNullable<Metadata["openGraph"]> & { url?: unknown };
   return { ...resto, openGraph: openGraphSinUrl };
+}
+
+/**
+ * Los datos estructurados del inicio (sección 16): una `Organization` con el nombre, lo que dice el pie, el área donde trabaja
+ * (`datosDeContacto.localidad`) y las redes del pie. Todo sale de los ajustes que Axs edita en el panel.
+ */
+export function datosEstructuradosDelInicio({ nombre, pie, datosDeContacto }: Pick<Ajustes, "nombre" | "pie" | "datosDeContacto">) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: nombre,
+    description: pie.descripcion,
+    areaServed: datosDeContacto.localidad,
+    sameAs: pie.enlaces.map((enlace) => enlace.url),
+  };
+}
+
+/**
+ * La `Organization` lista para escribirla dentro de `<script type="application/ld+json">`: los textos vienen del panel, y el escape
+ * (`jsonParaUnScript`, del paquete) evita que un `</script>` en el pie cierre el script. Escapada, sigue siendo el mismo JSON.
+ */
+export function datosEstructuradosDelInicioParaElScript(ajustes: Pick<Ajustes, "nombre" | "pie" | "datosDeContacto">): string {
+  return jsonParaUnScript(datosEstructuradosDelInicio(ajustes));
 }

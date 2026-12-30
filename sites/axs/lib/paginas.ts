@@ -85,3 +85,15 @@ export function textoDelBotonDelGenerico(portada: Pick<SeccionDeAxsPortada, "tex
   if (opciones === null) return portada.textoDelBoton;
   return opciones.altaSolaAbierta && opciones.rubros.length > 0 ? portada.textoDelBoton : portada.textoDelBotonSinAlta;
 }
+
+/** El texto de un botón del plan genérico a partir del suyo propio: lo arma `textoDelGenericoDe` y lo reciben las secciones. */
+export type TextoDelGenerico = (propio: string) => string;
+
+/**
+ * Lo que decide el texto de cada botón del genérico fuera de la portada (el de un rubro, el del plan, el del cierre, D37): su texto
+ * propio con el alta abierta, y con el alta cerrada el `textoDelBotonSinAlta` de la portada, que es el único que dice eso. Sin portada
+ * (no debería pasar: es obligatoria), cada botón dice el suyo.
+ */
+export function textoDelGenericoDe(portada: Pick<SeccionDeAxsPortada, "textoDelBotonSinAlta"> | null, opciones: OpcionesDeLaVidriera | null): TextoDelGenerico {
+  return (propio) => textoDelBotonDelGenerico({ textoDelBoton: propio, textoDelBotonSinAlta: portada?.textoDelBotonSinAlta ?? propio }, opciones);
+}

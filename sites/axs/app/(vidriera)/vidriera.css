@@ -1,3 +1,6 @@
+/* Los íconos de Phosphor, en su peso fino: los del catálogo (`Icono`) y los de las exclusivas. Servidos desde el sitio (D13). */
+@import "@phosphor-icons/web/light";
+
 /*
   Lo que la vidriera suma a la hoja del sitio (`app/globals.css`, del 6).
 
@@ -12,4 +15,48 @@
   animation: none !important;
   transition: none !important;
   scroll-behavior: auto !important;
+}
+
+/*
+  Lo que `Reveal` (del paquete) envuelve se arma en el servidor con opacidad 0 y sube al entrar en pantalla. Con el JavaScript apagado no
+  entraría nunca: la entrada no puede esconder nada (diseño, sección 5), así que se muestra quieto.
+*/
+@media (scripting: none) {
+  .revelar {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/*
+  El muestrario de paletas de un rubro (MuestrarioDePaletas, D63): las capturas apiladas en el marco y la del botón elegido a la vista,
+  sin JavaScript. Hasta que se elige, la primera; después, la del número del botón elegido. Una regla por cada muestra posible (de 1 a
+  4, el tope del esquema). El cambio es un fundido de opacidad de 260 ms, solo para quien no pidió menos movimiento; las otras quedan
+  transparentes y no ocultas, porque ocultarlas cortaría el fundido (solo se anima la opacidad). Cada texto alternativo dice su paleta.
+*/
+[data-muestrario] [data-pantalla] [data-muestra] {
+  opacity: 0;
+}
+
+[data-muestrario] [data-pantalla] [data-muestra="1"] {
+  opacity: 1;
+}
+
+[data-muestrario]:has(input:checked) [data-pantalla] [data-muestra] {
+  opacity: 0;
+}
+
+[data-muestrario]:has(input[value="1"]:checked) [data-pantalla] [data-muestra="1"],
+[data-muestrario]:has(input[value="2"]:checked) [data-pantalla] [data-muestra="2"],
+[data-muestrario]:has(input[value="3"]:checked) [data-pantalla] [data-muestra="3"],
+[data-muestrario]:has(input[value="4"]:checked) [data-pantalla] [data-muestra="4"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-muestrario] [data-pantalla] [data-muestra] {
+    transition-property: opacity;
+    transition-duration: 260ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }

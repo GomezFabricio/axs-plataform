@@ -29,7 +29,7 @@ export function rubroDeLaRuta(ruta: string): ClaveMoldeGenerico | null {
  * - si el alta no acepta ninguno, los del contenido, sin botón ni página: la sección sigue diciendo qué hace Axs;
  * - si las opciones no llegaron (`null`), los del contenido, con su página: el alta decide igual.
  */
-export function rubrosQueSeOfrecen(contenido: ContenidoDeSitio, opciones: OpcionesDeLaVidriera | null): Array<{ rubro: RubroDeAxs; conPagina: boolean }> {
+export function rubrosQueSeOfrecen(contenido: Pick<ContenidoDeSitio, "secciones">, opciones: OpcionesDeLaVidriera | null): Array<{ rubro: RubroDeAxs; conPagina: boolean }> {
   const seccion = contenido.secciones.find((una) => una.tipo === "axsRubros");
   const rubros = seccion?.tipo === "axsRubros" ? seccion.rubros : [];
   if (opciones === null) return rubros.map((rubro) => ({ rubro, conPagina: true }));

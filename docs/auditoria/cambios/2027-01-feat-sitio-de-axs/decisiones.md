@@ -1333,3 +1333,55 @@ falló), con la paleta clara del marco y sin contar qué falló, como el de deca
 
 **Por qué:** la revisión de la tarea 7 (Important 1 y 2, Minor 1 a 3). **Si está mal:** (a) una medición sin la señal ve sus fotos en
 400; (b) volver a la plantilla pide quitar «· Axs» de los `seo.titulo` de la plantilla y del panel. [Propuesta]
+
+## D90: Lo que decidió la tarea 8 al construir el inicio y el script de los ejemplos (2026-12-29)
+
+**Qué:**
+
+(a) **El build necesita el CMS** (sección 16, como decants). Con una página en `(vidriera)`, `next build` prerenderiza `/` y lee el contenido:
+sin un CMS que responda, el build se corta («Error occurred prerendering page "/"», `fetch failed`). Se comprobó las dos cosas: con
+`URL_DEL_CMS=http://127.0.0.1:9` falla, y con un CMS de mentira que sirve la plantilla (valores de prueba, ningún `.env`) compila y deja `/`
+estática con revalidación de un minuto. El `Dockerfile` de la tarea 12 y el proyecto 8 lo tienen que decir.
+
+(b) **El resumen de los planes** muestra, de cada plan, el nombre y la descripción de la lista y el mensual con `enPesos`, subrayado con el
+acento, y lleva a `/planes` con `textoDelEnlace`. La línea del anual con su ahorro, la del pago del diseño y el «Desde» del a medida que dibuja
+la maqueta quedan en `/planes`: se arman con `textosDePrecioDelPlan`, que es de la tarea 9 (su «Produces»), y la tarea 8 no la adelanta. La
+línea «Tenés 10 días...» de la maqueta no tiene campo (D83 sacó el plazo de los textos). Sin precios, un solo `sinPrecios` y los dos botones.
+
+(c) **El resumen del a medida** dibuja sus ejemplos (el grande y el chico, cada uno con su nombre y, si es inventado, su aclaración); la
+maqueta ponía la portada de decants, que es `axsAMedida.imagen` y va en la página `/a-medida` (tarea 11).
+
+(d) **El texto de los botones del genérico con el alta cerrada** sale de la portada (`textoDelBotonSinAlta`), pero los botones están en otras
+secciones: `DatosDelRegistro` suma `textoDelBotonSinAlta`, `datosDelRegistroDe(contenido, precios, opciones)` lo arma con los textos de
+precio, y `textoDelGenericoDe` (`lib/paginas.ts`) da a cada sección la función que decide su texto con `textoDelBotonDelGenerico`.
+`rubrosQueSeOfrecen` acepta `Pick<ContenidoDeSitio, "secciones">` para que el resumen la llame con su sección.
+
+(e) **El muestrario de paletas** (`MuestrarioDePaletas.tsx`, m21): cada botón de opción va dentro de su `<label>` (sin `id`), con `value` del
+1 al 4, y `vidriera.css` tiene una regla `:has` por número. Solo se anima la opacidad (lo exige `tokensDelPaquete.test.ts`): las capturas no
+elegidas quedan transparentes, no ocultas, porque ocultarlas cortaría el fundido; cada texto alternativo dice su paleta. Una muestra cuya
+captura es de otro cliente no se ofrece.
+
+(f) **Las entradas con `Reveal` se ven sin JavaScript:** el paquete las arma en el servidor con opacidad 0, así que sin JavaScript el
+muestrario y los resúmenes no se verían. `vidriera.css` las muestra quietas con `@media (scripting: none)` (clase `revelar`). La portada no
+usa `Reveal` (D36).
+
+(g) **Los íconos:** `vidriera.css` importa la hoja fina de Phosphor (`@phosphor-icons/web/light`, ya en las dependencias): la usan el ícono
+del propósito (del catálogo) y los de las exclusivas (la tilde de la lista y la flecha de los enlaces).
+
+(h) **`EnlaceComoBoton`:** los estilos de `BotonDeAccion` en un enlace de Next, para el secundario de la portada, que va a otra página;
+`BotonAlAlta` lo usa y su HTML no cambia.
+
+(i) **La cabecera del 6 y el lint:** con la página `/`, la regla `no-html-link-for-pages` marca el `<a href="/">` de `CabeceraDeAxs`, que no
+se toca: `eslint.config.mjs` la apaga solo para ese archivo (la cabecera está en los dos layouts raíz y pasar de uno al otro es una carga
+completa igual, D34).
+
+(j) **`ejemplos.mjs`:** escribe sus nombres desde su propia tabla (no importa `CAPTURAS_DEL_SITIO_DE_AXS`), así el test que los compara con la
+constante es una comprobación cruzada. Rocío muestra su portada (`retratoAlCostado`), Acosta su catálogo (`catalogo`, `grilla`) y sus tiras
+del abanico son su portada (`fotoCompleta`); los colores de los rótulos se leen de la página capturada (m22); el abanico y la tira del
+celular se capturan al doble de densidad, con fondo transparente; `--fuente` da la letra de los rótulos. Se probó contra la aplicación
+genérica: las 14 muestras y los dos PNG salen con su tamaño, y el muestrario dibuja el catálogo con sus productos. Las capturas para la carga
+no se sacaron: el muestrario todavía dibuja los degradés de prueba (D59, a), y decants y Sabrina no se probaron (no había servidores propios).
+
+**Por qué:** la tarea dejaba esas piezas sin decir, y cada una es la forma más corta de cumplir la spec sin tocar lo del 6 ni adelantar la
+tarea 9. **Si está mal:** (b) la tarea 9 puede sumar el anual y el pago inicial al resumen con su función; (c) cambiar el ejemplo grande por
+`imagen` es una línea; (f) quitar la regla deja el inicio en blanco sin JavaScript. [Propuesta]

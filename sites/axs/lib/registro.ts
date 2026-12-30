@@ -1,15 +1,33 @@
+import { createElement } from "react";
 import { combinarRegistros, REGISTRO_DE_CATALOGO, type Registro } from "@axs/secciones";
-import type { PreciosPublicos, SeccionDeAxsPlanes } from "@axs/cms-client";
+import type { ContenidoDeSitio, PreciosPublicos, SeccionDeAxsPlanes } from "@axs/cms-client";
+import { AxsAMedidaResumen } from "@/components/vidriera/AxsAMedidaResumen";
+import { AxsCierre } from "@/components/vidriera/AxsCierre";
+import { AxsPanel } from "@/components/vidriera/AxsPanel";
+import { AxsPlanesResumen } from "@/components/vidriera/AxsPlanesResumen";
+import { AxsPortada } from "@/components/vidriera/AxsPortada";
+import { AxsRubrosResumen } from "@/components/vidriera/AxsRubrosResumen";
 import type { OpcionesDeLaVidriera } from "./contenido";
+import { seccionDe, textoDelGenericoDe } from "./paginas";
 
 /**
  * Lo que necesitan las exclusivas que muestran precios o botones al alta (D37, D39): los precios de la lista vigente (o `null` si no
- * llegaron), los textos de precio de `axsPlanes` (la sección es obligatoria, así que siempre están) y las opciones del alta.
+ * llegaron), los textos de precio de `axsPlanes` (la sección es obligatoria, así que siempre están), las opciones del alta y el texto de
+ * los botones del genérico con el alta cerrada, que es el de la portada (también obligatoria).
  */
 export interface DatosDelRegistro {
   precios: PreciosPublicos | null;
   textosDePrecio: SeccionDeAxsPlanes["textos"];
   opciones: OpcionesDeLaVidriera | null;
+  textoDelBotonSinAlta: string | null;
+}
+
+/** Los datos del registro a partir del contenido: los textos de precio de `axsPlanes` y el texto sin alta de `axsPortada`. */
+export function datosDelRegistroDe(contenido: ContenidoDeSitio, precios: PreciosPublicos | null, opciones: OpcionesDeLaVidriera | null): DatosDelRegistro {
+  const planes = seccionDe(contenido, "axsPlanes");
+  // Obligatoria en el molde `axs`: sin ella el contenido no es el de la vidriera.
+  if (planes === null) throw new Error("El contenido de la vidriera no trae la sección axsPlanes.");
+  return { precios, textosDePrecio: planes.textos, opciones, textoDelBotonSinAlta: seccionDe(contenido, "axsPortada")?.textoDelBotonSinAlta ?? null };
 }
 
 /**
@@ -18,8 +36,21 @@ export interface DatosDelRegistro {
  * página propia; `completa`, la sección entera (su página y la vista previa, que las dibuja todas). Son componentes síncronos: la vista
  * al costado, que dibuja en el navegador, usa los mismos.
  *
- * Por ahora es el catálogo: las exclusivas entran en las tareas 8 a 12, cada una con su componente y los datos que usa.
+ * La portada, el panel y el cierre no tienen página propia: son los mismos en las dos. Los resúmenes de los rubros, los planes y el a
+ * medida son del inicio; sus secciones enteras entran con sus páginas (tareas 9 a 11), y las de los legales y el lujo, en la 11 y la 12.
  */
-export function crearRegistroDeLaVidriera(_datos: DatosDelRegistro, _pagina: "inicio" | "completa"): Registro {
-  return combinarRegistros(REGISTRO_DE_CATALOGO);
+export function crearRegistroDeLaVidriera(datos: DatosDelRegistro, pagina: "inicio" | "completa"): Registro {
+  const { precios, opciones } = datos;
+  const textoDelGenerico = textoDelGenericoDe(datos.textoDelBotonSinAlta === null ? null : { textoDelBotonSinAlta: datos.textoDelBotonSinAlta }, opciones);
+  const deTodaPagina: Registro = {
+    axsPortada: { muestrario: (propiedades) => createElement(AxsPortada, { ...propiedades, opciones }) },
+    axsPanel: { celulares: AxsPanel },
+    axsCierre: { llamado: (propiedades) => createElement(AxsCierre, { ...propiedades, textoDelGenerico }) },
+  };
+  const delInicio: Registro = {
+    axsRubros: { filas: (propiedades) => createElement(AxsRubrosResumen, { ...propiedades, opciones, textoDelGenerico }) },
+    axsPlanes: { dosPlanes: (propiedades) => createElement(AxsPlanesResumen, { ...propiedades, precios, textoDelGenerico }) },
+    axsAMedida: { encargo: AxsAMedidaResumen },
+  };
+  return combinarRegistros(REGISTRO_DE_CATALOGO, deTodaPagina, ...(pagina === "inicio" ? [delInicio] : []));
 }

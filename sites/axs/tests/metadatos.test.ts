@@ -2,7 +2,7 @@ import { PALETA_AXS_DIA, PALETA_AXS_NOCHE } from "@axs/secciones/paletas";
 import type { Medio } from "@axs/cms-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LecturaDeLaVidriera } from "@/lib/contenido";
-import { metadatosDe, metadatosDelLayout, paletaDe, viewportDe } from "@/lib/metadatos";
+import { datosEstructuradosDelInicio, datosEstructuradosDelInicioParaElScript, metadatosDe, metadatosDelLayout, paletaDe, viewportDe } from "@/lib/metadatos";
 import { direccionDelSitio, sePuedeIndexar } from "@/lib/sitio";
 import { resolveTitle } from "next/dist/lib/metadata/resolvers/resolve-title";
 import { contenidoDeLaVidriera } from "./soporte/vidriera";
@@ -194,5 +194,30 @@ describe("la paleta y el color de la barra", () => {
 
   it("una paleta de otro molde no se dibuja", () => {
     expect(() => paletaDe({ paleta: "lapacho" })).toThrow();
+  });
+});
+
+describe("los datos estructurados del inicio", () => {
+  const AJUSTES = contenidoDeLaVidriera().ajustes;
+
+  it("una Organization con el nombre, la descripción del pie, el área y las redes del pie (sección 16)", () => {
+    const ajustes = { ...AJUSTES, pie: { ...AJUSTES.pie, enlaces: [{ texto: "Instagram", icono: "instagram-logo" as const, url: "https://instagram.com/axs.formosa" }] } };
+
+    expect(datosEstructuradosDelInicio(ajustes)).toEqual({
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "Axs",
+      description: AJUSTES.pie.descripcion,
+      areaServed: AJUSTES.datosDeContacto.localidad,
+      sameAs: ["https://instagram.com/axs.formosa"],
+    });
+  });
+
+  it("la Organization escapa un </script> del pie", () => {
+    const ajustes = { ...AJUSTES, pie: { ...AJUSTES.pie, descripcion: "Sitios </script><script>alert(1)</script> & más" } };
+    const escrito = datosEstructuradosDelInicioParaElScript(ajustes);
+
+    expect(escrito).not.toMatch(/<|>|&/);
+    expect(JSON.parse(escrito)).toEqual(datosEstructuradosDelInicio(ajustes));
   });
 });

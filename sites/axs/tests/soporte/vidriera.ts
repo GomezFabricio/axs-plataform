@@ -5,6 +5,7 @@ import {
   PLANTILLA_AXS,
   aplicarPlantilla,
   type ContenidoDeSitio,
+  type Medio,
   type OpcionesDelAlta,
   type PreciosPublicos,
   type Seccion,
@@ -43,6 +44,63 @@ export function contenidoDeLaVidriera(cambios: { paleta?: "axsDia" | "axsNoche";
     secciones,
   });
   return cambios.secciones === undefined ? contenido : { ...contenido, secciones: cambios.secciones(contenido.secciones) };
+}
+
+/** El origen público del CMS de los tests (`NEXT_PUBLIC_URL_DEL_CMS`): de ahí salen las fotos de `conFotos`. */
+export const ORIGEN_DEL_CMS = "https://cms.axs.example";
+
+/** Una foto del CMS con su nombre de archivo y su tamaño, como la entrega `aMedioDto` en lo publicado. */
+export function fotoDelCms(nombre: string, ancho: number, alto: number, origen: string = ORIGEN_DEL_CMS): Medio {
+  return { url: `${origen}/api/medios/file/${nombre}`, textoAlternativo: `Captura ${nombre}`, ancho, alto };
+}
+
+/**
+ * El contenido con una foto en cada lugar que la plantilla deja vacío, como lo publicado (que trae siempre un medio): los nombres son
+ * los de `CAPTURAS_DEL_SITIO_DE_AXS` y los tamaños, los de las capturas de la maqueta aprobada.
+ */
+export function conFotos(contenido: ContenidoDeSitio, origen: string = ORIGEN_DEL_CMS): ContenidoDeSitio {
+  const foto = (nombre: string, ancho: number, alto: number) => fotoDelCms(nombre, ancho, alto, origen);
+  const secciones = contenido.secciones.map((seccion): Seccion => {
+    switch (seccion.tipo) {
+      case "axsPortada":
+        return { ...seccion, imagen: foto("portada-abanico.png", 1646, 1248), imagenCelular: foto("portada-celular.png", 616, 1206) };
+      case "axsRubros":
+        return {
+          ...seccion,
+          rubros: seccion.rubros.map((rubro) => {
+            const muestras = rubro.muestras.map((muestra) => ({
+              ...muestra,
+              imagen: foto(`${rubro.rubro}-${muestra.paleta}-1440.jpg`, 1440, 900),
+              imagenCelular: foto(`${rubro.rubro}-${muestra.paleta}-390.jpg`, 390, 844),
+            }));
+            return { ...rubro, muestras, ejemplos: rubro.ejemplos.map((ejemplo) => ({ ...ejemplo, imagen: muestras[0]?.imagen ?? null })) };
+          }),
+        };
+      case "axsPanel": {
+        const tamanos: Array<[number, number]> = [
+          [1140, 724],
+          [530, 390],
+          [625, 500],
+          [625, 500],
+        ];
+        return { ...seccion, capturas: seccion.capturas.map((captura, indice) => ({ ...captura, imagen: foto(`panel-${indice + 1}.jpg`, ...tamanos[indice]!) })) };
+      }
+      case "axsAMedida": {
+        const ejemplos: Array<[string, number, number]> = [
+          ["decants-catalogo.jpg", 1440, 900],
+          ["sabrina-390.jpg", 390, 844],
+        ];
+        return {
+          ...seccion,
+          imagen: foto("decants-portada.jpg", 1440, 900),
+          ejemplos: seccion.ejemplos.map((ejemplo, indice) => ({ ...ejemplo, imagen: foto(...(ejemplos[indice] ?? ejemplos[0]!)) })),
+        };
+      }
+      default:
+        return seccion;
+    }
+  });
+  return { ...contenido, secciones };
 }
 
 /** El contenido sin las secciones de esos tipos (una sección oculta no llega en lo publicado). */
