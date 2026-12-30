@@ -5,6 +5,7 @@ import type { DestinoDelEnlaceSecundario } from "@axs/cms-client/claves";
 import { AxsAMedidaResumen } from "@/components/vidriera/AxsAMedidaResumen";
 import { AxsCierre } from "@/components/vidriera/AxsCierre";
 import { AxsPanel } from "@/components/vidriera/AxsPanel";
+import { AxsPlanesCompletos } from "@/components/vidriera/AxsPlanesCompletos";
 import { AxsPlanesResumen } from "@/components/vidriera/AxsPlanesResumen";
 import { AxsPortada } from "@/components/vidriera/AxsPortada";
 import { AxsRubrosResumen } from "@/components/vidriera/AxsRubrosResumen";
@@ -47,7 +48,8 @@ export function datosDelRegistroDe(contenido: ContenidoDeSitio, precios: Precios
  * al costado, que dibuja en el navegador, usa los mismos.
  *
  * La portada, el panel y el cierre no tienen página propia: son los mismos en las dos. Los resúmenes de los rubros, los planes y el a
- * medida son del inicio; sus secciones enteras entran con sus páginas (tareas 9 a 11), y las de los legales y el lujo, en la 11 y la 12.
+ * medida son del inicio; sus secciones enteras entran con sus páginas: los planes con `/planes` (tarea 9), los rubros y el a medida en
+ * las tareas 10 y 11, y los legales y el lujo, en la 11 y la 12.
  */
 export function crearRegistroDeLaVidriera(datos: DatosDelRegistro, pagina: "inicio" | "completa"): Registro {
   const { precios, opciones } = datos;
@@ -62,5 +64,8 @@ export function crearRegistroDeLaVidriera(datos: DatosDelRegistro, pagina: "inic
     axsPlanes: { dosPlanes: (propiedades) => createElement(AxsPlanesResumen, { ...propiedades, precios, textoDelGenerico }) },
     axsAMedida: { encargo: AxsAMedidaResumen },
   };
-  return combinarRegistros(REGISTRO_DE_CATALOGO, deTodaPagina, ...(pagina === "inicio" ? [delInicio] : []));
+  const completas: Registro = {
+    axsPlanes: { dosPlanes: (propiedades) => createElement(AxsPlanesCompletos, { ...propiedades, precios, textoDelGenerico }) },
+  };
+  return combinarRegistros(REGISTRO_DE_CATALOGO, deTodaPagina, pagina === "inicio" ? delInicio : completas);
 }

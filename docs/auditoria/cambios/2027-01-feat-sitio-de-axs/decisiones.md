@@ -1404,3 +1404,49 @@ cosa y queda aparte.
 
 **Por qué:** la revisión de la tarea 8 (Important 1 y 2). **Si está mal:** (a) con otra cabecera, el relleno se cambia en los dos lugares (el
 test lo pide igual); (b) omitir el enlace en lugar de llevarlo a `/planes` es una línea en `AxsPortada`. [Propuesta]
+
+## D92: Lo que decidió la tarea 9 al construir `/planes` y los textos de precio (2026-12-30)
+
+**Qué:**
+
+(a) **La forma de `textosDePrecioDelPlan`** (`lib/precios.ts`). El plan la escribía `{ mensual; anual; pagoInicial }`, pero la maqueta dibuja el
+mensual grande y subrayado con «Desde» chico delante, el anual en negrita seguido de su ahorro, y el monto del diseño en negrita dentro de su
+frase: con tres frases cerradas el componente tendría que partirlas. Devuelve `{ desde, mensual, anual, ahorro, pagoInicial, montoDelPagoInicial }`:
+`mensual` es el monto con `enPesos` («por mes» es `textos.porMes`); `anual` es el monto con `textos.porAno`, `null` si la lista no lo trae;
+`ahorro` es `textos.ahorroAnual` con el porcentaje, `null` con el descuento en 0 o sin anual (nunca «0 % menos»); `pagoInicial` es
+`sinPagoInicial`, `pagoInicialDeContado` con una cuota o `conPagoInicial` con dos o más (nunca «en hasta 1 cuotas»); `montoDelPagoInicial`, el
+monto para destacarlo. Los tres campos del plan siguen ahí, con el mismo tipo. Al lado: `montoDelExtra(extra, textos)` («Desde» si la lista
+dice `desde`, también para el lujo de la tarea 11) y `avisoDelCambioDePrecios(precios, textos)` (con `fechaLarga`, D88 a: un día de calendario).
+
+(b) **«Desde» va con el plan `aMedida`.** La lista de precios no dice si el mensual de un plan es un piso (solo los extras tienen `desde`); el
+del a medida lo es, porque las secciones y el diseño se acuerdan al contratar (modelo, 2.2), y así lo dibujan la maqueta y la sección 10. Si
+algún día la lista lo trae por plan, se cambia una línea.
+
+(c) **El número y su «%» no se separan:** a 390 px el «20» quedaba al final del renglón y el «%» al principio del otro. `textosDePrecioDelPlan`
+pone duro el espacio entre un número y «%» en el ahorro, como `Intl` hace entre «$» y el monto; el texto del CMS no cambia.
+
+(d) **`PrecioDelPlan`** (`components/vidriera/PrecioDelPlan.tsx`) dibuja ese bloque y lo usan `/planes` y el resumen del inicio; las tareas 10 y
+11 lo pueden reusar. Entre el anual y el ahorro pone una coma, que no es un texto (no tiene letras) y la maqueta tampoco tiene un campo para el
+«O» de adelante: la línea dice «$ 287.040 por año, pagando el año, 20 % menos».
+
+(e) **El resumen del inicio, como la maqueta** (Important 3 de la revisión de la tarea 8, que corrige D90 b): el genérico con el mensual y el
+anual con su ahorro; el a medida con «Desde», el mensual y el pago del diseño, sin la línea del anual (en la maqueta va más callado). El «Sin pago
+inicial» del genérico no va en el resumen (la maqueta no lo muestra) y sí en `/planes`, donde lo pide la tarea. La línea «Tenés 10 días...» sigue
+sin campo (D83).
+
+(f) **La página `/planes`:** el título de `axsPlanes` es su `h1`, los planes son `h2` y los extras, un `h2` con un `h3` por extra (una sola
+jerarquía, sin saltos). Sin precios, `sinPrecios` una sola vez debajo del texto, lo que incluye cada plan (es del CMS) y los dos botones, y sin la
+lista de extras (sale de la lista de precios: sin ella, el título de los extras no tendría nada debajo). En la maqueta los dos botones de
+`/planes` son llenos, y así quedan; en el inicio el del a medida sigue secundario (D90). Las preguntas frecuentes son la sección `faq` del
+catálogo, dibujada por su componente, siempre después de los planes aunque el documento las ponga antes.
+
+(g) **El cierre de la maqueta en `/planes` («Miralo antes de pagar.») no se dibuja:** no tiene campo (como el del a medida, D87) y la sección 6
+dice que `/planes` es `axsPlanes` y `faq`. Si se quiere, la página puede dibujar el `axsCierre` del inicio o `axsPlanes` sumar un campo.
+
+(h) **El `Service`** (`datosEstructuradosDePlanes(precios, servicio)` en `lib/metadatos.ts`) recibe además el nombre y el texto de `axsPlanes` y
+el nombre de Axs (`ajustes.nombre`) como `provider`: sin un nombre, el `Service` no dice qué es. Va escapado con `jsonParaUnScript`, como la
+`Organization` del inicio.
+
+**Por qué:** la tarea dejaba esas piezas sin decir, y la revisión de la tarea 8 pidió el resumen como la maqueta. **Si está mal:** (a) volver a
+tres frases es armar las cadenas en la función y partirlas en el componente; (e) el anual del a medida en el inicio es `conAnual` en una línea;
+(g) dibujar el cierre es sumar `axsCierre` a la lista de la página. [Propuesta]

@@ -24,7 +24,7 @@ describe("el registro de la vidriera", () => {
     }
   });
 
-  it("el inicio dibuja la portada, el panel, el cierre y los resúmenes; la página completa, sin los resúmenes", () => {
+  it("el inicio dibuja la portada, el panel, el cierre y los resúmenes; la página completa, sin los resúmenes y con los planes enteros", () => {
     const datos = datosDelRegistroDe(contenidoDeLaVidriera(), PRECIOS, null);
     const inicio = crearRegistroDeLaVidriera(datos, "inicio");
     const completa = crearRegistroDeLaVidriera(datos, "completa");
@@ -35,8 +35,11 @@ describe("el registro de la vidriera", () => {
     }
     for (const [tipo, variante] of [["axsRubros", "filas"], ["axsPlanes", "dosPlanes"], ["axsAMedida", "encargo"]] as const) {
       expect((inicio[tipo] as Record<string, unknown> | undefined)?.[variante], tipo).toBeTypeOf("function");
-      expect(completa[tipo], tipo).toBeUndefined();
     }
+    for (const tipo of ["axsRubros", "axsAMedida"] as const) expect(completa[tipo], tipo).toBeUndefined();
+    // Los planes enteros son de la tarea 9: otro componente que el resumen.
+    expect(completa.axsPlanes?.dosPlanes).toBeTypeOf("function");
+    expect(completa.axsPlanes?.dosPlanes).not.toBe(inicio.axsPlanes?.dosPlanes);
   });
 
   it("los datos salen del contenido: los textos de precio de axsPlanes y el texto sin alta de la portada", () => {

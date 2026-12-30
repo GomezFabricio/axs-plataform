@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import type { Ajustes, Medio } from "@axs/cms-client";
+import type { Ajustes, Medio, PreciosPublicos } from "@axs/cms-client";
 import { jsonParaUnScript } from "@axs/secciones/json-para-un-script";
 import { PALETA_AXS_DIA, PALETA_AXS_NOCHE, PALETA_NEUTRA, type PaletaDelCatalogo } from "@axs/secciones/paletas";
 import { tieneArchivo, type LecturaDeLaVidriera } from "./contenido";
@@ -135,4 +135,43 @@ export function datosEstructuradosDelInicio({ nombre, pie, datosDeContacto }: Pi
  */
 export function datosEstructuradosDelInicioParaElScript(ajustes: Pick<Ajustes, "nombre" | "pie" | "datosDeContacto">): string {
   return jsonParaUnScript(datosEstructuradosDelInicio(ajustes));
+}
+
+/** Lo que el `Service` de `/planes` dice de sí mismo: el título y el texto de `axsPlanes` y el nombre de Axs (los ajustes). */
+export interface DatosDelServicio {
+  nombre: string;
+  descripcion: string;
+  proveedor: string;
+}
+
+/**
+ * Los datos estructurados de `/planes` (secciones 10 y 16): un `Service` con un `Offer` por plan de la lista, con el mensual como
+ * `price`, `priceCurrency: "ARS"` y una `UnitPriceSpecification` por mes (`unitCode: "MON"`). Sin precios, el `Service` sin ofertas:
+ * ningún monto inventado (D7). Google no muestra fichas de `Service`; es para que el dato sea legible.
+ */
+export function datosEstructuradosDePlanes(precios: PreciosPublicos | null, servicio: DatosDelServicio) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: servicio.nombre,
+    description: servicio.descripcion,
+    provider: { "@type": "Organization", name: servicio.proveedor },
+    ...(precios === null
+      ? {}
+      : {
+          offers: precios.planes.map((plan) => ({
+            "@type": "Offer",
+            name: plan.nombre,
+            description: plan.descripcion,
+            price: plan.mensual,
+            priceCurrency: precios.moneda,
+            priceSpecification: { "@type": "UnitPriceSpecification", price: plan.mensual, priceCurrency: precios.moneda, unitCode: "MON" },
+          })),
+        }),
+  };
+}
+
+/** El `Service` de `/planes` listo para `<script type="application/ld+json">`, escapado con `jsonParaUnScript` (los textos son del panel). */
+export function datosEstructuradosDePlanesParaElScript(precios: PreciosPublicos | null, servicio: DatosDelServicio): string {
+  return jsonParaUnScript(datosEstructuradosDePlanes(precios, servicio));
 }

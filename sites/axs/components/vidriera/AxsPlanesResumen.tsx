@@ -3,16 +3,18 @@ import { anclaDe } from "@axs/cms-client/claves";
 import type { PlanDeAxs, PreciosPublicos, SeccionDeAxsPlanes } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Reveal } from "@axs/secciones/basicos";
-import { enPesos } from "@/lib/alta/formato";
 import { PEDIDOS_DE_LA_VIDRIERA, RUTAS, type TextoDelGenerico } from "@/lib/paginas";
+import { textosDePrecioDelPlan, type PlanDeLaLista } from "@/lib/precios";
 import { BotonAlAlta } from "./BotonAlAlta";
 import { AIRE_DE_SECCION, CONTENEDOR, ENTRADA, INTRO_DE_SECCION, REVELAR, TITULO_DE_SECCION } from "./clases";
 import { EnlaceConFlecha } from "./EnlaceConFlecha";
+import { PrecioDelPlan } from "./PrecioDelPlan";
 
 /**
  * Los planes en el inicio, variante `dosPlanes` (secciones 8.4 y 10, D63): los dos, asimétricos. El genérico va sobre la superficie y
  * es el protagonista; el a medida, sobre un filete, al costado y más callado. Cada uno con el nombre y la descripción de la lista de
- * precios y su mensual (`enPesos`), subrayado con el acento; el anual, el ahorro y el pago del diseño están en `/planes`, adonde lleva el
+ * precios y su precio armado con `textosDePrecioDelPlan`, como en la maqueta (D92): el genérico con el mensual y el anual con su ahorro;
+ * el a medida con «Desde», el mensual y el pago del diseño. Lo que incluye cada plan y los extras están en `/planes`, adonde lleva el
  * enlace de arriba.
  *
  * Sin precios (el CMS no respondió o la lista no tiene la forma del contrato) se lee `textos.sinPrecios` y ningún número: ni un monto de
@@ -47,7 +49,12 @@ export function AxsPlanesResumen({
           <div className="mt-[52px] grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-[clamp(24px,3vw,48px)] max-[1080px]:grid-cols-1">
             {seccion.planes.map((plan) => (
               <Reveal key={plan.plan} className={REVELAR} {...ENTRADA}>
-                <Plan plan={plan} precio={precios.planes.find((delaLista) => delaLista.clave === plan.plan) ?? null} textos={seccion.textos}>
+                <Plan
+                  plan={plan}
+                  precio={precios.planes.find((delaLista) => delaLista.clave === plan.plan) ?? null}
+                  textos={seccion.textos}
+                  descuentoAnual={precios.descuentoAnual}
+                >
                   <BotonDelPlan plan={plan} textoDelGenerico={textoDelGenerico} />
                 </Plan>
               </Reveal>
@@ -69,11 +76,13 @@ function Plan({
   plan,
   precio,
   textos,
+  descuentoAnual,
   children,
 }: {
   plan: PlanDeAxs;
-  precio: PreciosPublicos["planes"][number] | null;
+  precio: PlanDeLaLista | null;
   textos: SeccionDeAxsPlanes["textos"];
+  descuentoAnual: number;
   children: ReactNode;
 }) {
   const protagonista = plan.plan === "generico";
@@ -95,16 +104,13 @@ function Plan({
             {precio.nombre}
           </h3>
           <p className="mt-2.5 mb-0 max-w-[50ch] text-[var(--texto-secundario)]">{precio.descripcion}</p>
-          <p className="mt-7 mb-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span
-              className={`font-[family-name:var(--fuente-titulos)] leading-none font-bold tracking-[-0.035em] text-[var(--texto)] tabular-nums underline decoration-[var(--acento)] ${
-                protagonista ? "text-[clamp(2.75rem,4.4vw,4rem)] decoration-[3px] underline-offset-[10px]" : "text-[clamp(2rem,2.8vw,2.6rem)] decoration-2 underline-offset-8"
-              }`}
-            >
-              {enPesos(precio.mensual)}
-            </span>
-            <span className="text-lg text-[var(--texto-secundario)]">{textos.porMes}</span>
-          </p>
+          <PrecioDelPlan
+            textos={textosDePrecioDelPlan(precio, textos, descuentoAnual)}
+            porMes={textos.porMes}
+            destacado={protagonista}
+            conAnual={protagonista}
+            conSinPagoInicial={false}
+          />
         </>
       )}
       <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-1.5">{children}</div>

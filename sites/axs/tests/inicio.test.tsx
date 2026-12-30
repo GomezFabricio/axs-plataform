@@ -453,6 +453,29 @@ describe("el resumen de los planes", () => {
     }
   });
 
+  it("como en la maqueta: el genérico con su anual y el ahorro; el a medida con «Desde» y el pago del diseño (D92)", async () => {
+    const planes = seccion(await dibujar(), "axsPlanes");
+    const [generico, aMedida] = [...planes.querySelectorAll("article")].map((articulo) => articulo.textContent ?? "");
+
+    expect(generico).toContain(`${enPesos(287040)} ${PLANES.textos.porAno}`);
+    expect(generico).toContain("pagando el año, 20\u00a0% menos");
+    expect(generico).not.toContain(PLANES.textos.desde);
+    expect(generico).not.toContain(PLANES.textos.sinPagoInicial);
+    expect(aMedida).toContain(`${PLANES.textos.desde} ${enPesos(49900)} ${PLANES.textos.porMes}`);
+    expect(aMedida).toContain(`Y el diseño, ${enPesos(300000)}, en hasta 3 cuotas.`);
+    // El a medida va más callado, como en la maqueta: sin la línea del anual.
+    expect(aMedida).not.toContain(PLANES.textos.porAno);
+  });
+
+  it("con descuentoAnual 0 el resumen no dice el ahorro, y con cuotas 1 dice de contado", async () => {
+    const lista = { ...PRECIOS, descuentoAnual: 0, planes: PRECIOS.planes.map((plan) => ({ ...plan, cuotasDelPagoInicial: 1 })) };
+    const planes = seccion(await dibujar({ precios: { estado: 200, cuerpo: lista } }), "axsPlanes");
+
+    expect(planes.textContent).not.toContain("menos");
+    expect(planes.textContent).toContain(`Y el diseño, ${enPesos(300000)}, de contado.`);
+    expect(planes.textContent).not.toContain("1 cuotas");
+  });
+
   it("un plan que la lista no trae se dibuja con sinPrecios, y el otro con su mensual", async () => {
     const soloElGenerico = { ...PRECIOS, planes: PRECIOS.planes.filter((plan) => plan.clave === "generico") };
     const planes = seccion(await dibujar({ precios: { estado: 200, cuerpo: soloElGenerico } }), "axsPlanes");

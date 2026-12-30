@@ -1,0 +1,141 @@
+import type { ReactNode } from "react";
+import { anclaDe } from "@axs/cms-client/claves";
+import type { PlanDeAxs, PreciosPublicos, SeccionDeAxsPlanes } from "@axs/cms-client";
+import type { PropiedadesDeSeccion } from "@axs/secciones";
+import { Reveal } from "@axs/secciones/basicos";
+import { PEDIDOS_DE_LA_VIDRIERA, type TextoDelGenerico } from "@/lib/paginas";
+import { avisoDelCambioDePrecios, montoDelExtra, textosDePrecioDelPlan, type PlanDeLaLista } from "@/lib/precios";
+import { BotonAlAlta } from "./BotonAlAlta";
+import { AIRE_DE_SECCION, CONTENEDOR, ENTRADA, INTRO_DE_SECCION, REVELAR, TITULO_DE_SECCION } from "./clases";
+import { PrecioDelPlan } from "./PrecioDelPlan";
+
+/**
+ * Los planes enteros, la página `/planes` (variante `dosPlanes`, secciones 8.4 y 10, la maqueta aprobada de D63): el título de la
+ * sección es el `h1` de la página; debajo, los dos planes, asimétricos como en el inicio (el genérico sobre la superficie y protagonista,
+ * el a medida sobre un filete), cada uno con el nombre y la descripción de la lista, su precio (`PrecioDelPlan`), lo que incluye y su
+ * botón al alta; y, sobre `--fondo-alterno`, los extras de la lista como una lista de precios con filetes finos, no tarjetas.
+ *
+ * Sin precios (el CMS no respondió o la lista no tiene la forma del contrato): `textos.sinPrecios` una vez, ningún número, sin la lista
+ * de extras; lo que incluye cada plan es del CMS y sigue, con su botón (el alta cotiza con la lista vigente, D7). Un plan que la lista no
+ * trae dice `sinPrecios` en lugar de su nombre y su precio (D47). Con `proximaLista`, el aviso del cambio debajo de los planes.
+ */
+export function AxsPlanesCompletos({
+  seccion,
+  precios,
+  textoDelGenerico,
+}: PropiedadesDeSeccion<SeccionDeAxsPlanes> & { precios: PreciosPublicos | null; textoDelGenerico: TextoDelGenerico }) {
+  const ancla = anclaDe(seccion.tipo);
+  const aviso = precios === null ? null : avisoDelCambioDePrecios(precios, seccion.textos);
+  const extras = precios?.extras ?? [];
+  return (
+    <section id={ancla} aria-labelledby={`${ancla}-titulo`}>
+      <div className={`${CONTENEDOR} pt-[clamp(32px,5vw,72px)] pb-[clamp(40px,5vw,64px)]`}>
+        <h1
+          id={`${ancla}-titulo`}
+          className="m-0 max-w-[20ch] font-[family-name:var(--fuente-titulos)] text-[clamp(2.5rem,4.8vw,4.25rem)] leading-none font-bold tracking-[-0.035em] text-balance text-[var(--texto)]"
+        >
+          {seccion.titulo}
+        </h1>
+        <p className="mt-5 mb-0 max-w-[54ch] text-[clamp(1.125rem,1.4vw,1.3rem)] leading-relaxed text-pretty text-[var(--texto-secundario)]">{seccion.texto}</p>
+        {precios === null ? <p className="mt-6 mb-0 max-w-[56ch] text-pretty text-[var(--texto)]">{seccion.textos.sinPrecios}</p> : null}
+      </div>
+      <div className={`${CONTENEDOR} pb-[clamp(64px,8vw,112px)]`}>
+        <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-[clamp(24px,3vw,48px)] max-[1080px]:grid-cols-1">
+          {seccion.planes.map((plan) => (
+            <Plan
+              key={plan.plan}
+              plan={plan}
+              precio={precios === null ? undefined : (precios.planes.find((delaLista) => delaLista.clave === plan.plan) ?? null)}
+              textos={seccion.textos}
+              descuentoAnual={precios?.descuentoAnual ?? 0}
+            >
+              <BotonDelPlan plan={plan} textoDelGenerico={textoDelGenerico} />
+            </Plan>
+          ))}
+        </div>
+        {aviso === null ? null : <p className="mt-9 mb-0 text-[0.9375rem] text-[var(--texto-secundario)]">{aviso}</p>}
+      </div>
+      {extras.length === 0 ? null : (
+        <div className={`bg-[var(--fondo-alterno)] ${AIRE_DE_SECCION}`}>
+          <div className={CONTENEDOR}>
+            <h2 className={TITULO_DE_SECCION}>{seccion.extras.titulo}</h2>
+            <p className={INTRO_DE_SECCION}>{seccion.extras.texto}</p>
+            <Reveal className={`${REVELAR} mt-8 max-w-[980px]`} {...ENTRADA}>
+              <ul className="m-0 list-none border-t border-[var(--texto)] p-0">
+                {extras.map((extra) => (
+                  <li
+                    key={extra.clave}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-8 gap-y-1 border-b border-[var(--borde)] py-5 max-[640px]:grid-cols-1"
+                  >
+                    <h3 className="m-0 text-lg font-semibold tracking-[-0.01em] text-[var(--texto)]">{extra.nombre}</h3>
+                    <p className="col-start-1 m-0 max-w-[62ch] text-base text-pretty text-[var(--texto-secundario)]">{extra.descripcion}</p>
+                    <p className="col-start-2 row-span-2 row-start-1 m-0 text-right text-lg font-semibold whitespace-nowrap text-[var(--texto)] tabular-nums max-[640px]:col-start-1 max-[640px]:row-span-1 max-[640px]:row-start-auto max-[640px]:text-left">
+                      {montoDelExtra(extra, seccion.textos)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** El botón de un plan al alta, lleno en los dos (la maqueta): el del genérico, con el texto del alta cerrada si hace falta (D37). */
+function BotonDelPlan({ plan, textoDelGenerico }: { plan: PlanDeAxs; textoDelGenerico: TextoDelGenerico }) {
+  if (plan.plan === "aMedida") return <BotonAlAlta texto={plan.textoDelBoton} pedido={PEDIDOS_DE_LA_VIDRIERA.aMedida} />;
+  return <BotonAlAlta texto={textoDelGenerico(plan.textoDelBoton)} pedido={PEDIDOS_DE_LA_VIDRIERA.generico} />;
+}
+
+/**
+ * Un plan. `precio` es el de la lista; `null` si la lista no lo trae (dice `sinPrecios`) y `undefined` si no hay lista (el `sinPrecios`
+ * va una sola vez, arriba).
+ */
+function Plan({
+  plan,
+  precio,
+  textos,
+  descuentoAnual,
+  children,
+}: {
+  plan: PlanDeAxs;
+  precio: PlanDeLaLista | null | undefined;
+  textos: SeccionDeAxsPlanes["textos"];
+  descuentoAnual: number;
+  children: ReactNode;
+}) {
+  const protagonista = plan.plan === "generico";
+  const titulo = `plan-${plan.plan}`;
+  return (
+    <article
+      aria-labelledby={precio ? titulo : undefined}
+      className={
+        protagonista
+          ? "rounded-[var(--radio-lg)] bg-[var(--superficie)] p-[clamp(28px,3.4vw,52px)]"
+          : "border-t border-[var(--borde)] pt-[clamp(28px,3vw,44px)]"
+      }
+    >
+      {precio === null ? <p className="m-0 max-w-[50ch] text-[var(--texto-secundario)]">{textos.sinPrecios}</p> : null}
+      {precio ? (
+        <>
+          <h2 id={titulo} className="m-0 font-[family-name:var(--fuente-titulos)] text-[1.75rem] leading-tight font-bold tracking-[-0.02em] text-[var(--texto)]">
+            {precio.nombre}
+          </h2>
+          <p className="mt-2.5 mb-0 max-w-[50ch] text-pretty text-[var(--texto-secundario)]">{precio.descripcion}</p>
+          <PrecioDelPlan textos={textosDePrecioDelPlan(precio, textos, descuentoAnual)} porMes={textos.porMes} destacado={protagonista} />
+        </>
+      ) : null}
+      <ul className={`${precio === undefined ? "mt-0" : "mt-[26px]"} mb-0 grid list-none gap-2.5 p-0`}>
+        {plan.incluye.map((incluye) => (
+          <li key={incluye} className="grid grid-cols-[22px_1fr] items-baseline gap-2 text-pretty text-[var(--texto-secundario)]">
+            <i aria-hidden="true" className="ph-light ph-check translate-y-0.5 text-base text-[var(--texto-tenue)]" />
+            <span>{incluye}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-1.5">{children}</div>
+    </article>
+  );
+}
