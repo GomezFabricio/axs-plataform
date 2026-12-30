@@ -1,4 +1,4 @@
-import { VAN_AL_INICIO, anclaDe, type ClaveMoldeGenerico, type TipoDeSeccion } from "@axs/cms-client/claves";
+import { VAN_AL_INICIO, anclaDe, type ClaveMoldeGenerico, type DestinoDelEnlaceSecundario, type TipoDeSeccion } from "@axs/cms-client/claves";
 import type { ContenidoDeSitio, Seccion, SeccionDe, SeccionDeAxsPortada } from "@axs/cms-client";
 import type { OpcionesDeLaVidriera } from "./contenido";
 import { rutaDelDocumento } from "./legales";
@@ -96,4 +96,22 @@ export type TextoDelGenerico = (propio: string) => string;
  */
 export function textoDelGenericoDe(portada: Pick<SeccionDeAxsPortada, "textoDelBotonSinAlta"> | null, opciones: OpcionesDeLaVidriera | null): TextoDelGenerico {
   return (propio) => textoDelBotonDelGenerico({ textoDelBoton: propio, textoDelBotonSinAlta: portada?.textoDelBotonSinAlta ?? propio }, opciones);
+}
+
+/** La sección dueña de la página a la que puede llevar el enlace secundario de la portada (sección 8.1). */
+const SECCION_DEL_DESTINO = { planes: "axsPlanes", aMedida: "axsAMedida" } as const satisfies Record<DestinoDelEnlaceSecundario, TipoDeSeccion>;
+
+/** Los destinos del enlace secundario de la portada que tienen página: los de las secciones que están, como el menú. */
+export function destinosConPagina(contenido: Pick<ContenidoDeSitio, "secciones">): DestinoDelEnlaceSecundario[] {
+  return (Object.keys(SECCION_DEL_DESTINO) as DestinoDelEnlaceSecundario[]).filter((destino) =>
+    contenido.secciones.some((seccion) => seccion.tipo === SECCION_DEL_DESTINO[destino]),
+  );
+}
+
+/**
+ * La dirección del enlace secundario de la portada (D91): la de su destino o, si esa sección está oculta (su página da 404 y el menú ya
+ * no la nombra), la de los planes, que es obligatoria. Toda combinación que el panel permite lleva a una página que existe.
+ */
+export function rutaDelEnlaceSecundario(destino: DestinoDelEnlaceSecundario, conPagina: readonly DestinoDelEnlaceSecundario[]): string {
+  return conPagina.includes(destino) ? RUTAS[destino] : RUTAS.planes;
 }

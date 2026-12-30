@@ -4,8 +4,12 @@
  * `--fuente-texto`.
  */
 
-/** El ancho de la página: 1328 px como máximo, con el mismo margen que la cabecera del marco a los costados. */
-export const CONTENEDOR = "mx-auto box-content max-w-[1328px] px-[clamp(20px,5vw,56px)]";
+/**
+ * El ancho de la página: 1328 px de contenido como máximo, con el mismo relleno que la cabecera del marco a los costados, así el texto
+ * empieza donde empieza la marca. El ancho máximo ya suma el relleno: `* { box-sizing: border-box }` de `app/globals.css` está fuera de
+ * toda capa y le gana a una utilidad como `box-content` (D91).
+ */
+export const CONTENEDOR = "mx-auto w-full max-w-[calc(1328px+2*clamp(20px,5vw,56px))] px-[clamp(20px,5vw,56px)]";
 
 /** El aire arriba y abajo de una sección. */
 export const AIRE_DE_SECCION = "py-[clamp(80px,9vw,132px)]";

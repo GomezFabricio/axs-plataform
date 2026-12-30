@@ -1,10 +1,10 @@
 import { getImageProps } from "next/image";
-import { anclaDe } from "@axs/cms-client/claves";
+import { anclaDe, type DestinoDelEnlaceSecundario } from "@axs/cms-client/claves";
 import type { Medio, SeccionDeAxsPortada } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { ImagenOSilueta } from "@axs/secciones/basicos";
 import { tieneArchivo, type OpcionesDeLaVidriera } from "@/lib/contenido";
-import { PEDIDOS_DE_LA_VIDRIERA, RUTAS, textoDelBotonDelGenerico } from "@/lib/paginas";
+import { PEDIDOS_DE_LA_VIDRIERA, rutaDelEnlaceSecundario, textoDelBotonDelGenerico } from "@/lib/paginas";
 import { BotonAlAlta } from "./BotonAlAlta";
 import { CONTENEDOR } from "./clases";
 import { EnlaceComoBoton } from "./EnlaceComoBoton";
@@ -18,9 +18,14 @@ import { EnlaceComoBoton } from "./EnlaceComoBoton";
  * servidor y se ven sin JavaScript. La `<img>` es la única de la página con `fetchPriority="high"` y sin `preload`, que Next desaconseja
  * cuando la imagen cambia con el ancho (D52): las dos fuentes salen de `getImageProps`, la del celular hasta 767 px y el abanico desde 768.
  */
-export function AxsPortada({ seccion, opciones }: PropiedadesDeSeccion<SeccionDeAxsPortada> & { opciones: OpcionesDeLaVidriera | null }) {
+export function AxsPortada({
+  seccion,
+  opciones,
+  destinosConPagina,
+}: PropiedadesDeSeccion<SeccionDeAxsPortada> & { opciones: OpcionesDeLaVidriera | null; destinosConPagina: readonly DestinoDelEnlaceSecundario[] }) {
   const ancla = anclaDe(seccion.tipo);
-  const destino = seccion.enlaceSecundario.destino === "planes" ? RUTAS.planes : RUTAS.aMedida;
+  // Con la sección del destino oculta, a los planes: el primer enlace de la página nunca lleva a un 404 (D91).
+  const destino = rutaDelEnlaceSecundario(seccion.enlaceSecundario.destino, destinosConPagina);
   return (
     <section id={ancla} aria-labelledby={`${ancla}-titulo`} className="pt-[clamp(20px,5vw,72px)] pb-[clamp(64px,7vw,104px)]">
       <div className={`${CONTENEDOR} grid grid-cols-2 items-center gap-8 max-[1080px]:grid-cols-1`}>

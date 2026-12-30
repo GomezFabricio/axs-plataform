@@ -16,7 +16,7 @@ describe("el registro de la vidriera", () => {
   it("dibuja las secciones del catálogo, con y sin precios, en las dos páginas", () => {
     for (const pagina of ["inicio", "completa"] as const) {
       for (const precios of [PRECIOS, null]) {
-        const registro = crearRegistroDeLaVidriera({ precios, textosDePrecio: TEXTOS!, opciones: null, textoDelBotonSinAlta: null }, pagina);
+        const registro = crearRegistroDeLaVidriera({ precios, textosDePrecio: TEXTOS!, opciones: null, textoDelBotonSinAlta: null, destinosConPagina: ["planes"] }, pagina);
         for (const tipo of ["proposito", "comoTrabajo", "faq", "contacto", "testimonios"] as const) {
           expect(registro[tipo], `${pagina} ${tipo}`).toEqual(REGISTRO_DE_CATALOGO[tipo]);
         }
@@ -48,6 +48,8 @@ describe("el registro de la vidriera", () => {
       textosDePrecio: TEXTOS,
       opciones: null,
       textoDelBotonSinAlta: portada?.tipo === "axsPortada" ? portada.textoDelBotonSinAlta : undefined,
+      destinosConPagina: ["planes", "aMedida"],
     });
+    expect(datosDelRegistroDe({ ...contenido, secciones: contenido.secciones.filter((seccion) => seccion.tipo !== "axsAMedida") }, null, null).destinosConPagina).toEqual(["planes"]);
   });
 });

@@ -1385,3 +1385,22 @@ no se sacaron: el muestrario todavía dibuja los degradés de prueba (D59, a), y
 **Por qué:** la tarea dejaba esas piezas sin decir, y cada una es la forma más corta de cumplir la spec sin tocar lo del 6 ni adelantar la
 tarea 9. **Si está mal:** (b) la tarea 9 puede sumar el anual y el pago inicial al resumen con su función; (c) cambiar el ejemplo grande por
 `imagen` es una línea; (f) quitar la regla deja el inicio en blanco sin JavaScript. [Propuesta]
+
+## D91: La ronda 1 de la revisión de la tarea 8: el ancho de la página y el enlace secundario de la portada (2026-12-30)
+
+**Qué:**
+
+(a) **El contenido empieza donde la cabecera.** `CONTENEDOR` (`components/vidriera/clases.ts`) usaba `box-content` con `max-w-[1328px]`, y no
+tenía efecto: `* { box-sizing: border-box }` de `app/globals.css` (del 6) está fuera de toda capa y le gana a `@layer utilities`, así que a
+1440 el texto empezaba en x=112 y la cabecera en 56. Ahora el ancho máximo ya suma el relleno, `max-w-[calc(1328px+2*clamp(20px,5vw,56px))]`
+con `px-[clamp(20px,5vw,56px)]`, el mismo de `CabeceraDeAxs`, y no depende de `box-sizing`; `globals.css` no se toca. Un test fija que el
+relleno es el de la cabecera y que no vuelve `box-content`; la alineación se mide en el navegador (happy-dom no calcula el layout).
+
+(b) **El enlace secundario de la portada nunca lleva a un 404.** `axsAMedida` no es obligatoria: si Axs elige `aMedida` como destino y oculta
+la sección, el enlace pasa a `/planes` (`axsPlanes` es obligatoria), como el menú y el pie dejan de nombrarla. `destinosConPagina(contenido)` y
+`rutaDelEnlaceSecundario(destino, destinos)` viven en `lib/paginas.ts`; `DatosDelRegistro` suma `destinosConPagina`, que arma
+`datosDelRegistroDe`, y el registro se lo pasa a la portada. El texto del enlace sigue siendo el del CMS. Una regla del panel que avise es otra
+cosa y queda aparte.
+
+**Por qué:** la revisión de la tarea 8 (Important 1 y 2). **Si está mal:** (a) con otra cabecera, el relleno se cambia en los dos lugares (el
+test lo pide igual); (b) omitir el enlace en lugar de llevarlo a `/planes` es una línea en `AxsPortada`. [Propuesta]

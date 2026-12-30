@@ -11,6 +11,7 @@ import { direccionDelAlta } from "@/lib/alta/direccion";
 import { enPesos } from "@/lib/alta/formato";
 import { olvidarLasOpciones } from "@/lib/alta/opciones";
 import { olvidarLosPrecios } from "@/lib/alta/precios";
+import { CONTENEDOR } from "@/components/vidriera/clases";
 import { PEDIDOS_DE_LA_VIDRIERA, RUTAS } from "@/lib/paginas";
 import { rutaDelRubro } from "@/lib/rubros";
 import {
@@ -157,6 +158,19 @@ describe("la portada", () => {
     expect(enlacesA(portada, RUTAS.aMedida).map((enlace) => enlace.textContent)).toEqual(["Ver el a medida"]);
   });
 
+  it("con el a medida oculto, el enlace secundario que lleva ahí pasa a /planes: ningún enlace a una página que da 404", async () => {
+    const contenido = {
+      ...PUBLICADO,
+      secciones: sinSecciones("axsAMedida")(PUBLICADO.secciones).map((una) =>
+        una.tipo === "axsPortada" ? { ...una, enlaceSecundario: { texto: "Ver el a medida", destino: "aMedida" as const } } : una,
+      ),
+    };
+    const portada = seccion(await dibujar({ contenido }), "axsPortada");
+
+    expect(enlacesA(portada, RUTAS.aMedida)).toEqual([]);
+    expect(enlacesA(portada, RUTAS.planes).map((enlace) => enlace.textContent)).toEqual(["Ver el a medida"]);
+  });
+
   it("no tiene más de cuatro elementos de texto (la leyenda de la imagen no cuenta)", async () => {
     const portada = seccion(await dibujar(), "axsPortada");
     const conTexto = [...portada.querySelectorAll("h1, h2, h3, p, a, span, li")].filter(
@@ -232,6 +246,19 @@ describe("la portada", () => {
 
     expect(imagen.querySelector("source")).toBeNull();
     expect(imagen.querySelector("img")?.getAttribute("src")).toContain(pedidoDeLaFoto(PORTADA.imagenCelular!.url));
+  });
+});
+
+describe("el ancho de la página", () => {
+  it("el contenido de las secciones empieza donde la cabecera: el ancho máximo incluye el mismo relleno, sin depender de box-sizing", () => {
+    const cabecera = readFileSync(join(RAIZ_DEL_SITIO, "components", "CabeceraDeAxs.tsx"), "utf8");
+    const relleno = /px-\[(clamp\([^\]]+\))\]/.exec(cabecera)?.[1];
+    const clases = CONTENEDOR.split(/\s+/);
+
+    expect(relleno).toBeDefined();
+    // `* { box-sizing: border-box }` de globals.css (fuera de capa) le gana a una utilidad: `box-content` no haría nada.
+    expect(clases).not.toContain("box-content");
+    expect(clases).toEqual(expect.arrayContaining(["mx-auto", `px-[${relleno}]`, `max-w-[calc(1328px+2*${relleno})]`]));
   });
 });
 

@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { combinarRegistros, REGISTRO_DE_CATALOGO, type Registro } from "@axs/secciones";
 import type { ContenidoDeSitio, PreciosPublicos, SeccionDeAxsPlanes } from "@axs/cms-client";
+import type { DestinoDelEnlaceSecundario } from "@axs/cms-client/claves";
 import { AxsAMedidaResumen } from "@/components/vidriera/AxsAMedidaResumen";
 import { AxsCierre } from "@/components/vidriera/AxsCierre";
 import { AxsPanel } from "@/components/vidriera/AxsPanel";
@@ -8,18 +9,21 @@ import { AxsPlanesResumen } from "@/components/vidriera/AxsPlanesResumen";
 import { AxsPortada } from "@/components/vidriera/AxsPortada";
 import { AxsRubrosResumen } from "@/components/vidriera/AxsRubrosResumen";
 import type { OpcionesDeLaVidriera } from "./contenido";
-import { seccionDe, textoDelGenericoDe } from "./paginas";
+import { destinosConPagina, seccionDe, textoDelGenericoDe } from "./paginas";
 
 /**
  * Lo que necesitan las exclusivas que muestran precios o botones al alta (D37, D39): los precios de la lista vigente (o `null` si no
  * llegaron), los textos de precio de `axsPlanes` (la sección es obligatoria, así que siempre están), las opciones del alta y el texto de
- * los botones del genérico con el alta cerrada, que es el de la portada (también obligatoria).
+ * los botones del genérico con el alta cerrada, que es el de la portada (también obligatoria), y a qué páginas puede llevar su enlace
+ * secundario.
  */
 export interface DatosDelRegistro {
   precios: PreciosPublicos | null;
   textosDePrecio: SeccionDeAxsPlanes["textos"];
   opciones: OpcionesDeLaVidriera | null;
   textoDelBotonSinAlta: string | null;
+  /** A qué páginas puede llevar el enlace secundario de la portada: las de las secciones que están (D91). */
+  destinosConPagina: readonly DestinoDelEnlaceSecundario[];
 }
 
 /** Los datos del registro a partir del contenido: los textos de precio de `axsPlanes` y el texto sin alta de `axsPortada`. */
@@ -27,7 +31,13 @@ export function datosDelRegistroDe(contenido: ContenidoDeSitio, precios: Precios
   const planes = seccionDe(contenido, "axsPlanes");
   // Obligatoria en el molde `axs`: sin ella el contenido no es el de la vidriera.
   if (planes === null) throw new Error("El contenido de la vidriera no trae la sección axsPlanes.");
-  return { precios, textosDePrecio: planes.textos, opciones, textoDelBotonSinAlta: seccionDe(contenido, "axsPortada")?.textoDelBotonSinAlta ?? null };
+  return {
+    precios,
+    textosDePrecio: planes.textos,
+    opciones,
+    textoDelBotonSinAlta: seccionDe(contenido, "axsPortada")?.textoDelBotonSinAlta ?? null,
+    destinosConPagina: destinosConPagina(contenido),
+  };
 }
 
 /**
@@ -43,7 +53,7 @@ export function crearRegistroDeLaVidriera(datos: DatosDelRegistro, pagina: "inic
   const { precios, opciones } = datos;
   const textoDelGenerico = textoDelGenericoDe(datos.textoDelBotonSinAlta === null ? null : { textoDelBotonSinAlta: datos.textoDelBotonSinAlta }, opciones);
   const deTodaPagina: Registro = {
-    axsPortada: { muestrario: (propiedades) => createElement(AxsPortada, { ...propiedades, opciones }) },
+    axsPortada: { muestrario: (propiedades) => createElement(AxsPortada, { ...propiedades, opciones, destinosConPagina: datos.destinosConPagina }) },
     axsPanel: { celulares: AxsPanel },
     axsCierre: { llamado: (propiedades) => createElement(AxsCierre, { ...propiedades, textoDelGenerico }) },
   };

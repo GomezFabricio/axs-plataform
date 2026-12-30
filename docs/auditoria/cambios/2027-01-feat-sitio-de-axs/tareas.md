@@ -716,6 +716,12 @@ D58).
   aprobada, antes de seguir: es el lenguaje que repiten las tareas 9 a 12 (D47). Su respuesta va a `decisiones.md`. Si las
   capturas reales todavía no se pueden sacar, las tareas 9 a 12 siguen con la maqueta como referencia, la captura para
   Fabricio se hace cuando se puedan y queda anotado; nunca se le muestra el inicio con los degradés (D58).
+  - **Estado al 2026-12-30 (D90 j, D91):** el script se corrió contra la aplicación genérica (`MUESTRARIO=1`) y sacó las 14
+    muestras de los rubros y los dos PNG del abanico, pero con los degradés de prueba: Rocío Villalba y Perfumería Acosta todavía
+    no tienen sus fotos reales en la aplicación genérica (D59, a), así que no se dejaron en `salida/` ni se cargaron. Faltan
+    `decants-catalogo.jpg` y `decants-portada.jpg` (decants en 3105), `sabrina-390.jpg` (con la dirección de Sabrina) y los tres
+    recortes del panel a mano. La captura del inicio para Fabricio (`axsDia` y `axsNoche`, a 1440 y a 390) se sacó en `next start`
+    con un CMS de prueba que sirve las imágenes de la maqueta aprobada, sin degradés; su respuesta está pendiente.
 - [ ] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): el inicio`
 
 ---
