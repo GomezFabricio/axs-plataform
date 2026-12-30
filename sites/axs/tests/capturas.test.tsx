@@ -86,7 +86,7 @@ describe("una captura recortada", () => {
 });
 
 describe("el panel", () => {
-  it("la grande y las dos chicas empiezan y terminan a la misma altura: las chicas con la misma proporción (4:3), sin correrse hacia abajo, y la grande llena el alto de su columna", async () => {
+  it("la grande y las dos chicas empiezan y terminan a la misma altura: las chicas con la misma proporción (16:9), sin correrse hacia abajo, y la grande llena el alto de su columna", async () => {
     const panel = (await dibujarElInicio()).getElementById(anclaDe("axsPanel"))!;
     const [grande, ...chicas] = [...panel.querySelectorAll("figure")];
     const columna = chicas[0]!.parentElement!;
@@ -94,7 +94,8 @@ describe("el panel", () => {
     expect(chicas).toHaveLength(2);
     expect(clases(columna.parentElement)).toContain("items-stretch");
     expect(columna.outerHTML).not.toMatch(/mt-\[72px\]/);
-    for (const chica of chicas) expect(clases(marcoDe(chica))).toContain("aspect-[4/3]");
+    // 16:9: con dos chicas la grande pierde menos del 10 % de su ancho y se lee casi entera (D104).
+    for (const chica of chicas) expect(clases(marcoDe(chica))).toContain("aspect-[16/9]");
     expect(clases(grande)).toEqual(expect.arrayContaining(["flex", "flex-col"]));
     expect(clases(marcoDe(grande!))).toEqual(expect.arrayContaining(["flex-1", "min-h-0"]));
     // La leyenda va al pie de cada figura: las de abajo de las dos columnas cierran en la misma línea.
@@ -116,6 +117,27 @@ describe("el panel", () => {
     expect(clases(marcoDe(grande!))).toContain("aspect-(--proporcion)");
     expect(clases(marcoDe(grande!))).not.toContain("flex-1");
     expect(clases(marcoDe(chica!))).toEqual(expect.arrayContaining(["flex-1", "min-h-0"]));
+  });
+
+  it("con tres chicas o más, la grande guarda su proporción con su leyenda al costado, y las chicas van debajo en una fila de columnas parejas", async () => {
+    const mas = (indice: number) => ({ ...PANEL.capturas[2]!, titulo: `Otra ${indice}`, imagen: fotoDelCms(`panel-extra-${indice}.jpg`, 625, 500) });
+    // El esquema deja hasta 4 capturas (`MAXIMO_DE_CAPTURAS_DEL_PANEL`): tres chicas es el máximo que llega del CMS.
+    for (const capturas of [[...PANEL.capturas, mas(1)]]) {
+      const panel = (await dibujarElInicio(conPanel(capturas))).getElementById(anclaDe("axsPanel"))!;
+      const [grande, ...chicas] = [...panel.querySelectorAll("figure")];
+      const fila = chicas[0]!.parentElement!;
+
+      expect(chicas, String(capturas.length)).toHaveLength(capturas.length - 1);
+      // La grande con su proporción: ninguna columna alta la obliga a recortarse.
+      expect(clases(marcoDe(grande!))).toContain("aspect-(--proporcion)");
+      expect(clases(marcoDe(grande!))).not.toContain("flex-1");
+      expect(clases(grande)).toEqual(expect.arrayContaining(["col-span-full", "grid-cols-subgrid"]));
+      expect(clases(grande!.querySelector("figcaption"))).toEqual(expect.arrayContaining(["col-start-9", "col-span-4"]));
+      // Las chicas, todas iguales, en tantas columnas como son.
+      expect(fila.getAttribute("style")).toContain(`--columnas:${chicas.length}`);
+      expect(clases(fila)).toContain("grid-cols-[repeat(var(--columnas),minmax(0,1fr))]");
+      for (const chica of chicas) expect(clases(marcoDe(chica))).toContain("aspect-[16/10]");
+    }
   });
 
   it("sin chicas, la grande sola con su proporción", async () => {
