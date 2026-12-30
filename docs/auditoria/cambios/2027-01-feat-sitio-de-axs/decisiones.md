@@ -2213,3 +2213,36 @@ WhatsApp reales), el paso 4 de la 13 (el panel real) y el paso 3 de la 14 (las f
 
 **Por qué:** es la tarea 16 del plan; el `## Cierre` lista todo lo que sigue abierto para que nadie lo dé por hecho. **Si está mal:** las
 casillas se destachan una por una; las correcciones del diseño son texto. [Propuesta]
+
+## D120: Ninguna fila deja una columna vacía entre dos cosas, y una prueba en el navegador lo mide (2026-12-30)
+
+**Qué:** (a) **La ancha va de la 1 a la 8 y su espejo de la 5 a la 12** (`COLUMNA_ANCHA` y `COLUMNA_ANCHA_A_LA_DERECHA`, `clases.ts`): la
+angosta sigue de la 9 a la 12 (o de la 1 a la 4) y entre las dos queda solo el hueco de la grilla. Corrige D102 a, que dejaba la 8 (o la
+5) de aire: a 1600 px eran 154 px vacíos entre dos cosas de la misma fila, cuando el hueco del resto es de 40. Cambia con la constante cada
+fila que la usa (los rubros del inicio y la página de cada rubro, el a medida del inicio, el cierre, los testimonios, el contacto, los
+documentos legales y el arrepentimiento), y a mano las que la escribían: los pasos con 5 o más (ahora con las constantes), los ejemplos de
+`/a-medida` (el grande de la 1 a la 8), el enlace a la demo del lujo y el pie (la marca de la 1 a la 8; sin el hueco de la vidriera, en el
+marco del alta, los legales arrancan en la 9 y no en la 11). El panel y el propósito ya iban de a 8 y 4.
+
+(b) **`/a-medida`, fila por fila.** Los dos ejemplos, de la 1 a la 8 y de la 9 a la 12, a la misma altura (D98 sigue: `subgrid`, Sabrina
+recortada desde arriba). El precio en la ancha y el botón contra el borde derecho de la página, como en la maqueta (`justify-self: end` de
+`.encargo-precio .botones`); hasta 1080 px, debajo y a la izquierda. El lujo con su captura: arriba, el título sobre la grabación (de la 1
+a la 4) y el texto con el precio sobre la captura (de la 5 a la 12), alineados por la primera línea; los filetes del precio llegan al borde
+de su columna y el texto conserva su largo de 56ch. Debajo, la grabación y la captura en esas mismas columnas, a la misma altura. El
+llamado del final (D115) arranca en la columna 1, la línea del título y la grabación: en la columna de la captura quedaba corrido a mitad
+de la página con la izquierda vacía.
+
+(c) **`sites/axs/pruebas/simetriaDeLasFilas.mjs`** mide cada página de la vidriera en el navegador (1440, 1600 y 390 px; `playwright-core`
+fuera del proyecto, como `medirLcp.mjs`): en cada grilla de 12 columnas (o subgrilla), ningún hueco entre dos vecinos de la misma fila más
+ancho que `--hueco`; y en toda grilla, las fotos y las cajas de la misma fila con los mismos bordes de arriba y de abajo (un texto al costado
+de una foto no se compara). Las grillas chicas de adentro (el nombre de un extra y su precio a la derecha, un ícono y su texto) no se miden
+por el hueco: no son filas de la página. Sale con 1 si alguna fila falla. Lo de adentro que decide (las filas, los huecos, las fallas) tiene
+tests unitarios (`tests/simetriaDeLasFilas.test.ts`); `tests/grillaYRitmo.test.tsx` fija que la ancha y la angosta se toquen y que ningún
+componente escriba a mano la fila vieja de 7 y 4.
+
+**Por qué:** Fabricio, sobre `/a-medida` (2026-12-30): «Aqui en a medidas pasa algo similar a lo reportado antes, se ve asimetrico». La
+página se hizo después del pase de diseño (D96 a D106) con la fila de 7 y 4 de D102, y la misma columna de aire estaba en todas las páginas:
+medidas con la prueba antes del cambio, 58 filas fallaban a 1440 y 1600 (ninguna a 390), todas por la columna vacía; después, ninguna, con el
+contenido de partida, con el lujo sin captura y con 5 pasos. Medidas fila por fila en
+`.superpowers/sdd/tareas-2027-01-feat-sitio-de-axs/simetria-report.md`. **Si está mal:** volver a la columna de aire es devolver las dos
+constantes a 7 y a la 6, y la prueba la marca. **A confirmar por Fabricio.**
