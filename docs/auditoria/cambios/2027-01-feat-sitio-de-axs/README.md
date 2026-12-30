@@ -1,8 +1,10 @@
 # Sitio de Axs
 
 **Tipo:** feat
-**Estado:** diseño y plan escritos (2026-12-20), corregidos con la revisión del diseño del mismo día (D32 a D53) y puestos
-al día el 2026-12-29 contra el código de los proyectos 4 a 6 ya construidos (D54 a D59), sin implementar
+**Estado:** construido y revisado (2026-12-30), en la rama `feat/sitio-de-axs`, sin subir. Las 18 tareas están hechas; queda abierto lo
+que depende de material, permisos o servicios reales (el `## Cierre`, «Diferido» y «A confirmar por Fabricio»). Diseño y plan escritos el
+2026-12-20, corregidos con la revisión del mismo día (D32 a D53) y puestos al día el 2026-12-29 contra el código de los proyectos 4 a 6
+(D54 a D59)
 **Nivel de ceremonia:** Completo
 **Estructural:** true (suma un molde a medida con ocho secciones exclusivas, dos paletas, un cliente en la carga
 inicial, un dato nuevo en el armado del contenido, tres reglas de cada guardado y tres de publicación, y llena con
@@ -90,10 +92,10 @@ las diferencias con lo que suponía este plan están en D56 y D57. Lo esencial:
 ## Documentos
 
 - `diseño.md`: el diseño.
-- `decisiones.md`: D1 a D59 (D32 a D53, de las dos lecturas de la revisión del diseño del 2026-12-20; D54 a D59, de la
-  puesta al día del 2026-12-29).
+- `decisiones.md`: D1 a D119 (D32 a D53, de las dos lecturas de la revisión del diseño del 2026-12-20; D54 a D59, de la
+  puesta al día del 2026-12-29; D60 a D117, de la junta del rediseño, la maqueta y las tareas 2 a 15; D118 y D119, del cierre).
 - `tareas.md`: el plan de implementación, 18 tareas en tres fases (la 6b es la maqueta; la 12b, el formulario de
-  arrepentimiento). De 17,5 a 26 horas de trabajo propio; unas 24 realistas, más la espera de la aprobación de la maqueta.
+  arrepentimiento), con sus casillas tachadas donde se observó el resultado y anotadas donde quedan abiertas.
 
 ## Parámetros
 
@@ -162,15 +164,16 @@ cuatro veces más lenta, mediana de cinco cargas. JavaScript con `sites/axs/prue
 
 - **La base del JavaScript:** 220,8 KB comprimidos, de una página de la vidriera sin secciones con su layout y `Reveal`, armada en una
   copia de prueba; trae Framer Motion. El presupuesto del inicio es esa cifra más 15 KB (D117 a).
-- **Corregido:** el inicio pesaba 252,9 KB (17,1 KB de más) porque el registro de la vidriera combinaba el del catálogo y cada página
+- **Corregido:** el inicio pesaba 252,9 KB (17,1 KB sobre el presupuesto) porque el registro de la vidriera combinaba el del catálogo y cada página
   llevaba sus componentes de cliente sin dibujarlos; sin él, 230,8 KB (D117 b). El video del lujo, con el foco, muestra el anillo de la
-  paleta en su marco (D117 e).
+  paleta en su marco (D117 e). El registro sin el catálogo ahorró **22,1 KB** (de 252,9 a 230,8 KB).
 - **La imagen de la portada a 390 px:** 31,8 KB en WebP (150 KB de presupuesto).
 - **Sin terceros:** el HTML de cada página del build y sus hojas de estilos piden solo al propio sitio y al CMS
   (`tests/sinTerceros.test.ts`).
-- **Accesibilidad, Lighthouse 13.7 (Chromium 147):** 100 en `/`, `/planes`, `/rubros/perfumerias` y `/legales/arrepentimiento`, a 390 y a
-  1440 px, en `axsDia`; 100 también en `axsNoche` en las tres primeras, y en `/a-medida`, `/contacto`, `/legales/privacidad` y
-  `/rubros/marca-personal` a 1440.
+- **Accesibilidad, Lighthouse 13.7 (Chromium 147):** 100 en `/`, `/planes`, `/rubros/perfumerias` y `/legales/arrepentimiento`, en el
+  celular (390 px) y en el escritorio, en `axsDia`; 100 también en `axsNoche` en las tres primeras, y en `/a-medida`, `/contacto`,
+  `/legales/privacidad` y `/rubros/marca-personal` en el escritorio. **El escritorio de Lighthouse mide a 1350 px de ancho** (su preajuste), no
+  a 1440 px: los 1440 px son del recorrido con el teclado y de las capturas.
 - **Con el teclado solo** (1440 y 390 px, las cuatro rutas y `/a-medida` con el lujo a la vista): «Saltar al contenido» es lo primero, se
   ve al enfocarlo y lleva al contenido; todo control tiene el anillo de la paleta (los puntos del muestrario lo dibujan en su etiqueta); el
   orden sigue la página; el botón del lujo arranca el video sin sonido, con controles, y el foco pasa al video; en el formulario de
@@ -178,5 +181,136 @@ cuatro veces más lenta, mediana de cinco cargas. JavaScript con `sites/axs/prue
   respuesta lleva el foco al mensaje (`aria-live="polite"`). El envío se contestó en el navegador de la prueba, sin ningún servicio real.
 - **Sin JavaScript, con menos movimiento y con `sin-animacion`:** ninguna entrada queda oculta en ninguna página (con JavaScript y
   `suave`, las entradas aparecen al bajar).
+- **Una inversión de foco a 1440 px en `/`:** «Armá el tuyo» (el botón del muestrario) se enfoca antes que el punto del muestrario que está
+  unos 26 px más arriba, en el mismo renglón. El orden del documento es el lógico y no se tocó; lo dice el recorrido, que lo había llamado
+  «el orden sigue la página».
 - **Anotado y no tocado** (es del marco del 6, D117 f): la marca de la cabecera (42 por 32 px) y el salto (40 px de alto) miden menos de
   44 px; a 390 px el tabulador baja al menú y vuelve arriba al botón de arrepentimiento.
+
+### Lo demás que se verificó
+
+- **Tests** (tarea 16, sobre el commit que cierra la rama): `pnpm test` desde la raíz, verde: 499 archivos y 8.484 tests pasan, más 1 omitido, sin «Errors» ni «Unhandled» (cliente del CMS 465 tests,
+  secciones 956, CMS 5.601, sitio de Axs 755, genéricos 247, Sabrina 177 y decants 283). El omitido es el de `sinTerceros`, que necesita un build; corrió en la tarea 15 sobre el build de producción. `pnpm typecheck` y `pnpm lint`: verdes en los siete paquetes.
+- **Capturas** (tarea 14, D114 l): cada página (inicio, `/planes`, los dos rubros, `/a-medida` con el lujo a la vista, `/contacto`, la
+  privacidad y el arrepentimiento) a 1440 y 390 px, en `axsDia` y `axsNoche`, con `suave` y `sin-animacion`: 64 capturas, comparadas una por
+  una con la maqueta aprobada en una página `index.html` (en la carpeta de trabajo, fuera del repositorio). **Con las imágenes de la maqueta
+  aprobada servidas por un CMS de mentira, no con las fotos reales** de los sitios de muestra (ver «Diferido»).
+- **Vista previa del panel** (tarea 13, D113): la pestaña, la vista al costado y la vista en vivo, con sus tests (el token, el
+  `frame-ancestors`, el `noindex`, el `proxy.ts` sin cambiar la rama de `/alta`) y probadas a mano con un panel emulado. **No se probó con el
+  panel y el CMS reales** (ver «Diferido»).
+- **Botón de arrepentimiento** (tarea 12b, D111 y D112): el formulario se dibuja con el CMS caído, con un 500, con el sitio `noDisponible` y
+  sin el documento `arrepentimiento` (la tarea 16 lo volvió a romper a propósito, abajo); sin JavaScript se manda como un `<form method="post">`
+  al endpoint del CMS y nunca con los datos en la dirección; probado a mano con y sin JavaScript contra un CMS de mentira. Con la señal de
+  indexar, el build no pasa si el correo y el WhatsApp de Axs son los de ejemplo (D112).
+- **Contenido de los otros sitios sin cambios:** el contenido publicado de Sabrina, Acosta, Rocío Villalba y decants es el mismo antes y
+  después (la tarea 4 lo comparó), y el endpoint de esos sitios no lee el global de parámetros (abajo, casos 6).
+
+### Reglas rotas a propósito (tarea 16)
+
+CLAUDE.md pide, antes de cerrar un cambio que toque el contenido que ve el público, romper a propósito las reglas afectadas sobre una copia y
+comprobar que la suite lo nota. Se hizo en un `git worktree` descartable sobre `d8a026c`, fuera del repositorio, con las dependencias
+instaladas con `pnpm install --frozen-lockfile --offline`; cada rotura se aplicó, se corrió el test que nombra la regla y se deshizo; la copia
+se borró al terminar. Las 21 roturas hicieron fallar al menos un test (los tests que fallan, entre paréntesis).
+
+| Regla | Rotura | Lo que falló |
+|---|---|---|
+| Aclaración de un ejemplo inventado | 1a. la regla no exige nada | 4: `publicar-sitio-de-axs`, `reglas-de-axs` |
+| | 1b. un ejemplo sin el dato `inventado` cuenta como real | 1: `reglas-de-axs` («uno que no dice si es inventado cuenta como inventado») |
+| | 1c. una aclaración en blanco vale | 3: `publicar-sitio-de-axs`, `reglas-de-axs` |
+| Textos legales de ejemplo | 2a. la regla del texto de ejemplo (`reglaDelTextoDeEjemplo`) no corre | 12: `carga-del-sitio-de-axs`, `plantilla`, `textoDeEjemplo` |
+| | 2b. un apartado de la privacidad deja de marcarse a reemplazar en la plantilla | 1: `carga-del-sitio-de-axs` («publicarlo se rechaza por los textos legales de ejemplo y el WhatsApp») |
+| Marca de otro campo | 3a. un campo admite cualquier marca | 8: `publicar-sitio-de-axs`, `reglas-de-axs` |
+| | 3b. un apartado legal admite cualquier marca (la privacidad con `{plazo}`) | 2: `reglas-de-axs` |
+| | 3c. la regla de las marcas se saca de cada guardado | 8: `publicar-sitio-de-axs`, `reglas-de-axs` |
+| Familias del inicio | 4a. la regla no corre | 2: `publicar-sitio-de-axs`, `reglas-de-axs` |
+| | 4b. se miran todas las secciones visibles, no solo las del inicio | 2: los mismos dos |
+| El `null` de los precios | 5a. un error del CMS ya no da `null` y se propaga | 8: `precios`, `planes`, `inicio`, `aMedida` |
+| | 5b. sin precios, `/planes` no dice nada | 1: `planes` |
+| | 5c. el descuento anual en 0 dibuja «0 % menos» | 3: `planes`, `inicio` |
+| | 5d. un monto escrito en un componente | 2: `planes`, `sinPreciosEscritos` |
+| Lectura del global solo con `axsRubros` | 6a. se lee siempre | 6: `lugares-en-el-armado` |
+| | 6b. la guarda mira otro tipo de sección | 5: `lugares-en-el-armado` |
+| | 6c. nunca se lee (no llegan los lugares) | 7: `lugares-en-el-armado` |
+| Arrepentimiento con el CMS caído | 7a. el `catch` de la lectura deja de atrapar | 6: `arrepentimiento` |
+| | 7b. la página exige el documento del CMS | 8: `arrepentimiento` (CMS caído, `noDisponible`, sin el documento, 500) |
+| | 7c. los metadatos le piden contenido al CMS | 1: `arrepentimiento` |
+| | 7d. el formulario se manda por GET | 2: `arrepentimiento` |
+
+Dos intentos no dieron rojo, y no son huecos de la suite: hacer que lance el caso `noDisponible` o la falta del documento **dentro** del `try` de
+la lectura del documento no cambia lo que ve la persona, porque el `catch` devuelve `null` igual (D119 b). Lo que sí importa, que la página
+exija el documento fuera del `try`, lo notan 8 tests.
+
+### A confirmar por Fabricio
+
+Decisiones tomadas sin él (con su costo si están mal, en `decisiones.md`). Las cinco de más peso están en «Para Fabricio», arriba.
+
+1. **Los ejemplos y el nombre de decants (D54, D60, D63):** decants con su nombre provisorio y la aclaración de datos de prueba; Sabrina como
+   segundo ejemplo a medida, real; el material hecho con IA de decants vale en la vidriera como excepción (D63, duda 2).
+2. **La paleta oscura y el marco (D59 c):** `axsNoche` alcanza como la paleta oscura del molde; `/alta` y el arrepentimiento siguen en `axsDia`.
+3. **Las siete dudas de la maqueta (D63):** el proceso del encargo, «tu sitio en una dirección de Axs o en tu dominio con el extra», las
+   preguntas frecuentes (la baja desde el panel y el aviso antes de un aumento), la frase del WhatsApp y el enlace provisorio a decants.
+4. **Los textos de partida de la plantilla (D83):** los textos de la maqueta que cambian en la carga, y «10 días corridos» y los montos
+   escritos como texto, que quedan viejos si el parámetro cambia.
+5. **Lo que no tiene campo en el CMS:** el cierre de la página del a medida, «Contanos qué vendés.» (D87 a); el cierre «Miralo antes de
+   pagar» de `/planes` (D92 g); la línea del plazo de arrepentimiento debajo de los planes del inicio (D114 k, D115 b); la frase de
+   «Actualizado el» y el « · » de los documentos, escritos en el código (D109); un título propio para la columna «Qué trae» de un rubro
+   (D101). Cada uno pide un campo con su migración y su bloque.
+6. **La pasada de diseño tras su pedido de simetría (D96 a D106):** los componentes propios de Axs para el propósito, los pasos y las
+   preguntas; el panel alineado arriba y abajo; el par del a medida a la misma altura; los dos planes en la misma caja y altura; el botón
+   rectangular de 6 px en todo el sitio, sin la sombra azul; la grilla de 12 columnas y el aire entre secciones; el propósito y los pasos con
+   todos sus campos; el panel y los pasos según la cantidad; el ejemplo de partida de cada rubro; los testimonios y el contacto propios.
+7. **El orden de la cabecera, distinto de la maqueta aprobada (D88 e)** y los detalles de la pasada final (D114 a a j, D115).
+8. **El máximo de tres capturas del panel (D116):** el esquema lo pide y ningún sitio publicado usa cuatro.
+9. **La imagen principal de `/a-medida` y el ejemplo de decants (D107, D108):** Fabricio dijo «si, dejalo así» a la portada de Sabrina como
+   imagen principal; falta confirmar la negrita del precio del lujo («$ 40.000» sin «desde») y que el cierre de la página siga sin dibujar.
+10. **El correo y el WhatsApp de Axs para el `<noscript>` del arrepentimiento (D111 f)** y el título de la página, «Arrepentimiento de la
+    contratación» (D111 d).
+11. **La lógica del token de la vista previa, copiada por tercera vez (D113, D23, D57):** el plan mandaba copiar; extraerla a un paquete es un
+    refactor aparte que toca los otros sitios. Y la regla `sin-animacion`, también en su tercera copia (D114 j).
+12. **La cabecera compartida con `/alta`:** la marca (42 por 32 px), el salto al contenido (40 px de alto) y el orden del tabulador a 390 px
+    no los tiene asignados nadie (D117 f); mirarlos juntos con `/alta`.
+13. **Las mediciones contra un CMS de mentira y no contra el real (D117 c)**, y la decisión de dejar el sitio en WebP sin AVIF (D117 f, D119 d).
+14. **El texto de partida de la privacidad dice que se guardan los datos del formulario, pero el formulario solo abre WhatsApp** (D109): un
+    texto legal que revisa el abogado.
+
+### Diferido
+
+**Antes de publicar la vidriera (los textos legales y los permisos):**
+
+- **Los textos legales revisados por un abogado y la ubicación de los enlaces** (el botón de arrepentimiento en la cabecera y en el pie, D33).
+  Nacen como texto de ejemplo y las reglas no dejan publicar sin reemplazarlos (D84). El abogado confirma también que la confirmación por
+  correo del proyecto 5 cumpla la norma.
+- **El permiso escrito de Sabrina** para mostrar su sitio y sus fotos, y **sus fotos reales**: su sitio todavía tiene fotos de prueba, y el
+  ejemplo y la captura de su panel dependen de eso. Sin permiso o sin fotos, se cambia el ejemplo desde el panel a la portada de decants, sin
+  código.
+- **El permiso de los dueños de decants** para el nombre real del negocio y sus fotos propias (hoy, nombre provisorio y datos de prueba).
+- **Las fotos reales de Rocío Villalba y de Perfumería Acosta** (D59 a): las capturas de los dos rubros y el abanico de la portada se sacan
+  de nuevo con ellas, con `sites/axs/pruebas/capturas/ejemplos.mjs`, y la tarea 8 (paso 4) y la 14 (paso 3) se cierran.
+- **El material real del lujo subido al CMS** (el MP4, el póster y la captura de la sección, desde el panel; ya no WebM, D107) y **la
+  dirección real de decants** para el enlace «Ver la sección en Decants»: `axsLujo` nace oculta hasta entonces (D63, duda 7).
+- **El correo y el WhatsApp reales de Axs** en `lib/textos.ts` (`formularioDeArrepentimiento.correoDeAxs` y `whatsappDeAxs`, hoy los de
+  ejemplo): una guarda del build impide publicar con los de ejemplo (D112). Lo mismo el WhatsApp del CMS (D84).
+- **Los campos del CMS pendientes para los textos de la maqueta** (D87 a, D92 g, D114 k): cada uno pide un campo, su bloque y su migración.
+
+**El proyecto 8 (dominio y despliegue):**
+
+- **Volver a medir contra el sitio real publicado:** LCP y peso (`medirLcp.mjs`, `pesoDeLaPagina.mjs --hasta 235.8`), la imagen de la
+  portada y los terceros (`tests/sinTerceros.test.ts` sobre el build de producción), porque las mediciones de hoy son contra un CMS de
+  mentira con el contenido de partida (D117 c).
+- **La vista previa desde el panel real:** el `ready` de Payload, el token real con su `Max-Age`, los avisos de las reglas reales,
+  `URL_DEL_PANEL` como el origen exacto del admin, Safari dentro del marco, `URL_BASE_DE_VISTA_PREVIA` vacía en producción y el dominio
+  `https` del cliente `sitio-de-axs` (tarea 13, paso 4).
+- **El paso 4 de la 12b contra el CMS real** sobre una base `axs_verif_*` y el CORS con el origen real de `URL_DEL_SITIO_DE_AXS`.
+- **Probar en Linux** la ruta del rubro en mayúsculas y si el ISR guarda el 404 de los parámetros inventados (tarea 10).
+- **Un `tsconfig.build.json` que excluya `tests/`** en lugar de copiar `capturasDelSitioDeAxs.ts` en el `Dockerfile` (tarea 12).
+- **Nada impide publicar la vidriera con las fotos de respaldo**, y las capturas viejas con el mismo nombre no se actualizan en una base
+  que dura (D86): es parte de la lista de publicación.
+- **La medición de visitas** (D13): sin medir en el lanzamiento; la conversión se mira en las altas.
+
+**La ola final de arreglos de la revisión (pendiente de ruling o de tiempo):**
+
+- Una variable que convierta en falla el salto de `sinTerceros` cuando no hay build (hoy no corre en el CI) y la detección de un build
+  viejo, más un test del presupuesto de JavaScript del inicio (tarea 15, Important 1 y Minor 2).
+- Los Minor que cada revisión dejó anotados, uno por uno en `task-N-review.md` de `.superpowers/sdd/tareas-2027-01-feat-sitio-de-axs/` (por ejemplo,
+  `whatsappDeAxs.texto` que copia el número de ejemplo a mano, el `sizes` por defecto de `Ejemplos`, los títulos de test desactualizados de la
+  tarea 5 y la cabecera de la migración de la tarea 3).

@@ -374,8 +374,9 @@ encima. Con una sola muestra no hay botones.
 
 `titulo` (60), `texto` (200), `capturas`: de 2 a 3 (D116), cada una `{ imagen (foto), titulo (60), texto (160) }`. No van
 como celulares iguales en fila: la primera grande y las otras más chicas, con la misma proporción y alineadas arriba y
-abajo con la grande; con tres chicas, la grande arriba y ellas debajo en columnas parejas (D97, D104), para no caer en «tres
-tarjetas iguales» (anti-IA §4). Las capturas pueden ser de computadora recortadas, como en la maqueta (D63); la clave de la
+abajo con la grande; con una sola chica, la grande guarda su proporción y la chica llena el alto (D97). El máximo son tres
+capturas en total, una grande y dos chicas (D116): la combinación de cuatro no cerraba simétrica y se sacó, para no caer en
+«tres tarjetas iguales» (anti-IA §4). Las capturas pueden ser de computadora recortadas, como en la maqueta (D63); la clave de la
 variante sigue siendo `celulares`. Lo que la
 clienta hace sola (modelo, sección 3): cambiar un texto o una foto, elegir la paleta, reordenar, publicar.
 
@@ -577,7 +578,8 @@ por paleta a 1440 y a 390: la portada de Rocío Villalba en Lapacho, Bañado, La
 Acosta en Azahar, Iris y Oud. El abanico de la portada lo arma el mismo script (D63): cinco tiras, la portada a 390 de
 Rocío Villalba en Lapacho, Laguna y Noche y la de Perfumería Acosta en Azahar y Oud, cada una con su rótulo debajo (el
 nombre del sitio, la paleta y dos muestras de color, de `PALETAS`), y la tira de Rocío en Lapacho sola, derecha, para el
-celular; las dos en PNG con fondo transparente, que el JPEG no tiene (`next/image` las sirve en AVIF o WebP). Las capturas
+celular; las dos en PNG con fondo transparente, que el JPEG no tiene (`next/image` las sirve en WebP, el único formato que da sin
+`images.formats`, D118). Las capturas
 salen del muestrario de la aplicación genérica (`MUESTRARIO=1`,
 el host sin slug, `/muestrario?molde=<m>&tipo=<t>&variante=<v>&paleta=<p>&contenido=muestra`, con `tipo=portada` o, para
 el catálogo de Acosta, el tipo del catálogo; `tipo` y `variante` son obligatorios y sin `molde` va el de marca personal, así
@@ -675,7 +677,7 @@ Presupuestos, medidos en `next start` contra el CMS local con la carga inicial: 
 | LCP del inicio, `/planes` y un rubro | 2,5 s o menos, celular de 390 px, red lenta simulada (1,6 Mbps, 150 ms) y CPU 4 veces más lenta | `sites/axs/pruebas/medirLcp.mjs` (nuevo, `playwright-core` con CDP y un `PerformanceObserver` de `largest-contentful-paint`), la mediana de cinco cargas |
 | CLS | 0,1 o menos | el mismo script (`layout-shift`) |
 | JavaScript de la primera carga del inicio | el de la base más 15 KB comprimidos o menos, sin Zod. La base se mide en una página de la vidriera sin secciones, con el layout de la vidriera y `Reveal` cargado, armada solo en una copia de prueba: ni el 404 ni `/alta` cargan Framer Motion (D41, D49, D56). La cifra se anota | `pesoDeLaPagina.mjs` de Sabrina, adaptado a cada ruta |
-| Imagen de la portada | 150 KB o menos a 390 px | `getImageProps` de `next/image` para las dos fuentes del `<picture>` (AVIF y WebP, `sizes` correctos) y `fetchPriority="high"` en la `<img>`; sin `preload`, que Next desaconseja cuando la imagen del LCP cambia con el ancho (D52) |
+| Imagen de la portada | 150 KB o menos a 390 px | `getImageProps` de `next/image` para las dos fuentes del `<picture>` (la del celular y la del abanico, las dos en WebP: el sitio no pide `images.formats`, así que no sirve AVIF, D118; `sizes` correctos) y `fetchPriority="high"` en la `<img>`; sin `preload`, que Next desaconseja cuando la imagen del LCP cambia con el ancho (D52) |
 
 - Las páginas son componentes de servidor; solo son de cliente la entrada con movimiento (`Reveal` del paquete, nunca en la
   portada), el video y el formulario de arrepentimiento.

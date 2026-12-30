@@ -53,7 +53,7 @@ Estado al 2026-12-29 (D55):
   formulario de arrepentimiento anda con el CMS caído y la vista previa del panel anda.
 - **Fase 3, tareas 14 a 16: diseño, medición y cierre.**
 
-Son 18 tareas, ninguna hecha. Cada una dice cuánto juicio pide: **mecánico**, **integración** o **diseño**, y si es **de
+Son 18 tareas, todas hechas al 2026-12-30; las casillas que quedan sin tachar dependen de material, permisos o servicios reales (ver el `## Cierre` del `README.md`, «Diferido»). Cada una dice cuánto juicio pide: **mecánico**, **integración** o **diseño**, y si es **de
 riesgo alto**.
 
 **Tiempo** (de 1 a 1,5 horas por tarea, con su revisión; la 6b, media hora de trabajo propio): de 17,5 a 26 horas. Lo
@@ -275,22 +275,22 @@ el 404 (8 a 12), la navegación y los enlaces del pie (7), `robots.txt` y `sitem
   `BASE_AXS_NOCHE` y `PALETA_AXS_NOCHE` (`PaletaDelCatalogo`). Sin formato de pesos: la vidriera usa `enPesos` del 6
   (D56).
 
-- [ ] **Step 1: Tests, en rojo:** `armarMolde acepta el molde axs`; `el molde axs es a medida y no está entre los
+- [x] **Step 1: Tests, en rojo:** `armarMolde acepta el molde axs`; `el molde axs es a medida y no está entre los
   genéricos`; en `paletas.test.ts`, `axsNoche` entra en la lista de oscuras y `axsDia` en la de claras de «cada molde
   ofrece al menos una paleta oscura» (líneas 259 a 268, que ya recorren todo molde con el criterio de D86); no se escribe
   otro test de la paleta oscura ni del AA, que cubren los bucles de las líneas 236 a 252 y 450 a 470 y se ven fallar porque
   `MOLDES.axs` lista paletas sin valores hasta el paso 3 (D64); `axsDia tiene los mismos valores que BASE_DE_AXS del alta, uno por uno`; `las
   marcas de MARCAS_DE_AXS son de la lista de DP5`; `la migración sube, baja y vuelve a subir` y `revertirla con un sitio
   que usa axs, axsDia o axsNoche se niega sin cambiar nada` (D43).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Las exclusivas entran en `TIPOS_DE_SECCION` (después de las de decants, antes del lujo)
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Las exclusivas entran en `TIPOS_DE_SECCION` (después de las de decants, antes del lujo)
   recién con su bloque, en las tareas 3 y 4, que también las suman al molde. `lib/paleta.ts` del 6 pasa a reexportar
   `BASE_AXS_DIA` y `PALETA_AXS_DIA` en la tarea 7, con `tests/paleta.test.ts` sin cambios. Si el rediseño (PR #11) no está
   juntado, la migración nace igual con la fecha del reloj (D59, b).
-- [ ] **Step 4: Verde y suite completa.** Run: `pnpm test`
-- [ ] **Step 5: Validar rompiendo:** quitar `axsNoche` del molde (falla la regla de la paleta oscura); bajar el texto de
+- [x] **Step 4: Verde y suite completa.** Run: `pnpm test`
+- [x] **Step 5: Validar rompiendo:** quitar `axsNoche` del molde (falla la regla de la paleta oscura); bajar el texto de
   `axsDia` a `#6B6F78` (falla el contraste).
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(catalogo): claves, paletas y molde del sitio de Axs`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(catalogo): claves, paletas y molde del sitio de Axs`
 
 ---
 
@@ -319,7 +319,7 @@ el 404 (8 a 12), la navegación y los enlaces del pie (7), `robots.txt` y `sitem
   y `captura` opcional, D63), `SeccionDeAxsCierre`, `Ejemplo` (tipos del contrato con los campos de las
   secciones 8 y 14 del diseño); en el CMS, `campoSeo` y `campoEjemplos` de `bloques/axs/comunes.ts`.
 
-- [ ] **Step 1: Tests, en rojo:** `cada bloque guarda y se lee por REST y por la API local`; `los topes de la sección 8 se
+- [x] **Step 1: Tests, en rojo:** `cada bloque guarda y se lee por REST y por la API local`; `los topes de la sección 8 se
   rechazan con el mensaje de Payload en castellano`; `el destino del enlace secundario de la portada solo acepta planes o
   aMedida`; `la portada no se publica sin imagenCelular ni sin sus dos leyendas` (D63); `un enlace de ejemplo sin https se rechaza` (regla 8); `el video
   del lujo es de la biblioteca de videos del mismo cliente`; `el mapeador arma cada sección como su esquema y una foto de
@@ -327,15 +327,15 @@ el 404 (8 a 12), la navegación y los enlaces del pie (7), `robots.txt` y `sitem
   sitio se publica; visible y sin video, no`, y lo mismo con `axsAMedida.imagen` y `axsPanel.capturas[].imagen` (B5,
   D64); `la migración sube, baja y vuelve a subir`; `revertirla con una fila real en una tabla de
   axs se niega sin cambiar nada` (D43).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Los bloques siguen el patrón de `bloques/decants/` (el más nuevo) y `bloques/sabrina/`.
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Los bloques siguen el patrón de `bloques/decants/` (el más nuevo) y `bloques/sabrina/`.
   `video` y `poster` de `axsLujo`, `axsAMedida.imagen` y `axsPanel.capturas[].imagen` son obligatorios solo si la sección
   se ve, con el patrón de `campoFotoDeCatalogo` (`bloques/comunes.ts:246-259`, `SOLO_SI_LA_SECCION_SE_VE`); las fotos de
   `axsPortada`, que no se puede ocultar, son obligatorias siempre (D64).
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** aceptar `http://` en el enlace de un ejemplo; mapear el video sin mirar su cliente;
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** aceptar `http://` en el enlace de un ejemplo; mapear el video sin mirar su cliente;
   dejar que el `down()` borre las tablas con filas.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): portada, panel, a medida, lujo y cierre del sitio de Axs`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): portada, panel, a medida, lujo y cierre del sitio de Axs`
 
 ---
 
@@ -369,7 +369,7 @@ el 404 (8 a 12), la navegación y los enlaces del pie (7), `robots.txt` y `sitem
   `lugaresParaLasSecciones(payload: Payload, bloques: readonly { blockType: string }[], req?: PayloadRequest):
   Promise<Readonly<Record<ClaveMoldeGenerico, number>> | undefined>` (indefinido si ninguna sección es `axsRubros`).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `planes tiene exactamente dos, uno por clave`, `rubros acepta solo claves de CLAVES_DE_MOLDE_GENERICO`, `una muestra con una paleta de
     otro molde o repetida se rechaza` y `un rubro sin muestras o con más de cuatro se rechaza` (D63), `una foto de otro cliente sale ausente en
     rubros.muestras.imagen y en rubros.muestras.imagenCelular` (D64), `legales tiene
@@ -382,13 +382,13 @@ el 404 (8 a 12), la navegación y los enlaces del pie (7), `robots.txt` y `sitem
   - `el contenido publicado de Sabrina, Acosta, Rocío Villalba y decants es igual antes y después` (el JSON entero).
   - `el mapeador de rubros sin lugares lanza`.
   - `la migración sube, baja y vuelve a subir`; `revertirla con una fila real se niega sin cambiar nada` (D43).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** `lugaresParaLasSecciones` mira las secciones visibles, como `productosParaLasSecciones`; las
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** `lugaresParaLasSecciones` mira las secciones visibles, como `productosParaLasSecciones`; las
   dos entradas del armado lo pasan en el contexto.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** leer el global siempre (falla el espía); poner `lugares` fijo en 5 (falla el de 7);
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** leer el global siempre (falla el espía); poner `lugares` fijo en 5 (falla el de 7);
   omitir el dato en `armarVistaPrevia`.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): planes, rubros y legales del sitio de Axs, con los lugares del parámetro`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): planes, rubros y legales del sitio de Axs, con los lugares del parámetro`
 
 ---
 
@@ -412,7 +412,7 @@ el 404 (8 a 12), la navegación y los enlaces del pie (7), `robots.txt` y `sitem
 - Produces: `reglasDeAxsAlGuardar(datos): Incumplimiento[]`, `reglasDeAxsAlPublicar(visibles): Incumplimiento[]`, con
   los mensajes de la sección 13 del diseño, palabra por palabra.
 
-- [ ] **Step 1: Tests, en rojo:** uno por fila de la sección 13: `una marca de otro campo se rechaza` (`{monto}` en
+- [x] **Step 1: Tests, en rojo:** uno por fila de la sección 13: `una marca de otro campo se rechaza` (`{monto}` en
   `textoDeLugares`: `La marca {monto} no existe en este texto. Se puede usar {lugares}.`); `una marca inventada se
   rechaza`; `un texto sin marcas pasa`; `un rubro repetido`, `un plan repetido`, `un documento repetido`; al publicar,
   `faltan planes`, `faltan documentos legales`, `un ejemplo inventado sin aclaración`, `uno real sin aclaración pasa`;
@@ -421,11 +421,12 @@ el 404 (8 a 12), la navegación y los enlaces del pie (7), `robots.txt` y `sitem
   axsAMedida, se publica`; `las reglas no miran secciones de otro molde` (un sitio de Sabrina con un texto que dice
   `{monto}` publica igual). Por la API: `PATCH` con una marca inválida da 400 con el mensaje; la vista al costado lo avisa.
 - [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** aceptar cualquier `{palabra}`; exigir aclaración también a un ejemplo real; correr la
+  - Sin tachar (tarea 16): en la tarea 5 el rojo de integración no se vio antes del código; se compensó rompiendo a mano las reglas (informe de la tarea 5).
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** aceptar cualquier `{palabra}`; exigir aclaración también a un ejemplo real; correr la
   regla de las familias sobre todas las visibles en lugar de las del inicio.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): reglas del sitio de Axs`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): reglas del sitio de Axs`
 
 ---
 
@@ -466,11 +467,11 @@ el 404 (8 a 12), la navegación y los enlaces del pie (7), `robots.txt` y `sitem
   El video, el póster y la captura del lujo no están en la carpeta: se suben desde el panel en la tarea 11. Lo que falta en
   la carpeta, o todo sin `capturas`, usa la foto de respaldo de la carga.
 
-- [ ] **Step 1: Escribir la plantilla** con los textos de partida (diseño, secciones 8.1 y 25), con las reglas del copy y
+- [x] **Step 1: Escribir la plantilla** con los textos de partida (diseño, secciones 8.1 y 25), con las reglas del copy y
   sin raya. Donde la maqueta aprobada tiene un texto para un campo, el de partida es el suyo (`index.html` de la versión de
   D63): el encargo, el plazo, las preguntas frecuentes, la frase del propósito, los puntos de los planes y del a medida, el
   lujo y los cierres (D63, dudas 3 a 6). Los dos documentos legales con `reemplazar(...)`.
-- [ ] **Step 2: Tests, en rojo:** `la carga crea el cliente sitio-de-axs con nombre Axs, su cortesía y su sitio con el
+- [x] **Step 2: Tests, en rojo:** `la carga crea el cliente sitio-de-axs con nombre Axs, su cortesía y su sitio con el
   molde axs y su generacion`; `repetirla no duplica nada`; `el sitio nace con las visibles y ocultas de la sección 7, en
   ese orden`; `publicarlo se rechaza por los textos legales de ejemplo` y `al reemplazarlos, se publica`; `con capturas,
   quedan en la biblioteca del cliente con su texto alternativo`; `sin capturas, usa las fotos de prueba de la aplicación
@@ -480,9 +481,10 @@ el 404 (8 a 12), la navegación y los enlaces del pie (7), `robots.txt` y `sitem
   primera la de la maqueta` (D63); `cada nombre de CAPTURAS_DEL_SITIO_DE_AXS que está en la carpeta queda en su campo, y uno
   que falta usa el respaldo` y `axsLujo nace oculta, sin video y con el póster de respaldo, y el sitio se publica` (D64).
 - [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar** con el patrón de `seed/decants.ts` y de `seed/muestra.ts`, y sumarla al final de `main()` en
+  - Sin tachar (tarea 16): la tarea 6 no vio el rojo antes del código; se compensó con 15 reglas rotas a mano (D83, informe de la tarea 6).
+- [x] **Step 4: Implementar** con el patrón de `seed/decants.ts` y de `seed/muestra.ts`, y sumarla al final de `main()` en
   `seed/index.ts`.
-- [ ] **Step 5: Verde, suite completa, `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): carga inicial del sitio de Axs`
+- [x] **Step 5: Verde, suite completa, `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): carga inicial del sitio de Axs`
 
 ---
 
@@ -540,18 +542,18 @@ no cambian; cambian las secciones 5, 8.1, 8.2, 8.3, 8.6 y 14 del diseño y las t
   que cada botón tome el suyo sin buscar: `{ generico: { plan: "generico" }, porRubro: Record<ClaveMoldeGenerico, { plan:
   "generico"; rubro }>, aMedida: { plan: "aMedida" } }` (D64).
 
-- [ ] **Step 1: Comprobar que la base sigue como la dejó D56:** `git diff --stat 5dc332c -- sites/axs
+- [x] **Step 1: Comprobar que la base sigue como la dejó D56:** `git diff --stat 5dc332c -- sites/axs
   packages/cms-client/src/alta packages/cms-client/src/cobros`. Si algo cambió, anotarlo desde D65; si falta el grupo
   `(marco)`, `/alta` o `proxy.ts`, detenerse e informarlo.
-- [ ] **Step 2: Tests, en rojo:** `cada pedido de la vidriera vuelve igual con leerParametrosDelAlta` (compara
+- [x] **Step 2: Tests, en rojo:** `cada pedido de la vidriera vuelve igual con leerParametrosDelAlta` (compara
   `.parametros` con el pedido y exige `habiaInvalidos === false`, con todos los rubros abiertos); sobre
   `PEDIDOS_DE_LA_VIDRIERA`, no sobre `direccionDelAlta` del 6, que ya está probada (D64): `direccionDelAlta de
   PEDIDOS_DE_LA_VIDRIERA.generico es /alta?plan=generico`; `la de porRubro.perfumes es /alta?plan=generico&rubro=perfumes`;
   `la de aMedida es /alta?plan=aMedida, sin rubro`; `porRubro tiene una entrada por cada clave de CLAVES_DE_MOLDE_GENERICO y
   ninguna más`. Fallan porque la constante no existe.
-- [ ] **Step 3: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/sitio-axs test -- tests/botonesAlAlta.test.ts`
-- [ ] **Step 4: Implementar** `PEDIDOS_DE_LA_VIDRIERA`.
-- [ ] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): los botones de la vidriera al alta`
+- [x] **Step 3: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/sitio-axs test -- tests/botonesAlAlta.test.ts`
+- [x] **Step 4: Implementar** `PEDIDOS_DE_LA_VIDRIERA`.
+- [x] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): los botones de la vidriera al alta`
 
 ---
 
@@ -615,7 +617,7 @@ D58).
     y alto, D42), `viewportDe(ajustes)`, `paletaDe(ajustes)` (el patrón de `sites/perfumerias/decants/lib/metadatos.ts`,
     con `axsDia` y `axsNoche`).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `seccionesDelInicio deja las de VAN_AL_INICIO en el orden del documento`.
   - `menuDe nombra rubros, planes y a medida con su etiquetaDelMenu`; `sin axsAMedida no la nombra`; `«Rubros» lleva a
     /#<ancla de anclaDe> también desde /planes`; `sin rubros abiertos, «Rubros» no está` (Foco 8).
@@ -645,8 +647,8 @@ D58).
     (`/\$\s?\d/` y los números de los precios, no `$` a secas, D47); `ningún /alta escrito en los archivos del 7`
     (`app/(vidriera)/`, `components/vidriera/` y los `lib/` que suma; no el pie del 6 ni `lib/alta/`, D56); `ninguna sección
     pinta su fondo con --acento ni --acento-texto` (D38).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar** con la maqueta aprobada como referencia (tarea 6b, la versión de D63) y lo que D63 cambia
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar** con la maqueta aprobada como referencia (tarea 6b, la versión de D63) y lo que D63 cambia
   de ella al construir, que vale también para las tareas 8 a 14: el botón lleno tiene el aspecto de `BotonDeAccion`
   `principal` (con `--acento-texto`, no el `--acento` de la maqueta): `BotonAlAlta` es un `Link` con los estilos que
   `BotonDeAccion` exporta (D64), con los tests `BotonAlAlta lleva los estilos y el foco del principal` y `el HTML de
@@ -659,7 +661,7 @@ D58).
   descripción, imagen para compartir y canónica con y sin la variable, **y su test de que con el sitio `noDisponible` su
   `generateMetadata` devuelve `noindex`** (Foco 12, D51): inicio, planes, rubro, a medida, contacto y privacidad, uno por
   página.
-- [ ] **Step 4: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): layouts y base de las páginas de la vidriera`
+- [x] **Step 4: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): layouts y base de las páginas de la vidriera`
 
 ---
 
@@ -690,7 +692,7 @@ D58).
   se le pasa; sin ella no la saca) (D63, D64), con las direcciones del muestrario de la sección 14 del diseño (`MUESTRARIO=1`, el host sin
   slug, `molde=<m>&tipo=portada&variante=<v>&paleta=<p>`, con `molde=perfumes` para Acosta, D57).
 
-- [ ] **Step 1: Tests, en rojo:** `el inicio dibuja las secciones del inicio en el orden del documento`; `la portada tiene
+- [x] **Step 1: Tests, en rojo:** `el inicio dibuja las secciones del inicio en el orden del documento`; `la portada tiene
   un h1, el texto, el botón al alta del genérico y el enlace secundario a /planes` y `no tiene más de cuatro elementos de
   texto` (la leyenda de la imagen no cuenta); `la leyenda va en el figcaption, debajo de la imagen, leyenda desde 768 px y
   leyendaCelular hasta 767` (D63); `la portada no usa Reveal ni opacidad inicial 0, y su imagen y su título están en el HTML del servidor` (D36);
@@ -703,8 +705,8 @@ D58).
   sin JavaScript` y `con una sola muestra no hay botones` (D63); `el cierre va sobre --superficie, lleva al genérico y su secundario a aMedida`
   (D38); `las capturas del panel no tienen el mismo tamaño` (D47); `la Organization escapa un </script> del pie`; `generateMetadata del inicio da el título, la descripción, la imagen para
   compartir y la canónica de su seo, con y sin URL_DEL_SITIO_DE_AXS, y noindex con el sitio noDisponible` (D51, D64).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar** con la maqueta aprobada (tarea 6b, D63) y la sección 5 del diseño (impeccable,
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar** con la maqueta aprobada (tarea 6b, D63) y la sección 5 del diseño (impeccable,
   `reference/brand.md`, y modern-web-guidance para la parte técnica); el script con el patrón de `capturar.mjs` (viewport
   exacto, `deviceScaleFactor` 1, menos movimiento, se detiene si el ancho no es el pedido).
 - [ ] **Step 4: Correr el script** contra la aplicación genérica (3102) y decants (3105) cuando el rediseño esté juntado y
@@ -722,7 +724,8 @@ D58).
     `decants-catalogo.jpg` y `decants-portada.jpg` (decants en 3105), `sabrina-390.jpg` (con la dirección de Sabrina) y los tres
     recortes del panel a mano. La captura del inicio para Fabricio (`axsDia` y `axsNoche`, a 1440 y a 390) se sacó en `next start`
     con un CMS de prueba que sirve las imágenes de la maqueta aprobada, sin degradés; su respuesta está pendiente.
-- [ ] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): el inicio`
+  - Sin tachar (tarea 16): sigue abierto hasta las fotos reales de Rocío Villalba y Acosta, las de decants y de Sabrina, y los recortes del panel; ver el `## Cierre` del `README.md`, «Diferido».
+- [x] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): el inicio`
 
 ---
 
@@ -740,7 +743,7 @@ D58).
   anual: string | null; pagoInicial: string }` (en `lib/precios.ts`, la usan también las tareas 10 y 11);
   `datosEstructuradosDePlanes(precios | null)`.
 
-- [ ] **Step 1: Tests, en rojo** (Foco 1 y 2):
+- [x] **Step 1: Tests, en rojo** (Foco 1 y 2):
   - `cada plan muestra nombre y descripción de la lista, lo que incluye del CMS, el mensual, el anual y su ahorro`, con los
     montos de `enPesos` (`$ 29.900`, con el espacio duro de `Intl`).
   - `con descuentoAnual 0 no hay línea de ahorro`.
@@ -755,11 +758,11 @@ D58).
   - `el botón del genérico lleva a /alta?plan=generico y el del a medida a /alta?plan=aMedida`.
   - `generateMetadata de /planes da el título, la descripción, la imagen para compartir y la canónica del seo de axsPlanes,
     con y sin URL_DEL_SITIO_DE_AXS, y noindex con el sitio noDisponible` (D51, D64).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** La lista de extras con filetes finos, no tarjetas; el precio destacado con el subrayado del
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** La lista de extras con filetes finos, no tarjetas; el precio destacado con el subrayado del
   acento, no con una franja de color (D38).
-- [ ] **Step 4: Validar rompiendo:** formatear `vigenteDesde` con `new Date(dia)` (falla con TZ=UTC); dibujar `0 %`.
-- [ ] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): planes y precios`
+- [x] **Step 4: Validar rompiendo:** formatear `vigenteDesde` con `new Date(dia)` (falla con TZ=UTC); dibujar `0 %`.
+- [x] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): planes y precios`
 
 ---
 
@@ -777,7 +780,7 @@ D58).
 - Produces: `generateStaticParams()` (uno por rubro del contenido publicado que se ofrece con página),
   `generateMetadata` con el `seo` del rubro.
 
-- [ ] **Step 1: Tests, en rojo** (Foco 3, 4 y 8): `la página del rubro muestra su captura con el muestrario de paletas, lo
+- [x] **Step 1: Tests, en rojo** (Foco 3, 4 y 8): `la página del rubro muestra su captura con el muestrario de paletas, lo
   que trae, el texto de lugares con el número del contrato y sus ejemplos` (D63); `el botón lleva al genérico con ese rubro y el secundario al a
   medida, sin rubro`; `un ejemplo inventado muestra su aclaración debajo de la captura, fuera de la imagen`; `un ejemplo
   sin enlace no dibuja un enlace vacío`; `/rubros/perfumes, /rubros/Perfumerias, /rubros/%2e%2e y un rubro quitado del
@@ -785,9 +788,9 @@ D58).
   no tiene página` y `si las opciones no llegan, valen los del contenido` (D21); `con ningún rubro abierto, ninguna página
   de rubro` (D45); `generateMetadata del rubro da el título, la descripción, la imagen para compartir y la canónica de su
   seo, con y sin URL_DEL_SITIO_DE_AXS, y noindex con el sitio noDisponible` (D51, D64).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): páginas de los rubros`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): páginas de los rubros`
 
 ---
 
@@ -810,6 +813,7 @@ así esas páginas se construyen sobre la grilla corregida. Las decisiones que p
 - [x] Ronda 1: los testimonios y el contacto de Axs (D106). `64acf00`
 - [x] Ronda 1: el ejemplo de partida de cada rubro, su última muestra (D105). `dc7ec89`
 - [ ] Que Fabricio mire las capturas de antes y después y confirme D96 a D106.
+  - Sin tachar (tarea 16): Fabricio dijo «Por el momento me gusta» el 2026-12-30; falta que confirme D96 a D106 una por una (`README.md`, `## Cierre`, «A confirmar por Fabricio»).
 
 Las tareas 11 a 13 usan la grilla (`GRILLA` y sus columnas, `clases.ts`), declaran el fondo de cada sección en `data-fondo` y
 recortan capturas con `FotoDeLaVidriera` y `recorte`.
@@ -834,7 +838,8 @@ recortan capturas con `FotoDeLaVidriera` y `recorte`.
   git). El material está fuera de git (`pnpm --filter @axs/decants lujo:traer <carpeta>`, ADR-007). No están en
   `CAPTURAS_DEL_SITIO_DE_AXS`: hasta este paso la carga los deja vacíos, con el póster de respaldo (tarea 6, D64). `axsLujo` sigue oculta
   hasta que su enlace tenga la dirección real (D11, D54, D63).
-- [ ] **Step 2: Tests, en rojo** (Foco 3 y 4): `la página muestra los puntos, el plazo, los ejemplos (decants con su
+  - Sin tachar (tarea 16): el MP4, el póster y la captura reales del lujo no se subieron al CMS (la tarea 11 los probó con un CMS de mentira); `axsLujo` nace oculta. Ver `README.md`, `## Cierre`, «Diferido».
+- [x] **Step 2: Tests, en rojo** (Foco 3 y 4): `la página muestra los puntos, el plazo, los ejemplos (decants con su
   aclaración; Sabrina, real, sin ella) y el pago del diseño desde los precios`; `sin precios muestra el sinPrecios de axsPlanes, aunque axsPlanes no se dibuje en la página` y `con
   cuotas 1, el pagoInicialDeContado de axsPlanes` (D39); `el botón lleva a /alta?plan=aMedida`; `el video tiene controles,
   póster y preload none en el HTML del servidor, y no tiene autoplay`; `con JavaScript, el botón con textoDelBoton y
@@ -843,9 +848,9 @@ recortan capturas con `FotoDeLaVidriera` y `recorte`.
   axsPlanes.textos`; `sin axsLujo visible la página no la dibuja`; `con axsAMedida oculta, /a-medida da 404 y el inicio no
   la resume`; `generateMetadata de /a-medida da el título, la descripción, la imagen para compartir y la canónica del seo de
   axsAMedida, con y sin URL_DEL_SITIO_DE_AXS, y noindex con el sitio noDisponible` (D51, D64).
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar.**
-- [ ] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): plan a medida y lujo`
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar.**
+- [x] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): plan a medida y lujo`
 
 ---
 
@@ -862,7 +867,7 @@ recortan capturas con `FotoDeLaVidriera` y `recorte`.
   (sin lo del material de lujo), con su `tests/dockerfile.test.ts`; su comentario dice que el build necesita el CMS (D47)
 - Test: `sites/axs/tests/{contacto,legales,sitemap,robots}.test.ts(x)`
 
-- [ ] **Step 1: Tests, en rojo:** `contacto dibuja la sección del catálogo`; `el documento de privacidad tiene su título,
+- [x] **Step 1: Tests, en rojo:** `contacto dibuja la sección del catálogo`; `el documento de privacidad tiene su título,
   la fecha de actualización y un párrafo por bloque de texto, sin HTML` (un `<script>` en el texto sale como texto);
   `/legales/otro y /legales/terminos dan 404`; `el mapa del sitio, con URL_DEL_SITIO_DE_AXS, tiene el inicio, planes, a
   medida, contacto, un rubro por cada uno con página, privacidad, arrepentimiento y /alta, con direcciones completas`
@@ -871,9 +876,9 @@ recortan capturas con `FotoDeLaVidriera` y `recorte`.
   previa, con el mapa` (D44); `generateMetadata de contacto y de privacidad da el título, la descripción, la imagen para
   compartir y la canónica de su seo, con y sin URL_DEL_SITIO_DE_AXS, y noindex con el sitio noDisponible`, uno por página
   (D51, D64).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): contacto, privacidad, mapa del sitio y robots`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): contacto, privacidad, mapa del sitio y robots`
 
 ---
 
@@ -905,7 +910,7 @@ aprobada (tarea 6b) solo para su aspecto: la ruta y el formulario no dependen de
   documento opcional de abajo.
 - Produces: la página en `RUTA_DEL_ARREPENTIMIENTO`, con `metadata` de `TEXTOS_DEL_SITIO.formularioDeArrepentimiento` (no del CMS).
 
-- [ ] **Step 1: Tests, en rojo** (Foco 6, D32):
+- [x] **Step 1: Tests, en rojo** (Foco 6, D32):
   - `la ruta de la página es RUTA_DEL_ARREPENTIMIENTO`.
   - `el formulario se dibuja con el CMS caído` (`obtenerSitio` lanza), `con el sitio noDisponible` y `con axsLegales sin
     el documento arrepentimiento`, y en los tres casos `no hay texto que venga del CMS`.
@@ -921,19 +926,21 @@ aprobada (tarea 6b) solo para su aspecto: la ruta y el formulario no dependen de
     JavaScript` (D48).
   - `ningún texto escrito en el .tsx` (el detector del 6).
   - `la página está en el grupo (marco): tiene la cabecera y el pie del 6 con su enlace fijo`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** El formulario manda desde el navegador, nunca con una acción de servidor (D32): sin
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** El formulario manda desde el navegador, nunca con una acción de servidor (D32): sin
   JavaScript, el `<form>` común; con JavaScript, `pedirArrepentimiento` (D48).
 - [ ] **Step 4: Probar a mano** con el CMS en 3101 y la vidriera en 3106: mandar un pedido que coincide con una
   suscripción de prueba y ver el correo del 5 en la consola, una vez con JavaScript y otra con JavaScript apagado (la
   página HTML del CMS con el mensaje y el enlace de vuelta); apagar el CMS y ver que la página sigue con el formulario.
-- [ ] **Step 5: Validar rompiendo:** leer el título del CMS (falla el test del CMS caído); llamar la ruta desde una acción
+  - Sin tachar (tarea 16): se probó con tests y un CMS de mentira; contra el CMS real (una base `axs_verif_*`) y su CORS con el origen real queda para la etapa de publicación (proyecto 8).
+- [x] **Step 5: Validar rompiendo:** leer el título del CMS (falla el test del CMS caído); llamar la ruta desde una acción
   de servidor (falla el test de la llamada desde el navegador); quitar `method="post"` o el `action` (falla el test sin
   JavaScript).
-- [ ] **Step 6: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): formulario de arrepentimiento sin sesión`
+- [x] **Step 6: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): formulario de arrepentimiento sin sesión`
 - [ ] **Pendiente de Fabricio:** el correo y el WhatsApp reales de Axs para el botón de arrepentimiento (`correoDeAxs` y
   `whatsappDeAxs` de `TEXTOS_DEL_SITIO.formularioDeArrepentimiento`, hoy los de `CONTACTO_DE_EJEMPLO`). Con la señal de indexar, el build no
   pasa hasta que se cambien (D112).
+  - Sin tachar (tarea 16): el correo y el WhatsApp reales de Axs; con la señal de indexar, el build no pasa hasta cambiarlos (D112).
 
 ---
 
@@ -962,19 +969,20 @@ aprobada (tarea 6b).
   propósito, de `expect(config.matcher).toBe("/alta/:path*")` a `expect(config.matcher).toEqual(["/alta/:path*",
   "/vista-previa/:path*"])`; las respuestas de `proxy()` para `/alta` que prueba (líneas 61 a 67) siguen iguales (B2, D64)
 
-- [ ] **Step 1: Tests, en rojo:** los de decants con el slug del sitio; además `la vista previa dibuja todas las
+- [x] **Step 1: Tests, en rojo:** los de decants con el slug del sitio; además `la vista previa dibuja todas las
   secciones visibles una debajo de otra con su componente completo`; `no tiene la cabecera ni el pie del marco`; `los
   enlaces internos no navegan en la vista al costado`; `los precios llegan del servidor y sin ellos se ve
   textos.sinPrecios`; `la vista previa no indexa`; `el proxy pone frame-ancestors del panel solo en
   /vista-previa/en-vivo` y `una respuesta de /alta/x sigue con la política de politicaDeContenidoDelAlta después de sumar
   la vista previa` (Foco 9); `una página de la vidriera no pasa por el proxy`; `el route.ts con un token válido redirige a
   /vista-previa/borrador, nunca a /` y `la pestaña dibuja el borrador, no lo publicado` (B3, D64).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
 - [ ] **Step 4: Probar a mano** desde el panel (`URL_BASE_DE_VISTA_PREVIA=http://localhost:3106` en la línea del comando):
   la pestaña y la vista al costado, cambiando un título, una marca inválida (el aviso) y el orden del inicio (el aviso de
   las familias del inicio).
-- [ ] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): vista previa del panel`
+  - Sin tachar (tarea 16): no se probó contra el panel real (prohibido tocar el CMS real); queda para la etapa de publicación (proyecto 8, `README.md`, `## Cierre`).
+- [x] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): vista previa del panel`
 
 ---
 
@@ -1060,13 +1068,14 @@ aprobada (tarea 6b).
   el dato de lugares en el armado, el roadmap con el proyecto 7), `docs/auditoria/cambios/2027-01-feat-sitio-de-axs/README.md`
   (estado y `## Cierre`), `tareas.md` (casillas)
 
-- [ ] **Step 1: Romper a propósito** sobre una copia las reglas que tocan lo que ve el público (CLAUDE.md, «Tests»): la
+- [x] **Step 1: Romper a propósito** sobre una copia las reglas que tocan lo que ve el público (CLAUDE.md, «Tests»): la
   aclaración de un ejemplo inventado, los textos legales de ejemplo, la marca de otro campo, la regla de las familias del
   inicio, el `null` de los precios, la lectura del global solo con `axsRubros` y el formulario de arrepentimiento con el
   CMS caído. Ver que la suite lo nota y anotar cada caso.
-- [ ] **Step 2: Escribir el `## Cierre`:** lo verificado (tests, mediciones, capturas, vista previa, arrepentimiento), lo
+  Hecho sobre una copia (`git worktree` fuera del repositorio): 21 roturas, todas detectadas; la tabla está en el `README.md`, `## Cierre`, «Reglas rotas a propósito» (D119 a, b).
+- [x] **Step 2: Escribir el `## Cierre`:** lo verificado (tests, mediciones, capturas, vista previa, arrepentimiento), lo
   diferido (textos legales revisados, ubicación del enlace confirmada por el abogado, permiso de Sabrina y de los dueños de
   decants, la junta del rediseño si no se hizo, las fotos reales de Rocío Villalba y Acosta, la grabación del lujo con
   material, dominio y despliegue, medición de visitas) y las decisiones que siguen «a confirmar».
-- [ ] **Step 3: Actualizar el overview.**
-- [ ] **Step 4: `pnpm test`, `pnpm typecheck`, `pnpm lint` y commit.** `docs(sitio-de-axs): cierre`
+- [x] **Step 3: Actualizar el overview.**
+- [x] **Step 4: `pnpm test`, `pnpm typecheck`, `pnpm lint` y commit.** `docs(sitio-de-axs): cierre`

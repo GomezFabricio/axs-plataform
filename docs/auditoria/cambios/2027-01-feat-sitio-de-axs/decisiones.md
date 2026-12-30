@@ -2156,3 +2156,60 @@ más en las dos paletas (lo fija `tests/cabeceraYPie.test.tsx`).
 pase. **Si está mal:** (b) volver a combinar el catálogo es una línea de `lib/registro.ts`, y el inicio vuelve a pasarse; (c) medir
 contra el CMS real pide publicar el sitio de Axs con los textos legales revisados (sección 15) y correr `medirLcp.mjs` otra vez; (e)
 volver al anillo del navegador es quitar dos clases. [Propuesta]
+
+## D118: Con `force-dynamic`, el mapa del sitio conserva el `revalidate: 60` de `obtenerSitio` (2026-12-30)
+
+**Qué:** corrige D110 (b), que decía que con `force-dynamic` Next no guarda los `fetch` de la ruta y que el `revalidate: 60` de
+`obtenerSitio` «no vale ahí», y deja en pie lo que decía D109 (f): el contenido del mapa del sitio sale de la caché de 60 segundos de
+`obtenerSitio`, igual que las opciones del alta salen de la suya. **Comprobado en el código de Next 16.4.6**
+(`node_modules/next/dist/server/lib/patch-fetch.js`, líneas 411 a 422): `force-dynamic` pone el `revalidate` del `fetch` en 0 solo cuando el
+`fetch` no trae ninguna configuración propia (`noFetchConfigAndForceDynamic` exige `!currentFetchRevalidate`); uno con `next: { revalidate:
+60 }`, como el de `packages/cms-client/src/cliente.ts:46-50`, no es una exclusión de la caché (`hasExplicitFetchCacheOptOut` mira solo
+`no-cache`, `no-store` y los modos `force-no-store` y `only-no-store` de la ruta) y conserva sus 60 segundos. La revisión de la tarea 12 lo
+había visto al leer la ronda 1. Se corrige también el comentario de `sites/axs/app/sitemap.ts` (antes decía lo de D110 b). Lo que sigue en
+pie de D110: (a) el formulario de contacto con `method="post"`, y que el mapa se arma en cada pedido (D109 f) porque la señal y la dirección
+son las del servidor que corre. Con esto, una caché propia del mapa (`unstable_cache`) sigue sin hacer falta.
+
+**Por qué:** `decisiones.md` es append-only: la entrada vieja no se reescribe, se corrige con una nueva (D61). Sin esta, el comentario del
+código y D110 afirmaban algo que el código de Next desmiente, y quien afinara el mapa buscaría una caché que ya está. **Si está mal:** si el
+mapa tuviera que leer siempre el CMS, el `fetch` del contenido pediría `cache: "no-store"` solo para esa ruta (un parámetro más de
+`obtenerSitio`). [Propuesta]
+
+## D119: Lo que cerró la tarea 16: reglas rotas a propósito, correcciones de los documentos y casillas (2026-12-30)
+
+**Qué:**
+
+(a) **Reglas rotas a propósito sobre una copia** (CLAUDE.md, «Tests»): en un `git worktree` descartable en una carpeta de trabajo fuera del
+repositorio, con las dependencias de `pnpm install --frozen-lockfile --offline`, se rompió a mano cada regla que ve el público y se corrió el
+test que la nombra. Las veintiuna roturas fallaron en al menos un test (la tabla, con el nombre de cada test que falló, está en el
+`README.md`, sección «Cierre»). Se borró la copia al terminar; ninguna rotura tocó el árbol de trabajo ni una base que no fuera de los tests.
+
+(b) **Un hallazgo de esas pruebas: dos de las ramas del arrepentimiento con el CMS caído las cubre el `catch`.** Mientras el `try` de
+`documentoDelArrepentimiento` atrape todo, hacer que lance el caso «el sitio está `noDisponible`» o «`axsLegales` no trae el documento»
+dentro del `try` no cambia nada de lo que ve la persona (el `catch` devuelve `null` igual): no son roturas que un test pueda notar. Lo que
+sí se rompe, y los tests notan, es que la página **exija** el documento fuera del `try` (falló en los tres casos: CMS caído, `noDisponible` y
+sin el documento), que el `catch` deje de atrapar, que los metadatos le pidan algo al CMS y que el formulario se mande por GET. No hace
+falta test nuevo.
+
+(c) **Correcciones del cierre de la tarea 15** (de su revisión): Lighthouse corrió con el preajuste de escritorio de 1350 px de ancho, no de
+1440; el JavaScript del inicio bajó 22,1 KB (de 252,9 a 230,8 KB), no 28; a 1440 el recorrido con el teclado tiene una inversión en `/`:
+«Armá el tuyo» se enfoca antes que el punto del muestrario que está unos 26 px más arriba, en el mismo renglón. Las tres quedan en el
+`## Cierre` del `README.md`.
+
+(d) **La fila de AVIF de la sección 17 del diseño** decía que las dos fuentes de la imagen de la portada salen en AVIF y WebP. Lo
+construido sirve solo WebP: `next.config.ts` no pide `images.formats` y Next 16 ofrece solo WebP sin eso (D117 f). Se corrige el diseño
+(las secciones 14 y 17) en lugar de sumar AVIF: la imagen de la portada a 390 px pesa 31,8 KB, muy debajo de los 150 KB, y AVIF suma un primer
+pedido más lento de cada foto. Sumarlo es `images.formats: ["image/avif", "image/webp"]` en `next.config.ts` y volver a medir.
+
+(e) **La sección 8.3 del diseño** ya no dice «con tres chicas, la grande arriba y ellas debajo»: D116 bajó el máximo a tres capturas en total
+(una grande y dos chicas) y esa combinación no existe.
+
+(f) **Casillas de `tareas.md`:** se tachan las de las tareas 2 a 15 que se observaron (cada una tiene su commit y su informe en la carpeta de
+trabajo de la rama). Quedan **sin tachar**, con su nota en el lugar, las que dependen de algo que no hubo: el paso 2 de la tarea 5 y el 3 de la
+tarea 6 (el rojo no se vio antes del código; se compensó rompiendo reglas a mano), el paso 4 de la tarea 8 (las fotos reales), la mirada de
+Fabricio a D96 a D106 (tarea 10), el paso 1 de la 11 (el material del lujo), el paso 4 de la 12b y su pendiente (el CMS, el correo y el
+WhatsApp reales), el paso 4 de la 13 (el panel real) y el paso 3 de la 14 (las fotos reales). Todas aparecen en el `## Cierre`, en
+«Diferido».
+
+**Por qué:** es la tarea 16 del plan; el `## Cierre` lista todo lo que sigue abierto para que nadie lo dé por hecho. **Si está mal:** las
+casillas se destachan una por una; las correcciones del diseño son texto. [Propuesta]
