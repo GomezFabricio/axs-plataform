@@ -29,6 +29,16 @@
 }
 
 /*
+  El aire entre secciones (D102): cada sección de la vidriera declara su fondo en `data-fondo` (`base`, el de la página; `alterno`;
+  `superficie`). Dos seguidas sobre el fondo de la página no suman sus dos aires: la de abajo pierde el suyo de arriba y quedan a un solo
+  aire, como el panel y los planes de la maqueta. El orden lo elige Axs en el panel, por eso es una regla y no un relleno fijo. Va fuera
+  de toda capa: le gana al `py-*` de la sección.
+*/
+[data-fondo="base"] + [data-fondo="base"] {
+  padding-top: 0;
+}
+
+/*
   El muestrario de paletas de un rubro (MuestrarioDePaletas, D63): las capturas apiladas en el marco y la del botón elegido a la vista,
   sin JavaScript. Hasta que se elige, la primera; después, la del número del botón elegido. Una regla por cada muestra posible (de 1 a
   4, el tope del esquema). El cambio es un fundido de opacidad de 260 ms, solo para quien no pidió menos movimiento; las otras quedan

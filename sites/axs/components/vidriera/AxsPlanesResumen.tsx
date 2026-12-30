@@ -6,7 +6,7 @@ import { Reveal } from "@axs/secciones/basicos";
 import { PEDIDOS_DE_LA_VIDRIERA, RUTAS, type TextoDelGenerico } from "@/lib/paginas";
 import { textosDePrecioDelPlan, type PlanDeLaLista } from "@/lib/textosDePrecio";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { AIRE_DE_SECCION, CONTENEDOR, ENTRADA, INTRO_DE_SECCION, REVELAR, TITULO_DE_SECCION } from "./clases";
+import { AIRE_DE_SECCION, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, INTRO_DE_SECCION, MITAD, REVELAR, TITULO_DE_SECCION } from "./clases";
 import { EnlaceConFlecha } from "./EnlaceConFlecha";
 import { PrecioDelPlan } from "./PrecioDelPlan";
 
@@ -27,7 +27,7 @@ export function AxsPlanesResumen({
 }: PropiedadesDeSeccion<SeccionDeAxsPlanes> & { precios: PreciosPublicos | null; textoDelGenerico: TextoDelGenerico }) {
   const ancla = anclaDe(seccion.tipo);
   return (
-    <section id={ancla} aria-labelledby={`${ancla}-titulo`} className={AIRE_DE_SECCION}>
+    <section id={ancla} aria-labelledby={`${ancla}-titulo`} data-fondo="base" className={AIRE_DE_SECCION}>
       <div className={CONTENEDOR}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-6 max-[760px]:grid-cols-1">
           <div>
@@ -39,16 +39,16 @@ export function AxsPlanesResumen({
           <EnlaceConFlecha texto={seccion.textoDelEnlace} href={RUTAS.planes} />
         </div>
         {precios === null ? (
-          <Reveal className={`${REVELAR} mt-[52px]`} {...ENTRADA}>
+          <Reveal className={`${REVELAR} ${DEBAJO_DE_LA_INTRO}`} {...ENTRADA}>
             <p className="m-0 max-w-[56ch] text-[1.1875rem] leading-relaxed text-[var(--texto-secundario)]">{seccion.textos.sinPrecios}</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">{seccion.planes.map((plan) => (
                 <BotonDelPlan key={plan.plan} plan={plan} textoDelGenerico={textoDelGenerico} />
               ))}</div>
           </Reveal>
         ) : (
-          <div className="mt-[52px] grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-[clamp(24px,3vw,48px)] max-[1080px]:grid-cols-1">
+          <div className={`${DEBAJO_DE_LA_INTRO} ${GRILLA} items-start`}>
             {seccion.planes.map((plan) => (
-              <Reveal key={plan.plan} className={REVELAR} {...ENTRADA}>
+              <Reveal key={plan.plan} className={`${REVELAR} ${MITAD}`} {...ENTRADA}>
                 <Plan
                   plan={plan}
                   precio={precios.planes.find((delaLista) => delaLista.clave === plan.plan) ?? null}

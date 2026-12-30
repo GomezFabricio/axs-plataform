@@ -7,7 +7,7 @@ import { completarMarcas } from "@/lib/marcas";
 import { PEDIDOS_DE_LA_VIDRIERA, type TextoDelGenerico } from "@/lib/paginas";
 import { rubrosQueSeOfrecen } from "@/lib/rubros";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { AIRE_DE_SECCION, CONTENEDOR, ENTRADA, REVELAR } from "./clases";
+import { AIRE_DE_SECCION, COLUMNA_ANCHA_A_LA_DERECHA, COLUMNA_ANGOSTA_A_LA_IZQUIERDA, CONTENEDOR, ENTRADA, GRILLA, REVELAR } from "./clases";
 import { Ejemplos } from "./Ejemplos";
 import { MuestrarioDePaletas } from "./MuestrarioDePaletas";
 
@@ -62,11 +62,8 @@ function DetalleDeUnRubro({ rubro, leyenda, boton }: { rubro: RubroDeAxs; leyend
         />
       </div>
       <div className={`bg-[var(--fondo-alterno)] ${AIRE_DE_SECCION}`}>
-        <Reveal
-          className={`${REVELAR} ${CONTENEDOR} grid grid-cols-[minmax(0,4fr)_minmax(0,7fr)] items-start gap-[clamp(40px,5vw,88px)] max-[1080px]:grid-cols-1`}
-          {...ENTRADA}
-        >
-          <div>
+        <Reveal className={`${REVELAR} ${CONTENEDOR} ${GRILLA} items-start`} {...ENTRADA}>
+          <div className={COLUMNA_ANGOSTA_A_LA_IZQUIERDA}>
             <p className="m-0 border-y border-[var(--borde)] py-3.5 font-semibold text-[var(--texto)]">
               {completarMarcas(rubro.textoDeLugares, { lugares: String(rubro.lugares) })}
             </p>
@@ -83,7 +80,9 @@ function DetalleDeUnRubro({ rubro, leyenda, boton }: { rubro: RubroDeAxs; leyend
               <BotonAlAlta texto={rubro.textoDelBotonAMedida} pedido={PEDIDOS_DE_LA_VIDRIERA.aMedida} variante="secundario" />
             </div>
           </div>
-          <Ejemplos ejemplos={rubro.ejemplos} />
+          <div className={COLUMNA_ANCHA_A_LA_DERECHA}>
+            <Ejemplos ejemplos={rubro.ejemplos} />
+          </div>
         </Reveal>
       </div>
     </article>

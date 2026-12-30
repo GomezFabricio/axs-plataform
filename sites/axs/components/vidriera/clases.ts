@@ -11,8 +11,41 @@
  */
 export const CONTENEDOR = "mx-auto w-full max-w-[calc(1328px+2*clamp(20px,5vw,56px))] px-[clamp(20px,5vw,56px)]";
 
-/** El aire arriba y abajo de una sección. */
+/**
+ * La grilla de la página: 12 columnas con un solo hueco entre columnas (`--hueco`, en `app/globals.css`), así las columnas de todas las
+ * secciones caen sobre las mismas líneas y la de la derecha arranca en la misma x en todas. Las filas se arman con las columnas de abajo;
+ * hasta 1080 px cada una ocupa el ancho entero, una debajo de la otra, a 40 px.
+ */
+export const GRILLA = "grid grid-cols-12 gap-x-[var(--hueco)] gap-y-10";
+
+/** La columna ancha a la izquierda: de la 1 a la 7. La 8 queda de aire hasta la angosta de la derecha. */
+export const COLUMNA_ANCHA = "col-span-7 max-[1080px]:col-span-full";
+
+/** La columna angosta a la derecha: de la 9 a la 12. Es la misma línea en toda fila con una captura y su texto al costado. */
+export const COLUMNA_ANGOSTA = "col-start-9 col-span-4 max-[1080px]:col-span-full";
+
+/**
+ * Las dos de una fila al revés, el espejo de las de arriba: la angosta de la 1 a la 4 y la ancha de la 6 a la 12. Las dos van en la
+ * primera fila de la grilla (sin eso, la que está después en el documento bajaría a otra fila); hasta 1080 px, en el orden del documento.
+ */
+export const COLUMNA_ANGOSTA_A_LA_IZQUIERDA = "col-span-4 row-start-1 max-[1080px]:col-span-full max-[1080px]:row-auto";
+export const COLUMNA_ANCHA_A_LA_DERECHA = "col-start-6 col-span-7 row-start-1 max-[1080px]:col-span-full max-[1080px]:row-auto";
+
+/** Media página: dos cosas que pesan lo mismo en la misma fila (los dos planes). */
+export const MITAD = "col-span-6 max-[1080px]:col-span-full";
+
+/**
+ * El aire arriba y abajo de una sección, el mismo en todas. Cada sección declara su fondo en `data-fondo`: `base` (el de la página),
+ * `alterno` o `superficie`. `vidriera.css` saca el aire de arriba de una sección `base` que sigue a otra `base`, así no se suman dos aires
+ * sin un cambio de color que los justifique (D102). El orden lo elige Axs en el panel: por eso es una regla y no un relleno fijo.
+ */
 export const AIRE_DE_SECCION = "py-[clamp(80px,9vw,132px)]";
+
+/** Lo mismo, solo abajo: la portada, que arranca pegada a la cabecera. */
+export const AIRE_DE_SECCION_ABAJO = "pb-[clamp(80px,9vw,132px)]";
+
+/** La distancia entre la introducción de una sección (el título y su texto) y lo que muestra. La misma en todas. */
+export const DEBAJO_DE_LA_INTRO = "mt-[clamp(40px,4vw,56px)]";
 
 /** El título de una sección (`h2`). */
 export const TITULO_DE_SECCION =

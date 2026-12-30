@@ -2,7 +2,7 @@ import { anclaDe } from "@axs/cms-client/claves";
 import type { CapturaDelPanel, SeccionDeAxsPanel } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Reveal } from "@axs/secciones/basicos";
-import { AIRE_DE_SECCION, CONTENEDOR, ENTRADA, INTRO_DE_SECCION, REVELAR, TITULO_DE_SECCION } from "./clases";
+import { AIRE_DE_SECCION, COLUMNA_ANGOSTA, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, INTRO_DE_SECCION, REVELAR, TITULO_DE_SECCION } from "./clases";
 import { FotoDeLaVidriera } from "./FotoDeLaVidriera";
 
 /**
@@ -15,19 +15,19 @@ export function AxsPanel({ seccion }: PropiedadesDeSeccion<SeccionDeAxsPanel>) {
   const ancla = anclaDe(seccion.tipo);
   const [grande, ...chicas] = seccion.capturas;
   return (
-    <section id={ancla} aria-labelledby={`${ancla}-titulo`} className={AIRE_DE_SECCION}>
+    <section id={ancla} aria-labelledby={`${ancla}-titulo`} data-fondo="base" className={AIRE_DE_SECCION}>
       <div className={CONTENEDOR}>
         <h2 id={`${ancla}-titulo`} className={TITULO_DE_SECCION}>
           {seccion.titulo}
         </h2>
         <p className={INTRO_DE_SECCION}>{seccion.texto}</p>
         {grande === undefined ? null : (
-          <div className="mt-14 grid grid-cols-[minmax(0,7fr)_minmax(0,4fr)] items-start gap-x-[clamp(28px,3vw,44px)] gap-y-7 max-[1080px]:grid-cols-1">
-            <Reveal as="figure" className={`${REVELAR} m-0`} {...ENTRADA}>
+          <div className={`${DEBAJO_DE_LA_INTRO} ${GRILLA} items-start`}>
+            <Reveal as="figure" className={`${REVELAR} col-span-8 m-0 max-[1080px]:col-span-full`} {...ENTRADA}>
               <Captura captura={grande} sizes="(max-width: 1080px) 100vw, 60vw" grande />
             </Reveal>
             {chicas.length === 0 ? null : (
-              <div className="mt-[72px] grid gap-10 max-[1080px]:mt-0 max-[1080px]:grid-cols-2 max-[760px]:grid-cols-1">
+              <div className={`${COLUMNA_ANGOSTA} mt-[72px] grid gap-10 max-[1080px]:mt-0 max-[1080px]:grid-cols-2 max-[760px]:grid-cols-1`}>
                 {chicas.map((captura, indice) => (
                   <Reveal key={indice} as="figure" className={`${REVELAR} m-0`} {...ENTRADA}>
                     <Captura captura={captura} sizes="(max-width: 760px) 100vw, (max-width: 1080px) 50vw, 34vw" />

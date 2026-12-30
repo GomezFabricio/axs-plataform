@@ -6,7 +6,7 @@ import { Reveal } from "@axs/secciones/basicos";
 import { PEDIDOS_DE_LA_VIDRIERA, type TextoDelGenerico } from "@/lib/paginas";
 import { avisoDelCambioDePrecios, montoDelExtra, textosDePrecioDelPlan, type PlanDeLaLista } from "@/lib/textosDePrecio";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { AIRE_DE_SECCION, CONTENEDOR, ENTRADA, INTRO_DE_SECCION, REVELAR, TITULO_DE_SECCION } from "./clases";
+import { AIRE_DE_SECCION, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, INTRO_DE_SECCION, MITAD, REVELAR, TITULO_DE_SECCION } from "./clases";
 import { PrecioDelPlan } from "./PrecioDelPlan";
 
 /**
@@ -28,7 +28,8 @@ export function AxsPlanesCompletos({
   const aviso = precios === null ? null : avisoDelCambioDePrecios(precios, seccion.textos);
   const extras = precios?.extras ?? [];
   return (
-    <section id={ancla} aria-labelledby={`${ancla}-titulo`}>
+    // Termina sobre el fondo alterno si hay extras: las preguntas que siguen arrancan con su aire (`data-fondo`, D102).
+    <section id={ancla} aria-labelledby={`${ancla}-titulo`} data-fondo={extras.length === 0 ? "base" : "alterno"}>
       <div className={`${CONTENEDOR} pt-[clamp(32px,5vw,72px)] pb-[clamp(40px,5vw,64px)]`}>
         <h1
           id={`${ancla}-titulo`}
@@ -40,10 +41,11 @@ export function AxsPlanesCompletos({
         {precios === null ? <p className="mt-6 mb-0 max-w-[56ch] text-pretty text-[var(--texto)]">{seccion.textos.sinPrecios}</p> : null}
       </div>
       <div className={`${CONTENEDOR} pb-[clamp(64px,8vw,112px)]`}>
-        <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-[clamp(24px,3vw,48px)] max-[1080px]:grid-cols-1">
+        <div className={`${GRILLA} items-start`}>
           {seccion.planes.map((plan) => (
             <Plan
               key={plan.plan}
+              columna={MITAD}
               plan={plan}
               precio={precios === null ? undefined : (precios.planes.find((delaLista) => delaLista.clave === plan.plan) ?? null)}
               textos={seccion.textos}
@@ -60,7 +62,7 @@ export function AxsPlanesCompletos({
           <div className={CONTENEDOR}>
             <h2 className={TITULO_DE_SECCION}>{seccion.extras.titulo}</h2>
             <p className={INTRO_DE_SECCION}>{seccion.extras.texto}</p>
-            <Reveal className={`${REVELAR} mt-8 max-w-[980px]`} {...ENTRADA}>
+            <Reveal className={`${REVELAR} ${DEBAJO_DE_LA_INTRO} max-w-[980px]`} {...ENTRADA}>
               <ul className="m-0 list-none border-t border-[var(--texto)] p-0">
                 {extras.map((extra) => (
                   <li
@@ -98,10 +100,13 @@ function Plan({
   precio,
   textos,
   descuentoAnual,
+  columna,
   children,
 }: {
   plan: PlanDeAxs;
   precio: PlanDeLaLista | null | undefined;
+  /** El lugar del plan en la grilla de la página. */
+  columna: string;
   textos: SeccionDeAxsPlanes["textos"];
   descuentoAnual: number;
   children: ReactNode;
@@ -111,11 +116,9 @@ function Plan({
   return (
     <article
       aria-labelledby={precio ? titulo : undefined}
-      className={
-        protagonista
-          ? "rounded-[var(--radio-lg)] bg-[var(--superficie)] p-[clamp(28px,3.4vw,52px)]"
-          : "border-t border-[var(--borde)] pt-[clamp(28px,3vw,44px)]"
-      }
+      className={`${columna} ${
+        protagonista ? "rounded-[var(--radio-lg)] bg-[var(--superficie)] p-[clamp(28px,3.4vw,52px)]" : "border-t border-[var(--borde)] pt-[clamp(28px,3vw,44px)]"
+      }`}
     >
       {precio === null ? <p className="m-0 max-w-[50ch] text-[var(--texto-secundario)]">{textos.sinPrecios}</p> : null}
       {precio ? (

@@ -6,7 +6,7 @@ import { ImagenOSilueta } from "@axs/secciones/basicos";
 import { tieneArchivo, type OpcionesDeLaVidriera } from "@/lib/contenido";
 import { PEDIDOS_DE_LA_VIDRIERA, rutaDelEnlaceSecundario, textoDelBotonDelGenerico } from "@/lib/paginas";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { CONTENEDOR } from "./clases";
+import { AIRE_DE_SECCION_ABAJO, CONTENEDOR, GRILLA, MITAD } from "./clases";
 import { EnlaceComoBoton } from "./EnlaceComoBoton";
 
 /**
@@ -27,9 +27,9 @@ export function AxsPortada({
   // Con la sección del destino oculta, a los planes: el primer enlace de la página nunca lleva a un 404 (D91).
   const destino = rutaDelEnlaceSecundario(seccion.enlaceSecundario.destino, destinosConPagina);
   return (
-    <section id={ancla} aria-labelledby={`${ancla}-titulo`} className="pt-[clamp(20px,5vw,72px)] pb-[clamp(64px,7vw,104px)]">
-      <div className={`${CONTENEDOR} grid grid-cols-2 items-center gap-8 max-[1080px]:grid-cols-1`}>
-        <div>
+    <section id={ancla} aria-labelledby={`${ancla}-titulo`} data-fondo="base" className={`pt-[clamp(20px,5vw,72px)] ${AIRE_DE_SECCION_ABAJO}`}>
+      <div className={`${CONTENEDOR} ${GRILLA} items-center`}>
+        <div className={MITAD}>
           <h1
             id={`${ancla}-titulo`}
             className="m-0 max-w-[15ch] font-[family-name:var(--fuente-titulos)] text-[clamp(2.6rem,4.9vw,4.4rem)] leading-[0.98] font-[750] tracking-[-0.035em] text-balance text-[var(--texto)]"
@@ -86,7 +86,7 @@ function ImagenDeLaPortada({ seccion }: { seccion: SeccionDeAxsPortada }) {
       ? getImageProps({ src: compu.url, alt: compu.textoAlternativo, width: compu.ancho, height: compu.alto, sizes: ANCHO_EN_LA_COMPU }).props
       : null;
   return (
-    <figure className="m-0 w-full max-w-[720px] justify-self-end max-[1080px]:justify-self-center max-[760px]:max-w-[300px]">
+    <figure className={`${MITAD} m-0 w-full max-w-[720px] justify-self-end max-[1080px]:justify-self-center max-[760px]:max-w-[300px]`}>
       {imagen === null ? (
         <ImagenOSilueta medio={null} forma="cuadrada" motivo="foto" />
       ) : (

@@ -11,6 +11,12 @@
   --radio-lg: 14px;
   --radio-pill: 999px;
 
+  /*
+    El hueco entre las columnas de la grilla de 12 de la vidriera (GRILLA, components/vidriera/clases.ts), el mismo en todas las filas
+    y en la cabecera y el pie: así las columnas de todas las secciones caen sobre las mismas líneas.
+  */
+  --hueco: clamp(24px, 3vw, 40px);
+
   /* La cabecera va en el flujo de la página, no fija: arriba no tapa nada, solo queda el aire. */
   --alto-de-cabecera: 2rem;
 }
