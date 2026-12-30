@@ -1189,8 +1189,8 @@ es del producto y no de un parámetro. Donde la maqueta no tiene campo, los text
 («Hablemos»), los textos de precio que cambian con un dato (`sinPagoInicial`, `pagoInicialDeContado`, `cambioDePrecios`, `sinPrecios`,
 `ahorroAnual`), el `seo` de cada página, los textos de los ajustes y los dos documentos legales. El título de la sección de procesos de la
 maqueta («De las preguntas al sitio publicado», 35 caracteres) pasa a `titulo` y el copete es «Cómo se arma» (el tope del copete es 30). La
-frase del propósito junta la grande y la aclaración de la maqueta en un solo texto (el campo es uno, hasta 260 caracteres; D63 ya decía que no
-se construyen los dos párrafos). «Cómo es el encargo» de la maqueta es el cuarto punto de `axsAMedida.puntos` (el campo del encargo no
+frase del propósito junta en un solo texto las tres oraciones de la maqueta, la grande y las dos del segundo párrafo (el campo es uno, hasta
+260 caracteres, y entra en 230; D63 ya decía que no se construyen los dos párrafos). «Cómo es el encargo» de la maqueta es el cuarto punto de `axsAMedida.puntos` (el campo del encargo no
 existe), y `textoDelEnlace` dice «Ver cómo es el encargo». El nombre de un ejemplo es lo que cabe en 60 caracteres de la leyenda de la
 maqueta («Decants, perfumes árabes en decants de 5 y 10 ml», «Sabrina Báez, creadora de contenido»): la segunda frase de cada leyenda («Catálogo
 con filtros...», «Su diseño, sus tipografías.») no tiene campo y no entra. **Por qué:** la regla de D63 («los textos de la maqueta son los de
@@ -1237,3 +1237,16 @@ junto con el video. (e) Un archivo con un nombre que la tabla no tiene no se sub
 la primera muestra a 1440. **Por qué:** B7 y D64; los tests de la tarea 8 comparan sus nombres con esta lista. **Si está mal:** una foto real
 que ya existe con ese nombre no se reemplaza al volver a cargar (`asegurarFotoConNombre` no actualiza el archivo, como en decants y las muestras):
 la tarea 8 o 14, al regenerar capturas, la reemplazan desde el panel o borran la foto antes de cargar. [Propuesta]
+
+
+## D87: El cierre de la página del a medida no tiene campo, y qué hace la carga al repetirse (2026-12-29)
+
+**Qué:** (a) La maqueta cierra la página del a medida con «Contanos qué vendés.» y «Te respondemos con una propuesta y el precio del diseño para tu
+caso.» (D63, duda 3, con los botones «Pedí tu sitio a medida» y «Escribinos primero»). Ni `axsAMedida` ni `axsCierre` (uno solo, el del inicio) tienen
+un campo para ese cierre, así que la plantilla no lo carga y ese texto no existe en el CMS. Lo resuelve la tarea 11, que dibuja la página: o suma un campo
+de cierre a `axsAMedida` (con su migración y su bloque) o anota que la página termina con el botón de `axsAMedida`; en ningún caso se escribe el texto en
+el componente (restricción «ningún texto escrito»). (b) Correr la carga de nuevo vuelve el borrador del sitio a la plantilla (lo editado en el panel se
+pierde) y no toca lo publicado ni las versiones anteriores: lo fija un test de `carga-del-sitio-de-axs.test.ts`. (c) El plazo de arrepentimiento no está
+en ningún texto cargado: el documento `arrepentimiento` dice «el plazo que fija la ley» y la pregunta frecuente manda a la página del botón; la tarea 12b
+tiene que mostrar ahí el parámetro `diasDeArrepentimiento`. **Por qué:** revisión de la tarea 6. **Si está mal:** un campo más en `axsAMedida` es una migración
+y un bloque. [Propuesta]

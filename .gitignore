@@ -59,3 +59,6 @@ WhatsApp Image *.jpeg
 
 # notas, capturas y fotos del fabricante de trabajo local: nunca entran al repo ni a una imagen
 .superpowers/
+
+# capturas de los sitios de muestra de Axs (las saca sites/axs/pruebas/capturas/ejemplos.mjs)
+/sites/axs/pruebas/capturas/salida/

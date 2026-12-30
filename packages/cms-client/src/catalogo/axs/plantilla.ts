@@ -74,7 +74,7 @@ export const PLANTILLA_AXS: Plantilla = {
       visible: true,
       icono: "palette",
       texto:
-        "Cada sitio sale de un molde diseñado para tu rubro. Vos elegís los colores, el orden y lo que dice, y siempre queda bien. Si sabés mandar una foto por WhatsApp, sabés cambiar tu sitio.",
+        "Cada sitio sale de un molde diseñado para tu rubro. Vos elegís los colores, el orden y lo que dice, y siempre queda bien. No hay que saber de diseño ni de computación. Si sabés mandar una foto por WhatsApp, sabés cambiar tu sitio.",
     },
     {
       tipo: "comoTrabajo",

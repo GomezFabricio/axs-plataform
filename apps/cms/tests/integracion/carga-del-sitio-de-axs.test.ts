@@ -222,6 +222,30 @@ describe("publicar el sitio de Axs", () => {
     expect(await publicadoDe(guardado)).not.toBeNull();
   });
 
+  it("correr la carga de nuevo vuelve el borrador a la plantilla y no toca lo publicado", async () => {
+    const { sitio: guardado } = await cargarYLeer();
+    expect((await publicarRevisado(guardado)).status).toBe(200);
+    // Alguien edita el borrador en el panel: cambia la frase del propósito y deja el apartado legal revisado de antes.
+    const editado = structuredClone((await ultimaVersionDe(guardado)).secciones ?? []) as unknown as Registro[];
+    seccionDe(editado, "proposito")["texto"] = "Una frase que escribió alguien en el panel.";
+    await payload.update({ collection: "sitios", id: guardado.id, data: { secciones: editado } as never, draft: true, ...OPCIONES_DEL_SISTEMA });
+    expect(seccionDe((await ultimaVersionDe(guardado)).secciones as unknown as Registro[], "proposito")["texto"]).toBe("Una frase que escribió alguien en el panel.");
+    const publicadoAntes = await publicadoDe(guardado);
+    expect(publicadoAntes).not.toBeNull();
+
+    await cargarSitioDeAxs(payload);
+
+    const borrador = (await ultimaVersionDe(guardado)).secciones as unknown as Registro[];
+    const textoDeLaPlantilla = PLANTILLA_AXS.secciones.find((seccion) => seccion.tipo === "proposito");
+    expect(seccionDe(borrador, "proposito")["texto"]).toBe(textoDeLaPlantilla && "texto" in textoDeLaPlantilla ? textoDeLaPlantilla.texto : undefined);
+    // El borrador vuelve a tener los textos legales de ejemplo, y lo publicado sigue con los revisados.
+    expect(textosDe(seccionDe(borrador, "axsLegales")).some(({ texto }) => texto.startsWith("Texto revisado"))).toBe(false);
+    const publicadoDespues = await publicadoDe(guardado);
+    expect(publicadoDespues?.secciones).toEqual(publicadoAntes?.secciones);
+    expect(textosDe(seccionDe((publicadoDespues?.secciones ?? []) as unknown as Registro[], "axsLegales")).some(({ texto }) => texto.startsWith("Texto revisado"))).toBe(true);
+    expect((await sitio(await clienta())).id).toBe(guardado.id);
+  });
+
   it("con la cortesía a medida, se publica sin el pago del diseño", async () => {
     const { clienta: deAxs, sitio: guardado } = await cargarYLeer();
     const { docs } = await payload.find({ collection: "suscripciones", where: { clienta: { equals: deAxs.id } }, depth: 0, overrideAccess: true });
