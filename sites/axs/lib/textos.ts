@@ -77,7 +77,10 @@ export const TEXTOS_DEL_SITIO = {
     },
     /** Lo que se ve sin JavaScript (en el `<noscript>`) y con el error de red: otros dos caminos, sin el panel (que pide iniciar sesión). */
     otrosCaminos: "También podés pedirlo por correo o por WhatsApp:",
-    /** **Pendiente de Fabricio (D112):** el correo y el WhatsApp reales de Axs. Hoy son los de ejemplo, y el build con la señal de indexar no pasa. */
+    /**
+     * **Pendiente de Fabricio (D112):** el correo y el WhatsApp reales de Axs. Hoy son los de ejemplo, y el build con la señal de indexar no
+     * pasa. El texto del WhatsApp se escribe a mano, como se lee: sus cifras tienen que ser las de `numero`, y la guarda lo mira (D124).
+     */
     correoDeAxs: CONTACTO_DE_EJEMPLO.correo,
     whatsappDeAxs: { numero: CONTACTO_DE_EJEMPLO.whatsapp, texto: "WhatsApp: +54 9 370 400-0000" },
   },

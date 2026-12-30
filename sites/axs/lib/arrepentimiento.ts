@@ -42,20 +42,32 @@ export const OTROS_CAMINOS = [
   { direccion: `https://wa.me/${T.whatsappDeAxs.numero}`, texto: T.whatsappDeAxs.texto },
 ] as const;
 
+/** El contacto de Axs que la guarda mira: el correo, el número del enlace de WhatsApp y el texto que lo dice a la vista. */
+interface ContactoDeAxs {
+  correo: string;
+  whatsapp: string;
+  textoDelWhatsapp: string;
+}
+
+const CONTACTO_DE_HOY: ContactoDeAxs = { correo: T.correoDeAxs, whatsapp: T.whatsappDeAxs.numero, textoDelWhatsapp: T.whatsappDeAxs.texto };
+
 /**
  * La guarda del correo y el WhatsApp de ejemplo (D112): con la señal de indexar (`sePuedeIndexar()`, la de producción), si alguno de los dos
- * sigue siendo el de ejemplo (`CONTACTO_DE_EJEMPLO`), lanza con un mensaje que nombra los textos que faltan. La página la llama al armarse,
- * así el build de producción no pasa con un correo o un número que no son de Axs. Sin la señal (desarrollo, la copia de prueba), no hace nada.
+ * sigue siendo el de ejemplo (`CONTACTO_DE_EJEMPLO`), lanza con un mensaje que nombra los textos que faltan. También si las cifras del
+ * texto del WhatsApp no son las de su número (D124): el texto se escribe a mano y, al poner el número real, el enlace iría al real y la
+ * persona leería el de ejemplo. La página la llama al armarse, así el build de producción no pasa con un correo o un número que no son de
+ * Axs. Sin la señal (desarrollo, la copia de prueba), no hace nada.
  */
-export function comprobarElContactoDeAxs(contacto: { correo: string; whatsapp: string } = { correo: T.correoDeAxs, whatsapp: T.whatsappDeAxs.numero }): void {
+export function comprobarElContactoDeAxs(contacto: ContactoDeAxs = CONTACTO_DE_HOY): void {
   if (!sePuedeIndexar()) return;
   const deEjemplo = [
     ...(contacto.correo === CONTACTO_DE_EJEMPLO.correo ? ["correoDeAxs"] : []),
     ...(contacto.whatsapp === CONTACTO_DE_EJEMPLO.whatsapp ? ["whatsappDeAxs"] : []),
+    ...(contacto.whatsapp !== CONTACTO_DE_EJEMPLO.whatsapp && contacto.textoDelWhatsapp.replace(/\D/g, "") !== contacto.whatsapp ? ["whatsappDeAxs.texto"] : []),
   ];
   if (deEjemplo.length > 0) {
     throw new Error(
-      `El botón de arrepentimiento tiene el contacto de ejemplo: cambiá ${deEjemplo.join(" y ")} de TEXTOS_DEL_SITIO.formularioDeArrepentimiento (lib/textos.ts) por los reales de Axs antes de publicar.`,
+      `El botón de arrepentimiento tiene el contacto de ejemplo o un WhatsApp que no dice su número: cambiá ${deEjemplo.join(" y ")} de TEXTOS_DEL_SITIO.formularioDeArrepentimiento (lib/textos.ts) por los reales de Axs antes de publicar.`,
     );
   }
 }

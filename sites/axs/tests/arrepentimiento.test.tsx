@@ -320,15 +320,31 @@ describe("los metadatos", () => {
 });
 
 describe("el correo y el WhatsApp de ejemplo (D112)", () => {
+  /** Un número de WhatsApp que no es el de ejemplo, como se lee. */
+  const REAL = "WhatsApp: +54 9 370 411-1111";
+
   it("con la señal de indexar, la página lanza si el correo o el WhatsApp de Axs son los de ejemplo: el build de producción no pasa", async () => {
     vi.stubEnv("URL_DEL_SITIO_DE_AXS", "https://axs.com.ar");
     vi.stubEnv("INDEXAR_SITIO_DE_AXS", "1");
     responder();
 
     await expect((await pagina()).default()).rejects.toThrow(/correoDeAxs[\s\S]*whatsappDeAxs|whatsappDeAxs[\s\S]*correoDeAxs/);
-    expect(() => comprobarElContactoDeAxs({ correo: CONTACTO_DE_EJEMPLO.correo, whatsapp: "5493704111111" })).toThrow(/correoDeAxs/);
-    expect(() => comprobarElContactoDeAxs({ correo: "arrepentimiento@axs.com.ar", whatsapp: CONTACTO_DE_EJEMPLO.whatsapp })).toThrow(/whatsappDeAxs/);
-    expect(() => comprobarElContactoDeAxs({ correo: "arrepentimiento@axs.com.ar", whatsapp: "5493704111111" })).not.toThrow();
+    expect(() => comprobarElContactoDeAxs({ correo: CONTACTO_DE_EJEMPLO.correo, whatsapp: "5493704111111", textoDelWhatsapp: REAL })).toThrow(/correoDeAxs/);
+    expect(() => comprobarElContactoDeAxs({ correo: "arrepentimiento@axs.com.ar", whatsapp: CONTACTO_DE_EJEMPLO.whatsapp, textoDelWhatsapp: T.whatsappDeAxs.texto })).toThrow(/whatsappDeAxs/);
+    expect(() => comprobarElContactoDeAxs({ correo: "arrepentimiento@axs.com.ar", whatsapp: "5493704111111", textoDelWhatsapp: REAL })).not.toThrow();
+  });
+
+  it("con la señal de indexar, también lanza si el número que se lee no es el del enlace: el real en el enlace y el de ejemplo a la vista no pasan", () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", "https://axs.com.ar");
+    vi.stubEnv("INDEXAR_SITIO_DE_AXS", "1");
+
+    // Al poner el número real, el enlace va al real; si el texto sigue diciendo el de ejemplo, la persona lee otro número.
+    expect(() => comprobarElContactoDeAxs({ correo: "arrepentimiento@axs.com.ar", whatsapp: "5493704111111", textoDelWhatsapp: T.whatsappDeAxs.texto })).toThrow(
+      /whatsappDeAxs\.texto/,
+    );
+    expect(() => comprobarElContactoDeAxs({ correo: "arrepentimiento@axs.com.ar", whatsapp: "5493704111111", textoDelWhatsapp: "WhatsApp: +54 9 370 411-1112" })).toThrow(
+      /whatsappDeAxs\.texto/,
+    );
   });
 
   it("sin la señal (desarrollo, la copia de prueba), la página se dibuja con los de ejemplo", async () => {
@@ -336,12 +352,16 @@ describe("el correo y el WhatsApp de ejemplo (D112)", () => {
     responder();
 
     await expect((await pagina()).default()).resolves.toBeTruthy();
-    expect(() => comprobarElContactoDeAxs({ correo: CONTACTO_DE_EJEMPLO.correo, whatsapp: CONTACTO_DE_EJEMPLO.whatsapp })).not.toThrow();
+    expect(() => comprobarElContactoDeAxs({ correo: CONTACTO_DE_EJEMPLO.correo, whatsapp: "5493704111111", textoDelWhatsapp: T.whatsappDeAxs.texto })).not.toThrow();
   });
 
   it("los textos de hoy son los de ejemplo, de la constante compartida, no una copia", () => {
     expect(T.correoDeAxs).toBe(CONTACTO_DE_EJEMPLO.correo);
     expect(T.whatsappDeAxs.numero).toBe(CONTACTO_DE_EJEMPLO.whatsapp);
+  });
+
+  it("el número que se lee es el del enlace: las cifras del texto del WhatsApp son las de su número (D124)", () => {
+    expect(T.whatsappDeAxs.texto.replace(/\D/g, "")).toBe(T.whatsappDeAxs.numero);
   });
 });
 
