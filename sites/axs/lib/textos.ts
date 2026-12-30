@@ -1,7 +1,7 @@
 /**
  * Todo texto que escribe el sitio de Axs: ningún `.tsx` escribe uno (un test lo exige). Los del recorrido del alta son del código
  * (D29, D57: cambian con el formulario, no con el negocio) y van en `alta`; los de los correos y las condiciones son parámetros del
- * CMS. Voseo, sin raya larga. El proyecto 7 suma acá los de sus páginas.
+ * CMS. Voseo, sin raya larga. El proyecto 7 suma acá los de sus páginas (`vidriera`).
  */
 export const TEXTOS_DEL_SITIO = {
   marca: "Axs",
@@ -16,6 +16,14 @@ export const TEXTOS_DEL_SITIO = {
   /** La etiqueta de la lista de enlaces fijos del pie. */
   enlacesLegales: "Enlaces legales",
   noEncontrado: "Esta página no existe.",
+  /**
+   * Lo único que escribe la vidriera fuera del CMS (D48): los nombres de sus listas de enlaces, para quien lee con un lector de pantalla.
+   * Las entradas del menú y del pie son del CMS (la `etiquetaDelMenu` de cada sección, el título del contacto y de cada documento).
+   */
+  vidriera: {
+    menu: "Principal",
+    enlacesDelPie: "El sitio",
+  },
   /** Los textos del recorrido del alta: las tareas 14, 16 y 17 los suman. */
   alta: {
     titulo: "Armá tu sitio",

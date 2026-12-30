@@ -1,0 +1,127 @@
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  ContenidoDeSitioSchema,
+  PLANTILLA_AXS,
+  aplicarPlantilla,
+  type ContenidoDeSitio,
+  type OpcionesDelAlta,
+  type PreciosPublicos,
+  type Seccion,
+  type TipoDeSeccion,
+} from "@axs/cms-client";
+import { archivosDe } from "@axs/secciones/guardias";
+import { Window } from "happy-dom";
+import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { vi } from "vitest";
+
+/**
+ * Lo que comparten los tests de la vidriera: el contenido de partida del sitio de Axs (la plantilla del molde, como la entrega el CMS),
+ * los precios, las opciones del alta y un CMS de mentira que responde las tres lecturas.
+ */
+
+export const RAIZ_DEL_SITIO = fileURLToPath(new URL("../..", import.meta.url));
+
+/**
+ * El contenido publicado de partida: las secciones visibles de `PLANTILLA_AXS`, en su orden, con lo que pone el armado (los lugares de
+ * cada rubro y el video del lujo, que la plantilla no escribe, D85). Pasa por el contrato, como lo que lee `obtenerSitio`.
+ */
+export function contenidoDeLaVidriera(cambios: { paleta?: "axsDia" | "axsNoche"; secciones?: (secciones: Seccion[]) => Seccion[] } = {}): ContenidoDeSitio {
+  const aplicada = aplicarPlantilla(PLANTILLA_AXS, { nombre: "Axs", marca: "Axs" });
+  const secciones = aplicada.secciones
+    .filter((seccion) => seccion.visible)
+    .map(({ visible: _visible, ...seccion }) => {
+      if (seccion.tipo === "axsRubros") return { ...seccion, rubros: seccion.rubros.map((rubro) => ({ ...rubro, lugares: rubro.rubro === "perfumes" ? 6 : 5 })) };
+      if (seccion.tipo === "axsLujo") return { ...seccion, video: { url: "" } };
+      return seccion;
+    })
+    .map((seccion) => ({ id: `id-${seccion.tipo}`, ...seccion }));
+  const contenido = ContenidoDeSitioSchema.parse({
+    slug: "sitio-de-axs",
+    ajustes: { ...aplicada.ajustes, nombre: "Axs", molde: "axs", urlDelSitio: null, bandera: null, ...(cambios.paleta === undefined ? {} : { paleta: cambios.paleta }) },
+    secciones,
+  });
+  return cambios.secciones === undefined ? contenido : { ...contenido, secciones: cambios.secciones(contenido.secciones) };
+}
+
+/** El contenido sin las secciones de esos tipos (una sección oculta no llega en lo publicado). */
+export function sinSecciones(...tipos: TipoDeSeccion[]): (secciones: Seccion[]) => Seccion[] {
+  return (secciones) => secciones.filter((seccion) => !tipos.includes(seccion.tipo));
+}
+
+export const PRECIOS: PreciosPublicos = {
+  moneda: "ARS",
+  vigenteDesde: "2026-12-01",
+  proximaLista: null,
+  descuentoAnual: 20,
+  planes: [
+    { clave: "generico", nombre: "Plan genérico", descripcion: "Tu sitio sobre el molde de tu rubro.", pagoInicial: 0, cuotasDelPagoInicial: 1, mensual: 29900, anual: 287040 },
+    { clave: "aMedida", nombre: "Plan a medida", descripcion: "Axs diseña tu sitio.", pagoInicial: 300000, cuotasDelPagoInicial: 3, mensual: 49900, anual: 479040 },
+  ],
+  extras: [{ clave: "productoDeLujo", nombre: "Producto nuevo en una sección de lujo", descripcion: "Un producto más.", monto: 40000, desde: true }],
+};
+
+export const OPCIONES_DEL_ALTA: OpcionesDelAlta = {
+  altaSolaAbierta: true,
+  rubros: [
+    { clave: "marcaPersonal", etiqueta: "Marca personal" },
+    { clave: "perfumes", etiqueta: "Perfumería" },
+  ],
+  colores: [],
+  transferenciaDisponible: true,
+  condiciones: { version: "v1", texto: "Condiciones." },
+};
+
+type Respuesta = { estado: number; cuerpo: unknown } | "falla";
+
+/**
+ * Un CMS de mentira en `fetch`: cada lectura responde lo que se le diga, y lo que no se dijo responde 404. `"falla"` es la red caída.
+ * Devuelve las direcciones pedidas, para mirar qué se leyó.
+ */
+export function cmsDeMentira(respuestas: { contenido?: Respuesta; precios?: Respuesta; opciones?: Respuesta }): string[] {
+  const pedidas: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (direccion: string | URL) => {
+      const texto = String(direccion);
+      pedidas.push(texto);
+      const respuesta = texto.endsWith("/api/sitios/sitio-de-axs/contenido")
+        ? respuestas.contenido
+        : texto.endsWith("/api/cobros/precios")
+          ? respuestas.precios
+          : texto.endsWith("/api/altas/opciones")
+            ? respuestas.opciones
+            : undefined;
+      if (respuesta === "falla") throw new TypeError("fetch failed");
+      if (respuesta === undefined) return new Response("{}", { status: 404 });
+      return new Response(JSON.stringify(respuesta.cuerpo), { status: respuesta.estado, headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  return pedidas;
+}
+
+/**
+ * Los archivos que suma el proyecto 7 (D56, punto 12): las páginas y los componentes de la vidriera y los `lib/` que suma. No el marco
+ * del 6 (su pie escribe `/alta/condiciones`) ni `lib/alta/`. Cada tarea que suma un `lib/` lo agrega acá.
+ */
+export const LIB_DE_LA_VIDRIERA = ["sitio", "contenido", "precios", "rubros", "legales", "marcas", "registro", "metadatos", "paginas"] as const;
+
+export function archivosDeLaVidriera(): string[] {
+  return [
+    ...archivosDe(join(RAIZ_DEL_SITIO, "app", "(vidriera)"), [".ts", ".tsx", ".css"]),
+    ...archivosDe(join(RAIZ_DEL_SITIO, "components", "vidriera"), [".ts", ".tsx"]),
+    ...LIB_DE_LA_VIDRIERA.map((nombre) => join(RAIZ_DEL_SITIO, "lib", `${nombre}.ts`)),
+  ];
+}
+
+/** El HTML de un árbol, leído como lo lee un navegador (happy-dom, solo para consultar; los tests corren en node). */
+export function documentoDe(arbol: ReactElement): Document {
+  const { DOMParser } = new Window();
+  return new DOMParser().parseFromString(renderToStaticMarkup(arbol), "text/html") as unknown as Document;
+}
+
+/** Los enlaces de un elemento hacia una dirección. */
+export function enlacesA(raiz: ParentNode, direccion: string): HTMLAnchorElement[] {
+  return [...raiz.querySelectorAll<HTMLAnchorElement>("a")].filter((enlace) => enlace.getAttribute("href") === direccion);
+}

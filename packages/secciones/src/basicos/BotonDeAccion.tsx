@@ -3,16 +3,21 @@ import type { Ajustes, Boton } from "@axs/cms-client";
 import { atributosDeAccion, iconoDeAccion } from "../enlaces";
 import { Icono } from "./Icono";
 
+/** La clase que lleva todo botón con el aspecto de `BotonDeAccion`: la que marca su foco. */
+export const CLASE_DEL_BOTON_DE_ACCION = "axs-boton-de-accion";
+
 /*
  * El foco del teclado, que los estilos en línea no pueden marcar. Va acá porque el paquete no importa CSS: React 19
- * sube este `<style>` al `<head>` una sola vez por página (`href` + `precedence`).
+ * sube este `<style>` al `<head>` una sola vez por página (`href` + `precedence`). Sale del paquete, con la clase, los estilos de la
+ * base y de las variantes, para el botón al alta del sitio de Axs: un enlace de Next que no lleva una acción del contrato y se ve igual
+ * (D64 del sitio de Axs). Quien los usa dibuja este `<style>` con el mismo `href`, así React lo escribe una sola vez.
  */
-const ESTILO_DEL_FOCO = `.axs-boton-de-accion:focus-visible {
+export const FOCO_DEL_BOTON_DE_ACCION = `.${CLASE_DEL_BOTON_DE_ACCION}:focus-visible {
   outline: 2px solid var(--acento-texto);
   outline-offset: 3px;
 }`;
 
-const BASE: CSSProperties = {
+export const ESTILO_BASE_DEL_BOTON_DE_ACCION: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   gap: 10,
@@ -32,7 +37,7 @@ const BASE: CSSProperties = {
  *   paleta (5,6:1 en la rosa, 7,4:1 en la frambuesa), y sobre el acento de la rosa daría 2,6:1 (D94).
  * - `secundario`: un borde fino sobre un velo de la superficie, sin ícono, como el secundario de la portada.
  */
-const VARIANTES: Record<"principal" | "secundario", CSSProperties> = {
+export const VARIANTES_DEL_BOTON_DE_ACCION: Readonly<Record<"principal" | "secundario", CSSProperties>> = {
   principal: {
     background: "var(--acento-texto)",
     color: "var(--texto-sobre-acento)",
@@ -90,11 +95,11 @@ export function BotonDeAccion({
       {...atributosDeAccion(boton.accion, ajustes)}
       data-boton-de-accion=""
       {...(descritoPor === undefined ? {} : { "aria-describedby": descritoPor })}
-      className="axs-boton-de-accion"
-      style={{ ...BASE, ...VARIANTES[variante], ...(tamano === "grande" ? GRANDE : {}), ...estilo }}
+      className={CLASE_DEL_BOTON_DE_ACCION}
+      style={{ ...ESTILO_BASE_DEL_BOTON_DE_ACCION, ...VARIANTES_DEL_BOTON_DE_ACCION[variante], ...(tamano === "grande" ? GRANDE : {}), ...estilo }}
     >
-      <style href="axs-boton-de-accion" precedence="default">
-        {ESTILO_DEL_FOCO}
+      <style href={CLASE_DEL_BOTON_DE_ACCION} precedence="default">
+        {FOCO_DEL_BOTON_DE_ACCION}
       </style>
       {conIcono ? (
         <Icono

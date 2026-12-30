@@ -1250,3 +1250,56 @@ pierde) y no toca lo publicado ni las versiones anteriores: lo fija un test de `
 en ningún texto cargado: el documento `arrepentimiento` dice «el plazo que fija la ley» y la pregunta frecuente manda a la página del botón; la tarea 12b
 tiene que mostrar ahí el parámetro `diasDeArrepentimiento`. **Por qué:** revisión de la tarea 6. **Si está mal:** un campo más en `axsAMedida` es una migración
 y un bloque. [Propuesta]
+
+## D88: Lo que decidió la tarea 7 al construir los layouts y la base de las páginas (2026-12-29)
+
+**Qué:**
+
+(a) **Dónde vive cada función** (la tarea no lo decía, m18 del preflight): `leerVidriera`, `leerOpcionesDelAlta`, `OpcionesDeLaVidriera` y
+`tieneArchivo` en `lib/contenido.ts` (lo que se lee del CMS); `leerPrecios` en `lib/precios.ts`; `RUTAS`, `PEDIDOS_DE_LA_VIDRIERA`,
+`seccionesDelInicio`, `seccionDe`, `menuDe`, `enlacesDelPie` y `textoDelBotonDelGenerico` en `lib/paginas.ts`; `completarMarcas` y
+`fechaLarga` en `lib/marcas.ts` (los dos llenan un texto con un dato; `fechaLarga` también la usan los legales); `rutaDelRubro` y
+`rutaDelDocumento` arman la dirección entera desde `RUTA_DE_RUBRO` y `RUTA_DE_DOCUMENTO`. `tieneArchivo` trata como foto que falta la de
+dirección vacía, que es como llega en lo publicado la foto de otro cliente.
+
+(b) **`next/image` y el CMS local.** Next 16 no optimiza una foto de una dirección local o privada sin `images.dangerouslyAllowLocalIP`
+(«Local IP Restriction», guía de la versión 16; `fetchExternalImage` en `next/dist/server/image-optimizer.js` responde 400), también en
+desarrollo. `next.config.ts` lo enciende fuera de producción y en una copia construida contra un CMS local (las mediciones de las tareas
+15 y 17 corren `next start` contra el CMS local), y lo deja apagado en producción, con el CMS público. `remotePatterns` abre solo la
+carpeta de fotos de Payload (`/api/medios/file/**`) del CMS de `NEXT_PUBLIC_URL_DEL_CMS` (la de `serverURL`, con que llegan las fotos) y,
+fuera de producción, la del CMS local `http://localhost:3101`. `images.unoptimized` y su comentario se quitaron (D42, D56).
+
+(c) **El 404 del grupo.** Un layout raíz de grupo sin `not-found.tsx` recibe la página de fábrica de Next, en inglés
+(`next-app-loader` la inserta para el primer nivel de un grupo); `app/global-not-found.tsx` del 6 atiende solo las direcciones que no son de
+ninguna ruta. Por eso existe `app/(vidriera)/not-found.tsx`: la frase de siempre (`TEXTOS_DEL_SITIO.noEncontrado`) en un `h1`, dentro del
+layout de la vidriera. Lo usan las páginas de las tareas 10 a 12 cuando llaman `notFound()`.
+
+(d) **El sitio sin servicio conserva el marco.** Con `noDisponible`, el layout dibuja la página neutra del paquete con la paleta neutra y
+`noindex`, dentro de `CabeceraDeAxs` y `PieDeAxs` sin sus huecos: nada del contenido ni del menú, y el botón de arrepentimiento sigue en la
+primera pantalla y en el pie (sección 1, «aunque el CMS no entregue el contenido», y sección 15). La página neutra de los otros sitios no
+lleva ninguna marca porque esconde a una clienta pausada; acá el sitio es el de Axs y el marco es el mismo del alta.
+
+(e) **La cabecera:** el orden es el de `CabeceraDeAxs` del 6, que no se toca: la marca, el hueco (el menú y el botón al alta) y el botón de
+arrepentimiento al final. La maqueta pone el arrepentimiento antes del botón lleno; moverlo exigía cambiar la cabecera del alta. En el
+celular, como en la maqueta, el botón lleno no va y el menú pasa a su propia fila. El menú es de cliente solo para marcar la página actual
+con `aria-current="page"` y el subrayado del acento.
+
+(f) **`BotonAlAlta`:** sin ícono (los botones de la maqueta no llevan) y sin `prefetch`, porque el alta es otro layout raíz y entrar es una
+carga completa igual; en la cabecera, más bajo (44 px). El pie suma el menú, el contacto y la privacidad.
+
+(g) **Los metadatos:** `metadatosDe` pone el título de la página como `default` y el nombre del sitio como `template` de los segmentos de
+abajo (los `seo.titulo` de partida ya terminan en «· Axs»); la imagen para compartir es la de la página o, si no vale, la de `ajustes.seo`.
+El layout usa `metadatosDelLayout`, los del inicio sin canónica ni `og:url`, para que el 404 del grupo no herede la del inicio.
+
+(h) **Los detectores:** el de montos mira los archivos del 7 (`tests/soporte/vidriera.ts`, `LIB_DE_LA_VIDRIERA`: cada tarea que suma un
+`lib/` lo agrega ahí) y, en `lib/textos.ts`, solo el signo de pesos y los precios de la lista (el teléfono de ejemplo del alta tiene siete
+cifras). `sinTextosEscritos` y `sinColoresEscritos` no se copiaron de decants: `tests/textos.test.ts` del 6 ya recorre `components/` y
+`app/` con el mismo detector (m15 del preflight).
+
+(i) **`sin-animacion`:** la regla de decants que apaga las transiciones bajo `[data-movimiento="sin-animacion"]` va en
+`app/(vidriera)/vidriera.css`, que importa el layout, porque `app/globals.css` es del 6 y no está entre lo que este plan modifica.
+
+**Por qué:** la tarea dejaba esas piezas sin lugar o sin decir, y cada una es la forma más corta de cumplir la spec sin tocar lo del 6.
+**Si está mal:** (b) apagar el permiso en la copia de medición deja sus fotos sin optimizar (400); (d) quitar la cabecera y el pie de la
+página neutra es borrar dos líneas del layout; (e) poner el arrepentimiento antes del botón es un cambio en `CabeceraDeAxs` y en el alta.
+[Propuesta]

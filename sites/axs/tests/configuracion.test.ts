@@ -97,3 +97,52 @@ describe("las opciones del CMS", () => {
     expect(() => opcionesDelCms()).toThrow(/URL_DEL_CMS/);
   });
 });
+
+describe("las imágenes del CMS (D42)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  /** La configuración tal como la arma Next al construir, con estas variables. */
+  async function configuracionCon(variables: Record<string, string>): Promise<typeof nextConfig> {
+    for (const [nombre, valor] of Object.entries(variables)) vi.stubEnv(nombre, valor);
+    vi.resetModules();
+    return (await import("../next.config")).default;
+  }
+
+  it("next.config.ts tiene remotePatterns con el origen del CMS de producción y el de desarrollo, y no tiene unoptimized", async () => {
+    const configuracion = await configuracionCon({ NEXT_PUBLIC_URL_DEL_CMS: "https://cms.axs.example", NODE_ENV: "development" });
+
+    expect(configuracion.images?.unoptimized).toBeUndefined();
+    expect(configuracion.images?.remotePatterns).toEqual([
+      { protocol: "https", hostname: "cms.axs.example", port: "", pathname: "/api/medios/file/**" },
+      { protocol: "http", hostname: "localhost", port: "3101", pathname: "/api/medios/file/**" },
+    ]);
+  });
+
+  it("en desarrollo deja optimizar las fotos del CMS local; en producción, no (Next 16 bloquea las direcciones locales)", async () => {
+    expect((await configuracionCon({ NEXT_PUBLIC_URL_DEL_CMS: "https://cms.axs.example", NODE_ENV: "development" })).images?.dangerouslyAllowLocalIP).toBe(true);
+
+    const produccion = await configuracionCon({ NEXT_PUBLIC_URL_DEL_CMS: "https://cms.axs.example", NODE_ENV: "production" });
+    expect(produccion.images?.dangerouslyAllowLocalIP).toBe(false);
+    // En producción solo el CMS de producción: el local no entra.
+    expect(produccion.images?.remotePatterns).toEqual([{ protocol: "https", hostname: "cms.axs.example", port: "", pathname: "/api/medios/file/**" }]);
+  });
+
+  it("una copia construida contra un CMS local (las mediciones) puede optimizar sus fotos", async () => {
+    const copia = await configuracionCon({ NEXT_PUBLIC_URL_DEL_CMS: "http://localhost:3101", NODE_ENV: "production" });
+
+    expect(copia.images?.dangerouslyAllowLocalIP).toBe(true);
+    expect(copia.images?.remotePatterns).toEqual([{ protocol: "http", hostname: "localhost", port: "3101", pathname: "/api/medios/file/**" }]);
+  });
+
+  it("sin la dirección del CMS, o con una que no es una dirección, no se abre ningún origen de más", async () => {
+    const sinDireccion = await configuracionCon({ NEXT_PUBLIC_URL_DEL_CMS: "", NODE_ENV: "production" });
+    expect(sinDireccion.images?.remotePatterns).toEqual([]);
+    expect(sinDireccion.images?.dangerouslyAllowLocalIP).toBe(false);
+
+    const rota = await configuracionCon({ NEXT_PUBLIC_URL_DEL_CMS: "cms sin esquema", NODE_ENV: "production" });
+    expect(rota.images?.remotePatterns).toEqual([]);
+  });
+});

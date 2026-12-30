@@ -1,0 +1,15 @@
+/*
+  Lo que la vidriera suma a la hoja del sitio (`app/globals.css`, del 6).
+
+  El estilo de animación `sin-animacion` (lo elige Axs en el panel) se comporta como quien pidió menos movimiento: la regla de
+  `prefers-reduced-motion` de `globals.css` vale también bajo [data-movimiento="sin-animacion"], que pone ProveedorDeMovimiento
+  (`@axs/secciones/basicos`) en un contenedor que envuelve la vidriera. Es el selector de decants y del sitio de Sabrina (D93 del
+  proyecto 3): gana el proveedor más cercano, así la vista al costado del editor puede encender adentro lo que el de afuera apaga.
+*/
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *),
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *)::before,
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *)::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
