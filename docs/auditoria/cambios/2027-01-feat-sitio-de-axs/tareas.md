@@ -53,7 +53,7 @@ Estado al 2026-12-29 (D55):
   formulario de arrepentimiento anda con el CMS caído y la vista previa del panel anda.
 - **Fase 3, tareas 14 a 16: diseño, medición y cierre.**
 
-Son 18 tareas, todas hechas al 2026-12-30; las casillas que quedan sin tachar dependen de material, permisos o servicios reales (ver el `## Cierre` del `README.md`, «Diferido»). Cada una dice cuánto juicio pide: **mecánico**, **integración** o **diseño**, y si es **de
+Son 18 tareas, todas hechas al 2026-12-30. Las casillas de las tareas 2 a 15 se tacharon en la 16 a partir del informe y la revisión de cada tarea (D119 f, corregido en D125); las que quedan sin tachar dependen de material, permisos o servicios reales (ver el `## Cierre` del `README.md`, «Diferido»). Cada una dice cuánto juicio pide: **mecánico**, **integración** o **diseño**, y si es **de
 riesgo alto**.
 
 **Tiempo** (de 1 a 1,5 horas por tarea, con su revisión; la 6b, media hora de trabajo propio): de 17,5 a 26 horas. Lo

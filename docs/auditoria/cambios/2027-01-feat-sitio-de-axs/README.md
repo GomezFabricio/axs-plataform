@@ -1,13 +1,13 @@
 # Sitio de Axs
 
 **Tipo:** feat
-**Estado:** construido y revisado (2026-12-30), en la rama `feat/sitio-de-axs`, sin subir. Las 18 tareas están hechas; queda abierto lo
-que depende de material, permisos o servicios reales (el `## Cierre`, «Diferido» y «A confirmar por Fabricio»). Diseño y plan escritos el
+**Estado:** construido y revisado (2026-12-30), con la ola de arreglos de la revisión final hecha (D121 a D125), en la rama
+`feat/sitio-de-axs`, sin subir. Las 18 tareas están hechas; queda abierto lo que depende de material, permisos o servicios reales (el `## Cierre`, «Diferido» y «A confirmar por Fabricio»). Diseño y plan escritos el
 2026-12-20, corregidos con la revisión del mismo día (D32 a D53) y puestos al día el 2026-12-29 contra el código de los proyectos 4 a 6
 (D54 a D59)
 **Nivel de ceremonia:** Completo
 **Estructural:** true (suma un molde a medida con ocho secciones exclusivas, dos paletas, un cliente en la carga
-inicial, un dato nuevo en el armado del contenido, tres reglas de cada guardado y tres de publicación, y llena con
+inicial, un dato nuevo en el armado del contenido, tres reglas de cada guardado y cinco de publicación, y llena con
 páginas la aplicación `sites/axs/` que creó el proyecto 6)
 **Rama:** `feat/sitio-de-axs`, nacida de `feat/alta-con-vista-previa` en `5dc332c`; va como PR #14 sobre el #13 (D55,
 `tareas.md`, «Orden con los otros proyectos»)
@@ -92,8 +92,9 @@ las diferencias con lo que suponía este plan están en D56 y D57. Lo esencial:
 ## Documentos
 
 - `diseño.md`: el diseño.
-- `decisiones.md`: D1 a D119 (D32 a D53, de las dos lecturas de la revisión del diseño del 2026-12-20; D54 a D59, de la
-  puesta al día del 2026-12-29; D60 a D117, de la junta del rediseño, la maqueta y las tareas 2 a 15; D118 y D119, del cierre).
+- `decisiones.md`: D1 a D125 (D32 a D53, de las dos lecturas de la revisión del diseño del 2026-12-20; D54 a D59, de la
+  puesta al día del 2026-12-29; D60 a D117, de la junta del rediseño, la maqueta y las tareas 2 a 15; D118 y D119, del cierre;
+  D120, de la simetría de las filas; D121 a D125, de la ola de arreglos de la revisión final).
 - `tareas.md`: el plan de implementación, 18 tareas en tres fases (la 6b es la maqueta; la 12b, el formulario de
   arrepentimiento), con sus casillas tachadas donde se observó el resultado y anotadas donde quedan abiertas.
 
@@ -117,10 +118,15 @@ conducta del sistema dependa de él.
   diseño): el JavaScript, como la base del 6 más 15 KB (D41).
 - **El botón de arrepentimiento:** sin él no se vende nada (D55 del 5). Vive fuera del layout que lee el CMS y sus
   textos están en el código; un test lo dibuja con el CMS caído.
-- **El rediseño sin juntar** (PR #11, D55 y D59): sus migraciones, sus variantes y el diseño nuevo de decants no están en
-  esta cadena. Juntarlo antes de la tarea 2 evita renombrar migraciones; las capturas de los ejemplos esperan esa junta y
-  las fotos reales de Rocío Villalba y Perfumería Acosta.
-- **La maqueta** (D58): sin su aprobación no empiezan las páginas.
+- **El PR #11 (`feat/rediseno-de-sitios`) queda reemplazado por esta cadena** (D125): el rediseño ya está juntado en esta rama
+  (D62), con sus cinco migraciones re-fechadas (`20261229_063105_...` y las cuatro que siguen, D60 a D62). El #11 las trae con los
+  nombres viejos (`20261228_053105_rediseno_productos` y las otras cuatro): si se fusionan los dos, en cualquier orden, `develop`
+  queda con dos copias de las mismas cinco migraciones con nombres distintos y Payload intenta sumar dos veces las mismas
+  columnas. El #11 se cierra sin fusionar (o se fusiona solo re-fechado igual, lo que lo vuelve vacío); cerrarlo es decisión de
+  Fabricio y tiene que estar dicho antes de abrir el #14. Una base que ya corrió las migraciones con los nombres viejos necesita
+  el `UPDATE payload_migrations` de D30 (f) del rediseño antes de migrar (así se hizo con `axs_verif_vista_decants`).
+- **La maqueta** (D58): aprobada en D63; las páginas siguen la maqueta aprobada y sus diferencias están anotadas (D87, D88, D120,
+  D121).
 
 ## Para Fabricio
 
@@ -169,7 +175,8 @@ cuatro veces más lenta, mediana de cinco cargas. JavaScript con `sites/axs/prue
   paleta en su marco (D117 e). El registro sin el catálogo ahorró **22,1 KB** (de 252,9 a 230,8 KB).
 - **La imagen de la portada a 390 px:** 31,8 KB en WebP (150 KB de presupuesto).
 - **Sin terceros:** el HTML de cada página del build y sus hojas de estilos piden solo al propio sitio y al CMS
-  (`tests/sinTerceros.test.ts`).
+  (`tests/sinTerceros.test.ts`, sobre el build de la tarea 15 y, en la ola final, sobre un build fresco con `EXIGIR_BUILD_DE_AXS=1`, D123).
+  `pnpm test` no construye el sitio: ahí se salta con un aviso «NO SE MIRÓ», y se corre a mano (`sites/axs/README.md`).
 - **Accesibilidad, Lighthouse 13.7 (Chromium 147):** 100 en `/`, `/planes`, `/rubros/perfumerias` y `/legales/arrepentimiento`, en el
   celular (390 px) y en el escritorio, en `axsDia`; 100 también en `axsNoche` en las tres primeras, y en `/a-medida`, `/contacto`,
   `/legales/privacidad` y `/rubros/marca-personal` en el escritorio. **El escritorio de Lighthouse mide a 1350 px de ancho** (su preajuste), no
@@ -189,8 +196,8 @@ cuatro veces más lenta, mediana de cinco cargas. JavaScript con `sites/axs/prue
 
 ### Lo demás que se verificó
 
-- **Tests** (tarea 16, sobre el commit que cierra la rama): `pnpm test` desde la raíz, verde: 499 archivos y 8.484 tests pasan, más 1 omitido, sin «Errors» ni «Unhandled» (cliente del CMS 465 tests,
-  secciones 956, CMS 5.601, sitio de Axs 755, genéricos 247, Sabrina 177 y decants 283). El omitido es el de `sinTerceros`, que necesita un build; corrió en la tarea 15 sobre el build de producción. `pnpm typecheck` y `pnpm lint`: verdes en los siete paquetes.
+- **Tests** (tarea 16, sobre el árbol que cierra la rama, con los documentos ya escritos y antes de su commit): `pnpm test` desde la raíz, verde: 499 archivos y 8.484 tests pasan, más 1 omitido, sin «Errors» ni «Unhandled» (cliente del CMS 465 tests,
+  secciones 956, CMS 5.601, sitio de Axs 755, genéricos 247, Sabrina 177 y decants 283). El omitido es el de `sinTerceros`, que necesita un build; corrió en la tarea 15 sobre el build de producción. Las cifras de la ola final están en «La ola final de la revisión», abajo. `pnpm typecheck` y `pnpm lint`: verdes en los siete paquetes.
 - **Capturas** (tarea 14, D114 l): cada página (inicio, `/planes`, los dos rubros, `/a-medida` con el lujo a la vista, `/contacto`, la
   privacidad y el arrepentimiento) a 1440 y 390 px, en `axsDia` y `axsNoche`, con `suave` y `sin-animacion`: 64 capturas, comparadas una por
   una con la maqueta aprobada en una página `index.html` (en la carpeta de trabajo, fuera del repositorio). **Con las imágenes de la maqueta
@@ -242,7 +249,9 @@ exija el documento fuera del `try`, lo notan 8 tests.
 
 ### A confirmar por Fabricio
 
-Decisiones tomadas sin él (con su costo si están mal, en `decisiones.md`). Las cinco de más peso están en «Para Fabricio», arriba.
+Decisiones tomadas sin él (con su costo si están mal, en `decisiones.md`). Las cinco de más peso están en «Para Fabricio», arriba. **Siguen
+abiertas todas las decisiones que llevan la marca «a confirmar» en `decisiones.md`, también las de D1 a D53** (unas 25, delegadas el
+2026-12-20), aunque no se repitan una por una en esta lista.
 
 1. **Los ejemplos y el nombre de decants (D54, D60, D63):** decants con su nombre provisorio y la aclaración de datos de prueba; Sabrina como
    segundo ejemplo a medida, real; el material hecho con IA de decants vale en la vidriera como excepción (D63, duda 2).
@@ -263,6 +272,7 @@ Decisiones tomadas sin él (con su costo si están mal, en `decisiones.md`). Las
 8. **El máximo de tres capturas del panel (D116):** el esquema lo pide y ningún sitio publicado usa cuatro.
 9. **La imagen principal de `/a-medida` y el ejemplo de decants (D107, D108):** Fabricio dijo «si, dejalo así» a la portada de Sabrina como
    imagen principal; falta confirmar la negrita del precio del lujo («$ 40.000» sin «desde») y que el cierre de la página siga sin dibujar.
+   Con la carga de partida, decants aparece tres veces seguidas en la página (el ejemplo grande, la grabación del lujo y su captura).
 10. **El correo y el WhatsApp de Axs para el `<noscript>` del arrepentimiento (D111 f)** y el título de la página, «Arrepentimiento de la
     contratación» (D111 d).
 11. **La lógica del token de la vista previa, copiada por tercera vez (D113, D23, D57):** el plan mandaba copiar; extraerla a un paquete es un
@@ -272,6 +282,9 @@ Decisiones tomadas sin él (con su costo si están mal, en `decisiones.md`). Las
 13. **Las mediciones contra un CMS de mentira y no contra el real (D117 c)**, y la decisión de dejar el sitio en WebP sin AVIF (D117 f, D119 d).
 14. **El texto de partida de la privacidad dice que se guardan los datos del formulario, pero el formulario solo abre WhatsApp** (D109): un
     texto legal que revisa el abogado.
+15. **La ola final de la simetría (D121):** los dos botones «Pedí tu sitio a medida» de `/a-medida` en la angosta y contra el borde
+    derecho (el del llamado arrancaba en la columna 1); los extras y las preguntas de `/planes` de la columna 1 a la 8 (872 px a 1440,
+    en lugar de los 980 y 860 de la maqueta); los ejemplos del a medida del inicio en 6 y 2 columnas, separados por el hueco del sitio.
 
 ### Diferido
 
@@ -307,10 +320,47 @@ Decisiones tomadas sin él (con su costo si están mal, en `decisiones.md`). Las
   que dura (D86): es parte de la lista de publicación.
 - **La medición de visitas** (D13): sin medir en el lanzamiento; la conversión se mira en las altas.
 
-**La ola final de arreglos de la revisión (pendiente de ruling o de tiempo):**
+**Lo que la revisión final dejó para después** (la ola de D121 a D125 arregló el resto, abajo):
 
-- Una variable que convierta en falla el salto de `sinTerceros` cuando no hay build (hoy no corre en el CI) y la detección de un build
-  viejo, más un test del presupuesto de JavaScript del inicio (tarea 15, Important 1 y Minor 2).
-- Los Minor que cada revisión dejó anotados, uno por uno en `task-N-review.md` de `.superpowers/sdd/tareas-2027-01-feat-sitio-de-axs/` (por ejemplo,
-  `whatsappDeAxs.texto` que copia el número de ejemplo a mano, el `sizes` por defecto de `Ejemplos`, los títulos de test desactualizados de la
-  tarea 5 y la cabecera de la migración de la tarea 3).
+- **Correr `sinTerceros` y el peso del inicio contra un build en cada publicación:** hoy se corren a mano con `EXIGIR_BUILD_DE_AXS=1`
+  (D123); un job del CI o un paso antes de publicar en el proyecto 8 que haga `next build` contra el CMS de mentira y los corra con la
+  variable.
+- **Los Minor de la revisión final** (M1 a M6): la vidriera y `/legales/arrepentimiento` se pueden enmarcar (`frame-ancestors 'none'` fuera
+  de `/alta` y `/vista-previa`); `next dev` escribe el token de la vista previa en la terminal; el `method="post"` del contacto del catálogo
+  sin probar en Sabrina, decants y los genéricos; las capturas no elegidas del muestrario en el árbol de accesibilidad; un parámetro
+  inventado de `/rubros/[rubro]` y `/legales/[documento]` guardado como 404 de ISR; volver a correr `cms:seed` pisa el borrador de la
+  vidriera.
+- **Los Minor que cada revisión de tarea dejó anotados**, uno por uno en `task-N-review.md` y en el «Triage del ledger» de `review-final.md`
+  (por ejemplo, el `sizes` por defecto de `Ejemplos`, los títulos de test desactualizados de la tarea 5 y la cabecera de la migración de la
+  tarea 3). Esos archivos están en `.superpowers/sdd/tareas-2027-01-feat-sitio-de-axs/`, **una carpeta local que git ignora**: no viajan con
+  la rama y solo los tiene la copia de trabajo de Fabricio.
+
+### La ola final de la revisión (D121 a D125)
+
+- **El lujo con su página (D122):** un `axsLujo` visible sin `axsAMedida` visible ya no se publica (regla `lujoSinAMedida`, paso
+  «Secciones» de «Primeros pasos», y aviso de la vista al costado); y el enlace a la demo con un dominio `.example`, como el
+  `https://decants.example` de la plantilla, tampoco (regla `demoDeEjemplo`, con el mensaje en el campo de la dirección).
+- **El build que miran `sinTerceros` y el peso del inicio (D123):** sin build, o con uno más viejo que el código del sitio o de los
+  paquetes, se saltan con un aviso «NO SE MIRÓ»; con `EXIGIR_BUILD_DE_AXS=1` fallan. El test del peso cuida los 235,8 KB del inicio con la
+  misma función que `pesoDeLaPagina.mjs`.
+- **El WhatsApp que se lee (D124):** la guarda del contacto de ejemplo también mira que las cifras de `whatsappDeAxs.texto` sean las de su
+  número.
+- **La simetría (D121):** los dos botones al alta de `/a-medida` en el mismo lugar; los extras y las preguntas de `/planes` sobre la grilla
+  de 12; los ejemplos del a medida del inicio sobre sus columnas. `pruebas/simetriaDeLasFilas.mjs` mide también los filetes, las fotos de
+  una grilla de adentro y los pares que se repiten.
+- **Los documentos (D125):** estos «Riesgos», la nota de que todas las marcas «a confirmar» siguen abiertas, decants tres veces en el
+  punto 9, las casillas de `tareas.md` (D119 f), el overview y la frase de los tests de la tarea 16.
+
+Verificado el 2026-12-30 sobre los commits de la ola (en un `git worktree` descartable, con un CMS de mentira y el contenido de partida
+con el lujo a la vista):
+
+- `pnpm test` desde la raíz, verde: 502 archivos y 8.534 tests pasan, 5 saltados, sin «Errors» ni «Unhandled» (cliente del CMS 465,
+  secciones 956, CMS 5.611, sitio de Axs 795, genéricos 247, Sabrina 177 y decants 283). Los 5 saltados son los de `sinTerceros` y del peso
+  del inicio, porque la copia de trabajo tenía un build viejo: la salida lo dice con «NO SE MIRÓ». `pnpm typecheck` y `pnpm lint`: verdes.
+- `next build` del sitio: verde. Sobre ese build, con `EXIGIR_BUILD_DE_AXS=1`, `sinTerceros` y el peso del inicio pasan (6 tests, ninguno
+  saltado): el inicio pesa 230,8 KB comprimidos, sin Zod. Con un presupuesto de 200 KB el test falla, y con un archivo de `lib/` más nuevo
+  que el build, los dos fallan nombrándolo.
+- `pruebas/simetriaDeLasFilas.mjs` en las ocho páginas a 1440, 1600 y 390 px: contra la base (b061ca4) fallaban 8 medidas (los dos botones
+  de `/a-medida`, los extras y las preguntas de `/planes` y los ejemplos del inicio, a 1440 y 1600); con la ola, ninguna.
+- Cada regla nueva se rompió a mano y su test falló (22 roturas: las dos reglas del lujo, la guarda del WhatsApp, el estado del build, la
+  medición del peso, las clases de la simetría y las tres medidas nuevas de la prueba).

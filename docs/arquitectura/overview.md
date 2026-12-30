@@ -33,7 +33,7 @@ axs-platform/                        (pnpm workspaces)
 │       ├── src/panel/               El panel por espacios: espacio y filtro, decisiones puras, datos, componentes, campos propios (paleta, icono, miniatura), vistas, estilos
 │       ├── src/scripts/             Comandos de servidor: permisos:adoptar, permisos:clave-provisoria y permisos:quitar-modelo-anterior, y en cobros/ cobros:avanzar y cobros:conciliar, y en altas/ altas:avanzar
 │       ├── src/migrations/          Baseline y migraciones del CMS
-│       ├── src/seed/                Seed inicial desde fixtures: Sabrina, los sitios de muestra de cada molde generico (Rocio Villalba y Perfumeria Acosta) el sitio de decants (con las fotos provisorias si existe su carpeta, fuera de git) y el cliente `sitio-de-axs` con su cortesia, en borrador y con la carpeta de capturas de los ejemplos
+│       ├── src/seed/                Seed inicial desde fixtures: Sabrina, los sitios de muestra de cada molde generico (Rocio Villalba y Perfumeria Acosta), el sitio de decants (con las fotos provisorias si existe su carpeta, fuera de git) y el cliente `sitio-de-axs` con su cortesia, en borrador y con la carpeta de capturas de los ejemplos
 │       ├── vitest.config.ts         Configuracion de los tests
 │       └── tests/
 │           ├── soporte/             Arnes: bases descartables, fabricas, peticiones sin servidor
@@ -73,7 +73,7 @@ axs-platform/                        (pnpm workspaces)
 │       ├── src/lujo/                Las secciones de lujo (pasarela de productos, producto estrella y, desde el rediseño, la portada con giro y la pasarela de giros con el giro en bucle y su control de pausa), solo por la entrada @axs/secciones/lujo, fuera de la principal y del registro de catalogo
 │       ├── src/basicos/             Icono, Reveal, Bandera, BotonDeAccion, Precio (con la promocion), la silueta (ImagenOSilueta), la leyenda de la foto ilustrativa (LeyendaIlustrativa) y la cabecera, el pie y el boton flotante genericos
 │       ├── src/movimiento/          Proveedor de movimiento y useSeMueve (el estilo de animacion)
-│       ├── src/paletas/             Valores de las paletas (sin React) y, aparte, los seis tokens de la banda de estudio de decants (paletas/estudio.ts)
+│       ├── src/paletas/             Valores de las paletas de cada molde (sin React), entre ellas `axsDia` y `axsNoche` del sitio de Axs (paletas/axs.ts), y, aparte, los seis tokens de la banda de estudio de decants (paletas/estudio.ts)
 │       └── README.md                Que tiene que poner un sitio que use el paquete
 ├── .github/workflows/ci.yml         Typecheck, lint, tests, build del CMS; auditoria en job aparte
 ├── pnpm-workspace.yaml              Incluye minimumReleaseAge (dos semanas)

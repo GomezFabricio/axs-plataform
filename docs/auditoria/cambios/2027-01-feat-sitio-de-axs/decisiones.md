@@ -2204,7 +2204,7 @@ pedido más lento de cada foto. Sumarlo es `images.formats: ["image/avif", "imag
 (e) **La sección 8.3 del diseño** ya no dice «con tres chicas, la grande arriba y ellas debajo»: D116 bajó el máximo a tres capturas en total
 (una grande y dos chicas) y esa combinación no existe.
 
-(f) **Casillas de `tareas.md`:** se tachan las de las tareas 2 a 15 que se observaron (cada una tiene su commit y su informe en la carpeta de
+(f) **Corregido en D125 (a).** **Casillas de `tareas.md`:** se tachan las de las tareas 2 a 15 que se observaron (cada una tiene su commit y su informe en la carpeta de
 trabajo de la rama). Quedan **sin tachar**, con su nota en el lugar, las que dependen de algo que no hubo: el paso 2 de la tarea 5 y el 3 de la
 tarea 6 (el rojo no se vio antes del código; se compensó rompiendo reglas a mano), el paso 4 de la tarea 8 (las fotos reales), la mirada de
 Fabricio a D96 a D106 (tarea 10), el paso 1 de la 11 (el material del lujo), el paso 4 de la 12b y su pendiente (el CMS, el correo y el
@@ -2230,7 +2230,7 @@ recortada desde arriba). El precio en la ancha y el botón contra el borde derec
 a la 4) y el texto con el precio sobre la captura (de la 5 a la 12), alineados por la primera línea; los filetes del precio llegan al borde
 de su columna y el texto conserva su largo de 56ch. Debajo, la grabación y la captura en esas mismas columnas, a la misma altura. El
 llamado del final (D115) arranca en la columna 1, la línea del título y la grabación: en la columna de la captura quedaba corrido a mitad
-de la página con la izquierda vacía.
+de la página con la izquierda vacía. **Reemplazado por D121 (a):** el llamado va en el mismo lugar que el botón del precio.
 
 (c) **`sites/axs/pruebas/simetriaDeLasFilas.mjs`** mide cada página de la vidriera en el navegador (1440, 1600 y 390 px; `playwright-core`
 fuera del proyecto, como `medirLcp.mjs`): en cada grilla de 12 columnas (o subgrilla), ningún hueco entre dos vecinos de la misma fila más
@@ -2244,5 +2244,107 @@ componente escriba a mano la fila vieja de 7 y 4.
 página se hizo después del pase de diseño (D96 a D106) con la fila de 7 y 4 de D102, y la misma columna de aire estaba en todas las páginas:
 medidas con la prueba antes del cambio, 58 filas fallaban a 1440 y 1600 (ninguna a 390), todas por la columna vacía; después, ninguna, con el
 contenido de partida, con el lujo sin captura y con 5 pasos. Medidas fila por fila en
-`.superpowers/sdd/tareas-2027-01-feat-sitio-de-axs/simetria-report.md`. **Si está mal:** volver a la columna de aire es devolver las dos
+`.superpowers/sdd/tareas-2027-01-feat-sitio-de-axs/simetria-report.md` (carpeta local que git ignora, D125 b). **Si está mal:** volver a la columna de aire es devolver las dos
 constantes a 7 y a la 6, y la prueba la marca. **A confirmar por Fabricio.**
+
+## D121: Lo que la simetría de D120 no medía: los botones que se repiten, los filetes fuera de la grilla y dos fotos a 20 px (2026-12-30)
+
+**Qué:** (a) **Los dos «Pedí tu sitio a medida» de `/a-medida`, en el mismo lugar** (`LUGAR_DEL_BOTON`, `AxsAMedidaCompleta.tsx`): el del
+precio y el del llamado del final (con el lujo a la vista) van en la angosta (de la 9 a la 12) y contra el borde derecho; hasta 1080 px, a la
+izquierda. Antes, el del precio cerraba su fila a la derecha (x 1255 a 1464 a 1600 px) y el del llamado arrancaba en la columna 1 (x 136 a
+345): el mismo botón en lados opuestos. La maqueta pone el del precio con `justify-self: end` y los botones del cierre en su columna de la
+derecha; se eligió el borde derecho para los dos. Reemplaza lo que D120 (b) decía del llamado.
+
+(b) **Los extras y las preguntas de `/planes`, sobre la grilla de 12:** de la columna 1 a la 8 (`COLUMNA_ANCHA`, 872 px a 1440 y 1600),
+en lugar de los 980 y 860 px de la maqueta, que terminaban en x 1116 y 996 (a 1600), entre dos columnas. La de 8 es la línea donde termina
+todo lo ancho de la página; la de 9 (986 px) quedaba más cerca de los 980 de los extras, pero en una línea que nada más usa. Las preguntas
+cambian en toda página que las dibuje (`AxsPreguntas`, las dos variantes).
+
+(c) **Los dos ejemplos del a medida del inicio, sobre las columnas de la grilla** (`subgrid`): el grande en 6 y el chico en 2 de las 8 de la
+derecha (9 y 3 hasta 1080 px), separados por el hueco del sitio (40 px) y no por uno propio de 20; uno solo ocupa las 8. La proporción de
+6 a 2 (3,4) es casi la de las capturas (3,5), así el chico recorta poco.
+
+(d) **`pruebas/simetriaDeLasFilas.mjs` mide tres cosas más**, cada una con sus tests unitarios: dos fotos lado a lado en una grilla de
+adentro se separan por `--hueco` (las que se pisan no cuentan); todo lo de `main` con un filete arriba y sin bordes a los costados (fuera de
+una caja con fondo y esquinas redondeadas, como la de un plan) empieza y termina sobre líneas de la grilla de 12; y los pares de `ALINEADOS`
+(hoy, los dos botones al alta de `/a-medida`) empiezan y terminan en la misma x. Contra el build de la base (b061ca4) fallaron 8 medidas, las
+tres de arriba a 1440 y 1600; con el cambio, ninguna en las ocho páginas a 1440, 1600 y 390.
+
+**Por qué:** la queja de Fabricio sobre `/a-medida` («se ve asimetrico») tenía tres casos que la prueba de D120 no veía, anotados en su
+informe. **Si está mal:** cada uno es una clase (`LUGAR_DEL_BOTON`, `COLUMNA_ANCHA` en las dos listas, las columnas de los ejemplos), y la
+prueba marca la vuelta atrás. **A confirmar por Fabricio** (el lado de los botones y el ancho de las dos listas).
+
+## D122: El lujo no se publica sin la página que lo dibuja, ni con el enlace a la demo de ejemplo (2026-12-30)
+
+**Qué:** dos reglas de publicación nuevas en `reglasDeAxsAlPublicar` (`apps/cms/src/secciones/reglas/axs.ts`), en `REGLAS_DE_PUBLICACION`
+y en el paso «Secciones» de «Primeros pasos» (`PASO_DE_LA_REGLA`); la vista al costado las avisa, como a todas las de publicación:
+
+(a) **`lujoSinAMedida`:** con `axsLujo` visible y `axsAMedida` oculta o ausente, «El lujo se muestra en la página del a medida: mostrá
+también «A medida» u ocultá el lujo.», en la sección del lujo. `/a-medida` da 404 sin «A medida» y el inicio no dibuja el lujo: se
+publicaba y no lo veía nadie, mientras la vista previa lo mostraba (I1 de la revisión final).
+
+(b) **`demoDeEjemplo`:** con `axsLujo` visible y su `enlaceALaDemo.url` en un dominio reservado para ejemplos (`example` o uno que termina
+en `.example`, RFC 2606), «El enlace a la demo todavía es el de ejemplo (<dominio>): poné la dirección real de la sección o ocultá el
+lujo.», en el campo de la dirección. La plantilla lo trae con `https://decants.example` (D63) y el lujo nace oculto; sin la regla, mostrarlo
+publicaba un enlace a un dominio que no existe (minor 6b del ledger). Un lujo sin enlace pasa. Se mira el dominio y no la dirección exacta
+de la plantilla, así una copia con otro camino tampoco pasa.
+
+Las dos solo miran secciones visibles y no importan nada de `publicacion.ts` ni de `cadaGuardado.ts` (el ciclo de D80). El lujo de los
+tests (`tests/soporte/seccionesDeAxs.ts`) pasa a una dirección que no es de ejemplo, y el test de B5 del lujo sin material lo publica con
+«A medida», así lo único que falta es el material.
+
+**Por qué:** CLAUDE.md pide que toda combinación que el panel permita se vea bien; un lujo que se publica sin verse, o con un enlace que
+no lleva a ningún lado, no cumple. **Si está mal:** sacar las dos funciones de `reglasDeAxsAlPublicar` y sus claves de las dos listas.
+
+## D123: Los tests que miran el build fallan con `EXIGIR_BUILD_DE_AXS=1`, y uno cuida el peso del inicio (2026-12-30)
+
+**Qué:** (a) **`tests/soporte/build.ts`:** `estadoDelBuild` dice si hay un build en `sites/axs/.next` y si es posterior a todo el código que
+entra en él (`app`, `components`, `lib`, `next.config.ts`, `proxy.ts`, `postcss.config.mjs`, `package.json` y el `src` de `@axs/secciones` y
+`@axs/cms-client`), comparando la fecha de `.next/BUILD_ID` con la del archivo más nuevo. Sin build o con uno viejo, `sinTerceros` y el peso
+del inicio se saltan con un aviso «NO SE MIRÓ» en la salida y un test saltado que lo nombra; con `EXIGIR_BUILD_DE_AXS=1`, un test que
+falla con el motivo (qué archivo es más nuevo que el build). Antes, un build viejo hacía pasar `sinTerceros` contra un HTML que ya no
+existía, y sin build pasaba en verde un test sin afirmaciones.
+
+(b) **`tests/pesoDelInicio.test.ts`:** el JavaScript del inicio, 235,8 KB comprimidos como máximo y sin Zod (D117 a), medido con
+`medirLaRuta` de `pruebas/pesoDeLaPagina.mjs`, la misma función del script (que ahora la exporta y sigue andando igual por la línea de
+comandos). La medición tiene sus tests sobre un build de mentira, que corren siempre.
+
+(c) **Cómo se corre:** `sites/axs/README.md`, «Lo que mira el build». El CI no construye el sitio (D8): correrlos en cada publicación queda
+para el proyecto 8 («Diferido»).
+
+**Por qué:** I2 de la revisión final y el Important 1 y el Minor 2 de la tarea 15. **Si está mal:** la fecha de un archivo cambia también
+con un `git checkout`; un build hecho antes de cambiar de rama se ve viejo aunque el código sea el mismo, y hay que construir otra vez.
+
+## D124: La guarda del contacto de ejemplo mira también el número que se lee (2026-12-30)
+
+**Qué:** `comprobarElContactoDeAxs` (`sites/axs/lib/arrepentimiento.ts`) recibe también el texto del WhatsApp y, con la señal de indexar,
+lanza si sus cifras no son las del número del enlace, nombrando `whatsappDeAxs.texto`. Un test fija que las cifras del texto de hoy son las
+de `CONTACTO_DE_EJEMPLO.whatsapp`.
+
+**Por qué:** `whatsappDeAxs.texto` («WhatsApp: +54 9 370 400-0000») se escribe a mano: al poner el número real, el enlace iba al real y la
+persona leía el de ejemplo, y la guarda (D112) no lo notaba. Se eligió mirar el texto en lugar de armarlo desde el número porque el
+formato de un número argentino depende del largo de su código de área. **Si está mal:** sacar la tercera condición de la guarda.
+
+## D125: Los documentos del cierre, puestos al día con la revisión final (2026-12-30)
+
+**Qué:** (a) **Las casillas de `tareas.md` (corrige D119 f):** las de las tareas 2 a 15 se tacharon en la 16 a partir del informe y la
+revisión de cada tarea (cada una con su commit y una revisión limpia), no re-observadas en la 16; lo que la 16 observó de nuevo es la suite
+entera en verde sobre la rama. El encabezado de `tareas.md` lo dice.
+
+(b) **Los informes y las revisiones de cada tarea** (`task-N-report.md`, `task-N-review.md`, `review-final.md`, `simetria-report.md`) están en
+`.superpowers/sdd/tareas-2027-01-feat-sitio-de-axs/`, una carpeta local que git ignora: el `README.md` y D119 y D120 los nombran, pero no
+viajan con la rama.
+
+(c) **El PR #11 (`feat/rediseno-de-sitios`) queda reemplazado por esta cadena:** el rediseño está juntado acá (D62) con sus cinco
+migraciones re-fechadas (D60 a D62); el #11 las trae con los nombres viejos, y fusionar los dos dejaría las mismas columnas dos veces.
+Cerrarlo es decisión de Fabricio, antes de abrir el #14. Una base con los nombres viejos necesita el `UPDATE payload_migrations` de D30 (f)
+del rediseño, como `axs_verif_vista_decants`. Lo dice «Riesgos» del `README.md`, que también decía que el rediseño y la maqueta estaban
+sin juntar y sin aprobar.
+
+(d) **Lo demás de la revisión de la tarea 16:** el `## Cierre` dice que siguen abiertas todas las marcas «a confirmar» de este archivo,
+también las de D1 a D53; el punto 9 de «A confirmar» suma que decants aparece tres veces seguidas en `/a-medida` con la carga de partida; la
+frase de los tests de la tarea 16 dice «sobre el árbol que cierra la rama»; y `docs/arquitectura/overview.md` suma una coma y las paletas
+`axsDia` y `axsNoche`. La sección 8.3 del diseño ya no hablaba de «tres chicas» (D119 e).
+
+**Por qué:** la revisión final (I3 y el triage del ledger) y los 6 Minor de la revisión de la tarea 16. **Si está mal:** es texto.
+

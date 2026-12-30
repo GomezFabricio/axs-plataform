@@ -533,6 +533,8 @@ cambia. [Propuesta]
 | Los dos documentos legales | al publicar | `Faltan documentos legales: <lista de títulos de partida>.` |
 | Un ejemplo inventado lleva su aclaración | al publicar | `Un ejemplo inventado necesita su aclaración.` |
 | Las familias del inicio | al publicar: la regla 5 corrida sobre las visibles que van al inicio (`VAN_AL_INICIO`), sin las de otras páginas (D40) | `En el inicio no pueden ir más de dos secciones seguidas con el mismo diseño: <a>, <b> y <c>.` |
+| El lujo con su página (D122) | al publicar: `axsLujo` visible pide `axsAMedida` visible, porque solo `/a-medida` lo dibuja | `El lujo se muestra en la página del a medida: mostrá también «A medida» u ocultá el lujo.` |
+| El enlace a la demo no es el de ejemplo (D122) | al publicar: la dirección de `axsLujo.enlaceALaDemo` no es de un dominio `.example` (el de la plantilla es `https://decants.example`) | `El enlace a la demo todavía es el de ejemplo (<dominio>): poné la dirección real de la sección o ocultá el lujo.` |
 | Textos de ejemplo | al publicar (la regla de siempre, `textosQueSiguenDeEjemplo`) | la de siempre |
 | Paleta de cada muestra de un rubro (del molde del rubro, sin repetir) | cada guardado y al publicar (D79) | `La paleta «<nombre>» no es de este rubro. Las de este rubro son <lista>.` y `Cada paleta va una sola vez en las muestras de un rubro.` |
 | Enlaces `https://` | cada guardado (regla 8) | la de siempre |
