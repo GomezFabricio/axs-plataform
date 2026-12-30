@@ -119,33 +119,6 @@ describe("el panel", () => {
     expect(clases(marcoDe(chica!))).toEqual(expect.arrayContaining(["flex-1", "min-h-0"]));
   });
 
-  it("con tres chicas las tres miden lo mismo y los cortes caen en las mismas columnas: la grande y una chica arriba, dos chicas debajo, en dos filas del mismo alto (D115)", async () => {
-    const mas = { ...PANEL.capturas[2]!, titulo: "Otra", imagen: fotoDelCms("panel-extra.jpg", 625, 500) };
-    // El esquema deja hasta 4 capturas (`MAXIMO_DE_CAPTURAS_DEL_PANEL`): tres chicas es el máximo que llega del CMS.
-    const panel = (await dibujarElInicio(conPanel([...PANEL.capturas, mas]))).getElementById(anclaDe("axsPanel"))!;
-    const [grande, ...chicas] = [...panel.querySelectorAll("figure")];
-    const grilla = grande!.parentElement!;
-
-    expect(chicas).toHaveLength(3);
-    // Una sola grilla de 12 columnas con dos filas que miden lo mismo (`1fr` sin alto fijo: las dos toman el de la más alta, la de la grande).
-    for (const chica of chicas) expect(chica.parentElement).toBe(grilla);
-    expect(clases(grilla)).toEqual(expect.arrayContaining(["grid-cols-12", "grid-rows-[1fr_1fr]"]));
-    // La grande con su proporción, en las columnas 1 a 8; las chicas de a 4: arriba en la 9, abajo en la 1 y la 5. El corte de la columna 9
-    // es el mismo en las dos filas y ninguna va a media página.
-    expect(clases(grande)).toEqual(expect.arrayContaining(["col-span-8", "row-start-1"]));
-    expect(clases(marcoDe(grande!))).toContain("aspect-(--proporcion)");
-    expect(clases(chicas[0])).toEqual(expect.arrayContaining(["col-start-9", "col-span-4", "row-start-1"]));
-    expect(clases(chicas[1])).toEqual(expect.arrayContaining(["col-start-1", "col-span-4", "row-start-2"]));
-    expect(clases(chicas[2])).toEqual(expect.arrayContaining(["col-start-5", "col-span-4", "row-start-2"]));
-    // Las tres llenan su lugar igual: el mismo marco, que toma el alto de la fila.
-    for (const chica of chicas) {
-      expect(clases(chica)).not.toContain("col-span-6");
-      expect(clases(marcoDe(chica))).toEqual(expect.arrayContaining(["min-h-0", "flex-1"]));
-    }
-    expect(new Set(chicas.map((chica) => marcoDe(chica).className)).size).toBe(1);
-    for (const figura of [grande!, ...chicas]) expect(figura.lastElementChild?.tagName).toBe("FIGCAPTION");
-  });
-
   it("sin chicas, la grande sola con su proporción", async () => {
     const panel = (await dibujarElInicio(conPanel(PANEL.capturas.slice(0, 1)))).getElementById(anclaDe("axsPanel"))!;
 

@@ -320,7 +320,7 @@ describe("los topes de la sección 8", () => {
   });
 
   it.each([
-    ["capturas del panel", "panel", "capturas", 5],
+    ["capturas del panel", "panel", "capturas", 4],
     ["puntos de a medida", "aMedida", "puntos", 6],
     ["ejemplos de a medida", "aMedida", "ejemplos", 3],
   ] as const)("no se publican más %s del tope", async (_nombre, cual, campo, cuantas) => {
@@ -649,6 +649,26 @@ describe("los rubros (sección 8.2, D63)", () => {
     expect(await erroresDe(respuesta)).toEqual([
       expect.objectContaining({ path: `secciones.${lugarDe(secciones, "axsRubros")}.rubros.0.ejemplos.0.enlace.url`, message: "El enlace tiene que empezar con https://" }),
     ]);
+  });
+});
+
+describe("el panel (sección 8.3)", () => {
+  it("deja de 2 a 3 capturas, una grande y dos chicas: el bloque lo dice en su ayuda y una cuarta no se publica, con el mensaje de Payload en castellano (D116)", async () => {
+    const lista = campoDe(bloqueDe("axsPanel"), "capturas") as { minRows?: number; maxRows?: number; admin?: { description?: string } };
+    expect([lista.minRows, lista.maxRows]).toEqual([2, 3]);
+    expect(lista.admin?.description).toMatch(/^De 2 a 3\./);
+
+    const { sitio, titular, foto } = await sitioDeAxs();
+    const completa = panel(foto);
+    const fila = (completa["capturas"] as unknown[])[0];
+    completa["capturas"] = Array.from({ length: 4 }, () => structuredClone(fila));
+    const secciones = await conSecciones(sitio, [completa]);
+
+    const respuesta = await publicar(titular, sitio, { secciones });
+
+    expect(respuesta.status).toBe(400);
+    const errores = (await erroresDe(respuesta)).filter((error) => error.path === `secciones.${lugarDe(secciones, "axsPanel")}.capturas`);
+    expect(errores.map((error) => error.message)).toEqual([expect.stringMatching(/^Este campo .*3/)]);
   });
 });
 

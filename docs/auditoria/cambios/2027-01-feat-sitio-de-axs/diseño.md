@@ -372,7 +372,7 @@ encima. Con una sola muestra no hay botones.
 
 ### 8.3 `axsPanel`, variante `celulares` (familia `imagenYTexto`)
 
-`titulo` (60), `texto` (200), `capturas`: de 2 a 4, cada una `{ imagen (foto), titulo (60), texto (160) }`. No van
+`titulo` (60), `texto` (200), `capturas`: de 2 a 3 (D116), cada una `{ imagen (foto), titulo (60), texto (160) }`. No van
 como celulares iguales en fila: la primera grande y las otras más chicas, con la misma proporción y alineadas arriba y
 abajo con la grande; con tres chicas, la grande arriba y ellas debajo en columnas parejas (D97, D104), para no caer en «tres
 tarjetas iguales» (anti-IA §4). Las capturas pueden ser de computadora recortadas, como en la maqueta (D63); la clave de la

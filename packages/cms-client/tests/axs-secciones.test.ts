@@ -7,6 +7,7 @@ import {
   EjemploSchema,
   FAMILIAS,
   MARCAS_DE_AXS,
+  MAXIMO_DE_CAPTURAS_DEL_PANEL,
   MOLDE_AXS,
   SeccionDeAxsAMedidaSchema,
   SeccionDeAxsCierreSchema,
@@ -162,10 +163,16 @@ describe("las cinco exclusivas de Axs de la tarea 3 en el contrato", () => {
     }
   });
 
-  it("el panel trae hasta cuatro capturas", () => {
+  it("el panel trae hasta tres capturas, una grande y dos chicas: con cuatro se rechaza con su mensaje en castellano (D116)", () => {
     const captura = PANEL.capturas[0]!;
-    expect(SeccionSchema.safeParse({ ...PANEL, capturas: [captura, captura, captura, captura] }).success).toBe(true);
-    expect(SeccionSchema.safeParse({ ...PANEL, capturas: [captura, captura, captura, captura, captura] }).success).toBe(false);
+    expect(MAXIMO_DE_CAPTURAS_DEL_PANEL).toBe(3);
+    expect(SeccionSchema.safeParse({ ...PANEL, capturas: [captura, captura, captura] }).success).toBe(true);
+    expect(SeccionSchema.safeParse({ ...PANEL, capturas: [captura, captura, captura, captura] }).success).toBe(false);
+    const rechazo = SeccionDeAxsPanelSchema.safeParse({ ...PANEL, capturas: [captura, captura, captura, captura] });
+    expect(rechazo.success).toBe(false);
+    expect(rechazo.error?.issues.map((problema) => [problema.path.join("."), problema.message])).toEqual([
+      ["capturas", "El panel lleva hasta 3 capturas: una grande y dos chicas."],
+    ]);
   });
 
   it("a medida trae el seo de su página, hasta cinco puntos y hasta dos ejemplos", () => {

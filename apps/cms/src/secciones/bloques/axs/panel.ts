@@ -7,7 +7,7 @@ import { listaDeAxs } from "./comunes";
 
 /**
  * «El panel» (sección 8.3 del diseño del sitio de Axs): lo que la clienta hace sola, con capturas del panel de sitios de muestra, la
- * primera grande y las otras más chicas. De 2 a 4 capturas, que Payload pide solo si la sección se ve: así nace oculta sin ellas. Cada
+ * primera grande y las otras más chicas. De 2 a 3 capturas (D116), que Payload pide solo si la sección se ve: así nace oculta sin ellas. Cada
  * foto es obligatoria con el mismo criterio (`campoFotoDeCatalogo`).
  */
 export const BLOQUE_AXS_PANEL: Block = bloqueDe("axsPanel", [

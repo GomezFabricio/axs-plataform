@@ -2395,7 +2395,7 @@ export interface AxsPanel {
   titulo: string;
   texto: string;
   /**
-   * De 2 a 4. La primera se ve grande y las demás, más chicas. Solo de sitios de muestra.
+   * De 2 a 3. La primera se ve grande y las demás, más chicas. Solo de sitios de muestra.
    */
   capturas: {
     /**

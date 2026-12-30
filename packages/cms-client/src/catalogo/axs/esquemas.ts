@@ -15,9 +15,12 @@ import { CLAVES_DE_DOCUMENTO_LEGAL, DESTINOS_DEL_ENLACE_SECUNDARIO, VARIANTES_DE
  * sitio dibuja su silueta, como las fotos de catálogo). Los topes de cada lista son el diseño, los mismos de los bloques del CMS.
  */
 
-/** Cuántas capturas del panel entran (de 2 a 4: el mínimo lo pide la regla de publicación y el máximo, el bloque y este esquema). */
+/**
+ * Cuántas capturas del panel entran (de 2 a 3: el mínimo lo pide la regla de publicación y el máximo, el bloque y este esquema): una grande
+ * y hasta dos chicas. Con tres chicas no había disposición que cerrara simétrica (D116).
+ */
 export const MINIMO_DE_CAPTURAS_DEL_PANEL = 2;
-export const MAXIMO_DE_CAPTURAS_DEL_PANEL = 4;
+export const MAXIMO_DE_CAPTURAS_DEL_PANEL = 3;
 /** Cuántos puntos tiene «A medida» (de 3 a 5) y cuántos ejemplos (de 1 a 2). */
 export const MINIMO_DE_PUNTOS_A_MEDIDA = 3;
 export const MAXIMO_DE_PUNTOS_A_MEDIDA = 5;
@@ -90,14 +93,14 @@ export const CapturaDelPanelSchema = z.object({
   texto: z.string(),
 });
 
-/** El panel (sección 8.3): de 2 a 4 capturas, la primera grande y las otras más chicas. */
+/** El panel (sección 8.3): de 2 a 3 capturas, la primera grande y las otras más chicas. */
 export const SeccionDeAxsPanelSchema = z.object({
   id: z.string(),
   tipo: z.literal("axsPanel"),
   variante: z.enum(VARIANTES_DE_AXS.axsPanel),
   titulo: z.string(),
   texto: z.string(),
-  capturas: z.array(CapturaDelPanelSchema).max(MAXIMO_DE_CAPTURAS_DEL_PANEL),
+  capturas: z.array(CapturaDelPanelSchema).max(MAXIMO_DE_CAPTURAS_DEL_PANEL, `El panel lleva hasta ${MAXIMO_DE_CAPTURAS_DEL_PANEL} capturas: una grande y dos chicas.`),
 });
 
 /** Un punto de cómo es el encargo a medida: lo que se hace y qué significa. */

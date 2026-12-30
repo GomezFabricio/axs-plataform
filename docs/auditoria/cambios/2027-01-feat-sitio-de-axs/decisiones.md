@@ -2046,7 +2046,7 @@ la opacidad es borrar las líneas de `visibility` y su lugar en el detector; (f)
 
 **Qué:**
 
-(a) **El panel con tres chicas** (Important 1): la disposición de D114 (f) ponía las dos de abajo a media página, casi del doble de la de
+(a) **Reemplazado por D116.** **El panel con tres chicas** (Important 1): la disposición de D114 (f) ponía las dos de abajo a media página, casi del doble de la de
 arriba, con el corte en la columna 7 abajo y en la 9 arriba. Ahora son dos filas de `1fr` sobre la grilla de 12 columnas, que sin un alto
 fijo miden lo mismo (el de la grande con su proporción): arriba la grande de la 1 a la 8 y la primera chica de la 9 a la 12; abajo las otras
 dos, de la 1 a la 4 y de la 5 a la 8, y la 9 a la 12 de abajo queda de aire. Las tres chicas tienen el mismo marco (4 columnas por el alto
@@ -2080,3 +2080,22 @@ sitios siguen igual.
 **Por qué:** los cinco Important de la revisión de la tarea 14; (b), decisión del controlador. **Si está mal:** (a) volver a media página
 es la rama de D114 (f); (b) el aviso vuelve con un campo de `axsPlanes.textos`; (c) el llamado con texto pide un campo de cierre (D87 a);
 (e) quitar el borde y el alto mínimo es una línea de `EnlaceComoBoton.tsx`. [Propuesta, a confirmar por Fabricio]
+
+## D116: El panel lleva hasta tres capturas, una grande y dos chicas (2026-12-30)
+
+**Qué:** `MAXIMO_DE_CAPTURAS_DEL_PANEL` baja de 4 a 3 (`packages/cms-client/src/catalogo/axs/esquemas.ts`), la constante única que manda
+en el esquema del contrato y en el bloque de Payload (`maxRows` y su ayuda en el panel, que ahora dice «De 2 a 3»). El contrato rechaza una
+cuarta con «El panel lleva hasta 3 capturas: una grande y dos chicas.» y Payload no publica una cuarta, con su mensaje en castellano.
+`AxsPanel` pierde la rama de tres chicas y se queda con las de ninguna, una y dos, sin cambios (su HTML con 1, 2 y 3 capturas es idéntico
+al de antes, comparado en el worktree). No hace falta migración: `maxRows` no es una restricción de la base; se comprobó corriendo las
+migraciones en una base descartable `axs_verif_t14_panel` y después `payload migrate:create --skip-empty`, que no generó ningún archivo, y
+la base se borró. `payload-types.ts` cambia solo en el comentario de la ayuda, regenerado. Reemplaza D115 (a) y D114 (f), y corrige D104
+en lo que decía de tres chicas. La sección 8.3 del diseño dice «de 2 a 3».
+
+**Por qué:** es la única combinación del panel que no cerraba simétrica. Con tres chicas se probaron tres disposiciones y ninguna sirvió:
+una fila de tres iguales (las tres tarjetas iguales de la regla anti-IA, D104), dos a media página debajo de una a un tercio (del doble
+de tamaño, D114 f) y dos filas del mismo alto (marcos que difieren unos 24 px por el largo de su leyenda, recortes verticales que cortan
+las capturas apaisadas a mitad de palabra y cuatro columnas vacías, D115 a). CLAUDE.md pide que toda combinación que el panel permita se
+vea bien: se saca la combinación. Decisión del controlador, con la revisión de la ronda 1. **Si está mal:** volver a cuatro es cambiar la
+constante y diseñar la fila de tres chicas; si algún sitio ya guardó cuatro capturas, no se va a poder publicar hasta sacar una desde el
+panel (la carga de partida trae tres). **A confirmar por Fabricio.**
