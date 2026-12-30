@@ -1464,3 +1464,49 @@ solo tipos del contrato, `enPesos` y `completarMarcas`/`fechaLarga`: un test lo 
 de las páginas y la vista al costado de la tarea 13, que dibuja en el navegador, usan las funciones puras, y no tienen que arrastrar la
 lectura del servidor. Hacerlo antes de que las tareas 10 y 11 sumen usos evita mover los imports dos veces. **Si está mal:** volver a
 juntarlas es mover un archivo y cuatro imports. [Propuesta]
+
+## D94: Lo que decidió la tarea 10 al construir las páginas de los rubros (2026-12-30)
+
+**Qué:**
+
+(a) **La página pasa por el registro.** `axsRubros` entera (la `completa` del registro) es `AxsRubroDetalle`: el detalle de cada rubro que
+`rubrosQueSeOfrecen` ofrece, uno debajo del otro. `/rubros/<ruta>` le da la sección con su rubro solo; la vista previa de la tarea 13, con
+todos. En la vista previa, con ningún rubro abierto, los rubros se ven sin el botón del genérico (como el resumen del inicio, D45) y con el
+del a medida, que no depende de los rubros.
+
+(b) **La composición** (la maqueta no dibuja la página de un rubro; la sección 5 dice qué lleva): la cabeza como la de `/planes` (el nombre del
+rubro es el `h1`, la frase debajo); la captura grande con el muestrario, a todo el ancho del contenido; y sobre `--fondo-alterno` (nunca el
+acento, D38), a 4 columnas cuántas secciones trae, lo que trae y los dos botones, y a 7 los ejemplos. Los botones van una vez, después de lo
+que trae, como en la fila del inicio: el genérico lleno con el rubro y el a medida secundario, sin rubro. La página no muestra precios (la
+sección 5 no los pide) y no los lee.
+
+(c) **La captura del muestrario es la imagen principal de la página:** se ve en la primera pantalla a 1440 y a 390, así que su primera muestra
+se pide sin diferir y con `fetchPriority="high"` (`MuestrarioDePaletas` suma `principal`), sin `Reveal` alrededor (como la portada, D36); las
+otras muestras siguen diferidas, y el inicio no cambia. La sección 17 dice que la de la portada es «la única» con prioridad alta: vale por
+página, y la de un rubro está entre las páginas que mide el LCP.
+
+(d) **Las aclaraciones van debajo del muestrario y debajo de cada ejemplo inventado.** La del muestrario, como en el inicio, porque la captura
+de un sitio inventado se ve primero; la del ejemplo, porque la pide la sección 14. Con el contenido de partida el único ejemplo de cada rubro
+usa la misma foto que la primera muestra (D86 f), así que la página muestra esa captura dos veces, una grande y una chica, y la aclaración
+dos veces. Es contenido: Axs cambia la foto del ejemplo o suma otros desde el panel.
+
+(e) **`Ejemplos`** (`components/vidriera/Ejemplos.tsx`, que la tarea 11 puede usar) es una lista de figuras en una grilla de tantas columnas
+como entran (260 px o más): la captura, y debajo el nombre y, solo si es inventado, la aclaración (la de un ejemplo real no se dibuja aunque
+venga). El enlace va debajo de la figura con `EnlaceConFlecha`, solo si está. La foto de otro cliente (dirección vacía) deja la leyenda sin
+foto; sin foto (la vista previa), la silueta.
+
+(f) **Un rubro sin página no dice metadatos propios:** `generateMetadata` devuelve `{}`, así queda lo del layout (sin canónica, D88 g) y el
+`noindex` que Next pone a todo 404, y no una canónica a una dirección que no existe. Con el sitio `noDisponible`, `noindex` como en las otras
+páginas (D51).
+
+(g) **Lo que se vio en `next start`:** `/rubros/perfumes`, `/rubros/constructor` y `/rubros/Perfumerias` dan 404. `/rubros/%2e%2e` no llega a la
+página: Next normaliza el camino a `/` y sirve el inicio, con su canónica `/` (un navegador ya lo manda así). En macOS, la primera vez que se
+pide `/rubros/MARCA-PERSONAL` con la página vencida se sirve el HTML de `marca-personal` (el disco no distingue mayúsculas; la respuesta dice
+`x-nextjs-cache: STALE`) y la regeneración en segundo plano la deja en 404 desde el pedido siguiente; en un disco que distingue mayúsculas,
+como el de un contenedor Linux, no hay archivo que encontrar. No se agrega nada al `proxy.ts` por esto (inferido, no probado en Linux).
+
+(h) **El test de la página** se llama `tests/rubros.test.tsx`, como pide la tarea, y convive con `tests/rubros.test.ts`, el de `lib/rubros.ts`.
+
+**Por qué:** la tarea dejaba esas piezas sin decir, y cada una es la forma más corta de cumplir la sección 5 y la 8.2 sin tocar lo del inicio.
+**Si está mal:** (b) mover los botones a la cabeza es mover un bloque; (c) volver a diferir la captura es quitar `principal`; (d) quitar la
+aclaración del muestrario en la página es pasarle una lista vacía. [Propuesta]

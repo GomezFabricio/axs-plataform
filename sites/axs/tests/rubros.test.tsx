@@ -1,0 +1,411 @@
+import { ETIQUETAS_DE_PALETA, anclaDe, type ClaveMoldeGenerico } from "@axs/cms-client/claves";
+import type { ContenidoDeSitio, Ejemplo, RubroDeAxs, Seccion, SeccionDe } from "@axs/cms-client";
+import type { Metadata } from "next";
+import type { ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Ejemplos } from "@/components/vidriera/Ejemplos";
+import { direccionDelAlta } from "@/lib/alta/direccion";
+import { olvidarLasOpciones } from "@/lib/alta/opciones";
+import { olvidarLosPrecios } from "@/lib/alta/precios";
+import { completarMarcas } from "@/lib/marcas";
+import { PEDIDOS_DE_LA_VIDRIERA } from "@/lib/paginas";
+import { crearRegistroDeLaVidriera, datosDelRegistroDe } from "@/lib/registro";
+import { RUTA_DE_RUBRO, rutaDelRubro } from "@/lib/rubros";
+import { Renderizador } from "@axs/secciones";
+import { OPCIONES_DEL_ALTA, ORIGEN_DEL_CMS, PRECIOS, cmsDeMentira, conFotos, contenidoDeLaVidriera, documentoDe, enlacesA, fotoDelCms } from "./soporte/vidriera";
+
+/**
+ * Las páginas de los rubros (tarea 10, secciones 6 y 8.2 del diseño, la maqueta aprobada de D63): `/rubros/marca-personal` y
+ * `/rubros/perfumerias`, cada una con el ítem de su rubro de `axsRubros`: la captura grande con el muestrario de paletas, cuántas
+ * secciones trae, lo que trae, sus ejemplos y los botones al alta. Un rubro que no se ofrece no tiene página (D21, D45).
+ */
+
+type Parametros = { params: Promise<{ rubro: string }> };
+type Pagina = {
+  default: (props: Parametros) => Promise<ReactElement | null>;
+  generateMetadata: (props: Parametros) => Promise<Metadata>;
+  generateStaticParams: () => Promise<Array<{ rubro: string }>>;
+  revalidate: number;
+  dynamicParams?: boolean;
+};
+
+async function pagina(): Promise<Pagina> {
+  return (await import("@/app/(vidriera)/rubros/[rubro]/page")) as Pagina;
+}
+
+function conRuta(rubro: string): Parametros {
+  return { params: Promise.resolve({ rubro }) };
+}
+
+const PUBLICADO = conFotos(contenidoDeLaVidriera());
+
+function laSeccionDe<T extends Seccion["tipo"]>(contenido: ContenidoDeSitio, tipo: T): SeccionDe<T> {
+  return contenido.secciones.find((seccion) => seccion.tipo === tipo) as SeccionDe<T>;
+}
+
+const RUBROS = laSeccionDe(PUBLICADO, "axsRubros");
+const PORTADA = laSeccionDe(PUBLICADO, "axsPortada");
+
+function rubroDe(contenido: ContenidoDeSitio, clave: ClaveMoldeGenerico): RubroDeAxs {
+  return laSeccionDe(contenido, "axsRubros").rubros.find((rubro) => rubro.rubro === clave)!;
+}
+
+/** El contenido con los rubros cambiados (por ejemplo, uno quitado del documento). */
+function conRubros(cambio: (rubros: RubroDeAxs[]) => RubroDeAxs[], contenido: ContenidoDeSitio = PUBLICADO): ContenidoDeSitio {
+  return { ...contenido, secciones: contenido.secciones.map((una) => (una.tipo === "axsRubros" ? { ...una, rubros: cambio(una.rubros) } : una)) };
+}
+
+type Respuesta = { estado: number; cuerpo: unknown };
+
+function responder(respuestas: { contenido?: unknown; opciones?: Respuesta } = {}) {
+  cmsDeMentira({
+    contenido: { estado: 200, cuerpo: respuestas.contenido ?? PUBLICADO },
+    precios: { estado: 200, cuerpo: PRECIOS },
+    opciones: respuestas.opciones ?? { estado: 200, cuerpo: OPCIONES_DEL_ALTA },
+  });
+}
+
+/** Dibuja la página de un rubro con lo que responde el CMS de mentira. */
+async function dibujar(ruta: string, respuestas: { contenido?: unknown; opciones?: Respuesta } = {}): Promise<Document> {
+  responder(respuestas);
+  const arbol = await (await pagina()).default(conRuta(ruta));
+  if (arbol === null) throw new Error("La página del rubro no dibujó nada.");
+  return documentoDe(arbol);
+}
+
+/** Lo que lanza `notFound()` de Next: la página da 404 con el `not-found.tsx` del grupo. */
+async function esNoEncontrada(promesa: Promise<unknown>): Promise<boolean> {
+  try {
+    await promesa;
+    return false;
+  } catch (error) {
+    return (error as { digest?: unknown }).digest === "NEXT_HTTP_ERROR_FALLBACK;404";
+  }
+}
+
+const ABIERTOS_SOLO = (...rubros: ClaveMoldeGenerico[]): Respuesta => ({
+  estado: 200,
+  cuerpo: { ...OPCIONES_DEL_ALTA, rubros: OPCIONES_DEL_ALTA.rubros.filter(({ clave }) => rubros.includes(clave)) },
+});
+
+beforeEach(() => {
+  olvidarLosPrecios();
+  olvidarLasOpciones();
+  vi.stubEnv("NEXT_PUBLIC_URL_DEL_CMS", ORIGEN_DEL_CMS);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("la página de un rubro", () => {
+  it("se revalida cada 60 segundos, como el contenido, y un rubro nuevo aparece sin compilar (DP7, sección 16)", async () => {
+    const modulo = await pagina();
+
+    expect(modulo.revalidate).toBe(60);
+    expect(modulo.dynamicParams).not.toBe(false);
+  });
+
+  it("la página del rubro muestra su captura con el muestrario de paletas, lo que trae, el texto de lugares con el número del contrato y sus ejemplos (D63)", async () => {
+    for (const clave of ["marcaPersonal", "perfumes"] as const) {
+      const rubro = rubroDe(PUBLICADO, clave);
+      const documento = await dibujar(RUTA_DE_RUBRO[clave]);
+      const titulo = documento.querySelector("h1");
+
+      expect(titulo?.textContent, clave).toBe(rubro.nombre);
+      expect(documento.body.textContent).toContain(rubro.frase);
+
+      const muestrario = documento.querySelector("[data-muestrario]")!;
+      expect(muestrario, clave).not.toBeNull();
+      const capturas = [...muestrario.querySelectorAll("[data-pantalla] img")].map((imagen) => imagen.getAttribute("src"));
+      expect(capturas, clave).toHaveLength(rubro.muestras.length);
+      expect(capturas.every((src) => src?.includes(encodeURIComponent(`${clave}-`))), clave).toBe(true);
+      const leyenda = muestrario.querySelector("fieldset legend");
+      expect(leyenda?.textContent).toBe(RUBROS.textoDeLasPaletas);
+      expect([...muestrario.querySelectorAll("fieldset label")].map((etiqueta) => etiqueta.textContent)).toEqual(
+        rubro.muestras.map((muestra) => ETIQUETAS_DE_PALETA[muestra.paleta]),
+      );
+
+      const lugares = completarMarcas(rubro.textoDeLugares, { lugares: String(rubro.lugares) });
+      expect([...documento.querySelectorAll("p")].map((parrafo) => parrafo.textContent), clave).toContain(lugares);
+      expect(lugares).toContain(clave === "perfumes" ? "6" : "5");
+
+      const trae = [...documento.querySelectorAll("ul li")].map((item) => item.textContent?.trim());
+      for (const cosa of rubro.loQueTrae) expect(trae, cosa).toContain(cosa);
+
+      const ejemplos = [...documento.querySelectorAll("[data-ejemplos] figure")];
+      expect(ejemplos, clave).toHaveLength(rubro.ejemplos.length);
+      expect(ejemplos[0]?.querySelector("figcaption")?.textContent).toContain(rubro.ejemplos[0]!.nombre);
+      expect(ejemplos[0]?.querySelector("img")?.getAttribute("src")).toContain(encodeURIComponent(ORIGEN_DEL_CMS));
+    }
+  });
+
+  it("el título del rubro es el único h1 de la página", async () => {
+    const documento = await dibujar(RUTA_DE_RUBRO.perfumes);
+
+    expect(documento.querySelectorAll("h1")).toHaveLength(1);
+  });
+
+  it("la captura grande se pide primero y se ve sin esperar ninguna entrada: es la imagen principal de la página", async () => {
+    const documento = await dibujar(RUTA_DE_RUBRO.marcaPersonal);
+    const muestrario = documento.querySelector("[data-muestrario]")!;
+    const [primera, ...resto] = [...muestrario.querySelectorAll("[data-pantalla] img")];
+
+    expect(primera?.getAttribute("fetchpriority")).toBe("high");
+    expect(primera?.getAttribute("loading")).not.toBe("lazy");
+    for (const otra of resto) {
+      expect(otra.getAttribute("loading")).toBe("lazy");
+      expect(otra.getAttribute("fetchpriority")).toBeNull();
+    }
+    // Ninguna entrada con `Reveal` alrededor del título ni de la captura: atrasaría la imagen principal.
+    let ancestro: Element | null = muestrario;
+    while (ancestro !== null) {
+      expect(ancestro.getAttribute("style") ?? "").not.toMatch(/opacity:\s*0(?![.\d])/);
+      ancestro = ancestro.parentElement;
+    }
+    expect(documento.querySelectorAll('img[fetchpriority="high"]')).toHaveLength(1);
+  });
+
+  it("el botón lleva al genérico con ese rubro y el secundario al a medida, sin rubro", async () => {
+    for (const clave of ["marcaPersonal", "perfumes"] as const) {
+      const rubro = rubroDe(PUBLICADO, clave);
+      const documento = await dibujar(RUTA_DE_RUBRO[clave]);
+      const alGenerico = enlacesA(documento, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.porRubro[clave]));
+      const alAMedida = enlacesA(documento, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.aMedida));
+
+      expect(alGenerico.map((enlace) => enlace.textContent), clave).toEqual([rubro.textoDelBoton]);
+      expect(alAMedida.map((enlace) => enlace.textContent), clave).toEqual([rubro.textoDelBotonAMedida]);
+      expect(direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.aMedida)).not.toContain("rubro");
+      // Ningún otro botón al alta en la página (la cabecera es del layout).
+      expect(documento.querySelectorAll("[data-boton-al-alta]"), clave).toHaveLength(2);
+    }
+  });
+
+  it("con el alta sola cerrada, el botón del genérico dice el texto de la portada y va al alta igual (D37)", async () => {
+    const documento = await dibujar(RUTA_DE_RUBRO.marcaPersonal, { opciones: { estado: 200, cuerpo: { ...OPCIONES_DEL_ALTA, altaSolaAbierta: false } } });
+
+    expect(enlacesA(documento, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.porRubro.marcaPersonal)).map((enlace) => enlace.textContent)).toEqual([
+      PORTADA.textoDelBotonSinAlta,
+    ]);
+  });
+});
+
+describe("los ejemplos", () => {
+  const INVENTADO: Ejemplo = {
+    nombre: "Rocío Villalba, fotógrafa de Formosa",
+    imagen: fotoDelCms("rocio.jpg", 1440, 900),
+    inventado: true,
+    aclaracion: "Sitio de muestra. Rocío Villalba es una persona inventada.",
+    enlace: null,
+  };
+  const REAL: Ejemplo = {
+    nombre: "Perfumería Acosta",
+    imagen: fotoDelCms("acosta.jpg", 1440, 900),
+    inventado: false,
+    aclaracion: "Este texto no se dibuja: el ejemplo es real.",
+    enlace: { texto: "Ver el sitio", url: "https://acosta.example" },
+  };
+
+  it("un ejemplo inventado muestra su aclaración debajo de la captura, fuera de la imagen", () => {
+    const documento = documentoDe(<Ejemplos ejemplos={[INVENTADO]} />);
+    const figura = documento.querySelector("figure")!;
+    const imagen = figura.querySelector("img")!;
+    const leyenda = figura.querySelector("figcaption")!;
+
+    expect(leyenda.textContent).toContain(INVENTADO.aclaracion!);
+    // Debajo: la leyenda viene después de la imagen, y la aclaración no es parte de ella (ni su texto alternativo ni algo encima).
+    expect(imagen.compareDocumentPosition(leyenda) & 4).toBe(4);
+    expect(leyenda.contains(imagen)).toBe(false);
+    expect(imagen.getAttribute("alt")).not.toContain(INVENTADO.aclaracion!);
+    // Nada con texto encima de la captura: la foto es la primera hija de la figura y la leyenda, la última.
+    expect(figura.firstElementChild).toBe(imagen);
+    expect(figura.lastElementChild).toBe(leyenda);
+  });
+
+  it("un ejemplo real no muestra aclaración, aunque traiga una", () => {
+    const documento = documentoDe(<Ejemplos ejemplos={[REAL]} />);
+
+    expect(documento.body.textContent).toContain(REAL.nombre);
+    expect(documento.body.textContent).not.toContain(REAL.aclaracion!);
+  });
+
+  it("un ejemplo sin enlace no dibuja un enlace vacío", () => {
+    const sinEnlace = documentoDe(<Ejemplos ejemplos={[INVENTADO]} />);
+    expect(sinEnlace.querySelectorAll("a")).toHaveLength(0);
+
+    const conEnlace = documentoDe(<Ejemplos ejemplos={[INVENTADO, REAL]} />);
+    const enlaces = [...conEnlace.querySelectorAll("a")];
+    expect(enlaces.map((enlace) => [enlace.getAttribute("href"), enlace.textContent?.trim()])).toEqual([[REAL.enlace!.url, REAL.enlace!.texto]]);
+  });
+
+  it("un ejemplo cuya foto es de otro cliente (dirección vacía) se muestra sin la foto, con su nombre", () => {
+    const documento = documentoDe(<Ejemplos ejemplos={[{ ...REAL, imagen: { url: "", textoAlternativo: "" } }]} />);
+
+    expect(documento.querySelectorAll("img")).toHaveLength(0);
+    expect(documento.querySelector("figcaption")?.textContent).toContain(REAL.nombre);
+  });
+
+  it("sin foto (la vista previa), la silueta en su lugar", () => {
+    const documento = documentoDe(<Ejemplos ejemplos={[{ ...INVENTADO, imagen: null }]} />);
+
+    const figura = documento.querySelector("figure")!;
+
+    expect(figura.querySelector("img")).toBeNull();
+    expect(figura.querySelector('[aria-hidden="true"]')).not.toBeNull();
+    expect(figura.querySelector("figcaption")?.textContent).toContain(INVENTADO.nombre);
+  });
+});
+
+describe("las rutas de los rubros", () => {
+  it("/rubros/perfumes, /rubros/Perfumerias, /rubros/%2e%2e y un rubro quitado del documento dan 404", async () => {
+    for (const ruta of ["perfumes", "Perfumerias", "%2e%2e", "..", "constructor", ""]) {
+      responder();
+      expect(await esNoEncontrada((await pagina()).default(conRuta(ruta))), ruta).toBe(true);
+    }
+    const sinPerfumerias = conRubros((rubros) => rubros.filter((rubro) => rubro.rubro !== "perfumes"));
+    responder({ contenido: sinPerfumerias });
+    expect(await esNoEncontrada((await pagina()).default(conRuta(RUTA_DE_RUBRO.perfumes)))).toBe(true);
+    responder({ contenido: sinPerfumerias });
+    expect(await esNoEncontrada((await pagina()).default(conRuta(RUTA_DE_RUBRO.marcaPersonal)))).toBe(false);
+
+    const sinLaSeccion = { ...PUBLICADO, secciones: PUBLICADO.secciones.filter((una) => una.tipo !== "axsRubros") };
+    responder({ contenido: sinLaSeccion });
+    expect(await esNoEncontrada((await pagina()).default(conRuta(RUTA_DE_RUBRO.marcaPersonal)))).toBe(true);
+  });
+
+  it("los parámetros estáticos son los rubros del contenido", async () => {
+    responder();
+    await expect((await pagina()).generateStaticParams()).resolves.toEqual([{ rubro: "marca-personal" }, { rubro: "perfumerias" }]);
+
+    responder({ contenido: conRubros((rubros) => rubros.filter((rubro) => rubro.rubro === "perfumes")) });
+    await expect((await pagina()).generateStaticParams()).resolves.toEqual([{ rubro: "perfumerias" }]);
+  });
+
+  it("un rubro cerrado en las opciones del alta no tiene página", async () => {
+    responder({ opciones: ABIERTOS_SOLO("perfumes") });
+    await expect((await pagina()).generateStaticParams()).resolves.toEqual([{ rubro: "perfumerias" }]);
+
+    responder({ opciones: ABIERTOS_SOLO("perfumes") });
+    expect(await esNoEncontrada((await pagina()).default(conRuta(RUTA_DE_RUBRO.marcaPersonal)))).toBe(true);
+    responder({ opciones: ABIERTOS_SOLO("perfumes") });
+    expect(await esNoEncontrada((await pagina()).default(conRuta(RUTA_DE_RUBRO.perfumes)))).toBe(false);
+  });
+
+  it("si las opciones no llegan, valen los del contenido (D21)", async () => {
+    responder({ opciones: { estado: 500, cuerpo: {} } });
+    await expect((await pagina()).generateStaticParams()).resolves.toEqual([{ rubro: "marca-personal" }, { rubro: "perfumerias" }]);
+
+    const documento = await dibujar(RUTA_DE_RUBRO.marcaPersonal, { opciones: { estado: 500, cuerpo: {} } });
+    expect(documento.querySelector("h1")?.textContent).toBe(rubroDe(PUBLICADO, "marcaPersonal").nombre);
+    // El alta se toma como abierta: el botón dice el suyo.
+    expect(enlacesA(documento, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.porRubro.marcaPersonal))[0]?.textContent).toBe(rubroDe(PUBLICADO, "marcaPersonal").textoDelBoton);
+  });
+
+  it("con ningún rubro abierto, ninguna página de rubro (D45)", async () => {
+    responder({ opciones: ABIERTOS_SOLO() });
+    await expect((await pagina()).generateStaticParams()).resolves.toEqual([]);
+
+    for (const ruta of Object.values(RUTA_DE_RUBRO)) {
+      responder({ opciones: ABIERTOS_SOLO() });
+      expect(await esNoEncontrada((await pagina()).default(conRuta(ruta))), ruta).toBe(true);
+    }
+  });
+
+  it("sin servicio, ningún parámetro y la página no dibuja nada: el layout pone la página neutra", async () => {
+    const sinServicio = { estado: "noDisponible", mensaje: "Este sitio no está disponible por ahora." };
+    responder({ contenido: sinServicio });
+    await expect((await pagina()).generateStaticParams()).resolves.toEqual([]);
+
+    responder({ contenido: sinServicio });
+    await expect((await pagina()).default(conRuta(RUTA_DE_RUBRO.perfumes))).resolves.toBeNull();
+  });
+});
+
+describe("generateMetadata de un rubro", () => {
+  const IMAGEN = fotoDelCms("perfumerias-compartir.png", 1200, 630);
+  const CON_IMAGEN = conRubros((rubros) => rubros.map((rubro) => (rubro.rubro === "perfumes" ? { ...rubro, seo: { ...rubro.seo, imagen: IMAGEN } } : rubro)));
+  const SEO = rubroDe(CON_IMAGEN, "perfumes").seo;
+
+  async function metadatos(ruta: string = RUTA_DE_RUBRO.perfumes, contenido: unknown = CON_IMAGEN): Promise<Metadata> {
+    responder({ contenido });
+    return (await pagina()).generateMetadata(conRuta(ruta));
+  }
+
+  it("generateMetadata del rubro da el título, la descripción, la imagen para compartir y la canónica de su seo, con URL_DEL_SITIO_DE_AXS", async () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", "https://axs.com.ar");
+    const datos = await metadatos();
+
+    expect(datos.title).toEqual({ absolute: SEO.titulo });
+    expect(datos.description).toBe(SEO.descripcion);
+    expect(datos.alternates).toEqual({ canonical: rutaDelRubro("perfumes") });
+    expect(datos.openGraph).toMatchObject({ url: "https://axs.com.ar/rubros/perfumerias", title: SEO.titulo, images: [{ url: IMAGEN.url, width: 1200, height: 630 }] });
+    expect(datos.robots).toEqual({ index: false, follow: false });
+  });
+
+  it("cada rubro da el seo suyo, no el del otro", async () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", "https://axs.com.ar");
+    const datos = await metadatos(RUTA_DE_RUBRO.marcaPersonal);
+
+    expect(datos.title).toEqual({ absolute: rubroDe(CON_IMAGEN, "marcaPersonal").seo.titulo });
+    expect(datos.alternates).toEqual({ canonical: "/rubros/marca-personal" });
+    // Sin imagen propia, la de los ajustes (que en los tests no está): ninguna.
+    expect(datos.openGraph).not.toHaveProperty("images");
+  });
+
+  it("sin URL_DEL_SITIO_DE_AXS, sin canónica ni imagen", async () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", "");
+    const datos = await metadatos();
+
+    expect(datos.title).toEqual({ absolute: SEO.titulo });
+    expect(datos.description).toBe(SEO.descripcion);
+    expect(datos.alternates).toBeUndefined();
+    expect(datos.openGraph).not.toHaveProperty("images");
+    expect(datos.openGraph).not.toHaveProperty("url");
+  });
+
+  it("noindex con el sitio noDisponible, aunque se pueda indexar (D51)", async () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", "https://axs.com.ar");
+    vi.stubEnv("INDEXAR_SITIO_DE_AXS", "1");
+    const datos = await metadatos(RUTA_DE_RUBRO.perfumes, { estado: "noDisponible", mensaje: "Este sitio no está disponible por ahora." });
+
+    expect(datos.robots).toEqual({ index: false, follow: false });
+    expect(datos.title).toBe("Este sitio no está disponible por ahora.");
+  });
+
+  it("un rubro sin página no dice ninguna canónica: queda lo del layout y el 404", async () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", "https://axs.com.ar");
+
+    expect(await metadatos("perfumes")).toEqual({});
+  });
+});
+
+describe("la sección entera en el registro (la de la vista previa, tarea 13)", () => {
+  function dibujarLaSeccion(contenido: ContenidoDeSitio, opciones: Parameters<typeof datosDelRegistroDe>[2]): Document {
+    const registro = crearRegistroDeLaVidriera(datosDelRegistroDe(contenido, PRECIOS, opciones), "completa");
+    return documentoDe(<Renderizador secciones={[laSeccionDe(contenido, "axsRubros")]} ajustes={contenido.ajustes} registro={registro} />);
+  }
+
+  it("dibuja el detalle de cada rubro que se ofrece, uno debajo del otro, con el ancla de la sección", () => {
+    const documento = dibujarLaSeccion(PUBLICADO, null);
+    const seccion = documento.getElementById(anclaDe("axsRubros"))!;
+
+    expect(seccion).not.toBeNull();
+    expect([...seccion.querySelectorAll("[data-muestrario]")]).toHaveLength(2);
+    expect([...seccion.querySelectorAll("h1")].map((titulo) => titulo.textContent)).toEqual(RUBROS.rubros.map((rubro) => rubro.nombre));
+  });
+
+  it("con un rubro cerrado, solo los abiertos; con ninguno abierto, todos sin el botón del genérico (D45)", () => {
+    const uno = dibujarLaSeccion(PUBLICADO, { altaSolaAbierta: true, rubros: ["perfumes"] });
+    expect([...uno.querySelectorAll("h1")].map((titulo) => titulo.textContent)).toEqual([rubroDe(PUBLICADO, "perfumes").nombre]);
+
+    const ninguno = dibujarLaSeccion(PUBLICADO, { altaSolaAbierta: true, rubros: [] });
+    expect(ninguno.querySelectorAll("h1")).toHaveLength(2);
+    for (const clave of ["marcaPersonal", "perfumes"] as const) {
+      expect(enlacesA(ninguno, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.porRubro[clave])), clave).toEqual([]);
+    }
+  });
+});

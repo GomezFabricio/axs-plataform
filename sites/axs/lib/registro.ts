@@ -8,6 +8,7 @@ import { AxsPanel } from "@/components/vidriera/AxsPanel";
 import { AxsPlanesCompletos } from "@/components/vidriera/AxsPlanesCompletos";
 import { AxsPlanesResumen } from "@/components/vidriera/AxsPlanesResumen";
 import { AxsPortada } from "@/components/vidriera/AxsPortada";
+import { AxsRubroDetalle } from "@/components/vidriera/AxsRubroDetalle";
 import { AxsRubrosResumen } from "@/components/vidriera/AxsRubrosResumen";
 import type { OpcionesDeLaVidriera } from "./contenido";
 import { destinosConPagina, seccionDe, textoDelGenericoDe } from "./paginas";
@@ -48,8 +49,9 @@ export function datosDelRegistroDe(contenido: ContenidoDeSitio, precios: Precios
  * al costado, que dibuja en el navegador, usa los mismos.
  *
  * La portada, el panel y el cierre no tienen página propia: son los mismos en las dos. Los resúmenes de los rubros, los planes y el a
- * medida son del inicio; sus secciones enteras entran con sus páginas: los planes con `/planes` (tarea 9), los rubros y el a medida en
- * las tareas 10 y 11, y los legales y el lujo, en la 11 y la 12.
+ * medida son del inicio; sus secciones enteras entran con sus páginas: los planes con `/planes` (tarea 9), los rubros con
+ * `/rubros/<ruta>` (tarea 10: el detalle de cada rubro que se ofrece, que la página dibuja con su rubro solo), el a medida en la 11, y
+ * los legales y el lujo, en la 11 y la 12.
  */
 export function crearRegistroDeLaVidriera(datos: DatosDelRegistro, pagina: "inicio" | "completa"): Registro {
   const { precios, opciones } = datos;
@@ -65,6 +67,7 @@ export function crearRegistroDeLaVidriera(datos: DatosDelRegistro, pagina: "inic
     axsAMedida: { encargo: AxsAMedidaResumen },
   };
   const completas: Registro = {
+    axsRubros: { filas: (propiedades) => createElement(AxsRubroDetalle, { ...propiedades, opciones, textoDelGenerico }) },
     axsPlanes: { dosPlanes: (propiedades) => createElement(AxsPlanesCompletos, { ...propiedades, precios, textoDelGenerico }) },
   };
   return combinarRegistros(REGISTRO_DE_CATALOGO, deTodaPagina, pagina === "inicio" ? delInicio : completas);

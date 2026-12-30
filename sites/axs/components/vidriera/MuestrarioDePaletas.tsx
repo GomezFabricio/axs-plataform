@@ -13,7 +13,9 @@ import { SOMBRA_DE_CAPTURA } from "./clases";
  * sus dos colores, el acento y el fondo, de `PALETAS`: ningún color escrito. Con una sola muestra no hay botones.
  *
  * Lo usan el resumen de los rubros del inicio y la página de cada rubro (tarea 10). `nombre` agrupa los botones de un muestrario (uno por
- * rubro); `aclaraciones` son las de los ejemplos inventados, que van debajo de la captura, nunca encima.
+ * rubro); `aclaraciones` son las de los ejemplos inventados, que van debajo de la captura, nunca encima. Con `principal` (la página del
+ * rubro, donde la captura es la imagen grande de la primera pantalla) la primera captura se pide enseguida y con prioridad alta; las
+ * demás, y todas en el inicio, al acercarse.
  */
 export function MuestrarioDePaletas({
   nombre,
@@ -21,6 +23,7 @@ export function MuestrarioDePaletas({
   muestras,
   aclaraciones,
   tamano,
+  principal = false,
 }: {
   nombre: string;
   /** El nombre del grupo de botones (`textoDeLasPaletas`, el `<legend>`). */
@@ -29,6 +32,8 @@ export function MuestrarioDePaletas({
   aclaraciones: readonly string[];
   /** El `sizes` de la captura de la compu: lo que ocupa el marco en esa página. */
   tamano: string;
+  /** Si la captura es la imagen principal de la página (se ve al entrar): la primera no se difiere. */
+  principal?: boolean;
 }) {
   // Una muestra cuya captura es de otro cliente (dirección vacía en lo publicado) no se ofrece: su botón no mostraría nada.
   const visibles = muestras.filter((muestra) => muestra.imagen === null || tieneArchivo(muestra.imagen));
@@ -39,7 +44,7 @@ export function MuestrarioDePaletas({
         className={`relative aspect-[1440/900] overflow-hidden rounded-[var(--radio-lg)] bg-[var(--superficie)] max-[760px]:aspect-[390/600] ${SOMBRA_DE_CAPTURA}`}
       >
         {visibles.map((muestra, indice) => (
-          <CapturaDeLaMuestra key={muestra.paleta} muestra={muestra} numero={indice + 1} tamano={tamano} />
+          <CapturaDeLaMuestra key={muestra.paleta} muestra={muestra} numero={indice + 1} tamano={tamano} primero={principal && indice === 0} />
         ))}
       </div>
       {visibles.length > 1 ? (
@@ -59,8 +64,11 @@ export function MuestrarioDePaletas({
   );
 }
 
-/** La captura de una muestra: la de la compu y, hasta 760 px, la del celular, recortadas al marco. Se pide al acercarse. */
-function CapturaDeLaMuestra({ muestra, numero, tamano }: { muestra: MuestraDeUnRubro; numero: number; tamano: string }) {
+/**
+ * La captura de una muestra: la de la compu y, hasta 760 px, la del celular, recortadas al marco. Se pide al acercarse, salvo la que se ve
+ * al entrar en la página de un rubro (`primero`), que es la imagen principal: sin diferir y con `fetchPriority="high"`.
+ */
+function CapturaDeLaMuestra({ muestra, numero, tamano, primero }: { muestra: MuestraDeUnRubro; numero: number; tamano: string; primero: boolean }) {
   if (muestra.imagen === null) {
     return (
       <picture data-muestra={String(numero)} className="absolute inset-0 block">
@@ -75,7 +83,7 @@ function CapturaDeLaMuestra({ muestra, numero, tamano }: { muestra: MuestraDeUnR
     alt: compu.textoAlternativo,
     ...(compu.ancho !== undefined && compu.alto !== undefined ? { width: compu.ancho, height: compu.alto } : { fill: true }),
     sizes: tamano,
-    loading: "lazy",
+    ...(primero ? { loading: "eager", fetchPriority: "high" } : { loading: "lazy" }),
   });
   const delCelular =
     celular === null
