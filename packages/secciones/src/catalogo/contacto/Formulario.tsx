@@ -104,7 +104,11 @@ export function Formulario({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeC
             </p>
           </div>
         ) : (
+          // Sin JavaScript (o antes de hidratar) el formulario no puede abrir el WhatsApp: se manda por POST a la misma página, que no
+          // lee nada de lo mandado, así lo escrito nunca queda en la dirección (el historial, los registros), y el <noscript> de abajo
+          // ofrece el WhatsApp del sitio con el texto del CMS.
           <form
+            method="post"
             onSubmit={enviar}
             style={{
               textAlign: "left",
@@ -158,6 +162,15 @@ export function Formulario({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeC
               <Icono nombre="arrow-right" size={18} color="var(--texto-sobre-acento)" />
             </button>
           </form>
+        )}
+        {enviado ? null : (
+          <noscript>
+            <p style={{ margin: "24px 0 0", fontSize: 15, color: "var(--texto-secundario)" }}>
+              <a {...atributosDeAccion({ tipo: "whatsapp", mensaje: null }, ajustes)} style={{ color: "var(--acento-texto)", fontWeight: 600 }}>
+                {confirmacion.textoDelEnlace}
+              </a>
+            </p>
+          </noscript>
         )}
       </div>
     </section>
