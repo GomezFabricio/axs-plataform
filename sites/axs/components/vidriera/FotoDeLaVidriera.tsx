@@ -14,6 +14,9 @@ import { SOMBRA_DE_CAPTURA } from "./clases";
  * - Una foto sin archivo (la de otro cliente llega con la dirección vacía en lo publicado, D68): nada.
  * - Sin su tamaño (un medio viejo): la foto tal cual, a su ancho, como las de las secciones del catálogo.
  *
+ * `principal` es la foto que abre una página (la del a medida, tarea 11): se pide primero (`loading="eager"` y `fetchPriority="high"`), como
+ * la portada del inicio y la primera muestra de un rubro. Ninguna otra foto de la página la lleva.
+ *
  * Con `recorte` (D97, D98), la foto llena un marco sin deformarse (`object-cover`), recortada desde `foco`: el marco da el alto, con una
  * proporción fija o con el alto de la fila donde va, así dos capturas de proporciones distintas empiezan y terminan a la misma altura. El
  * marco lleva la proporción de la foto en `--proporcion` (`aspect-(--proporcion)` la usa donde no se recorta), o una apaisada de 16 / 10 si
@@ -26,6 +29,7 @@ export function FotoDeLaVidriera({
   motivo = "foto",
   redondeo = "rounded-[var(--radio-lg)]",
   recorte,
+  principal = false,
 }: {
   medio: Medio | null;
   sizes: string;
@@ -35,7 +39,10 @@ export function FotoDeLaVidriera({
   redondeo?: string;
   /** Las clases del marco que recorta la foto (su alto o su proporción, por ancho) y de qué lado se recorta (`object-left-top`). */
   recorte?: { marco: string; foco: string };
+  /** La imagen principal de la página: se pide primero, sin diferir. */
+  principal?: boolean;
 }) {
+  const pedido = principal ? ({ loading: "eager", fetchPriority: "high" } as const) : {};
   if (medio !== null && !tieneArchivo(medio)) return null;
   if (recorte !== undefined) {
     const proporcion = { "--proporcion": medio?.ancho !== undefined && medio.alto !== undefined ? `${medio.ancho} / ${medio.alto}` : "16 / 10" } as CSSProperties;
@@ -44,7 +51,7 @@ export function FotoDeLaVidriera({
         {medio === null ? (
           <ImagenOSilueta medio={null} forma={forma} motivo={motivo} carga="lazy" />
         ) : (
-          <Image src={medio.url} alt={medio.textoAlternativo} fill sizes={sizes} className={`object-cover ${recorte.foco}`} />
+          <Image src={medio.url} alt={medio.textoAlternativo} fill sizes={sizes} className={`object-cover ${recorte.foco}`} {...pedido} />
         )}
       </div>
     );
@@ -52,7 +59,7 @@ export function FotoDeLaVidriera({
   if (medio === null || medio.ancho === undefined || medio.alto === undefined) {
     return (
       <div className={`overflow-hidden ${redondeo}`}>
-        <ImagenOSilueta medio={medio} forma={forma} motivo={motivo} carga="lazy" />
+        <ImagenOSilueta medio={medio} forma={forma} motivo={motivo} {...(principal ? { prioridad: true } : { carga: "lazy" as const })} />
       </div>
     );
   }
@@ -64,6 +71,7 @@ export function FotoDeLaVidriera({
       height={medio.alto}
       sizes={sizes}
       className={`block h-auto w-full ${redondeo} ${SOMBRA_DE_CAPTURA}`}
+      {...pedido}
     />
   );
 }

@@ -56,8 +56,11 @@ export function PrecioDelPlan({
   );
 }
 
-/** Una frase con su monto en negrita, donde esté: el texto es del CMS y Axs puede mover la marca `{monto}`. */
-function ConMontoDestacado({ texto, monto }: { texto: string; monto: string | null }) {
+/**
+ * Una frase con su monto en negrita, donde esté: el texto es del CMS y Axs puede mover la marca `{monto}`. La usa también el precio del lujo
+ * (tarea 11).
+ */
+export function ConMontoDestacado({ texto, monto }: { texto: string; monto: string | null }) {
   const donde = monto === null ? -1 : texto.indexOf(monto);
   if (monto === null || donde === -1) return texto;
   return (

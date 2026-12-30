@@ -18,6 +18,12 @@ export const CONTENEDOR = "mx-auto w-full max-w-[calc(1328px+2*clamp(20px,5vw,56
  */
 export const GRILLA = "grid grid-cols-12 gap-x-[var(--hueco)] gap-y-10";
 
+/**
+ * La misma grilla sin el hueco entre filas, para la fila que pone el suyo (una captura y su leyenda, D98; una lista con filetes). Un
+ * `gap-y-*` sumado a `GRILLA` no le gana a su `gap-y-10`: Tailwind ordena las dos utilidades por su valor, no por el orden de las clases.
+ */
+export const COLUMNAS_DE_LA_GRILLA = "grid grid-cols-12 gap-x-[var(--hueco)]";
+
 /** La columna ancha a la izquierda: de la 1 a la 7. La 8 queda de aire hasta la angosta de la derecha. */
 export const COLUMNA_ANCHA = "col-span-7 max-[1080px]:col-span-full";
 

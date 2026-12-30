@@ -1,4 +1,4 @@
-import type { PreciosPublicos, SeccionDeAxsPlanes } from "@axs/cms-client";
+import type { ClaveDeExtra, PreciosPublicos, SeccionDeAxsPlanes } from "@axs/cms-client";
 import { enPesos } from "./alta/formato";
 import { completarMarcas, fechaLarga } from "./marcas";
 
@@ -66,6 +66,42 @@ function conPorcientoPegado(texto: string): string {
 /** El monto de un extra con `enPesos`, con `textos.desde` delante si la lista dice que es un piso. */
 export function montoDelExtra(extra: ExtraDeLaLista, textos: Pick<SeccionDeAxsPlanes["textos"], "desde">): string {
   return extra.desde ? `${textos.desde} ${enPesos(extra.monto)}` : enPesos(extra.monto);
+}
+
+/** El extra que cotiza un producto más en una sección de lujo: el precio que dice `axsLujo.textoDelPrecio` (sección 8.6). */
+const EXTRA_DEL_LUJO = "productoDeLujo" satisfies ClaveDeExtra;
+
+/** La marca que llena `textoDelPrecioDelLujo`. */
+const MARCA_DEL_MONTO = "{monto}";
+
+/** Lo que va delante de una marca que abre una oración: nada, o el final de la anterior (con su signo y sus espacios). */
+const PRINCIPIO_DE_ORACION = /(?:^|[.!?¡¿:])\s*$/;
+
+/**
+ * El precio del lujo (sección 8.6, D107): `axsLujo.textoDelPrecio` con `{monto}` lleno con el extra «Producto nuevo en una sección de lujo»
+ * de la lista, tal como está en ella (`montoDelExtra`: con el «Desde» de `axsPlanes.textos` si la lista dice que es un piso). Dentro de una
+ * oración el «Desde» va en minúscula («…de lujo, desde» y el monto), y si el texto ya lo dice delante de la marca (el de partida dice
+ * «desde {monto}») no se repite. `monto` es lo que la marca puso, para destacarlo dentro de la frase.
+ *
+ * Sin precios o sin ese extra en la lista, `null`: quien dibuja no muestra ningún monto ni deja la marca.
+ */
+export function textoDelPrecioDelLujo(
+  precios: Pick<PreciosPublicos, "extras"> | null,
+  textoDelPrecio: string,
+  textos: Pick<SeccionDeAxsPlanes["textos"], "desde">,
+): { texto: string; monto: string } | null {
+  const extra = precios?.extras.find(({ clave }) => clave === EXTRA_DEL_LUJO);
+  if (extra === undefined) return null;
+  const antes = textoDelPrecio.slice(0, Math.max(textoDelPrecio.indexOf(MARCA_DEL_MONTO), 0));
+  const desde = textos.desde.trim();
+  const yaLoDice = desde !== "" && antes.trimEnd().toLocaleLowerCase("es-AR").endsWith(desde.toLocaleLowerCase("es-AR"));
+  const monto =
+    !extra.desde || yaLoDice
+      ? enPesos(extra.monto)
+      : PRINCIPIO_DE_ORACION.test(antes)
+        ? montoDelExtra(extra, textos)
+        : `${desde.charAt(0).toLocaleLowerCase("es-AR")}${desde.slice(1)} ${enPesos(extra.monto)}`;
+  return { texto: completarMarcas(textoDelPrecio, { monto }), monto };
 }
 
 /**

@@ -29,7 +29,7 @@ describe("el registro de la vidriera", () => {
     }
   });
 
-  it("el inicio dibuja la portada, el panel, el cierre y los resúmenes; la página completa, sin los resúmenes y con los planes y los rubros enteros", () => {
+  it("el inicio dibuja la portada, el panel, el cierre y los resúmenes; la página completa, sin los resúmenes y con los planes, los rubros, el a medida y el lujo enteros", () => {
     const datos = datosDelRegistroDe(contenidoDeLaVidriera(), PRECIOS, null);
     const inicio = crearRegistroDeLaVidriera(datos, "inicio");
     const completa = crearRegistroDeLaVidriera(datos, "completa");
@@ -41,9 +41,11 @@ describe("el registro de la vidriera", () => {
     for (const [tipo, variante] of [["axsRubros", "filas"], ["axsPlanes", "dosPlanes"], ["axsAMedida", "encargo"]] as const) {
       expect((inicio[tipo] as Record<string, unknown> | undefined)?.[variante], tipo).toBeTypeOf("function");
     }
-    expect(completa.axsAMedida, "axsAMedida").toBeUndefined();
-    // Los planes enteros son de la tarea 9 y los rubros enteros de la 10: otros componentes que los resúmenes.
-    for (const [tipo, variante] of [["axsPlanes", "dosPlanes"], ["axsRubros", "filas"]] as const) {
+    // El lujo no va al inicio: solo en la página del a medida y en la vista previa (tarea 11).
+    expect(inicio.axsLujo, "axsLujo").toBeUndefined();
+    expect(completa.axsLujo?.grabacion, "axsLujo").toBeTypeOf("function");
+    // Los planes enteros son de la tarea 9, los rubros enteros de la 10 y el a medida entero de la 11: otros componentes que los resúmenes.
+    for (const [tipo, variante] of [["axsPlanes", "dosPlanes"], ["axsRubros", "filas"], ["axsAMedida", "encargo"]] as const) {
       expect((completa[tipo] as Record<string, unknown> | undefined)?.[variante], tipo).toBeTypeOf("function");
       expect((completa[tipo] as Record<string, unknown> | undefined)?.[variante], tipo).not.toBe((inicio[tipo] as Record<string, unknown> | undefined)?.[variante]);
     }

@@ -1677,3 +1677,58 @@ declaran `data-fondo`. Los del catálogo no cambian: un test fija que otro sitio
 **Por qué:** Important 3 de la revisión del pase: las dos están en `MOLDE_AXS` y se dibujaban con su columna centrada, sus títulos en 500 y
 el botón en píldora con la sombra azul. Decisión del controlador. **Si está mal:** volver al catálogo es borrar sus dos entradas de
 `PROPIAS_DE_AXS`. **A confirmar por Fabricio.**
+
+## D107: Lo que decidió la tarea 11 al construir `/a-medida` y el lujo (2026-12-30)
+
+**Qué:**
+
+(a) **La imagen de `axsAMedida` es la principal de la página.** El panel la pide (obligatoria si la sección se ve, B5) y hasta acá nada la
+dibujaba (D90 c la dejó para esta página). Va debajo del título, al ancho de la página y sin entrada, pedida primero (`loading="eager"` y
+`fetchPriority="high"`, la única de la página), como la captura grande de un rubro: con la carga de partida es la portada de decants.
+`FotoDeLaVidriera` suma `principal`. La maqueta no la tiene (pasa de la cabeza a los ejemplos).
+
+(b) **El cierre de la maqueta no se dibuja (D87 a).** «Contanos qué vendés.» y su respuesta no tienen campo, y ninguno de `axsAMedida` sirve
+(su título ya es el `h1`); `axsCierre` lleva al plan genérico. Sumar un campo es una migración: la página termina con el precio, el plazo y
+el botón al alta del a medida. Con el lujo a la vista, el lujo queda último, sin otro botón después.
+
+(c) **Cada fila se arma según la cantidad que deja el panel**, sobre la grilla de 12 columnas (D102): dos ejemplos a la misma altura, el
+grande en la ancha (de la 1 a la 7, recortado a 16:10) y el chico en la angosta (de la 9 a la 12, llena el alto recortado desde arriba), con
+las leyendas en una línea por `subgrid` (D98), y juntos hasta 760 px; uno solo, al ancho entero en 16:10. Los puntos: de 1 a 4 en columnas
+parejas (tres en una fila de tres; dos y cuatro, de a dos), y con 5 cada uno es una fila con el título en la ancha y el texto en la angosta,
+como los pasos (D104). Cada punto es un `h2` (la página no tiene otro título para ellos). El precio va sobre un filete: `PrecioDelPlan` con
+«Desde», el mensual y el pago del diseño, sin el anual (como la maqueta), y el plazo debajo, en la ancha; el botón, al pie, en la angosta.
+
+(d) **El lujo, con su captura o sin ella.** Con la captura: el título, el texto y el precio arriba, y debajo la grabación en la angosta de la
+izquierda (de la 1 a la 4) y la captura en la ancha de la derecha (de la 6 a la 12), a la misma altura (la captura da el alto y la
+grabación lo llena con `object-cover`), la leyenda debajo de la captura y el enlace debajo de la leyenda. Sin ella, la grabación en 3:4 y el
+texto al costado, centrado, como la maqueta. La maqueta ponía la captura dentro de la columna del texto, al costado de un video más bajo:
+las dos columnas no terminaban juntas.
+
+(e) **El precio del lujo** (`textoDelPrecioDelLujo`, en `lib/textosDePrecio.ts`): `{monto}` es el extra `productoDeLujo` tal como está en la
+lista (la ayuda del campo en el panel lo dice así): con el «Desde» de `axsPlanes.textos` si la lista dice que es un piso, en minúscula dentro
+de una oración. El texto de partida ya dice «desde {monto}»: si el texto dice el «Desde» delante de la marca, no se repite. Sin precios, o
+sin ese extra, el lujo no dice el precio y queda la nota; `sinPrecios` lo dice una sola vez el a medida, arriba (en el lujo no hay nada que
+armar, y el texto habla del alta).
+
+(f) **El video:** un solo archivo, MP4 (la biblioteca de videos del CMS acepta solo `video/mp4` y el contrato trae una sola dirección; la
+maqueta tenía WebM y MP4). El HTML del servidor lleva `controls`, el póster, `preload="none"` y `playsinline`, sin `autoplay` ni `loop`, con
+el tamaño del póster y `aria-describedby` al texto de la sección. Con JavaScript (`useSyncExternalStore`, que da `false` en el servidor y al
+hidratar), el botón tapa el póster y el video espera sin controles; al tocarlo, controles, sin sonido, `play()` y el foco al video. No lleva
+`loading="lazy"`: los tipos de React no lo tienen para `<video>` y `preload="none"` ya no baja el video. Un video de otro cliente (dirección
+vacía) deja el póster quieto; sin póster ni video (la vista previa), la silueta.
+
+(g) **El material del paso 1 no se subió al CMS:** esta tarea no escribe en ninguna base ni en `apps/cms/media`. Para mirar la página, el CMS
+de mentira sirve copias de la maqueta aprobada (D63): `lujo-giro.mp4` (H.264, 720 × 960, 10,3 s, sin pista de sonido, 1,28 MB), el póster
+`lujo-poster.webp` (1080 × 1440) y la sección quieta, `decants-vivo-giros-1440.jpg`, la de decants a 1440. Subirlos desde el panel al cliente
+`sitio-de-axs` queda para cuando se publique la vidriera; `axsLujo` sigue oculta (D63).
+
+(h) **`COLUMNAS_DE_LA_GRILLA`** (`clases.ts`): la grilla sin el hueco entre filas. Un `gap-y-*` sumado a `GRILLA` no le gana a su `gap-y-10`
+(Tailwind ordena las dos por su valor): las leyendas quedaban a 40 px de su captura y los puntos, separados de su filete. `AxsPasos`, con
+cinco pasos o más, suma `gap-y-0` a `GRILLA` y tiene el mismo problema; no se tocó acá.
+
+(i) **La prueba con JavaScript va en su propio archivo** (`tests/reproductorDelLujo.test.tsx`, en happy-dom): el resto de `aMedida.test.tsx`
+corre en node, como las otras páginas.
+
+**Por qué:** la tarea dejaba esas piezas sin decir, y la página tenía que nacer sobre el sistema del pase de diseño (D96 a D106). **Si
+está mal:** (a) sacar la imagen es una línea, pero el panel la sigue pidiendo; (b) un campo de cierre es una migración y un bloque; (e) que
+`{monto}` sea solo el número es cambiar una rama. [Propuesta]
