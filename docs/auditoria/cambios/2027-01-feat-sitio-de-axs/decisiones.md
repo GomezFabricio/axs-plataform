@@ -1804,3 +1804,23 @@ imagen no se construyó: esta tarea no corre Docker y el test lee el archivo; co
 **Por qué:** la tarea dejaba esas piezas sin decir o las pedía antes del pase de diseño (D96 a D106). **Si está mal:** (b) volver al `h2`
 es una línea, pero la página queda sin `h1`; (c) sacar la marca es una línea de `tituloConLaMarca`; (f) con `revalidate` en lugar de
 `force-dynamic`, una imagen construida sin la señal sirve `Disallow: /` hasta la primera revalidación. [Propuesta]
+
+## D110: La ronda 1 de la revisión de la tarea 12: el formulario de contacto sin JavaScript y la caché del mapa del sitio (2026-12-30)
+
+**Qué:** (a) **Lo escrito en un formulario de contacto nunca va en la dirección.** Sin JavaScript, o si se manda antes de hidratar, el
+formulario sin `method` hacía `GET /contacto?nombre=...&contacto=...&mensaje=...`: los datos quedaban en el historial y en los registros del
+servidor y del proxy, y el mensaje se perdía sin aviso. `AxsContacto` y el formulario del catálogo (`packages/secciones/src/catalogo/contacto/
+Formulario.tsx`, el de los genéricos, Sabrina y decants) se mandan ahora con `method="post"` y sin `action`, a la misma página, que no lee
+nada de lo mandado; con JavaScript nada cambia (`preventDefault` y el WhatsApp con lo escrito). Comprobado en `next start` (Next 16.4.6, la
+página de `/contacto` armada al construir): el POST con el formulario responde 200 con la página de siempre, en `/contacto`, sin los campos en
+la dirección. Debajo del formulario, un `<noscript>` ofrece el enlace al WhatsApp del sitio con el texto del CMS que ya existe para eso,
+`confirmacion.textoDelEnlace` («Seguir la charla por WhatsApp» en la plantilla de Axs); no se suma un campo. En el catálogo es un commit aparte
+(`fix(secciones)`), con su test; el HTML de esos sitios cambia solo en el `method` y el `<noscript>`. (b) **El mapa del sitio no tiene caché
+del contenido:** con `force-dynamic`, Next no guarda los `fetch` de la ruta (equivale a `fetchCache = 'force-no-store'`), así que el
+`revalidate: 60` de `obtenerSitio` no vale ahí y cada pedido de `/sitemap.xml` lee el contenido del CMS. Corrige lo que D109 (f) decía («el
+contenido y las opciones del alta salen igual de sus cachés de 60 segundos»): las opciones del alta sí salen de su memoria de 60 segundos. Se
+deja así: pasa solo con la indexación encendida y es una lectura. El comentario de `sitemap.ts` lo dice.
+
+**Por qué:** Important 1 y Minor 2 de la revisión de la tarea 12; el arreglo del catálogo, decisión del controlador. **Si está mal:** (a)
+otro texto para el enlace sin JavaScript pide un campo en `contacto` y su migración; (b) una caché del mapa es `unstable_cache` sobre la
+lectura del contenido. [Propuesta]

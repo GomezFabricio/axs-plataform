@@ -2,6 +2,7 @@ import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeContacto } from "@axs/cms-client";
 import type { Metadata } from "next";
 import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CABEZA_DE_PAGINA, TITULO_DE_PAGINA } from "@/components/vidriera/clases";
 import { olvidarLasOpciones } from "@/lib/alta/opciones";
@@ -113,6 +114,22 @@ describe("la página de contacto", () => {
     responder({ estado: "noDisponible", mensaje: "Este sitio no está disponible por ahora." });
 
     expect(await (await pagina()).default()).toBeNull();
+  });
+
+  it("sin JavaScript (o antes de hidratar), lo escrito nunca va en la dirección: el formulario se manda por POST a la misma página (D110)", async () => {
+    const formulario = (await dibujar()).querySelector("main form, form");
+
+    expect(formulario?.getAttribute("method")).toBe("post");
+    expect(formulario?.hasAttribute("action")).toBe(false);
+  });
+
+  it("sin JavaScript, un <noscript> ofrece el WhatsApp de Axs con el texto del enlace de la confirmación, del CMS (D110)", async () => {
+    responder();
+    const html = renderToStaticMarkup((await (await pagina()).default())!);
+    const sinJavaScript = /<noscript>([\s\S]*?)<\/noscript>/.exec(html)?.[1] ?? "";
+
+    expect(sinJavaScript).toContain(`href="https://wa.me/${PUBLICADO.ajustes.datosDeContacto.whatsapp.replace(/[^0-9]/g, "")}"`);
+    expect(sinJavaScript).toContain(CONTACTO.confirmacion.textoDelEnlace);
   });
 
   it("no pide los precios ni las opciones del alta: no muestra ninguno", async () => {

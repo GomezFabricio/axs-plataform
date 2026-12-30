@@ -19,6 +19,10 @@ import {
 } from "./clases";
 import { estiloDelBotonDelSitio } from "./EnlaceComoBoton";
 
+/** El enlace al WhatsApp del sitio, en el acento y subrayado: el de la confirmación y el de quien no tiene JavaScript. */
+const ENLACE =
+  "font-semibold text-[var(--acento-texto)] underline decoration-[color-mix(in_srgb,var(--acento-texto)_40%,transparent)] underline-offset-[5px] hover:decoration-current";
+
 /**
  * El contacto de la vidriera, variante `formulario` (D106): sobre la grilla, el título y la descripción en la columna angosta de la
  * izquierda y el formulario en la ancha de la derecha, con los campos del alta (el mismo borde, el mismo alto) y el botón con la forma de
@@ -61,37 +65,51 @@ export function AxsContacto({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDe
                 {confirmacion.texto}{" "}
                 <a
                   {...atributosDeAccion({ tipo: "whatsapp", mensaje: null }, ajustes)}
-                  className="font-semibold text-[var(--acento-texto)] underline decoration-[color-mix(in_srgb,var(--acento-texto)_40%,transparent)] underline-offset-[5px] hover:decoration-current"
+                  className={ENLACE}
                 >
                   {confirmacion.textoDelEnlace}
                 </a>
               </p>
             </div>
           ) : (
-            <form onSubmit={enviar} className="grid gap-5 border-t border-[var(--borde)] pt-7">
-              <div className="grid grid-cols-2 gap-5 max-[760px]:grid-cols-1">
+            <>
+              {/*
+                Sin JavaScript (o antes de hidratar) el formulario no puede abrir el WhatsApp: se manda por POST a la misma página, que no lee
+                nada de lo mandado, así lo escrito nunca queda en la dirección (el historial, los registros), y el <noscript> ofrece el
+                WhatsApp con el texto del CMS (D110).
+              */}
+              <form method="post" onSubmit={enviar} className="grid gap-5 border-t border-[var(--borde)] pt-7">
+                <div className="grid grid-cols-2 gap-5 max-[760px]:grid-cols-1">
+                  <label className="block">
+                    <span className={CLASE_DE_LA_ETIQUETA}>{formulario.etiquetaNombre}</span>
+                    <input type="text" name="nombre" required autoComplete="name" className={CLASE_DEL_CAMPO} />
+                  </label>
+                  <label className="block">
+                    <span className={CLASE_DE_LA_ETIQUETA}>{formulario.etiquetaContacto}</span>
+                    <input type="text" name="contacto" required className={CLASE_DEL_CAMPO} />
+                  </label>
+                </div>
                 <label className="block">
-                  <span className={CLASE_DE_LA_ETIQUETA}>{formulario.etiquetaNombre}</span>
-                  <input type="text" name="nombre" required autoComplete="name" className={CLASE_DEL_CAMPO} />
+                  <span className={CLASE_DE_LA_ETIQUETA}>{formulario.etiquetaMensaje}</span>
+                  <textarea name="mensaje" rows={4} className={`${CLASE_DEL_CAMPO} resize-y`} />
                 </label>
-                <label className="block">
-                  <span className={CLASE_DE_LA_ETIQUETA}>{formulario.etiquetaContacto}</span>
-                  <input type="text" name="contacto" required className={CLASE_DEL_CAMPO} />
-                </label>
-              </div>
-              <label className="block">
-                <span className={CLASE_DE_LA_ETIQUETA}>{formulario.etiquetaMensaje}</span>
-                <textarea name="mensaje" rows={4} className={`${CLASE_DEL_CAMPO} resize-y`} />
-              </label>
-              <div>
-                <button type="submit" className={CLASE_DEL_BOTON_DE_ACCION} style={{ ...estiloDelBotonDelSitio("principal"), border: 0, cursor: "pointer" }}>
-                  <style href={CLASE_DEL_BOTON_DE_ACCION} precedence="default">
-                    {FOCO_DEL_BOTON_DE_ACCION}
-                  </style>
-                  {formulario.textoDelBoton}
-                </button>
-              </div>
-            </form>
+                <div>
+                  <button type="submit" className={CLASE_DEL_BOTON_DE_ACCION} style={{ ...estiloDelBotonDelSitio("principal"), border: 0, cursor: "pointer" }}>
+                    <style href={CLASE_DEL_BOTON_DE_ACCION} precedence="default">
+                      {FOCO_DEL_BOTON_DE_ACCION}
+                    </style>
+                    {formulario.textoDelBoton}
+                  </button>
+                </div>
+              </form>
+              <noscript>
+                <p className="mt-5 mb-0">
+                  <a {...atributosDeAccion({ tipo: "whatsapp", mensaje: null }, ajustes)} className={ENLACE}>
+                    {confirmacion.textoDelEnlace}
+                  </a>
+                </p>
+              </noscript>
+            </>
           )}
         </div>
       </div>
