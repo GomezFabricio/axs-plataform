@@ -2,7 +2,7 @@ import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeComoTrabajo } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Reveal } from "@axs/secciones/basicos";
-import { AIRE_DE_SECCION, COLUMNAS_DE_LA_GRILLA, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, REVELAR, TITULO_DE_SECCION } from "./clases";
+import { AIRE_DE_SECCION, COLUMNA_ANCHA, COLUMNA_ANGOSTA, COLUMNAS_DE_LA_GRILLA, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, REVELAR, TITULO_DE_SECCION } from "./clases";
 
 /** Hasta cuántos pasos van en columnas, en una sola fila. Con más, cada paso es una fila. */
 const MAXIMO_EN_COLUMNAS = 4;
@@ -62,13 +62,13 @@ export function AxsPasos({ seccion }: PropiedadesDeSeccion<SeccionDeComoTrabajo>
               <li key={indice} className="col-span-full grid grid-cols-subgrid border-t border-[var(--borde)] py-6">
                 {/* Una sola entrada para el título y la descripción, que siguen en sus columnas por la subgrilla (D114). */}
                 <Reveal className={`${REVELAR} col-span-full grid grid-cols-subgrid`} {...ENTRADA}>
-                  <div className="col-span-7 max-[1080px]:col-span-full">
+                  <div className={COLUMNA_ANCHA}>
                     <span aria-hidden="true" data-numero="" className={NUMERO}>
                       {paso.numero}
                     </span>
                     <h3 className={`${TITULO_DEL_PASO} mt-3`}>{paso.titulo}</h3>
                   </div>
-                  <p className={`${DESCRIPCION_DEL_PASO} col-start-9 col-span-4 self-end max-[1080px]:col-span-full max-[1080px]:col-start-1 max-[1080px]:mt-2.5`}>
+                  <p className={`${DESCRIPCION_DEL_PASO} ${COLUMNA_ANGOSTA} self-end max-[1080px]:col-start-1 max-[1080px]:mt-2.5`}>
                     {paso.descripcion}
                   </p>
                 </Reveal>

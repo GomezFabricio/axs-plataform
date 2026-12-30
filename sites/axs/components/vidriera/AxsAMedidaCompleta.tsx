@@ -5,7 +5,7 @@ import { Reveal } from "@axs/secciones/basicos";
 import { PEDIDOS_DE_LA_VIDRIERA } from "@/lib/paginas";
 import { textosDePrecioDelPlan } from "@/lib/textosDePrecio";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { AIRE_DE_SECCION_ABAJO, CABEZA_DE_PAGINA, COLUMNA_ANCHA, COLUMNA_ANCHA_A_LA_DERECHA, COLUMNA_ANGOSTA, COLUMNAS_DE_LA_GRILLA, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, REVELAR, TITULO_DE_PAGINA } from "./clases";
+import { AIRE_DE_SECCION_ABAJO, CABEZA_DE_PAGINA, COLUMNA_ANCHA, COLUMNA_ANGOSTA, COLUMNAS_DE_LA_GRILLA, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, REVELAR, TITULO_DE_PAGINA } from "./clases";
 import { EnlaceConFlecha } from "./EnlaceConFlecha";
 import { FotoDeLaVidriera } from "./FotoDeLaVidriera";
 import { PrecioDelPlan } from "./PrecioDelPlan";
@@ -32,7 +32,7 @@ const TEXTO_DEL_PUNTO = "m-0 max-w-[48ch] text-pretty text-[var(--texto-secundar
  *
  * Todo va sobre la grilla de 12 columnas (D102) y cada fila se arma según la cantidad que deja el panel (D107): dos ejemplos a la misma
  * altura, el grande en la ancha y el chico en la angosta, y uno solo al ancho entero; de 1 a 4 puntos en columnas parejas y con 5, filas
- * completas. La maqueta cierra la página con «Contanos qué vendés.», que no tiene campo (D87 a): no se dibuja, y la página termina con
+ * completas; el precio en la ancha y el botón contra el borde derecho. Ninguna fila deja una columna vacía entre dos cosas (D120). La maqueta cierra la página con «Contanos qué vendés.», que no tiene campo (D87 a): no se dibuja, y la página termina con
  * el botón del precio (D107) o, con el lujo a la vista, con `LlamadoDelEncargo` (D108, D115).
  */
 export function AxsAMedidaCompleta({
@@ -67,7 +67,8 @@ export function AxsAMedidaCompleta({
             <PrecioDelEncargo precios={precios} textos={textosDePrecio} />
             <p className="mt-6 mb-0 font-semibold text-pretty text-[var(--texto)]">{seccion.plazo}</p>
           </div>
-          <div className={COLUMNA_ANGOSTA}>
+          {/* El botón cierra la fila contra el borde derecho de la página, como en la maqueta (D120); hasta 1080 px, debajo y a la izquierda. */}
+          <div className={`${COLUMNA_ANGOSTA} flex justify-end max-[1080px]:justify-start`}>
             <BotonAlAlta texto={seccion.textoDelBoton} pedido={PEDIDOS_DE_LA_VIDRIERA.aMedida} />
           </div>
         </div>
@@ -83,15 +84,16 @@ export function AxsAMedidaCompleta({
  * seguidas.
  *
  * El cierre de la maqueta («Contanos qué vendés.») no tiene campo (D87 a), y un botón solo en su propia franja se leía como algo que se cayó
- * (D114). Va al pie del lujo, como su continuación (D115): sobre el mismo fondo alterno, en la columna del texto y la captura del lujo (de
- * la 6 a la 12), debajo del enlace a la demo; `vidriera.css` le saca al lujo su aire de abajo cuando lo sigue el llamado, así entre el
- * enlace y el botón no queda una franja vacía. Ningún texto más que el del botón: el plazo ya está en el bloque del precio.
+ * (D114). Va al pie del lujo, como su continuación (D115): sobre el mismo fondo alterno, debajo del enlace a la demo; `vidriera.css` le
+ * saca al lujo su aire de abajo cuando lo sigue el llamado, así entre el enlace y el botón no queda una franja vacía. Arranca en la columna
+ * 1, la línea donde empiezan el título, la grabación y todo lo que va solo en su fila (D120): en la columna de la captura quedaba corrido a
+ * mitad de la página, con la izquierda vacía. Ningún texto más que el del botón: el plazo ya está en el bloque del precio.
  */
 export function LlamadoDelEncargo({ seccion }: { seccion: Pick<SeccionDeAxsAMedida, "textoDelBoton"> }) {
   return (
     <div data-llamado-del-encargo="" data-fondo="alterno" className={`bg-[var(--fondo-alterno)] pt-8 ${AIRE_DE_SECCION_ABAJO}`}>
       <div className={`${CONTENEDOR} ${GRILLA}`}>
-        <div className={COLUMNA_ANCHA_A_LA_DERECHA}>
+        <div className="col-span-full">
           <BotonAlAlta texto={seccion.textoDelBoton} pedido={PEDIDOS_DE_LA_VIDRIERA.aMedida} />
         </div>
       </div>
@@ -123,9 +125,12 @@ function EjemplosDelEncargo({ ejemplos }: { ejemplos: readonly Ejemplo[] }) {
   );
 }
 
-/** Dónde va cada ejemplo en la grilla: la ancha y la angosta de la fila (las dos van juntas hasta 760 px), o el ancho entero. */
+/**
+ * Dónde va cada ejemplo en la grilla: la ancha (de la 1 a la 8) y la angosta (de la 9 a la 12), pegadas por el hueco de la grilla y sin
+ * columna vacía entre las dos (D120); las dos van juntas hasta 760 px. Uno solo, el ancho entero.
+ */
 const LUGAR_DEL_EJEMPLO = {
-  grande: "col-span-7 max-[760px]:col-span-full",
+  grande: "col-span-8 max-[760px]:col-span-full",
   chico: "col-start-9 col-span-4 max-[760px]:col-span-full max-[760px]:col-start-1",
   solo: "col-span-full",
 } as const;

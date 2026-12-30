@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { olvidarLasOpciones } from "@/lib/alta/opciones";
 import { olvidarLosPrecios } from "@/lib/alta/precios";
+import { PieDeAxs } from "@/components/PieDeAxs";
 import {
   AIRE_DE_SECCION,
   COLUMNA_ANCHA,
@@ -165,5 +166,66 @@ describe("el ritmo de las secciones", () => {
       const siguiente = bloque.nextElementSibling;
       expect(lleva(siguiente, DEBAJO_DE_LA_INTRO), tipo).toBe(true);
     }
+  });
+});
+
+/**
+ * Las columnas que ocupa una lista de clases de Tailwind en la grilla de 12, en el ancho de la computadora (sin las de `max-[...]:`): la
+ * primera y la última. Sin `col-start-*`, arranca en la 1 (como las columnas de `clases.ts`, que van primeras en su fila).
+ */
+function columnasDe(clases: string): { desde: number; hasta: number } {
+  const propias = clases.split(/\s+/).filter((clase) => !clase.includes(":"));
+  const inicio = propias.map((clase) => /^col-start-(\d+)$/.exec(clase)?.[1]).find((numero) => numero !== undefined);
+  const ancho = propias.map((clase) => /^col-span-(\d+)$/.exec(clase)?.[1]).find((numero) => numero !== undefined);
+  if (ancho === undefined) throw new Error(`Sin col-span en «${clases}»`);
+  const desde = inicio === undefined ? 1 : Number(inicio);
+  return { desde, hasta: desde + Number(ancho) - 1 };
+}
+
+describe("ninguna fila deja una columna vacía entre dos cosas (D120, por «se ve asimetrico» en /a-medida)", () => {
+  it("la ancha y la angosta se reparten las 12 columnas, pegadas por el hueco: de la 1 a la 8 y de la 9 a la 12", () => {
+    const ancha = columnasDe(COLUMNA_ANCHA);
+    const angosta = columnasDe(COLUMNA_ANGOSTA);
+
+    expect(ancha).toEqual({ desde: 1, hasta: 8 });
+    expect(angosta).toEqual({ desde: 9, hasta: 12 });
+    expect(angosta.desde).toBe(ancha.hasta + 1);
+  });
+
+  it("en el espejo, también: la angosta de la 1 a la 4 y la ancha de la 5 a la 12", () => {
+    const angosta = columnasDe(COLUMNA_ANGOSTA_A_LA_IZQUIERDA);
+    const ancha = columnasDe(COLUMNA_ANCHA_A_LA_DERECHA);
+
+    expect(angosta).toEqual({ desde: 1, hasta: 4 });
+    expect(ancha).toEqual({ desde: 5, hasta: 12 });
+    expect(ancha.desde).toBe(angosta.hasta + 1);
+  });
+
+  it("ningún componente del sitio arma a mano la fila vieja de 7 y 4 (con la 8 de aire) ni la de 4 y 7 (con la 5)", () => {
+    const archivos = [...archivosDe(join(RAIZ_DEL_SITIO, "components"), [".tsx"]), ...archivosDe(join(RAIZ_DEL_SITIO, "app"), [".tsx"])];
+    const viejas = archivos.flatMap((archivo) =>
+      readFileSync(archivo, "utf8")
+        .split("\n")
+        .filter((linea) => /(?<![:\w-])col-span-7\b|(?<![:\w-])col-start-6\b/.test(linea))
+        .map((linea) => `${relative(RAIZ_DEL_SITIO, archivo)}: ${linea.trim()}`),
+    );
+
+    expect(viejas).toEqual([]);
+  });
+
+  it("el pie: la marca en la ancha y las dos listas en la angosta; sin el hueco (el marco del alta), los legales arrancan en la 9", () => {
+    const columnas = (pie: Element) => [...pie.querySelector(".grid-cols-12")!.children].filter((hijo) => /col-span-/.test(hijo.className) && !hijo.hasAttribute("data-nota")).map((hijo) => columnasDe(hijo.className));
+    const conHueco = documentoDe(<PieDeAxs><ul /></PieDeAxs>).querySelector("footer")!;
+    const sinHueco = documentoDe(<PieDeAxs />).querySelector("footer")!;
+
+    expect(columnas(conHueco)).toEqual([
+      { desde: 1, hasta: 8 },
+      { desde: 9, hasta: 10 },
+      { desde: 11, hasta: 12 },
+    ]);
+    expect(columnas(sinHueco)).toEqual([
+      { desde: 1, hasta: 8 },
+      { desde: 9, hasta: 10 },
+    ]);
   });
 });

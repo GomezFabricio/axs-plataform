@@ -197,13 +197,13 @@ describe("la página del a medida", () => {
     expect(enlacesA(aMedida, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.generico))).toHaveLength(0);
   });
 
-  it("el botón va al pie del precio, en la columna angosta de la grilla, y el precio con el plazo en la ancha (D102)", async () => {
+  it("el botón va al pie del precio, contra el borde derecho de la angosta, y el precio con el plazo en la ancha, sin columna vacía entre las dos (D102, D120)", async () => {
     const precio = seccion(await dibujar(), "axsAMedida").querySelector("[data-precio-del-encargo]");
     const boton = enlacesA(precio!, "/alta?plan=aMedida")[0];
 
     expect(clasesDe(precio)).toEqual(expect.arrayContaining(["grid", "grid-cols-12", "items-end"]));
-    expect(clasesDe(boton?.parentElement)).toEqual(expect.arrayContaining(["col-start-9", "col-span-4"]));
-    expect(clasesDe(precio?.firstElementChild)).toContain("col-span-7");
+    expect(clasesDe(boton?.parentElement)).toEqual(expect.arrayContaining(["col-start-9", "col-span-4", "flex", "justify-end", "max-[1080px]:justify-start"]));
+    expect(clasesDe(precio?.firstElementChild)).toContain("col-span-8");
     expect(textoDe(precio?.firstElementChild)).toContain(A_MEDIDA.plazo);
   });
 
@@ -224,12 +224,13 @@ describe("la página del a medida", () => {
     }
   });
 
-  it("dos ejemplos van a la misma altura, el grande en la ancha y el chico en la angosta, con las leyendas en una línea (D98)", async () => {
+  it("dos ejemplos van a la misma altura, el grande en la ancha y el chico en la angosta, pegados por el hueco, con las leyendas en una línea (D98, D120)", async () => {
     const fila = seccion(await dibujar(), "axsAMedida").querySelector("[data-ejemplos-del-encargo]");
     const [grande, chico] = [...(fila?.querySelectorAll(":scope > figure") ?? [])];
 
     expect(clasesDe(fila)).toEqual(expect.arrayContaining(["grid", "grid-cols-12"]));
-    expect(clasesDe(grande)).toEqual(expect.arrayContaining(["col-span-7", "row-span-2", "grid-rows-subgrid"]));
+    // De la 1 a la 8 y de la 9 a la 12: ninguna columna vacía entre los dos.
+    expect(clasesDe(grande)).toEqual(expect.arrayContaining(["col-span-8", "row-span-2", "grid-rows-subgrid"]));
     expect(clasesDe(chico)).toEqual(expect.arrayContaining(["col-start-9", "col-span-4", "row-span-2", "grid-rows-subgrid"]));
     // La vertical llena el alto que da la apaisada, recortada desde arriba.
     expect(chico?.querySelector("img")?.getAttribute("class")).toContain("object-top");
@@ -352,13 +353,14 @@ describe("el lujo", () => {
     expect(sinCaptura.querySelector("video")).not.toBeNull();
   });
 
-  it("con su captura, la grabación y la captura van a la misma altura, en la angosta de la izquierda y la ancha de la derecha; sin ella, la grabación al costado del texto", async () => {
+  it("con su captura, la grabación y la captura van a la misma altura, de la 1 a la 4 y de la 5 a la 12; sin ella, la grabación al costado del texto (D120)", async () => {
     const conCaptura = seccion(await dibujar({ contenido: conLujo() }), "axsLujo");
     const fila = conCaptura.querySelector('[data-disposicion="debajo"]');
-    const [grabacion, captura] = [...(fila?.children ?? [])];
+    const [grabacion, captura, enlace] = [...(fila?.children ?? [])];
 
     expect(clasesDe(grabacion)).toEqual(expect.arrayContaining(["col-span-4", "row-span-2", "grid-rows-subgrid"]));
-    expect(clasesDe(captura)).toEqual(expect.arrayContaining(["col-start-6", "col-span-7", "row-span-2", "grid-rows-subgrid"]));
+    expect(clasesDe(captura)).toEqual(expect.arrayContaining(["col-start-5", "col-span-8", "row-span-2", "grid-rows-subgrid"]));
+    expect(clasesDe(enlace)).toEqual(expect.arrayContaining(["col-start-5", "col-span-8"]));
     expect(grabacion?.querySelector("video")).not.toBeNull();
     // El título va arriba de la fila, no al costado.
     expect(fila?.querySelector("h2")).toBeNull();
@@ -368,8 +370,26 @@ describe("el lujo", () => {
     const alCostado = sinCaptura.querySelector('[data-disposicion="al-costado"]');
     expect(clasesDe(alCostado?.children[0])).toContain("col-span-4");
     expect(alCostado?.children[0]?.querySelector("video")).not.toBeNull();
-    expect(clasesDe(alCostado?.children[1])).toEqual(expect.arrayContaining(["col-start-6", "col-span-7"]));
+    expect(clasesDe(alCostado?.children[1])).toEqual(expect.arrayContaining(["col-start-5", "col-span-8"]));
     expect(alCostado?.children[1]?.querySelector("h2")).not.toBeNull();
+  });
+
+  it("con su captura, el título va sobre la grabación y el texto con el precio sobre la captura, en las mismas columnas, y los filetes del precio llegan al borde de la suya (D120)", async () => {
+    const lujo = seccion(await dibujar({ contenido: conLujo() }), "axsLujo");
+    const intro = lujo.querySelector("[data-intro-del-lujo]");
+    const [titulo, cuerpo] = [...(intro?.children ?? [])];
+    const precio = lujo.querySelector("[data-precio-del-lujo]");
+
+    expect(clasesDe(intro)).toEqual(expect.arrayContaining(["grid", "grid-cols-12", "items-baseline"]));
+    expect(titulo?.tagName).toBe("H2");
+    expect(clasesDe(titulo)).toEqual(expect.arrayContaining(["col-span-4", "row-start-1"]));
+    expect(clasesDe(cuerpo)).toEqual(expect.arrayContaining(["col-start-5", "col-span-8", "row-start-1"]));
+    expect(cuerpo?.contains(lujo.querySelector(`#${anclaDe("axsLujo")}-texto`))).toBe(true);
+    expect(cuerpo?.contains(precio)).toBe(true);
+    // El filete va en el párrafo, al ancho de la columna; el largo de línea, en lo de adentro.
+    expect(clasesDe(precio)).toContain("border-y");
+    expect(clasesDe(precio)).not.toContain("max-w-[56ch]");
+    expect(clasesDe(precio?.firstElementChild)).toContain("max-w-[56ch]");
   });
 
   it("el precio del lujo usa el extra productoDeLujo con el «Desde» de axsPlanes.textos, y la nota", async () => {
@@ -452,10 +472,12 @@ describe("el llamado después del lujo (D108)", () => {
     expect(textoDe(llamado)).toBe(A_MEDIDA.textoDelBoton);
     // El plazo se dice una vez, en el bloque del precio.
     expect(textoDe(documento.body).split(A_MEDIDA.plazo)).toHaveLength(2);
-    // Sigue la banda del lujo: el mismo fondo, y el botón en la columna del texto y la captura del lujo (de la 6 a la 12).
+    // Sigue la banda del lujo: el mismo fondo, y el botón desde la columna 1, la línea del título y la grabación (D120), no corrido a la
+    // columna de la captura con la izquierda vacía.
     expect(llamado.getAttribute("data-fondo")).toBe("alterno");
     expect(clasesDe(llamado)).toContain("bg-[var(--fondo-alterno)]");
-    expect(boton?.closest(".col-start-6")).not.toBeNull();
+    expect(clasesDe(boton?.parentElement)).toContain("col-span-full");
+    expect(boton?.closest("[class*='col-start-']")).toBeNull();
     // El lujo no suma su aire de abajo cuando lo sigue el llamado: entre el enlace a la demo y el botón no queda una franja vacía.
     expect(hoja).toMatch(/\[data-fondo="alterno"\]:has\(\+ \[data-llamado-del-encargo\]\) ?\{ ?padding-bottom: 0;? ?\}/);
   });

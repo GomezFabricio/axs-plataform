@@ -32,9 +32,10 @@ const GRABACION_SOLA = "max-[1080px]:max-w-[420px]";
  * precio del extra con la nota, la sección quieta en el sitio de decants con su leyenda debajo y el enlace a la demo.
  *
  * La fila se arma según lo que trae (D107), sobre la grilla de 12 columnas (D102):
- * - **Con la captura:** el título, el texto y el precio arriba, y debajo la grabación en la angosta de la izquierda y la captura en la ancha
- *   de la derecha, las dos a la misma altura (la captura da el alto con su proporción y la grabación lo llena, recortada sin deformarse),
- *   con la leyenda debajo de la captura y el enlace debajo de la leyenda.
+ * - **Con la captura:** arriba, el título en la angosta de la izquierda y el texto y el precio en la ancha de la derecha; debajo, en las
+ *   mismas columnas, la grabación y la captura, las dos a la misma altura (la captura da el alto con su proporción y la grabación lo llena,
+ *   recortada sin deformarse), con la leyenda debajo de la captura y el enlace debajo de la leyenda. Las dos columnas van de la 1 a la 4 y
+ *   de la 5 a la 12, sin una vacía entre las dos (D120).
  * - **Sin ella:** la grabación en su proporción, en la angosta de la izquierda, y el texto al costado, centrado en su alto, como en la maqueta.
  *
  * Sin precios, o sin el extra en la lista, el precio no se dice (ningún monto ni la marca sin llenar) y queda la nota: el `sinPrecios`
@@ -48,21 +49,26 @@ export function AxsLujo({
   const ancla = anclaDe(seccion.tipo);
   const idDelTexto = `${ancla}-texto`;
   const precio = textoDelPrecioDelLujo(precios, seccion.textoDelPrecio, textosDePrecio);
-  const texto = (
+  const titulo = (columna?: string) => (
+    <h2 id={`${ancla}-titulo`} className={columna === undefined ? TITULO_DE_SECCION : `${TITULO_DE_SECCION} ${columna}`}>
+      {seccion.titulo}
+    </h2>
+  );
+  const cuerpo = (
     <>
-      <h2 id={`${ancla}-titulo`} className={TITULO_DE_SECCION}>
-        {seccion.titulo}
-      </h2>
       <p id={idDelTexto} className={INTRO_DE_SECCION}>
         {seccion.texto}
       </p>
-      <p data-precio-del-lujo="" className="mt-6 mb-0 max-w-[56ch] border-y border-[var(--borde)] py-4 text-pretty text-[var(--texto)]">
-        {precio === null ? null : (
-          <>
-            <ConMontoDestacado texto={precio.texto} monto={precio.monto} />{" "}
-          </>
-        )}
-        {seccion.nota}
+      {/* Los filetes llegan al borde de la columna, como el de la captura debajo; el texto conserva su largo de línea (D120). */}
+      <p data-precio-del-lujo="" className="mt-6 mb-0 border-y border-[var(--borde)] py-4 text-pretty text-[var(--texto)]">
+        <span className="block max-w-[56ch]">
+          {precio === null ? null : (
+            <>
+              <ConMontoDestacado texto={precio.texto} monto={precio.monto} />{" "}
+            </>
+          )}
+          {seccion.nota}
+        </span>
       </p>
     </>
   );
@@ -77,7 +83,8 @@ export function AxsLujo({
                 <Grabacion seccion={seccion} descritoPor={idDelTexto} marco={`aspect-[3/4] ${GRABACION_SOLA}`} />
               </div>
               <div className={COLUMNA_ANCHA_A_LA_DERECHA}>
-                {texto}
+                {titulo()}
+                {cuerpo}
                 {enlace === null ? null : <div className="mt-5">{enlace}</div>}
               </div>
             </div>
@@ -85,7 +92,12 @@ export function AxsLujo({
         ) : (
           <>
             <Reveal className={REVELAR} {...ENTRADA}>
-              {texto}
+              {/* El título sobre la grabación y el texto sobre la captura, en las mismas columnas que la fila de abajo, alineados por la primera
+                  línea (D120). Hasta 1080 px, uno debajo del otro. */}
+              <div data-intro-del-lujo="" className={`${COLUMNAS_DE_LA_GRILLA} items-baseline`}>
+                {titulo(COLUMNA_ANGOSTA_A_LA_IZQUIERDA)}
+                <div className={COLUMNA_ANCHA_A_LA_DERECHA}>{cuerpo}</div>
+              </div>
             </Reveal>
             <Reveal className={`${REVELAR} ${DEBAJO_DE_LA_INTRO}`} {...ENTRADA}>
               <div data-disposicion="debajo" className={`${COLUMNAS_DE_LA_GRILLA} grid-rows-[auto_auto] gap-y-3 max-[1080px]:gap-y-8`}>
@@ -96,7 +108,7 @@ export function AxsLujo({
                   <FotoDeLaVidriera medio={seccion.captura.imagen} sizes="(max-width: 1080px) 92vw, 56vw" forma="paisaje" redondeo="rounded-[var(--radio-sm)]" />
                   <figcaption className="text-sm leading-[1.45] text-pretty text-[var(--texto-tenue)] max-[1080px]:mt-3">{seccion.captura.leyenda}</figcaption>
                 </figure>
-                {enlace === null ? null : <div className="col-span-7 col-start-6 mt-2 max-[1080px]:col-span-full max-[1080px]:col-start-1 max-[1080px]:mt-0">{enlace}</div>}
+                {enlace === null ? null : <div className="col-span-8 col-start-5 mt-2 max-[1080px]:col-span-full max-[1080px]:col-start-1 max-[1080px]:mt-0">{enlace}</div>}
               </div>
             </Reveal>
           </>
