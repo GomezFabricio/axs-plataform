@@ -132,7 +132,7 @@ describe("la página de un rubro", () => {
       );
 
       const lugares = completarMarcas(rubro.textoDeLugares, { lugares: String(rubro.lugares) });
-      expect([...documento.querySelectorAll("p")].map((parrafo) => parrafo.textContent), clave).toContain(lugares);
+      expect([...documento.querySelectorAll("h2, p")].map((parrafo) => parrafo.textContent), clave).toContain(lugares);
       expect(lugares).toContain(clave === "perfumes" ? "6" : "5");
 
       const trae = [...documento.querySelectorAll("ul li")].map((item) => item.textContent?.trim());
@@ -143,6 +143,40 @@ describe("la página de un rubro", () => {
       expect(ejemplos[0]?.querySelector("figcaption")?.textContent).toContain(rubro.ejemplos[0]!.nombre);
       expect(ejemplos[0]?.querySelector("img")?.getAttribute("src")).toContain(encodeURIComponent(ORIGEN_DEL_CMS));
     }
+  });
+
+  it("la columna de lo que trae tiene título: el texto de los lugares es su h2, sin texto nuevo en el CMS (D101)", async () => {
+    for (const clave of ["marcaPersonal", "perfumes"] as const) {
+      const rubro = rubroDe(PUBLICADO, clave);
+      const titulo = (await dibujar(RUTA_DE_RUBRO[clave])).querySelector("h2");
+
+      expect(titulo?.textContent, clave).toBe(completarMarcas(rubro.textoDeLugares, { lugares: String(rubro.lugares) }));
+      expect(titulo?.nextElementSibling?.tagName, clave).toBe("UL");
+    }
+  });
+
+  it("cada aclaración se lee una sola vez, junto a la captura que explica: la del ejemplo que repite la muestra, debajo del muestrario", async () => {
+    const rubro = rubroDe(PUBLICADO, "marcaPersonal");
+    const aclaracion = rubro.ejemplos[0]!.aclaracion!;
+    // El contenido de partida: el único ejemplo es la captura de la primera muestra.
+    expect(rubro.ejemplos[0]!.imagen?.url).toBe(rubro.muestras[0]!.imagen?.url);
+    const documento = await dibujar(RUTA_DE_RUBRO.marcaPersonal);
+    const veces = [...documento.querySelectorAll("p, span")].filter((nodo) => nodo.textContent === aclaracion);
+
+    expect(veces).toHaveLength(1);
+    expect(veces[0]!.closest("[data-muestrario]")).not.toBeNull();
+    // El ejemplo sigue con su captura y su nombre.
+    expect(documento.querySelector("[data-ejemplos] figcaption")?.textContent).toBe(rubro.ejemplos[0]!.nombre);
+  });
+
+  it("la aclaración de un ejemplo que es otro sitio va debajo de su captura, una sola vez", async () => {
+    const otro: Ejemplo = { nombre: "Ana Gauna, fotógrafa", imagen: fotoDelCms("ana.jpg", 1440, 900), inventado: true, aclaracion: "Ana Gauna es inventada.", enlace: null };
+    const contenido = conRubros((rubros) => rubros.map((uno) => (uno.rubro === "marcaPersonal" ? { ...uno, ejemplos: [...uno.ejemplos, otro] } : uno)));
+    const documento = await dibujar(RUTA_DE_RUBRO.marcaPersonal, { contenido });
+    const veces = [...documento.querySelectorAll("p, span")].filter((nodo) => nodo.textContent === otro.aclaracion);
+
+    expect(veces).toHaveLength(1);
+    expect(veces[0]!.closest("[data-ejemplos]")).not.toBeNull();
   });
 
   it("el título del rubro es el único h1 de la página", async () => {

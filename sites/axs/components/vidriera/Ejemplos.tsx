@@ -12,7 +12,16 @@ import { FotoDeLaVidriera } from "./FotoDeLaVidriera";
  * un ejemplo solo ocupa la columna entera (el contenido de partida trae uno por rubro) y dos o tres se la reparten, como los ejemplos del a
  * medida de la maqueta, con la leyenda siempre debajo.
  */
-export function Ejemplos({ ejemplos, tamano = "(max-width: 1080px) 100vw, 56vw" }: { ejemplos: readonly Ejemplo[]; tamano?: string }) {
+export function Ejemplos({
+  ejemplos,
+  tamano = "(max-width: 1080px) 100vw, 56vw",
+  aclaracionAlLado = () => false,
+}: {
+  ejemplos: readonly Ejemplo[];
+  tamano?: string;
+  /** Los ejemplos cuya aclaración ya está dicha en otro lugar de la página (la página del rubro, D101): esos no la repiten. */
+  aclaracionAlLado?: (ejemplo: Ejemplo) => boolean;
+}) {
   return (
     <ul data-ejemplos="" className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-x-6 gap-y-10 p-0">
       {ejemplos.map((ejemplo, indice) => (
@@ -21,7 +30,7 @@ export function Ejemplos({ ejemplos, tamano = "(max-width: 1080px) 100vw, 56vw" 
             <FotoDeLaVidriera medio={ejemplo.imagen} sizes={tamano} forma="paisaje" redondeo="rounded-[var(--radio-sm)]" />
             <figcaption className="mt-3 text-[0.9375rem] leading-[1.45] text-pretty text-[var(--texto-tenue)]">
               <span className="block font-semibold text-[var(--texto)]">{ejemplo.nombre}</span>
-              {ejemplo.inventado && ejemplo.aclaracion ? <span className="mt-0.5 block">{ejemplo.aclaracion}</span> : null}
+              {ejemplo.inventado && ejemplo.aclaracion && !aclaracionAlLado(ejemplo) ? <span className="mt-0.5 block">{ejemplo.aclaracion}</span> : null}
             </figcaption>
           </figure>
           {ejemplo.enlace === null ? null : (

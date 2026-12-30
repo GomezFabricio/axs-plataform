@@ -1,5 +1,5 @@
 import { anclaDe } from "@axs/cms-client/claves";
-import type { RubroDeAxs, SeccionDeAxsRubros } from "@axs/cms-client";
+import type { Ejemplo, RubroDeAxs, SeccionDeAxsRubros } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Reveal } from "@axs/secciones/basicos";
 import type { OpcionesDeLaVidriera } from "@/lib/contenido";
@@ -17,7 +17,8 @@ import { MuestrarioDePaletas } from "./MuestrarioDePaletas";
  *
  * El detalle de un rubro: su nombre (el `h1` de la página) y su frase; la captura grande con el muestrario de paletas, que es la imagen
  * principal de la página (se pide primero y se ve sin entrada, como la portada del inicio); y, sobre `--fondo-alterno` (nunca el acento,
- * D38), cuántas secciones trae (`{lugares}`, el parámetro del armado), lo que trae, los botones al alta y los ejemplos.
+ * D38), cuántas secciones trae (`{lugares}`, el parámetro del armado, como título de la columna, D101), lo que trae, los botones al alta y
+ * los ejemplos.
  *
  * Los botones: el genérico con ese rubro, con su texto o, con el alta sola cerrada, el de la portada (D37), y el secundario al a medida,
  * sin rubro (el alta del 6 usa el rubro solo con el genérico). Qué rubros y con qué botones lo decide `rubrosQueSeOfrecen` (D21, D45): sin
@@ -39,7 +40,11 @@ export function AxsRubroDetalle({
 
 function DetalleDeUnRubro({ rubro, leyenda, boton }: { rubro: RubroDeAxs; leyenda: string; boton: string | null }) {
   const titulo = `rubro-${rubro.rubro}`;
-  const aclaraciones = rubro.ejemplos.flatMap((ejemplo) => (ejemplo.inventado && ejemplo.aclaracion ? [ejemplo.aclaracion] : []));
+  // Cada aclaración una sola vez, junto a la captura que explica (D101): la de un ejemplo que repite la captura de una muestra va debajo
+  // del muestrario, donde se ve primero; la de un ejemplo que es otro sitio, debajo de su captura. Nada se esconde.
+  const fotosDeLasMuestras = new Set(rubro.muestras.flatMap((muestra) => (muestra.imagen === null ? [] : [muestra.imagen.url])));
+  const repiteUnaMuestra = (ejemplo: Ejemplo) => ejemplo.imagen !== null && fotosDeLasMuestras.has(ejemplo.imagen.url);
+  const aclaraciones = rubro.ejemplos.flatMap((ejemplo) => (ejemplo.inventado && ejemplo.aclaracion && repiteUnaMuestra(ejemplo) ? [ejemplo.aclaracion] : []));
   return (
     <article aria-labelledby={titulo}>
       <div className={`${CONTENEDOR} pt-[clamp(32px,5vw,72px)] pb-[clamp(28px,3.5vw,48px)]`}>
@@ -64,9 +69,10 @@ function DetalleDeUnRubro({ rubro, leyenda, boton }: { rubro: RubroDeAxs; leyend
       <div className={`bg-[var(--fondo-alterno)] ${AIRE_DE_SECCION}`}>
         <Reveal className={`${REVELAR} ${CONTENEDOR} ${GRILLA} items-start`} {...ENTRADA}>
           <div className={COLUMNA_ANGOSTA_A_LA_IZQUIERDA}>
-            <p className="m-0 border-y border-[var(--borde)] py-3.5 font-semibold text-[var(--texto)]">
+            {/* El título de la columna es el texto de los lugares (D101): sin él, la lista arrancaba suelta, como caída de otra sección. */}
+            <h2 className="m-0 max-w-[24ch] font-[family-name:var(--fuente-titulos)] text-[clamp(1.5rem,2.2vw,2rem)] leading-[1.15] font-bold tracking-[-0.02em] text-balance text-[var(--texto)]">
               {completarMarcas(rubro.textoDeLugares, { lugares: String(rubro.lugares) })}
-            </p>
+            </h2>
             <ul className="m-0 mt-5 grid list-none gap-2.5 p-0">
               {rubro.loQueTrae.map((cosa) => (
                 <li key={cosa} className="grid grid-cols-[22px_1fr] items-baseline gap-2 text-[var(--texto-secundario)]">
@@ -81,7 +87,7 @@ function DetalleDeUnRubro({ rubro, leyenda, boton }: { rubro: RubroDeAxs; leyend
             </div>
           </div>
           <div className={COLUMNA_ANCHA_A_LA_DERECHA}>
-            <Ejemplos ejemplos={rubro.ejemplos} />
+            <Ejemplos ejemplos={rubro.ejemplos} aclaracionAlLado={repiteUnaMuestra} />
           </div>
         </Reveal>
       </div>
