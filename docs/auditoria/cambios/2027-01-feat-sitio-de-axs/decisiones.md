@@ -1901,3 +1901,49 @@ de Fabricio: pasar los reales.
 **Por qué:** Important 1 y 2 de la revisión de la tarea 12b; los arreglos, del controlador. **Si está mal:** (a) volver a una sola entrada
 es devolverla a `MARCAS_DE_AXS` y borrar la regla por documento; (b) dejar las marcas a la vista es quitar `sinMarcasSueltas`; (c) publicar
 con los de ejemplo es quitar la llamada de la página, pero entonces el sitio publicado da un contacto que no es de Axs. [Propuesta]
+
+## D113: Lo que decidió la tarea 13 al construir la vista previa del panel (2026-12-30)
+
+**Qué:**
+
+(a) **La cookie del token vive solo debajo de `/vista-previa`.** Decants la guarda con `path: "/"`, porque su portada lee el borrador; acá la
+lee solo la pestaña (`/vista-previa/borrador`), así que la cookie se guarda y se borra con `CAMINO_DE_LA_VISTA_PREVIA`
+(`lib/cookiesDeLaVistaPrevia.ts`) y no viaja a la vidriera ni al alta. `apagarLaVistaPrevia` la borra con el mismo camino (una cookie solo
+se borra con el suyo). La cookie del modo borrador de Next sigue en `/`, porque la pone Next: con la vista previa abierta, las páginas de la
+vidriera se arman en el pedido para ese navegador, pero siguen dibujando lo publicado (no leen el modo borrador; se comprobó en `next start`).
+
+(b) **La pestaña se arma en cada pedido** (`dynamic = "force-dynamic"`). Sin eso, `next build` la dejaba estática: al construir no hay modo
+borrador, la página lleva a cerrar sin leer la cookie y Next guardaba esa redirección; el borrador se veía solo porque la cookie del modo
+borrador salta la caché.
+
+(c) **La dirección del CMS de `opcionesDelCms`** en la entrada, la pestaña, la vista al costado y la ruta del contenido en vivo: las copias de
+decants usan `CMS_URL`, y el sitio de Axs lee `URL_DEL_CMS` (la del alta y la vidriera).
+
+(d) **El proxy decide así:** `/vista-previa/en-vivo` exacta, con `frame-ancestors` del panel (`origenDelPanel`), `Cache-Control: private,
+no-store` y `Referrer-Policy: no-referrer`; `/vista-previa` y todo lo de debajo, sin que la enmarque nadie (también `X-Frame-Options: DENY`),
+sin caché y sin referente, como decants; y todo lo demás, que con el `matcher` es solo `/alta/**`, con la política del alta sin cambios. Lo
+visto en `next start`: `/alta/%2e%2e/vista-previa/en-vivo` llega normalizado a la vista al costado (el proxy y el enrutador ven la misma
+ruta); `/vista-previa/en-vivo/` redirige a la ruta sin barra antes del proxy; `/Vista-Previa/en-vivo` da el 404 sin pasar por él.
+
+(e) **Los enlaces que no navegan van en `VistaEnVivoDeLaVidriera`:** el manejador de `sites/genericos/components/SinSalir.tsx` (cancela el clic
+y el clic del medio en todo enlace que no sea un ancla de la misma página, en la fase de captura del documento, antes que `Link`), copiado
+dentro del componente y no como un archivo más. Solo en la vista al costado, como pide la sección 20: en la pestaña los enlaces llevan a lo
+publicado.
+
+(f) **Sin `axsPlanes`, solo los avisos.** Es obligatoria, pero un borrador a medio escribir puede dejarla incompleta y el CMS no la manda (con
+el aviso de que «Planes» está incompleta y no se muestra todavía); sin ella no hay textos de precio para el a medida y el lujo. La vista dibuja
+entonces solo la franja de avisos en lugar de romperse.
+
+(g) **El layout de la vista previa carga también `vidriera.css`** (el aire entre secciones, las entradas sin JavaScript, los íconos), y sus
+páginas y las dos vistas entran en los detectores de montos, de direcciones del alta y del fondo con el acento (`archivosDeLaVidriera`).
+Cada página de la vista previa y su layout dicen `noindex`; `robots.txt` ya bloquea el prefijo (D109 f).
+
+(h) **Las pruebas:** la de los enlaces corre en su propio archivo en happy-dom (`tests/vistaAlCostado.test.tsx`, como D107 i);
+`RAIZ_DEL_SITIO` de `tests/soporte/vidriera.ts` se arma con `node:path`, porque el `URL` de happy-dom resuelve mal una dirección relativa
+a un `file://`; y la línea del `matcher` de `tests/alta/politica.test.ts` cambia a propósito (B2 de D64).
+
+(i) **Lo que se ve y no se cambió:** la vista previa apila las páginas, así que tiene varios `h1` (el de cada página propia); no se indexa.
+
+**Por qué:** la tarea dejaba esas piezas sin decir, y la vista previa del sitio de Axs no es la de decants: las páginas de la vidriera no leen el
+borrador (D64). **Si está mal:** (a) volver a `/` es una línea en la entrada y otra en `apagarLaVistaPrevia`; (e) sacarlo es borrar el efecto;
+(f) dibujar las demás secciones pide textos de precio de reemplazo para el a medida y el lujo. [Propuesta]

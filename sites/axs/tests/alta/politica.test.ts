@@ -68,6 +68,6 @@ describe("el proxy de /alta/**", () => {
   });
 
   it("solo corre en /alta y debajo de ella", () => {
-    expect(config.matcher).toBe("/alta/:path*");
+    expect(config.matcher).toEqual(["/alta/:path*", "/vista-previa/:path*"]);
   });
 });
