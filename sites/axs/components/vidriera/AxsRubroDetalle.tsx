@@ -7,7 +7,7 @@ import { completarMarcas } from "@/lib/marcas";
 import { PEDIDOS_DE_LA_VIDRIERA, type TextoDelGenerico } from "@/lib/paginas";
 import { rubrosQueSeOfrecen } from "@/lib/rubros";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { AIRE_DE_SECCION, COLUMNA_ANCHA_A_LA_DERECHA, COLUMNA_ANGOSTA_A_LA_IZQUIERDA, CONTENEDOR, ENTRADA, GRILLA, REVELAR } from "./clases";
+import { AIRE_DE_SECCION, COLUMNA_ANCHA_A_LA_DERECHA, COLUMNA_ANGOSTA_A_LA_IZQUIERDA, CONTENEDOR, ENTRADA, GRILLA, GRUPO_DE_BOTONES, REVELAR } from "./clases";
 import { Ejemplos } from "./Ejemplos";
 import { MuestrarioDePaletas } from "./MuestrarioDePaletas";
 
@@ -81,7 +81,7 @@ function DetalleDeUnRubro({ rubro, leyenda, boton }: { rubro: RubroDeAxs; leyend
                 </li>
               ))}
             </ul>
-            <div className="mt-[30px] flex flex-wrap items-center gap-x-3 gap-y-3">
+            <div className={`${GRUPO_DE_BOTONES} mt-[30px]`}>
               {boton === null ? null : <BotonAlAlta texto={boton} pedido={PEDIDOS_DE_LA_VIDRIERA.porRubro[rubro.rubro]} />}
               <BotonAlAlta texto={rubro.textoDelBotonAMedida} pedido={PEDIDOS_DE_LA_VIDRIERA.aMedida} variante="secundario" />
             </div>

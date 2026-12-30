@@ -45,6 +45,12 @@ export const AIRE_DE_SECCION = "py-[clamp(80px,9vw,132px)]";
 export const AIRE_DE_SECCION_ABAJO = "pb-[clamp(80px,9vw,132px)]";
 
 /**
+ * Un grupo de botones (la portada, la página del rubro): en una fila y, hasta 760 px, uno debajo del otro y todos al ancho entero, así
+ * los del mismo grupo miden lo mismo (D102).
+ */
+export const GRUPO_DE_BOTONES = "flex flex-wrap items-center gap-3 max-[760px]:flex-col max-[760px]:items-stretch";
+
+/**
  * La caja de un plan (D99): los dos planes en la misma, con la misma altura (la fila se estira) y los botones al pie, en la misma línea.
  * El genérico se destaca por su precio más grande y su botón lleno, no por la caja.
  */

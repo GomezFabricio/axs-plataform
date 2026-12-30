@@ -16,8 +16,8 @@ import {
  * de los botones del alta y del de arrepentimiento) y sin la sombra del acento debajo del lleno. `BotonDeAccion` sigue igual para los otros
  * sitios.
  */
-/** Lo que el sitio cambia de la forma del botón del paquete: el radio y la sombra. */
-const FORMA_DEL_SITIO: CSSProperties = { borderRadius: "var(--radio-boton)", boxShadow: "none" };
+/** Lo que el sitio cambia de la forma del botón del paquete: el radio y la sombra, y el texto centrado cuando ocupa la fila entera. */
+const FORMA_DEL_SITIO: CSSProperties = { borderRadius: "var(--radio-boton)", boxShadow: "none", justifyContent: "center" };
 
 export function EnlaceComoBoton({
   texto,

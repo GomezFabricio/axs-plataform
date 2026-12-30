@@ -6,7 +6,7 @@ import { ImagenOSilueta } from "@axs/secciones/basicos";
 import { tieneArchivo, type OpcionesDeLaVidriera } from "@/lib/contenido";
 import { PEDIDOS_DE_LA_VIDRIERA, rutaDelEnlaceSecundario, textoDelBotonDelGenerico } from "@/lib/paginas";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { AIRE_DE_SECCION_ABAJO, CONTENEDOR, GRILLA, MITAD } from "./clases";
+import { AIRE_DE_SECCION_ABAJO, CONTENEDOR, GRILLA, GRUPO_DE_BOTONES, MITAD } from "./clases";
 import { EnlaceComoBoton } from "./EnlaceComoBoton";
 
 /**
@@ -39,7 +39,7 @@ export function AxsPortada({
           <p className="mt-[26px] mb-0 max-w-[33ch] text-[clamp(1.125rem,1.4vw,1.3rem)] leading-normal text-pretty text-[var(--texto-secundario)] max-[760px]:mt-[18px]">
             {seccion.texto}
           </p>
-          <div className="mt-9 flex flex-wrap gap-3 max-[760px]:mt-[26px]">
+          <div className={`${GRUPO_DE_BOTONES} mt-9 max-[760px]:mt-[26px]`}>
             <BotonAlAlta texto={textoDelBotonDelGenerico(seccion, opciones)} pedido={PEDIDOS_DE_LA_VIDRIERA.generico} />
             <EnlaceComoBoton texto={seccion.enlaceSecundario.texto} href={destino} variante="secundario" />
           </div>
@@ -53,8 +53,11 @@ export function AxsPortada({
 /** Hasta dónde va la imagen del celular: desde 768 px, el abanico (D36). */
 const DESDE_LA_COMPU = "(min-width: 768px)";
 
-/** Lo que ocupa cada imagen: el celular, una columna de 300 px; el abanico, media página (hasta 720 px) o, en una columna, 720 px. */
-const ANCHO_EN_EL_CELULAR = "(max-width: 760px) 300px, 720px";
+/**
+ * Lo que ocupa cada imagen: el celular, la columna entera, como el texto (D102); el abanico, media página (hasta 720 px) o, en una columna,
+ * 720 px.
+ */
+const ANCHO_EN_EL_CELULAR = "(max-width: 760px) 100vw, 720px";
 const ANCHO_EN_LA_COMPU = "(max-width: 1080px) 720px, min(720px, 50vw)";
 
 /** Una foto de la portada que se puede dibujar: con archivo y con su tamaño (sin él, `getImageProps` no reserva el lugar). */
@@ -86,7 +89,7 @@ function ImagenDeLaPortada({ seccion }: { seccion: SeccionDeAxsPortada }) {
       ? getImageProps({ src: compu.url, alt: compu.textoAlternativo, width: compu.ancho, height: compu.alto, sizes: ANCHO_EN_LA_COMPU }).props
       : null;
   return (
-    <figure className={`${MITAD} m-0 w-full max-w-[720px] justify-self-end max-[1080px]:justify-self-center max-[760px]:max-w-[300px]`}>
+    <figure className={`${MITAD} m-0 w-full max-w-[720px] justify-self-end max-[1080px]:justify-self-center`}>
       {imagen === null ? (
         <ImagenOSilueta medio={null} forma="cuadrada" motivo="foto" />
       ) : (

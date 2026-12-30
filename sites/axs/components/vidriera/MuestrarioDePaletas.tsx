@@ -10,7 +10,9 @@ import { SOMBRA_DE_CAPTURA } from "./clases";
  * El muestrario de paletas de un rubro (sección 8.2, D63): las capturas del sitio de muestra en cada paleta, apiladas en un mismo marco,
  * y debajo un botón de opción nativo por muestra. Funciona sin JavaScript y con el teclado: `vidriera.css` muestra la captura del botón
  * elegido con `:has` y la cambia con un fundido de opacidad. Cada botón dice la etiqueta de la paleta (`ETIQUETAS_DE_PALETA`) y lleva
- * sus dos colores, el acento y el fondo, de `PALETAS`: ningún color escrito. Con una sola muestra no hay botones.
+ * sus dos colores, el acento y el fondo, de `PALETAS`: ningún color escrito, cada uno con un anillo de `--texto-tenue`, que contrasta con la
+ * superficie en Día y en Noche, así el fondo claro de una paleta clara y el oscuro de una oscura se ven igual (D102). En el celular el marco
+ * corta debajo del texto de la portada de muestra, antes de sus botones, y no por la mitad de su título. Con una sola muestra no hay botones.
  *
  * Lo usan el resumen de los rubros del inicio y la página de cada rubro (tarea 10). `nombre` agrupa los botones de un muestrario (uno por
  * rubro); `aclaraciones` son las de los ejemplos inventados, que van debajo de la captura, nunca encima. Con `principal` (la página del
@@ -42,7 +44,7 @@ export function MuestrarioDePaletas({
     <div data-muestrario="">
       <div
         data-pantalla=""
-        className={`relative aspect-[1440/900] overflow-hidden rounded-[var(--radio-lg)] bg-[var(--superficie)] max-[760px]:aspect-[390/600] ${SOMBRA_DE_CAPTURA}`}
+        className={`relative aspect-[1440/900] overflow-hidden rounded-[var(--radio-lg)] bg-[var(--superficie)] max-[760px]:aspect-[390/740] ${SOMBRA_DE_CAPTURA}`}
       >
         {visibles.map((muestra, indice) => (
           <CapturaDeLaMuestra key={muestra.paleta} muestra={muestra} numero={indice + 1} tamano={tamano} prioridad={principal ? (indice === 0 ? "alta" : "baja") : "comun"} />
@@ -127,7 +129,7 @@ function BotonDeLaMuestra({ nombre, muestra, numero }: { nombre: string; muestra
               key={indice}
               data-color=""
               style={{ background: color }}
-              className={`block size-4 rounded-full shadow-[0_0_0_1.5px_var(--superficie),0_0_0_2.5px_var(--borde-tenue)] ${indice === 0 ? "" : "-ml-[5px]"}`}
+              className={`block size-4 rounded-full shadow-[0_0_0_1.5px_var(--superficie),0_0_0_2.5px_var(--texto-tenue)] ${indice === 0 ? "" : "-ml-[5px]"}`}
             />
           ))}
         </span>
