@@ -4,6 +4,7 @@ import type { ContenidoDeSitio, PreciosPublicos, SeccionDeAxsPlanes } from "@axs
 import type { DestinoDelEnlaceSecundario } from "@axs/cms-client/claves";
 import { AxsAMedidaResumen } from "@/components/vidriera/AxsAMedidaResumen";
 import { AxsCierre } from "@/components/vidriera/AxsCierre";
+import { AxsContacto } from "@/components/vidriera/AxsContacto";
 import { AxsPanel } from "@/components/vidriera/AxsPanel";
 import { AxsPasos } from "@/components/vidriera/AxsPasos";
 import { AxsPlanesCompletos } from "@/components/vidriera/AxsPlanesCompletos";
@@ -13,6 +14,7 @@ import { AxsPreguntas, AxsPreguntasAbiertas } from "@/components/vidriera/AxsPre
 import { AxsProposito } from "@/components/vidriera/AxsProposito";
 import { AxsRubroDetalle } from "@/components/vidriera/AxsRubroDetalle";
 import { AxsRubrosResumen } from "@/components/vidriera/AxsRubrosResumen";
+import { AxsTestimonios } from "@/components/vidriera/AxsTestimonios";
 import type { OpcionesDeLaVidriera } from "./contenido";
 import { destinosConPagina, seccionDe, textoDelGenericoDe } from "./paginas";
 
@@ -46,11 +48,17 @@ export function datosDelRegistroDe(contenido: ContenidoDeSitio, precios: Precios
 }
 
 /**
- * Las secciones del catálogo que la vidriera dibuja con componentes propios (D96): el propósito, los pasos y las preguntas, con el diseño
- * de la maqueta y sobre la columna de la página. Los del catálogo traen su propio ancho centrado, sus rellenos y sus títulos, y no
+ * Las secciones del catálogo que la vidriera dibuja con componentes propios (D96, D106): el propósito, los pasos, las preguntas, los
+ * testimonios y el contacto, todas las del molde `axs`, con el diseño de la maqueta y sobre la grilla de la página. Los del catálogo traen su propio ancho centrado, sus rellenos y sus títulos, y no
  * cambian porque los usan los otros sitios.
  */
-const PROPIAS_DE_AXS = { proposito: { frase: AxsProposito }, comoTrabajo: { pasos: AxsPasos }, faq: { acordeon: AxsPreguntas, abierta: AxsPreguntasAbiertas } } as const satisfies Registro;
+const PROPIAS_DE_AXS = {
+  proposito: { frase: AxsProposito },
+  comoTrabajo: { pasos: AxsPasos },
+  faq: { acordeon: AxsPreguntas, abierta: AxsPreguntasAbiertas },
+  testimonios: { destacadoYLista: AxsTestimonios },
+  contacto: { formulario: AxsContacto },
+} as const satisfies Registro;
 
 /**
  * El registro del catálogo sin los tipos que la vidriera dibuja con los suyos: `combinarRegistros` no deja que dos registros dibujen la

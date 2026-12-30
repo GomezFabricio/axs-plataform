@@ -36,7 +36,7 @@ function dentroDelContenedor(elemento: Element | null): boolean {
 }
 
 describe("el registro: el propósito, los pasos y las preguntas son de Axs", () => {
-  it("las tres secciones las dibujan los componentes del sitio, en las dos páginas y con y sin precios; el contacto y los testimonios, el catálogo", () => {
+  it("las tres secciones las dibujan los componentes del sitio, en las dos páginas y con y sin precios", () => {
     for (const pagina of ["inicio", "completa"] as const) {
       for (const precios of [PRECIOS, null]) {
         const registro = crearRegistroDeLaVidriera(datosDelRegistroDe(CONTENIDO, precios, null), pagina);
@@ -44,7 +44,6 @@ describe("el registro: el propósito, los pasos y las preguntas son de Axs", () 
         expect(registro.proposito).toEqual({ frase: AxsProposito });
         expect(registro.comoTrabajo).toEqual({ pasos: AxsPasos });
         expect(registro.faq).toEqual({ acordeon: AxsPreguntas, abierta: AxsPreguntasAbiertas });
-        for (const tipo of ["contacto", "testimonios"] as const) expect(registro[tipo], `${pagina} ${tipo}`).toEqual(REGISTRO_DE_CATALOGO[tipo]);
       }
     }
   });

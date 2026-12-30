@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MOLDE_AXS } from "@axs/cms-client";
 import { REGISTRO_DE_CATALOGO } from "@axs/secciones";
 import { crearRegistroDeLaVidriera, datosDelRegistroDe } from "@/lib/registro";
 import { PRECIOS, contenidoDeLaVidriera } from "./soporte/vidriera";
@@ -13,12 +14,16 @@ const planes = contenidoDeLaVidriera().secciones.find((seccion) => seccion.tipo 
 const TEXTOS = planes?.tipo === "axsPlanes" ? planes.textos : undefined;
 
 describe("el registro de la vidriera", () => {
-  it("dibuja con el catálogo el contacto y los testimonios, con y sin precios, en las dos páginas (el propósito, los pasos y las preguntas son de Axs, D96)", () => {
+  it("ninguna variante del molde axs la dibuja un componente del catálogo, con y sin precios, en las dos páginas (D96, D106)", () => {
+    const delCatalogo = new Set(Object.values(REGISTRO_DE_CATALOGO).flatMap((variantes) => Object.values(variantes ?? {})));
     for (const pagina of ["inicio", "completa"] as const) {
       for (const precios of [PRECIOS, null]) {
         const registro = crearRegistroDeLaVidriera({ precios, textosDePrecio: TEXTOS!, opciones: null, textoDelBotonSinAlta: null, destinosConPagina: ["planes"] }, pagina);
-        for (const tipo of ["contacto", "testimonios"] as const) {
-          expect(registro[tipo], `${pagina} ${tipo}`).toEqual(REGISTRO_DE_CATALOGO[tipo]);
+        for (const [tipo, variantes] of Object.entries(MOLDE_AXS.tipos)) {
+          for (const variante of variantes as readonly string[]) {
+            const componente = (registro as Record<string, Record<string, unknown> | undefined>)[tipo]?.[variante];
+            expect(delCatalogo.has(componente as never), `${pagina} ${tipo}.${variante}`).toBe(false);
+          }
         }
       }
     }
