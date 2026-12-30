@@ -143,3 +143,40 @@ clara), D36 (la portada quieta), D37 (con el alta sola cerrada, los botones dice
 cierre sobre la superficie, sin secciones pintadas con el acento). Y de la puesta al día del 2026-12-29, D59: las capturas
 de los ejemplos esperan la junta del rediseño y las fotos reales de los sitios de muestra, y `axsNoche` alcanza como la
 paleta oscura del molde.
+
+## Cierre
+
+### Rendimiento y accesibilidad (tarea 15)
+
+Medido el 2026-12-30 en el servidor de producción (`output: "standalone"`), contra un CMS de mentira que sirve el contenido de partida
+con las fotos de la maqueta aprobada (la carga inicial deja el sitio en borrador y no se puede publicar sin los textos legales
+revisados; el porqué y el sesgo, en D117 c). LCP y CLS con `sites/axs/pruebas/medirLcp.mjs`: 390 px, red de 1,6 Mbps y 150 ms, CPU
+cuatro veces más lenta, mediana de cinco cargas. JavaScript con `sites/axs/pruebas/pesoDeLaPagina.mjs`.
+
+| Ruta | LCP (presupuesto 2,5 s) | CLS (0,1) | JavaScript comprimido (inicio: 235,8 KB, sin Zod) | Bajó en la carga |
+|---|---|---|---|---|
+| `/` | 1,18 s (la imagen de la portada) | 0 | 230,8 KB, sin Zod | 484 KB |
+| `/planes` | 0,76 s (un párrafo) | 0 | 230,8 KB, sin Zod | 444 KB |
+| `/rubros/perfumerias` | 1,02 s (la captura del muestrario) | 0 | 230,8 KB, sin Zod | 544 KB |
+| `/legales/arrepentimiento` | 0,66 s (sin presupuesto de LCP) | 0 | 224,3 KB, con Zod (el formulario, D111 e) | 246 KB |
+
+- **La base del JavaScript:** 220,8 KB comprimidos, de una página de la vidriera sin secciones con su layout y `Reveal`, armada en una
+  copia de prueba; trae Framer Motion. El presupuesto del inicio es esa cifra más 15 KB (D117 a).
+- **Corregido:** el inicio pesaba 252,9 KB (17,1 KB de más) porque el registro de la vidriera combinaba el del catálogo y cada página
+  llevaba sus componentes de cliente sin dibujarlos; sin él, 230,8 KB (D117 b). El video del lujo, con el foco, muestra el anillo de la
+  paleta en su marco (D117 e).
+- **La imagen de la portada a 390 px:** 31,8 KB en WebP (150 KB de presupuesto).
+- **Sin terceros:** el HTML de cada página del build y sus hojas de estilos piden solo al propio sitio y al CMS
+  (`tests/sinTerceros.test.ts`).
+- **Accesibilidad, Lighthouse 13.7 (Chromium 147):** 100 en `/`, `/planes`, `/rubros/perfumerias` y `/legales/arrepentimiento`, a 390 y a
+  1440 px, en `axsDia`; 100 también en `axsNoche` en las tres primeras, y en `/a-medida`, `/contacto`, `/legales/privacidad` y
+  `/rubros/marca-personal` a 1440.
+- **Con el teclado solo** (1440 y 390 px, las cuatro rutas y `/a-medida` con el lujo a la vista): «Saltar al contenido» es lo primero, se
+  ve al enfocarlo y lleva al contenido; todo control tiene el anillo de la paleta (los puntos del muestrario lo dibujan en su etiqueta); el
+  orden sigue la página; el botón del lujo arranca el video sin sonido, con controles, y el foco pasa al video; en el formulario de
+  arrepentimiento, mandar vacío marca los dos campos (`aria-invalid` y su error en `aria-describedby`) y lleva el foco al primero, y una
+  respuesta lleva el foco al mensaje (`aria-live="polite"`). El envío se contestó en el navegador de la prueba, sin ningún servicio real.
+- **Sin JavaScript, con menos movimiento y con `sin-animacion`:** ninguna entrada queda oculta en ninguna página (con JavaScript y
+  `suave`, las entradas aparecen al bajar).
+- **Anotado y no tocado** (es del marco del 6, D117 f): la marca de la cabecera (42 por 32 px) y el salto (40 px de alto) miden menos de
+  44 px; a 390 px el tabulador baja al menú y vuelve arriba al botón de arrepentimiento.

@@ -2099,3 +2099,60 @@ las capturas apaisadas a mitad de palabra y cuatro columnas vacías, D115 a). CL
 vea bien: se saca la combinación. Decisión del controlador, con la revisión de la ronda 1. **Si está mal:** volver a cuatro es cambiar la
 constante y diseñar la fila de tres chicas; si algún sitio ya guardó cuatro capturas, no se va a poder publicar hasta sacar una desde el
 panel (la carga de partida trae tres). **A confirmar por Fabricio.**
+
+## D117: Lo que midió y corrigió la tarea 15: la base del JavaScript, el catálogo fuera del registro y el foco del video (2026-12-30)
+
+**Qué:**
+
+(a) **La base del presupuesto de JavaScript es 220,8 KB comprimidos** (708,1 KB sin comprimir, 11 archivos), medida con
+`sites/axs/pruebas/pesoDeLaPagina.mjs` en `/base-de-medicion`: una página de la vidriera sin secciones (un `Reveal` del paquete con un
+`h1` adentro) dentro del layout de la vidriera, armada solo en una copia de prueba (un `git worktree` descartable en una carpeta de
+`mktemp -d`, construido con `next build` contra el CMS de mentira de abajo), nunca en el repositorio. Su lista de archivos trae Framer
+Motion (un archivo de 38,4 KB comprimidos con las cadenas `framerAppearId` de `motion-dom`), como pide D56 (punto 8). **El presupuesto del
+inicio es 235,8 KB comprimidos, sin Zod** (D41, D49).
+
+(b) **El inicio pasaba el presupuesto por 17,1 KB** (252,9 KB comprimidos): cada página de la vidriera llevaba al navegador los
+componentes de cliente del catálogo (la vitrina, las tiras, el acordeón, el formulario de contacto, entre otros), porque
+`crearRegistroDeLaVidriera` combinaba una copia de `REGISTRO_DE_CATALOGO` y Next sigue todo componente de cliente que importa el árbol
+del servidor, se dibuje o no. Ninguna variante del molde `axs` es del catálogo desde D96 y D106, así que el registro de la vidriera ya
+no lo combina: el inicio baja a **230,8 KB comprimidos** (5 KB debajo del presupuesto), igual que `/planes`, los rubros, `/a-medida`, el
+contacto y la privacidad, que comparten los mismos 11 archivos. Un test fija que el registro dibuja solo variantes del molde `axs` y
+que la página completa (y la vista previa) las dibuja todas. Los otros sitios no cambian: `REGISTRO_DE_CATALOGO` es el mismo.
+
+(c) **Se midió contra un CMS de mentira, no contra el CMS real con la carga inicial.** La carga deja el sitio de Axs en borrador y las
+reglas de publicación no lo dejan publicar (los documentos legales y el WhatsApp son textos de ejemplo, sección 15): publicarlo pedía
+reescribir esos textos, que ya no es la carga inicial. El CMS de mentira (el de las tareas 11 y 14) sirve el contenido de partida
+armado con `contenidoDeLaVidriera()` y `conFotos()` de `tests/soporte/vidriera.ts` (la plantilla, las secciones visibles y los nombres de
+`CAPTURAS_DEL_SITIO_DE_AXS`), las fotos de la maqueta aprobada (los mismos archivos que la carga subiría de una carpeta de capturas),
+la lista de precios de partida y las opciones del alta. Sesgo: responde sin demora ni base de datos, y eso pesa solo al construir y en
+el primer pedido de cada foto al optimizador de Next, que después la guarda; las mediciones se hicieron después de una carga de
+calentamiento, como en producción con el optimizador ya caliente. Las fotos pesan lo mismo que las de la carga.
+
+(d) **Cómo se midió:** el servidor de producción (`output: "standalone"`, D109) en `node .next/standalone/sites/axs/server.js`, con
+`.next/static` copiado al lado como hace el `Dockerfile`, con `OPTIMIZAR_FOTOS_DEL_CMS_LOCAL=1` (D89) al construir y al servir, en una
+copia de trabajo fuera del repositorio (el CMS de mentira en el puerto 3151, el sitio en el 3156). `medirLcp.mjs` con `playwright-core`
+1.59.1 de la caché de npx, a 390 px, cinco cargas por ruta.
+
+(e) **El foco del video del lujo se ve con el anillo de la paleta.** Al tocar «Ver la grabación» el foco pasa al video (D107 f), que
+mostraba el anillo del navegador (azul, de 1 px), no el de la paleta (sección 18). Un anillo en el video quedaba cortado por el
+`overflow-hidden` del marco redondeado, así que lo dibuja el marco (`has-[video:focus-visible]`, 2 px de `--acento-texto` a 3 px, el
+mismo de los enlaces y los botones) y el video apaga el suyo. `--acento-texto` sobre `--fondo-alterno`, el fondo del lujo, da 3:1 o
+más en las dos paletas (lo fija `tests/cabeceraYPie.test.tsx`).
+
+(f) **Lo que se anotó y no se tocó:**
+- **`/legales/arrepentimiento` trae Zod** (28 apariciones, un archivo de 34 KB comprimidos): es la validación del formulario con
+  `PedidoDeArrepentimientoSchema` (D111 e). La página pesa 224,3 KB comprimidos, menos que el inicio, y no tiene presupuesto propio; el
+  «sin Zod» de la sección 17 es del inicio. No carga Framer Motion (es del grupo del marco).
+- **Lo del marco del 6** (la cabecera y la hoja global, que comparte `/alta`): la marca de la cabecera mide 42 por 32 px y el salto al
+  contenido 165 por 40, menos que los 44 px de la sección 18 (pasan el mínimo de 24 px de WCAG 2.2 AA); a 390 px el menú baja a un
+  segundo renglón y el botón de arrepentimiento queda en el primero, así que el tabulador va de la marca al menú (abajo) y vuelve arriba
+  al botón (el orden del documento es el lógico; lo que cambia es lo que se ve). Son de la revisión final del 6, como el 404 (D56,
+  punto 11).
+- **Las fotos van en WebP, no en AVIF:** `next.config.ts` no pide `images.formats` y Next sirve solo WebP. La imagen de la portada a
+  390 px pesa 31,8 KB (el ancho de 640), muy debajo de los 150 KB de la sección 17, que nombra los dos formatos; sumar AVIF es una
+  línea de `next.config.ts` y un primer pedido más lento de cada foto. No hace falta para el presupuesto.
+
+**Por qué:** es la tarea 15 (sección 17 y 18 del diseño): la base se anota (D41, D49, D56) y lo que es de la vidriera se corrige hasta que
+pase. **Si está mal:** (b) volver a combinar el catálogo es una línea de `lib/registro.ts`, y el inicio vuelve a pasarse; (c) medir
+contra el CMS real pide publicar el sitio de Axs con los textos legales revisados (sección 15) y correr `medirLcp.mjs` otra vez; (e)
+volver al anillo del navegador es quitar dos clases. [Propuesta]

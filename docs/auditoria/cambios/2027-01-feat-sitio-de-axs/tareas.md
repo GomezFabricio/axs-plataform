@@ -1022,25 +1022,32 @@ aprobada (tarea 6b).
 - Create: `sites/axs/pruebas/medirLcp.mjs`, `sites/axs/pruebas/pesoDeLaPagina.mjs` (adaptado de Sabrina a cada ruta)
 - Create: `sites/axs/tests/{sinTerceros,estructura}.test.ts(x)`
 
-- [ ] **Step 1: Tests, en rojo:** `el HTML del build no pide nada de otro origen` (recorre `src`, `href` de `link` y
+- [x] **Step 1: Tests, en rojo:** `el HTML del build no pide nada de otro origen` (recorre `src`, `href` de `link` y
   `script`, e `iframe` de cada página de `.next/server/app/`, y solo acepta el propio y el del CMS); `cada página de la
   vidriera tiene un h1, main, nav, header, footer y el enlace «Saltar al contenido» como primer enfocable` (el 404 del 6
   queda fuera: no tiene salto ni `h1`, y es de la revisión final del 6, D56); `toda imagen tiene texto alternativo`.
-- [ ] **Step 2: Correrlos y verlos fallar** (sin build, el test de terceros se salta con un aviso, como el de peso de
-  Sabrina).
-- [ ] **Step 3: Implementar `medirLcp.mjs`:** `playwright-core` 1.59.1 de fuera de las dependencias, 390 px, CDP con red de
+- [x] **Step 2: Correrlos y verlos fallar** (sin build, el test de terceros se salta con un aviso, como el de peso de
+  Sabrina). Sin build, el de terceros se salta con su aviso. Los de estructura pasaron de entrada (lo construido ya cumplía): el
+  rojo se vio rompiendo a mano cada regla (sin salto, el salto después de la cabecera o hacia nada, sin `main`, `header`, `footer`
+  o `nav`, `/planes` sin `h1`, una foto sin texto alternativo) y el de terceros, con un script, un iframe y un `@import` de otro
+  origen puestos en el build.
+- [x] **Step 3: Implementar `medirLcp.mjs`:** `playwright-core` 1.59.1 de fuera de las dependencias, 390 px, CDP con red de
   1,6 Mbps y 150 ms y CPU por 4, cinco cargas por ruta, la mediana de LCP y CLS; sale con 0 si las rutas pasan los
   presupuestos de la sección 17 del diseño y con 1 si alguna no, diciendo cuál y por cuánto.
-- [ ] **Step 4: Medir la base:** ni el 404 ni `/alta` cargan Framer Motion (D56): armar en una copia de prueba (`mktemp
+- [x] **Step 4: Medir la base:** ni el 404 ni `/alta` cargan Framer Motion (D56): armar en una copia de prueba (`mktemp
   -d`, nunca en el repositorio) una página de la vidriera sin secciones, con su layout y `Reveal`, medirla con
   `pesoDeLaPagina.mjs` y comprobar en su lista de archivos que Framer Motion está. Anotar la cifra y de qué página salió en
-  `decisiones.md`; el presupuesto del inicio es esa cifra más 15 KB comprimidos (D41, D49).
-- [ ] **Step 5: Medir** `/`, `/planes`, `/rubros/perfumerias` y `/legales/arrepentimiento` en `next start` con el CMS y la
+  `decisiones.md`; el presupuesto del inicio es esa cifra más 15 KB comprimidos (D41, D49). 220,8 KB, con Framer Motion; el
+  presupuesto, 235,8 KB (D117 a).
+- [x] **Step 5: Medir** `/`, `/planes`, `/rubros/perfumerias` y `/legales/arrepentimiento` en `next start` con el CMS y la
   carga inicial; correr `pesoDeLaPagina.mjs`. Corregir lo que sea de la vidriera hasta que pasen; si lo que no entra es
-  la base del 6, se anota y no se toca. Los números van al `## Cierre` del README.
-- [ ] **Step 6: Accesibilidad a mano:** la auditoría de Lighthouse de Chrome en las mismas rutas y un recorrido solo con
-  el teclado (foco visible, orden, el video, el formulario de arrepentimiento). Anotar el resultado.
-- [ ] **Step 7: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `test(sitio-de-axs): rendimiento, accesibilidad y sin terceros`
+  la base del 6, se anota y no se toca. Los números van al `## Cierre` del README. Con el servidor de producción y un CMS de
+  mentira con el contenido de partida (la carga deja el sitio en borrador, D117 c). El inicio pasaba por 17,1 KB: el registro de la
+  vidriera sin el del catálogo lo deja en 230,8 KB (D117 b). LCP, CLS y la imagen de la portada, dentro.
+- [x] **Step 6: Accesibilidad a mano:** la auditoría de Lighthouse de Chrome en las mismas rutas y un recorrido solo con
+  el teclado (foco visible, orden, el video, el formulario de arrepentimiento). Anotar el resultado. Lighthouse da 100 en todas;
+  el video mostraba el anillo del navegador y ahora el de la paleta, en su marco (D117 e); lo del marco del 6, anotado (D117 f).
+- [x] **Step 7: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `test(sitio-de-axs): rendimiento, accesibilidad y sin terceros`
 
 ---
 
