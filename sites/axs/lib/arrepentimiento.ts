@@ -1,5 +1,6 @@
 import { completarMarcas } from "./marcas";
-import { TEXTOS_DEL_SITIO } from "./textos";
+import { sePuedeIndexar } from "./sitio";
+import { CONTACTO_DE_EJEMPLO, TEXTOS_DEL_SITIO } from "./textos";
 
 /**
  * La página del botón de arrepentimiento (`RUTA_DEL_ARREPENTIMIENTO`, tarea 12b, sección 15 del diseño): adónde manda su formulario, qué
@@ -40,3 +41,21 @@ export const OTROS_CAMINOS = [
   { direccion: `mailto:${T.correoDeAxs}`, texto: T.correoDeAxs },
   { direccion: `https://wa.me/${T.whatsappDeAxs.numero}`, texto: T.whatsappDeAxs.texto },
 ] as const;
+
+/**
+ * La guarda del correo y el WhatsApp de ejemplo (D112): con la señal de indexar (`sePuedeIndexar()`, la de producción), si alguno de los dos
+ * sigue siendo el de ejemplo (`CONTACTO_DE_EJEMPLO`), lanza con un mensaje que nombra los textos que faltan. La página la llama al armarse,
+ * así el build de producción no pasa con un correo o un número que no son de Axs. Sin la señal (desarrollo, la copia de prueba), no hace nada.
+ */
+export function comprobarElContactoDeAxs(contacto: { correo: string; whatsapp: string } = { correo: T.correoDeAxs, whatsapp: T.whatsappDeAxs.numero }): void {
+  if (!sePuedeIndexar()) return;
+  const deEjemplo = [
+    ...(contacto.correo === CONTACTO_DE_EJEMPLO.correo ? ["correoDeAxs"] : []),
+    ...(contacto.whatsapp === CONTACTO_DE_EJEMPLO.whatsapp ? ["whatsappDeAxs"] : []),
+  ];
+  if (deEjemplo.length > 0) {
+    throw new Error(
+      `El botón de arrepentimiento tiene el contacto de ejemplo: cambiá ${deEjemplo.join(" y ")} de TEXTOS_DEL_SITIO.formularioDeArrepentimiento (lib/textos.ts) por los reales de Axs antes de publicar.`,
+    );
+  }
+}

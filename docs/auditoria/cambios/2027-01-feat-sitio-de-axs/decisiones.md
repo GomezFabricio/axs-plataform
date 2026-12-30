@@ -1879,3 +1879,25 @@ la tarea no decía de dónde sacar el plazo. **Si está mal:** (a) otra fuente d
 `axsLegales`; (b) quitar la marca es una entrada de `MARCAS_DE_AXS` y una oración de la plantilla; (c) sin el mínimo de la ley, «el plazo que
 fija la ley» es una línea de `lib/textos.ts`; (d) volver al `h1` del enlace es una línea, con el documento repitiéndolo. **A confirmar por
 Fabricio:** (f) el correo y el WhatsApp reales; (d) el título de la página. [Propuesta]
+
+## D112: La ronda 1 de la revisión de la tarea 12b: `{plazo}` solo en el arrepentimiento y el contacto de ejemplo que no se publica (2026-12-30)
+
+**Qué:** (a) **`{plazo}` va por documento.** Corrige D111 (b): el camino de `MARCAS_DE_AXS` valía para los dos documentos, así que la privacidad
+aceptaba `{plazo}` y su página lo mostraba tal cual. La entrada sale de `MARCAS_DE_AXS` (vuelve a sus seis caminos) y las marcas de los
+apartados legales pasan a `MARCAS_DE_LOS_DOCUMENTOS_LEGALES` (`privacidad: []`, `arrepentimiento: ["{plazo}"]`, en
+`catalogo/axs/claves.ts`, también por la entrada liviana). Una regla nueva de cada guardado en `reglas/axs.ts` (sin importar nada más que
+`@axs/cms-client`, así no se arma el ciclo de D80) rechaza en la privacidad cualquier marca, con «La marca {plazo} no existe en este texto.
+Este documento no admite marcas.», y en el arrepentimiento cualquier otra que no sea `{plazo}`. Antes, los apartados legales no se miraban:
+una llave en la privacidad ahora se rechaza (el contenido guardado de hoy, la carga del sitio de Axs, no lleva ninguna). (b) **La red del
+sitio:** `AxsDocumentoLegal` nunca dibuja una marca sin llenar. Sin `valores`, `{plazo}` dice el mínimo de la ley (como la página del botón
+sin el CMS), y cualquier otra marca que quede se quita con su espacio (`sinMarcasSueltas`, en `lib/marcas.ts`). Esto corrige lo que decía D109
+(d) («deja tal cual las marcas sin valor»), y cubre también la vista previa de la tarea 13, que dibuja los dos documentos sin `valores`.
+(c) **El contacto de ejemplo no se publica.** El correo y el WhatsApp de Axs del `<noscript>` y del error salen de `CONTACTO_DE_EJEMPLO`
+(`lib/textos.ts`), no de una copia. Con la señal de indexar (`sePuedeIndexar()`), la página lanza al armarse si alguno sigue siendo el de
+ejemplo (`comprobarElContactoDeAxs`, en `lib/arrepentimiento.ts`), con un mensaje en castellano que nombra `correoDeAxs` y `whatsappDeAxs`:
+así el build de producción falla. Sin la señal (desarrollo, la copia de prueba), la página se arma igual. Queda en `tareas.md` como pendiente
+de Fabricio: pasar los reales.
+
+**Por qué:** Important 1 y 2 de la revisión de la tarea 12b; los arreglos, del controlador. **Si está mal:** (a) volver a una sola entrada
+es devolverla a `MARCAS_DE_AXS` y borrar la regla por documento; (b) dejar las marcas a la vista es quitar `sinMarcasSueltas`; (c) publicar
+con los de ejemplo es quitar la llamada de la página, pero entonces el sitio publicado da un contacto que no es de Axs. [Propuesta]

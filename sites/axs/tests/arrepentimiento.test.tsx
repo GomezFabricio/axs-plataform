@@ -8,9 +8,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { olvidarLasOpciones } from "@/lib/alta/opciones";
 import { olvidarLosPrecios } from "@/lib/alta/precios";
-import { accionDelFormularioDeArrepentimiento, plazoDeArrepentimiento } from "@/lib/arrepentimiento";
+import { accionDelFormularioDeArrepentimiento, comprobarElContactoDeAxs, plazoDeArrepentimiento } from "@/lib/arrepentimiento";
 import { parrafosDe } from "@/lib/legales";
-import { TEXTOS_DEL_SITIO } from "@/lib/textos";
+import { CONTACTO_DE_EJEMPLO, TEXTOS_DEL_SITIO } from "@/lib/textos";
 import { ORIGEN_DEL_CMS, PRECIOS, RAIZ_DEL_SITIO, cmsDeMentira, contenidoDeLaVidriera, documentoDe, enlacesA } from "./soporte/vidriera";
 
 /**
@@ -316,6 +316,32 @@ describe("los metadatos", () => {
     expect(datos.robots).toEqual({ index: true, follow: true });
     expect(datos.alternates).toEqual({ canonical: RUTA_DEL_ARREPENTIMIENTO });
     expect(String(datos.metadataBase)).toBe("https://axs.com.ar/");
+  });
+});
+
+describe("el correo y el WhatsApp de ejemplo (D112)", () => {
+  it("con la señal de indexar, la página lanza si el correo o el WhatsApp de Axs son los de ejemplo: el build de producción no pasa", async () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", "https://axs.com.ar");
+    vi.stubEnv("INDEXAR_SITIO_DE_AXS", "1");
+    responder();
+
+    await expect((await pagina()).default()).rejects.toThrow(/correoDeAxs[\s\S]*whatsappDeAxs|whatsappDeAxs[\s\S]*correoDeAxs/);
+    expect(() => comprobarElContactoDeAxs({ correo: CONTACTO_DE_EJEMPLO.correo, whatsapp: "5493704111111" })).toThrow(/correoDeAxs/);
+    expect(() => comprobarElContactoDeAxs({ correo: "arrepentimiento@axs.com.ar", whatsapp: CONTACTO_DE_EJEMPLO.whatsapp })).toThrow(/whatsappDeAxs/);
+    expect(() => comprobarElContactoDeAxs({ correo: "arrepentimiento@axs.com.ar", whatsapp: "5493704111111" })).not.toThrow();
+  });
+
+  it("sin la señal (desarrollo, la copia de prueba), la página se dibuja con los de ejemplo", async () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", "https://axs.com.ar");
+    responder();
+
+    await expect((await pagina()).default()).resolves.toBeTruthy();
+    expect(() => comprobarElContactoDeAxs({ correo: CONTACTO_DE_EJEMPLO.correo, whatsapp: CONTACTO_DE_EJEMPLO.whatsapp })).not.toThrow();
+  });
+
+  it("los textos de hoy son los de ejemplo, de la constante compartida, no una copia", () => {
+    expect(T.correoDeAxs).toBe(CONTACTO_DE_EJEMPLO.correo);
+    expect(T.whatsappDeAxs.numero).toBe(CONTACTO_DE_EJEMPLO.whatsapp);
   });
 });
 

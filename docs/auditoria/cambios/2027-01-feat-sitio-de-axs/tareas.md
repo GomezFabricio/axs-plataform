@@ -931,6 +931,9 @@ aprobada (tarea 6b) solo para su aspecto: la ruta y el formulario no dependen de
   de servidor (falla el test de la llamada desde el navegador); quitar `method="post"` o el `action` (falla el test sin
   JavaScript).
 - [ ] **Step 6: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): formulario de arrepentimiento sin sesión`
+- [ ] **Pendiente de Fabricio:** el correo y el WhatsApp reales de Axs para el botón de arrepentimiento (`correoDeAxs` y
+  `whatsappDeAxs` de `TEXTOS_DEL_SITIO.formularioDeArrepentimiento`, hoy los de `CONTACTO_DE_EJEMPLO`). Con la señal de indexar, el build no
+  pasa hasta que se cambien (D112).
 
 ---
 

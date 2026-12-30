@@ -14,7 +14,7 @@ import {
   DEBAJO_DE_LA_INTRO,
   TITULO_DE_PAGINA,
 } from "@/components/vidriera/clases";
-import { accionDelFormularioDeArrepentimiento, plazoDeArrepentimiento } from "@/lib/arrepentimiento";
+import { accionDelFormularioDeArrepentimiento, comprobarElContactoDeAxs, plazoDeArrepentimiento } from "@/lib/arrepentimiento";
 import { leerVidriera } from "@/lib/contenido";
 import { completarMarcas } from "@/lib/marcas";
 import { metadatosSinElCms, tituloConLaMarca } from "@/lib/metadatos";
@@ -60,6 +60,8 @@ async function documentoDelArrepentimiento(): Promise<DocumentoLegal | null> {
  * el grupo `(marco)` no carga la regla de `vidriera.css` que deja un solo aire entre dos secciones `base`, y el documento ya trae el suyo.
  */
 export default async function PaginaDelArrepentimiento() {
+  // Con la señal de indexar, el correo y el WhatsApp de ejemplo no se publican: el build de producción falla acá (D112).
+  comprobarElContactoDeAxs();
   const [documento, precios] = await Promise.all([documentoDelArrepentimiento(), leerPrecios()]);
   const plazo = plazoDeArrepentimiento(precios?.diasDeArrepentimiento);
   return (

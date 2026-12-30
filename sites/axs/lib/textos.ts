@@ -3,6 +3,14 @@
  * (D29, D57: cambian con el formulario, no con el negocio) y van en `alta`; los de los correos y las condiciones son parámetros del
  * CMS. Voseo, sin raya larga. El proyecto 7 suma acá los de sus páginas (`vidriera`).
  */
+/**
+ * El correo y el WhatsApp de ejemplo de Axs (D111 f, D112): el número es el de las plantillas, que no es de nadie. Los usa el botón de
+ * arrepentimiento hasta que Fabricio pase los reales; con la señal de indexar (`INDEXAR_SITIO_DE_AXS=1`), la página se niega a armarse
+ * mientras sigan siendo estos (`comprobarElContactoDeAxs`). Para publicar, se escriben los reales en `formularioDeArrepentimiento` y esto
+ * queda solo para la comprobación.
+ */
+export const CONTACTO_DE_EJEMPLO = { correo: "hola@axs.com.ar", whatsapp: "5493704000000" } as const;
+
 export const TEXTOS_DEL_SITIO = {
   marca: "Axs",
   /** Para quien navega con teclado: salta la cabecera. */
@@ -69,9 +77,9 @@ export const TEXTOS_DEL_SITIO = {
     },
     /** Lo que se ve sin JavaScript (en el `<noscript>`) y con el error de red: otros dos caminos, sin el panel (que pide iniciar sesión). */
     otrosCaminos: "También podés pedirlo por correo o por WhatsApp:",
-    /** **A confirmar por Fabricio antes de publicar (D111):** el correo y el WhatsApp de Axs. El número es el de las plantillas, que no es de nadie. */
-    correoDeAxs: "hola@axs.com.ar",
-    whatsappDeAxs: { numero: "5493704000000", texto: "WhatsApp: +54 9 370 400-0000" },
+    /** **Pendiente de Fabricio (D112):** el correo y el WhatsApp reales de Axs. Hoy son los de ejemplo, y el build con la señal de indexar no pasa. */
+    correoDeAxs: CONTACTO_DE_EJEMPLO.correo,
+    whatsappDeAxs: { numero: CONTACTO_DE_EJEMPLO.whatsapp, texto: "WhatsApp: +54 9 370 400-0000" },
   },
   /** Los textos del recorrido del alta: las tareas 14, 16 y 17 los suman. */
   alta: {
