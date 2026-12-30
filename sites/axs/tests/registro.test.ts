@@ -7,7 +7,8 @@ import { PRECIOS, contenidoDeLaVidriera } from "./soporte/vidriera";
 /**
  * Qué componente dibuja cada sección de la vidriera (D39): el catálogo y, desde las tareas 8 a 12, las exclusivas con los precios, los
  * textos de precio y las opciones del alta atados. La tarea 8 suma la portada, el panel y el cierre (los mismos en toda página) y los
- * resúmenes del inicio.
+ * resúmenes del inicio. Desde D96 y D106 las secciones del catálogo del molde tienen componentes de Axs, y desde D117 el registro del
+ * catálogo ya no entra.
  */
 
 const planes = contenidoDeLaVidriera().secciones.find((seccion) => seccion.tipo === "axsPlanes");
@@ -26,6 +27,22 @@ describe("el registro de la vidriera", () => {
           }
         }
       }
+    }
+  });
+
+  it("no trae el catálogo: solo variantes del molde axs, así sus componentes de cliente no llegan al JavaScript de cada página (D117)", () => {
+    const delMolde = new Set(Object.entries(MOLDE_AXS.tipos).flatMap(([tipo, variantes]) => (variantes as readonly string[]).map((variante) => `${tipo}.${variante}`)));
+    for (const pagina of ["inicio", "completa"] as const) {
+      const registro = crearRegistroDeLaVidriera({ precios: PRECIOS, textosDePrecio: TEXTOS!, opciones: null, textoDelBotonSinAlta: null, destinosConPagina: ["planes"] }, pagina);
+      const dibujadas = Object.entries(registro).flatMap(([tipo, variantes]) => Object.keys(variantes ?? {}).map((variante) => `${tipo}.${variante}`));
+
+      expect(dibujadas.filter((variante) => !delMolde.has(variante)), pagina).toEqual([]);
+    }
+    // La página completa (y la vista previa, que la usa) dibuja todas las del molde.
+    const completa = crearRegistroDeLaVidriera({ precios: PRECIOS, textosDePrecio: TEXTOS!, opciones: null, textoDelBotonSinAlta: null, destinosConPagina: ["planes"] }, "completa");
+    for (const variante of delMolde) {
+      const [tipo, nombre] = variante.split(".") as [string, string];
+      expect((completa as Record<string, Record<string, unknown> | undefined>)[tipo]?.[nombre], variante).toBeTypeOf("function");
     }
   });
 

@@ -116,7 +116,10 @@ function Grabacion({ seccion, descritoPor, marco }: { seccion: SeccionDeAxsLujo;
     return <FotoDeLaVidriera medio={seccion.poster} sizes="(max-width: 1080px) 420px, 30vw" forma="vertical" motivo="video" recorte={{ marco, foco: "object-center" }} />;
   }
   return (
-    <div className={`relative overflow-hidden rounded-[var(--radio-lg)] ${SOMBRA_DE_CAPTURA} ${marco}`}>
+    // El foco del video se ve en el marco: el `overflow-hidden` del redondeo cortaría un anillo dibujado en el video (sección 18).
+    <div
+      className={`relative overflow-hidden rounded-[var(--radio-lg)] has-[video:focus-visible]:outline-2 has-[video:focus-visible]:outline-offset-[3px] has-[video:focus-visible]:outline-[var(--acento-texto)] ${SOMBRA_DE_CAPTURA} ${marco}`}
+    >
       <ReproductorDelLujo
         video={seccion.video.url}
         poster={poster?.url}

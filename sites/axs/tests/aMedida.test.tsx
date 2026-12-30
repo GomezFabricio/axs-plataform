@@ -317,6 +317,17 @@ describe("el lujo", () => {
     expect(documentoDeLaDescripcion(video)).toBe(LUJO.texto);
   });
 
+  it("con el foco en el video, el anillo de la paleta rodea su marco y el del navegador no se dibuja (sección 18, D117)", async () => {
+    const video = seccion(await dibujar({ contenido: conLujo() }), "axsLujo").querySelector("video");
+    const marco = video?.parentElement?.parentElement;
+
+    // El marco recorta lo de adentro (`overflow-hidden`): un anillo en el video quedaría cortado, así que lo dibuja el marco.
+    expect(clasesDe(marco)).toEqual(
+      expect.arrayContaining(["overflow-hidden", "has-[video:focus-visible]:outline-2", "has-[video:focus-visible]:outline-offset-[3px]", "has-[video:focus-visible]:outline-[var(--acento-texto)]"]),
+    );
+    expect(clasesDe(video)).toContain("focus-visible:outline-none");
+  });
+
   it("sin JavaScript no hay botón: el video se mira con los controles del navegador", async () => {
     const lujo = seccion(await dibujar({ contenido: conLujo() }), "axsLujo");
 

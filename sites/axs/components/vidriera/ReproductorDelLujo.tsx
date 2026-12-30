@@ -67,7 +67,8 @@ export function ReproductorDelLujo({
         preload="none"
         playsInline
         aria-describedby={descritoPor}
-        className="block h-full w-full object-cover"
+        // El anillo lo dibuja el marco de `AxsLujo`, con el color de la paleta: el del navegador no.
+        className="block h-full w-full object-cover focus-visible:outline-none"
       />
       {conJavaScript && !pedido ? (
         <button

@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { combinarRegistros, REGISTRO_DE_CATALOGO, type Registro } from "@axs/secciones";
+import { combinarRegistros, type Registro } from "@axs/secciones";
 import type { ContenidoDeSitio, PreciosPublicos, SeccionDeAxsPlanes } from "@axs/cms-client";
 import type { DestinoDelEnlaceSecundario } from "@axs/cms-client/claves";
 import { AxsAMedidaCompleta } from "@/components/vidriera/AxsAMedidaCompleta";
@@ -54,6 +54,10 @@ export function datosDelRegistroDe(contenido: ContenidoDeSitio, precios: Precios
  * Las secciones del catálogo que la vidriera dibuja con componentes propios (D96, D106): el propósito, los pasos, las preguntas, los
  * testimonios y el contacto, todas las del molde `axs`, con el diseño de la maqueta y sobre la grilla de la página. Los del catálogo traen su propio ancho centrado, sus rellenos y sus títulos, y no
  * cambian porque los usan los otros sitios.
+ *
+ * El registro del catálogo no se combina (D117): ninguna variante del molde `axs` es suya, y con él cada página de la vidriera llevaba
+ * al navegador sus componentes de cliente (la vitrina, las tiras, el acordeón y el formulario del catálogo), unos 22 KB comprimidos que
+ * no dibujaba nunca y que sacaban al inicio de su presupuesto de JavaScript (sección 17).
  */
 const PROPIAS_DE_AXS = {
   proposito: { frase: AxsProposito },
@@ -62,12 +66,6 @@ const PROPIAS_DE_AXS = {
   testimonios: { destacadoYLista: AxsTestimonios },
   contacto: { formulario: AxsContacto },
 } as const satisfies Registro;
-
-/**
- * El registro del catálogo sin los tipos que la vidriera dibuja con los suyos: `combinarRegistros` no deja que dos registros dibujen la
- * misma variante. Es una copia: el del catálogo, que comparten todos los sitios, queda igual.
- */
-const CATALOGO_SIN_LAS_PROPIAS: Registro = Object.fromEntries(Object.entries(REGISTRO_DE_CATALOGO).filter(([tipo]) => !Object.hasOwn(PROPIAS_DE_AXS, tipo)));
 
 /**
  * Qué componente dibuja cada sección de la vidriera, con los datos atados a los componentes que los muestran, como
@@ -101,5 +99,5 @@ export function crearRegistroDeLaVidriera(datos: DatosDelRegistro, pagina: "inic
     axsLujo: { grabacion: (propiedades) => createElement(AxsLujo, { ...propiedades, precios, textosDePrecio }) },
     axsLegales: { documento: AxsLegales },
   };
-  return combinarRegistros(CATALOGO_SIN_LAS_PROPIAS, PROPIAS_DE_AXS, deTodaPagina, pagina === "inicio" ? delInicio : completas);
+  return combinarRegistros(PROPIAS_DE_AXS, deTodaPagina, pagina === "inicio" ? delInicio : completas);
 }
