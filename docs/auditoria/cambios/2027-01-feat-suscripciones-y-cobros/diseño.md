@@ -849,6 +849,7 @@ export const PreciosPublicosSchema = z.object({
   vigenteDesde: z.string(),                           // AAAA-MM-DD
   proximaLista: z.object({ vigenteDesde: z.string() }).nullable(),
   descuentoAnual: z.number().int(),                   // 20
+  diasDeArrepentimiento: z.number().int().positive().optional(), // 10: el parámetro de cobros (D111 del sitio de Axs)
   planes: z.array(z.object({
     clave: z.enum(CLAVES_DE_PLAN),
     nombre: z.string(),
@@ -870,7 +871,7 @@ export type PreciosPublicos = z.infer<typeof PreciosPublicosSchema>;
 export function obtenerPrecios(opciones?: OpcionesCliente): Promise<PreciosPublicos>;  // revalidate 300
 ```
 
-El sitio de Axs no escribe ningún precio ni nombre de plan: los lee de acá.
+El sitio de Axs no escribe ningún precio ni nombre de plan: los lee de acá. También el plazo de arrepentimiento, que dice la página del botón (opcional: un CMS de antes no lo manda).
 
 **El botón de arrepentimiento** (sección 14, D55) va en la primera pantalla del sitio de Axs y llama:
 

@@ -6,6 +6,7 @@ import { MENSAJE_DE_PRECIOS_NO_DISPONIBLES } from "@/cobros/textos";
 import { probarCupon } from "@/cobros/servicios/cuponesFallidos";
 import { diaArgentino, sumarDias } from "@/cobros/dominio/periodos";
 import type { ListaDePrecios } from "@/payload-types";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import {
   crearClienta,
   crearCupon,
@@ -139,6 +140,7 @@ describe("GET /api/cobros/precios", () => {
       vigenteDesde: dentroDe(-1),
       proximaLista: null,
       descuentoAnual: 20,
+      diasDeArrepentimiento: 10,
       planes: [
         { clave: "generico", nombre: "Plan genérico", descripcion: "El plan genérico de prueba.", pagoInicial: 0, cuotasDelPagoInicial: 1, mensual: 29900, anual: 287040 },
         { clave: "aMedida", nombre: "Plan a medida", descripcion: "El plan a medida de prueba.", pagoInicial: 300000, cuotasDelPagoInicial: 3, mensual: 49900, anual: 479040 },
@@ -151,6 +153,17 @@ describe("GET /api/cobros/precios", () => {
         { clave: "productoDeLujo", nombre: "Producto nuevo en una sección de lujo", descripcion: "Producto nuevo en una sección de lujo de prueba", monto: 40000, desde: true },
       ],
     });
+  });
+
+  it("dicen el plazo de arrepentimiento de los parámetros de cobros, para la página del botón (D111 del sitio de Axs)", async () => {
+    await lista(dentroDe(-1));
+    await payload.updateGlobal({ slug: "parametros", data: { cobros: { diasDeArrepentimiento: 14 } }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    try {
+      const precios = PreciosPublicosSchema.parse(await (await pedirPrecios()).json());
+      expect(precios.diasDeArrepentimiento).toBe(14);
+    } finally {
+      await payload.updateGlobal({ slug: "parametros", data: { cobros: { diasDeArrepentimiento: 10 } }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    }
   });
 
   it("se pueden guardar cinco minutos y no se guarda un rechazo", async () => {

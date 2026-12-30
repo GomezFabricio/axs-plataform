@@ -136,6 +136,14 @@ describe("los esquemas", () => {
     expect(PreciosPublicosSchema.safeParse({ ...PRECIOS, moneda: "USD" }).success).toBe(false);
   });
 
+  it("el plazo de arrepentimiento viene en días enteros, y sin él los precios siguen valiendo (un CMS de antes no lo manda)", () => {
+    expect(PreciosPublicosSchema.parse({ ...PRECIOS, diasDeArrepentimiento: 10 }).diasDeArrepentimiento).toBe(10);
+    expect(PreciosPublicosSchema.parse(PRECIOS).diasDeArrepentimiento).toBeUndefined();
+    expect(PreciosPublicosSchema.safeParse({ ...PRECIOS, diasDeArrepentimiento: 10.5 }).success).toBe(false);
+    expect(PreciosPublicosSchema.safeParse({ ...PRECIOS, diasDeArrepentimiento: 0 }).success).toBe(false);
+    expect(PreciosPublicosSchema.safeParse({ ...PRECIOS, diasDeArrepentimiento: "10" }).success).toBe(false);
+  });
+
   it("salen por el barril las funciones y los esquemas", () => {
     for (const nombre of [
       "obtenerPrecios",
