@@ -163,7 +163,7 @@ export function cmsDeMentira(respuestas: { contenido?: Respuesta; precios?: Resp
  * Los archivos que suma el proyecto 7 (D56, punto 12): las páginas y los componentes de la vidriera y los `lib/` que suma. No el marco
  * del 6 (su pie escribe `/alta/condiciones`) ni `lib/alta/`. Cada tarea que suma un `lib/` lo agrega acá.
  */
-export const LIB_DE_LA_VIDRIERA = ["sitio", "contenido", "precios", "rubros", "legales", "marcas", "registro", "metadatos", "paginas", "textosDePrecio"] as const;
+export const LIB_DE_LA_VIDRIERA = ["sitio", "contenido", "precios", "rubros", "legales", "marcas", "registro", "metadatos", "paginas", "textosDePrecio", "arrepentimiento"] as const;
 
 export function archivosDeLaVidriera(): string[] {
   return [
@@ -171,6 +171,8 @@ export function archivosDeLaVidriera(): string[] {
     // El mapa del sitio y `robots.txt` (tarea 12) van en la raíz de `app/`, fuera del grupo.
     join(RAIZ_DEL_SITIO, "app", "sitemap.ts"),
     join(RAIZ_DEL_SITIO, "app", "robots.ts"),
+    // La página del botón de arrepentimiento (tarea 12b) va en el grupo del marco, que el resto es del 6.
+    join(RAIZ_DEL_SITIO, "app", "(marco)", "legales", "arrepentimiento", "page.tsx"),
     ...archivosDe(join(RAIZ_DEL_SITIO, "components", "vidriera"), [".ts", ".tsx"]),
     ...LIB_DE_LA_VIDRIERA.map((nombre) => join(RAIZ_DEL_SITIO, "lib", `${nombre}.ts`)),
   ];

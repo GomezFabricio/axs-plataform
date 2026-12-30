@@ -1824,3 +1824,58 @@ deja así: pasa solo con la indexación encendida y es una lectura. El comentari
 **Por qué:** Important 1 y Minor 2 de la revisión de la tarea 12; el arreglo del catálogo, decisión del controlador. **Si está mal:** (a)
 otro texto para el enlace sin JavaScript pide un campo en `contacto` y su migración; (b) una caché del mapa es `unstable_cache` sobre la
 lectura del contenido. [Propuesta]
+
+## D111: Lo que decidió la tarea 12b al construir el botón de arrepentimiento (2026-12-30)
+
+**Qué:**
+
+(a) **El plazo llega con los precios públicos.** Ningún contrato público del CMS decía `cobros.diasDeArrepentimiento` (D87 c pedía mostrarlo), y
+el sitio no lee el global de parámetros. `GET /api/cobros/precios` suma `diasDeArrepentimiento` (lo lee `diasDeCobros`, como el resto de los
+cobros) y `PreciosPublicosSchema` lo acepta como entero positivo **opcional**: un CMS de antes no lo manda y los precios no se pierden por eso.
+La sección 19 del diseño de cobros lo anota. Es un campo nuevo de una respuesta que ya existía: no cambia ni quita nada de lo que leen el alta
+y la vidriera. Con la lista de precios sin vigente (503) el plazo tampoco llega, y la página lo dice como sin el CMS.
+
+(b) **La marca `{plazo}`.** El texto de partida del documento `arrepentimiento` decía «dentro del plazo que fija la ley», sin marca, así que la
+de la revisión de la tarea 12 no existía: se crea. `MARCAS_DE_AXS` suma `axsLegales.documentos.apartados.texto: ["{plazo}"]` (`MarcaDeAxs`
+suma `{plazo}`), la regla de cada guardado rechaza ahí cualquier otra marca, la ayuda del campo en el panel lo dice, y el primer apartado de
+partida pasa a «Tenés {plazo} desde tu primer pago para arrepentirte de tu contratación, sin explicar el motivo.» (sigue con `reemplazar`:
+lo revisa un abogado). El valor es una frase, «10 días corridos», y no solo el número, para que el texto se lea bien también sin el dato. El
+camino es el de los dos documentos: la privacidad también admitiría `{plazo}`, pero su página no la llena (no lee los precios).
+
+(c) **Sin el dato, el mínimo de la ley.** Con el CMS caído, con los precios sin el campo o sin lista vigente, la página dice «al menos 10 días
+corridos» (`plazoSinDato`) en el texto de arriba y en la marca del documento: es el mínimo del artículo 34 de la Ley 24.240, el piso del
+parámetro (`minimo: 10`), así que es cierto con cualquier valor guardado y no inventa uno. No es un parámetro de negocio escrito en el código:
+el valor elegido por Axs sigue saliendo del CMS.
+
+(d) **La página.** En `app/(marco)/legales/arrepentimiento/page.tsx`, con `revalidate = 60`. El `h1` es «Arrepentimiento de la contratación»
+(el título de las páginas del arrepentimiento del CMS, la que responde sin JavaScript), no «Botón de arrepentimiento»: así se llama el
+documento de partida que va debajo como `h2`, y la página no repite el mismo título dos veces; el enlace de la cabecera y del pie sigue
+diciendo «Botón de arrepentimiento». Debajo del título, una fila de la grilla con filete, como los apartados del documento (D102): el plazo y
+qué hacer en la columna angosta de la izquierda, el formulario en la ancha. El grupo `(marco)` no carga `vidriera.css`: con el documento, la
+sección del formulario no suma su aire de abajo y el documento pone el suyo (un solo aire, D102). Los metadatos no leen el CMS
+(`metadatosSinElCms`, en `lib/metadatos.ts`: el título tal cual con la marca, la canónica y el `index` de siempre, sin imagen).
+
+(e) **El formulario** (`AxsFormularioDeArrepentimiento`). Sin JavaScript, `<form method="post" action>` a la dirección pública del CMS
+(`accionDelFormularioDeArrepentimiento`, en `lib/arrepentimiento.ts`, B4), con la validación del navegador (`required`, `type="email"`,
+`maxLength` del esquema): ningún dato va en la dirección. Con JavaScript, `noValidate` (con `useSyncExternalStore`, como el reproductor del
+lujo) y la validación de `PedidoDeArrepentimientoSchema`, el mismo esquema que el CMS; cada campo con `aria-invalid="false"` hasta el primer
+envío y su error en `aria-describedby` solo mientras está mal, y el foco al primero con error (modern-web-guidance, `forms` y
+`accessible-error-announcement`). `pedirArrepentimiento` va con lo escrito tal cual (el CMS recorta). El mensaje del CMS sale en una región
+`aria-live` que ya estaba y recibe el foco; el formulario se va. Un 429 dice «muchos pedidos seguidos»; cualquier otra falla, el error de red.
+Las dos suman el correo y el WhatsApp de Axs, los mismos del `<noscript>`, y el foco va al error: el botón se deshabilita mientras manda (no
+se manda dos veces) y pierde el foco. Hasta 760 px el botón va al ancho entero, como los de un grupo (D102 c). Nunca el panel.
+
+(f) **El correo y el WhatsApp de Axs del código** (`hola@axs.com.ar`, y `5493704000000`, el número de las plantillas que no es de nadie)
+**son de ejemplo**: el código no tiene una regla que frene su publicación, como sí la tiene el WhatsApp del CMS (D84). Antes de publicar la
+vidriera se cambian por los reales en `lib/textos.ts`.
+
+(g) **La prueba con JavaScript va en su propio archivo** (`tests/formularioDeArrepentimiento.test.tsx`, en happy-dom), como en D107 (i); el
+brief nombraba solo `tests/arrepentimiento.test.tsx`, que corre en node.
+
+(h) **Los detectores del 7 miran también la página y `lib/arrepentimiento.ts`** (`archivosDeLaVidriera`, `LIB_DE_LA_VIDRIERA`).
+
+**Por qué:** el arrastre de la revisión de la tarea 6 (la página tiene que decir el plazo) y de la tarea 12 (la marca del texto de partida);
+la tarea no decía de dónde sacar el plazo. **Si está mal:** (a) otra fuente del plazo es un endpoint propio o un dato del armado de
+`axsLegales`; (b) quitar la marca es una entrada de `MARCAS_DE_AXS` y una oración de la plantilla; (c) sin el mínimo de la ley, «el plazo que
+fija la ley» es una línea de `lib/textos.ts`; (d) volver al `h1` del enlace es una línea, con el documento repitiéndolo. **A confirmar por
+Fabricio:** (f) el correo y el WhatsApp reales; (d) el título de la página. [Propuesta]

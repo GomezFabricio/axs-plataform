@@ -103,6 +103,30 @@ export function metadatosDe(lectura: LecturaDeLaVidriera, pagina: DatosDeLaPagin
 }
 
 /**
+ * Los metadatos de una página que no lee el CMS para dibujarse (el botón de arrepentimiento, tarea 12b, D48): los mismos que `metadatosDe`,
+ * sin imagen para compartir (es del CMS) y con el nombre que le pasa quien llama. La canónica sale de `direccionDelSitio()` y el `index`, de
+ * `sePuedeIndexar()`, igual que en las otras páginas (D44, D50); el título va tal cual (D89).
+ */
+export function metadatosSinElCms(pagina: Omit<DatosDeLaPagina, "imagen">, nombre: string): Metadata {
+  const direccion = direccionDelSitio();
+  return {
+    ...(direccion === null ? {} : { metadataBase: direccion, alternates: { canonical: pagina.ruta } }),
+    title: { absolute: pagina.titulo },
+    description: pagina.descripcion,
+    openGraph: {
+      type: "website",
+      locale: "es_AR",
+      siteName: nombre,
+      ...(direccion === null ? {} : { url: new URL(pagina.ruta, direccion).href }),
+      title: pagina.titulo,
+      description: pagina.descripcion,
+    },
+    twitter: { card: "summary", title: pagina.titulo, description: pagina.descripcion },
+    robots: sePuedeIndexar() ? { index: true, follow: true } : SIN_INDEXAR,
+  };
+}
+
+/**
  * El título de una página cuya sección no tiene `seo` propio (el contacto y los documentos legales, sección 16): su título y el nombre del
  * sitio, con la forma de los `seo.titulo` de partida («Planes y precios · Axs»). El nombre sale de los ajustes, del panel (D109).
  */

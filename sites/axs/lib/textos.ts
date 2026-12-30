@@ -33,6 +33,46 @@ export const TEXTOS_DEL_SITIO = {
     /** Delante de la fecha de la última revisión de un documento legal (`actualizadoEl`, del CMS). */
     actualizadoEl: "Actualizado el",
   },
+  /**
+   * La página del botón de arrepentimiento (`RUTA_DEL_ARREPENTIMIENTO`, tarea 12b del proyecto 7, D48): sus textos van en el código porque
+   * la página se dibuja sin el CMS. El documento `arrepentimiento` de `axsLegales`, si llega, va debajo y es del CMS. El texto del enlace
+   * de la cabecera y del pie es `arrepentimiento`, de arriba.
+   */
+  formularioDeArrepentimiento: {
+    /**
+     * El `h1` y la pestaña. Es el título de las páginas del arrepentimiento del CMS (la que responde sin JavaScript), y no el del enlace: el
+     * documento de abajo se titula como el enlace y la página no repite el mismo título dos veces.
+     */
+    titulo: "Arrepentimiento de la contratación",
+    /** Para los buscadores y las redes. */
+    descripcion: "Pedí el arrepentimiento de tu contratación con Axs sin entrar al panel: dejá tu correo y tu sitio, y te mandamos el código del trámite.",
+    /** `{plazo}` es `plazoConDias` o, si el CMS no dice el plazo, `plazoSinDato`. */
+    plazo: "Tenés {plazo} desde tu primer pago para arrepentirte de tu contratación, sin explicar el motivo.",
+    /** `{dias}` es el parámetro `cobros.diasDeArrepentimiento`, que llega con los precios públicos (D111). */
+    plazoConDias: "{dias} días corridos",
+    /**
+     * Sin el dato (el CMS no responde): el mínimo que fija la ley (artículo 34 de la Ley 24.240), por debajo del cual el parámetro no se
+     * puede guardar. Es cierto con cualquier valor del parámetro, y no inventa uno.
+     */
+    plazoSinDato: "al menos 10 días corridos",
+    instrucciones: "Escribí el correo con que pagaste y el nombre o la dirección de tu sitio. Te mandamos un correo con el código del trámite para que lo confirmes.",
+    correo: { etiqueta: "Correo con que pagaste", ejemplo: "lucia@correo.com" },
+    sitio: { etiqueta: "Tu sitio", ayuda: "El nombre o la dirección. Por ejemplo: Lucía Benítez Nutrición." },
+    enviar: "Pedir el arrepentimiento",
+    enviando: "Mandando…",
+    errores: {
+      correo: "Escribí el correo completo, por ejemplo lucia@correo.com.",
+      sitio: "Escribí el nombre o la dirección de tu sitio.",
+      /** Cualquier falla que no sea un 429: la red, un 500. */
+      red: "No pudimos mandar tu pedido. Probá de nuevo en unos minutos.",
+      demasiados: "Hiciste muchos pedidos seguidos. Probá de nuevo en un rato.",
+    },
+    /** Lo que se ve sin JavaScript (en el `<noscript>`) y con el error de red: otros dos caminos, sin el panel (que pide iniciar sesión). */
+    otrosCaminos: "También podés pedirlo por correo o por WhatsApp:",
+    /** **A confirmar por Fabricio antes de publicar (D111):** el correo y el WhatsApp de Axs. El número es el de las plantillas, que no es de nadie. */
+    correoDeAxs: "hola@axs.com.ar",
+    whatsappDeAxs: { numero: "5493704000000", texto: "WhatsApp: +54 9 370 400-0000" },
+  },
   /** Los textos del recorrido del alta: las tareas 14, 16 y 17 los suman. */
   alta: {
     titulo: "Armá tu sitio",
