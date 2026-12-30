@@ -6,6 +6,7 @@ import { AxsAMedidaCompleta } from "@/components/vidriera/AxsAMedidaCompleta";
 import { AxsAMedidaResumen } from "@/components/vidriera/AxsAMedidaResumen";
 import { AxsCierre } from "@/components/vidriera/AxsCierre";
 import { AxsContacto } from "@/components/vidriera/AxsContacto";
+import { AxsLegales } from "@/components/vidriera/AxsDocumentoLegal";
 import { AxsLujo } from "@/components/vidriera/AxsLujo";
 import { AxsPanel } from "@/components/vidriera/AxsPanel";
 import { AxsPasos } from "@/components/vidriera/AxsPasos";
@@ -77,8 +78,8 @@ const CATALOGO_SIN_LAS_PROPIAS: Registro = Object.fromEntries(Object.entries(REG
  * La portada, el panel y el cierre no tienen página propia: son los mismos en las dos. Los resúmenes de los rubros, los planes y el a
  * medida son del inicio; sus secciones enteras entran con sus páginas: los planes con `/planes` (tarea 9), los rubros con
  * `/rubros/<ruta>` (tarea 10: el detalle de cada rubro que se ofrece, que la página dibuja con su rubro solo), el a medida y el lujo con
- * `/a-medida` (tarea 11: los dos con los precios y los textos de precio de `axsPlanes`, D39), y los legales en la 12. El lujo no va al
- * inicio.
+ * `/a-medida` (tarea 11: los dos con los precios y los textos de precio de `axsPlanes`, D39), y los legales con `/legales/privacidad`
+ * (tarea 12: cada documento que trae la sección). El lujo y los legales no van al inicio; el contacto, que tampoco, es el mismo en las dos.
  */
 export function crearRegistroDeLaVidriera(datos: DatosDelRegistro, pagina: "inicio" | "completa"): Registro {
   const { precios, opciones, textosDePrecio } = datos;
@@ -98,6 +99,7 @@ export function crearRegistroDeLaVidriera(datos: DatosDelRegistro, pagina: "inic
     axsPlanes: { dosPlanes: (propiedades) => createElement(AxsPlanesCompletos, { ...propiedades, precios, textoDelGenerico }) },
     axsAMedida: { encargo: (propiedades) => createElement(AxsAMedidaCompleta, { ...propiedades, precios, textosDePrecio }) },
     axsLujo: { grabacion: (propiedades) => createElement(AxsLujo, { ...propiedades, precios, textosDePrecio }) },
+    axsLegales: { documento: AxsLegales },
   };
   return combinarRegistros(CATALOGO_SIN_LAS_PROPIAS, PROPIAS_DE_AXS, deTodaPagina, pagina === "inicio" ? delInicio : completas);
 }

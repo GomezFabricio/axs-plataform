@@ -5,7 +5,7 @@ import { Reveal } from "@axs/secciones/basicos";
 import { PEDIDOS_DE_LA_VIDRIERA } from "@/lib/paginas";
 import { textosDePrecioDelPlan } from "@/lib/textosDePrecio";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { AIRE_DE_SECCION, AIRE_DE_SECCION_ABAJO, COLUMNA_ANCHA, COLUMNA_ANGOSTA, COLUMNAS_DE_LA_GRILLA, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, REVELAR } from "./clases";
+import { AIRE_DE_SECCION, AIRE_DE_SECCION_ABAJO, CABEZA_DE_PAGINA, COLUMNA_ANCHA, COLUMNA_ANGOSTA, COLUMNAS_DE_LA_GRILLA, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, REVELAR, TITULO_DE_PAGINA } from "./clases";
 import { EnlaceConFlecha } from "./EnlaceConFlecha";
 import { FotoDeLaVidriera } from "./FotoDeLaVidriera";
 import { PrecioDelPlan } from "./PrecioDelPlan";
@@ -43,11 +43,8 @@ export function AxsAMedidaCompleta({
   const ancla = anclaDe(seccion.tipo);
   return (
     <section id={ancla} aria-labelledby={`${ancla}-titulo`} data-fondo="base" className={AIRE_DE_SECCION_ABAJO}>
-      <div className={`${CONTENEDOR} pt-[clamp(32px,5vw,72px)] pb-[clamp(28px,3.5vw,48px)]`}>
-        <h1
-          id={`${ancla}-titulo`}
-          className="m-0 max-w-[20ch] font-[family-name:var(--fuente-titulos)] text-[clamp(2.5rem,4.8vw,4.25rem)] leading-none font-bold tracking-[-0.035em] text-balance text-[var(--texto)]"
-        >
+      <div className={`${CONTENEDOR} ${CABEZA_DE_PAGINA} pb-[clamp(28px,3.5vw,48px)]`}>
+        <h1 id={`${ancla}-titulo`} className={TITULO_DE_PAGINA}>
           {seccion.titulo}
         </h1>
         <p className="mt-5 mb-0 max-w-[54ch] text-[clamp(1.125rem,1.4vw,1.3rem)] leading-relaxed text-pretty text-[var(--texto-secundario)]">{seccion.texto}</p>

@@ -7,7 +7,7 @@ import { CLASE_DEL_BOTON_DE_ACCION } from "@axs/secciones/basicos";
 import { describe, expect, it } from "vitest";
 import { AxsContacto } from "@/components/vidriera/AxsContacto";
 import { AxsTestimonios } from "@/components/vidriera/AxsTestimonios";
-import { COLUMNA_ANCHA, COLUMNA_ANCHA_A_LA_DERECHA, COLUMNA_ANGOSTA, COLUMNA_ANGOSTA_A_LA_IZQUIERDA, CONTENEDOR, GRILLA, TITULO_DE_SECCION } from "@/components/vidriera/clases";
+import { COLUMNA_ANCHA, COLUMNA_ANCHA_A_LA_DERECHA, COLUMNA_ANGOSTA, COLUMNA_ANGOSTA_A_LA_IZQUIERDA, CONTENEDOR, GRILLA, TITULO_DE_PAGINA, TITULO_DE_SECCION } from "@/components/vidriera/clases";
 import { crearRegistroDeLaVidriera, datosDelRegistroDe } from "@/lib/registro";
 import { PRECIOS, RAIZ_DEL_SITIO, contenidoDeLaVidriera, documentoDe } from "./soporte/vidriera";
 
@@ -109,11 +109,12 @@ describe("el contacto", () => {
   it("el título y la descripción en la angosta de la izquierda y el formulario en la ancha, sobre la grilla de la página", () => {
     const documento = documentoDe(<AxsContacto seccion={CONTACTO} ajustes={AJUSTES} />);
     const seccion = documento.getElementById(anclaDe("contacto"))!;
-    const titulo = seccion.querySelector("h2")!;
+    // El contacto vive en su página (`/contacto`): su título es el `h1`, con la forma del de las otras páginas (D109).
+    const titulo = seccion.querySelector("h1")!;
     const formulario = seccion.querySelector("form")!;
 
     expect(seccion.getAttribute("data-fondo")).toBe("base");
-    expect(titulo.className).toBe(TITULO_DE_SECCION);
+    expect(titulo.className).toBe(TITULO_DE_PAGINA);
     expect(lleva(columnaDe(titulo, titulo.closest(`.grid-cols-12`)!), COLUMNA_ANGOSTA_A_LA_IZQUIERDA)).toBe(true);
     expect(lleva(columnaDe(formulario, formulario.closest(`.grid-cols-12`)!), COLUMNA_ANCHA_A_LA_DERECHA)).toBe(true);
     expect(seccion.textContent).toContain(CONTACTO.descripcion);

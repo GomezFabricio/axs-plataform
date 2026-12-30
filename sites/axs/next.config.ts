@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 /** El CMS local de desarrollo: el mismo que usa `lib/cms.ts` sin variables. */
@@ -47,8 +48,11 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // `next dev` escribiría un AGENTS.md de herramientas en el sitio: sin él, el árbol queda limpio.
   agentRules: false,
-  // Los paquetes compartidos se distribuyen como TS fuente; Next los transpila. Sin `output: "standalone"`: el Dockerfile del sitio
-  // lo pone el proyecto 8, o el 7 si lo necesita antes (D40).
+  // El servidor autónomo para la imagen del `Dockerfile` (lo puso el 7, que lo necesitó antes que el proyecto 8: D40 del 6, D109); el
+  // rastreo de archivos arranca en la raíz del monorepo, como decants.
+  output: "standalone",
+  outputFileTracingRoot: path.join(process.cwd(), "../.."),
+  // Los paquetes compartidos se distribuyen como TS fuente; Next los transpila.
   transpilePackages: ["@axs/cms-client", "@axs/secciones"],
   // Las fotos de la vidriera llegan del CMS, de otro origen (D42): `next/image` las optimiza solo desde sus archivos de fotos.
   images: imagenesDelCms(),

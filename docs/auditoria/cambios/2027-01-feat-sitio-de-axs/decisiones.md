@@ -1754,3 +1754,53 @@ publicar. Corrige D107 a en lo que dice de la carga.
 2026-12-30 («si, dejalo así», sobre la recomendación del controlador). **Si está mal:** (a) quitar el llamado es una línea de la página; un
 cierre con título es un campo de `axsAMedida` y su migración; (c) volver a decants es cambiar el nombre en la tabla y en la carga.
 [Decidido por Fabricio el 2026-12-30 en (c); el resto, Propuesta]
+
+## D109: Lo que decidió la tarea 12 al construir el contacto, la privacidad, el mapa del sitio, `robots` y el `Dockerfile` (2026-12-30)
+
+**Qué:**
+
+(a) **`/contacto` dibuja `contacto` con el componente de Axs** (`AxsContacto`, D106), no con el del catálogo: el test que el brief llamaba
+«contacto dibuja la sección del catálogo» es de antes del pase de diseño y pasa a ser «contacto dibuja la sección de contacto con el
+componente de Axs (D106)». El catálogo no cambia. La página no pide precios ni opciones del alta: no muestra ninguno.
+
+(b) **El título del contacto es el `h1`.** El contacto no va al inicio (`VAN_AL_INICIO`) y es lo único de su página; una página lleva un solo
+`h1` (sección 18). Tiene la forma y la distancia a la cabecera del de las otras páginas propias: dos constantes nuevas en `clases.ts`,
+`TITULO_DE_PAGINA` y `CABEZA_DE_PAGINA`, que ahora usan también los planes, el a medida y el rubro (las mismas clases que tenían escritas,
+sin cambio a la vista). En la vista previa de la tarea 13 el contacto arranca a esa distancia, no al aire de una sección.
+
+(c) **El título de las dos páginas sin `seo` propio** (el contacto y la privacidad): su título y el nombre del sitio (`tituloConLaMarca`,
+«Hablemos · Axs», «Política de privacidad · Axs»), con la forma de los `seo.titulo` de partida, tal cual (`absolute`, D89). La sección 16
+pedía el título de la sección o del documento; solo, la pestaña diría «Hablemos». La descripción y la imagen para compartir son las de
+`ajustes.seo`, como pedía la sección 16 para el contacto.
+
+(d) **El documento legal** (`AxsDocumentoLegal`, en `components/vidriera/AxsDocumentoLegal.tsx`, con `AxsLegales` para el registro de la
+página completa; el inicio no dibuja los legales): el título, «Actualizado el» y la fecha en un `<time datetime>` con `fechaLarga` (un día
+de calendario, D88), y cada apartado como una fila de la grilla con su filete: el título en la columna angosta de la izquierda y el texto en
+la ancha, a 68 caracteres como máximo, también sin título (todos los textos arrancan en la misma x). Cada línea en blanco, también con espacios
+o con saltos de Windows, separa un párrafo (`parrafosDe`, en `lib/legales.ts`); el texto se escribe como texto, ningún HTML del panel corre.
+Para la 12b recibe `nivel` (2: el título es un `h2` y los apartados `h3`, debajo del `h1` del formulario) y `valores` para las marcas del
+texto, que se llenan con `completarMarcas` (el plazo de arrepentimiento). «Actualizado el» es un texto del código: el CMS no tiene un campo
+para él. Va en `TEXTOS_DEL_SITIO.vidriera.actualizadoEl`, aunque el plan nombraba `lib/textos.ts` solo en las tareas 7 y 12b.
+
+(e) **Las rutas de los legales:** `/legales/[documento]` tiene página solo para los documentos de `RUTA_DE_DOCUMENTO` (hoy `privacidad`) que
+trae `axsLegales`; `arrepentimiento` (la página del marco, 12b), `terminos`, `otro` o `Privacidad` dan el 404 del grupo, y sin el documento
+también, sin página al construir.
+
+(f) **`sitemap.ts` y `robots.ts` se arman en cada pedido** (`dynamic = "force-dynamic"`): la señal y la dirección son las del servidor que
+corre, no las del build (D50); el contenido y las opciones del alta salen igual de sus cachés de 60 segundos. Sin la señal o sin la
+dirección el mapa está vacío sin leer el CMS. El mapa lista el inicio, los planes, el a medida y el contacto si sus secciones están, cada
+rubro con página, la privacidad si `axsLegales` la trae, el arrepentimiento siempre (se dibuja aunque el CMS no responda) y la puerta del
+alta (`direccionDelAlta({})`). `robots` bloquea solo `/vista-previa`, un prefijo: la tarea 13 tiene que dejar ahí sus páginas y su ruta (B3).
+Los dos archivos entran en `archivosDeLaVidriera`, así los detectores de montos y de direcciones del alta los miran.
+
+(g) **El `Dockerfile`** copia el de decants sin el material de lujo ni `public/` (este sitio no tiene la carpeta). `next.config.ts` suma
+`output: "standalone"` y el rastreo desde la raíz del monorepo, que su comentario dejaba al 7 si lo necesitaba (D40 del 6). El builder pide
+`URL_DEL_CMS` y `NEXT_PUBLIC_URL_DEL_CMS` (la pública queda escrita en el código del navegador y en los patrones de las fotos al construir),
+y `URL_DEL_SITIO_DE_AXS` e `INDEXAR_SITIO_DE_AXS` para los metadatos de las páginas que se arman ahí; no pone
+`OPTIMIZAR_FOTOS_DEL_CMS_LOCAL` (D89). Copia `apps/cms/src/seed/capturasDelSitioDeAxs.ts`, porque `next build` revisa los tipos de los
+tests y `ejemplos.test.ts` lo importa (D86); un test exige que se copie todo archivo de fuera del sitio que importe un `.ts` del sitio. La
+imagen no se construyó: esta tarea no corre Docker y el test lee el archivo; construirla queda para el proyecto 8.
+
+**Por qué:** la tarea dejaba esas piezas sin decir o las pedía antes del pase de diseño (D96 a D106). **Si está mal:** (b) volver al `h2`
+es una línea, pero la página queda sin `h1`; (c) sacar la marca es una línea de `tituloConLaMarca`; (f) con `revalidate` en lugar de
+`force-dynamic`, una imagen construida sin la señal sirve `Disallow: /` hasta la primera revalidación. [Propuesta]

@@ -68,6 +68,16 @@ export const PIE_DEL_PLAN = "mt-auto flex flex-wrap items-center gap-x-5 gap-y-1
 /** La distancia entre la introducción de una sección (el título y su texto) y lo que muestra. La misma en todas. */
 export const DEBAJO_DE_LA_INTRO = "mt-[clamp(40px,4vw,56px)]";
 
+/**
+ * El aire arriba de la primera sección de una página propia (los planes, el a medida, un rubro, el contacto, un documento legal): menos
+ * que el de una sección, porque arranca debajo de la cabecera. El mismo en todas, así cada `h1` queda a la misma distancia de la cabecera.
+ */
+export const CABEZA_DE_PAGINA = "pt-[clamp(32px,5vw,72px)]";
+
+/** El título de una página propia (`h1`): el mismo en todas, salvo la portada del inicio, que tiene el suyo. */
+export const TITULO_DE_PAGINA =
+  "m-0 max-w-[20ch] font-[family-name:var(--fuente-titulos)] text-[clamp(2.5rem,4.8vw,4.25rem)] leading-none font-bold tracking-[-0.035em] text-balance text-[var(--texto)]";
+
 /** El título de una sección (`h2`). */
 export const TITULO_DE_SECCION =
   "m-0 max-w-[24ch] font-[family-name:var(--fuente-titulos)] text-[clamp(2rem,3.4vw,2.9rem)] leading-[1.05] font-bold tracking-[-0.03em] text-balance text-[var(--texto)]";

@@ -7,7 +7,16 @@ import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { atributosDeAccion, enlaceDelFormulario } from "@axs/secciones/acciones";
 import { CLASE_DEL_BOTON_DE_ACCION, FOCO_DEL_BOTON_DE_ACCION } from "@axs/secciones/basicos";
 import { CLASE_DE_LA_ETIQUETA, CLASE_DEL_CAMPO } from "@/components/alta/estilos";
-import { AIRE_DE_SECCION, COLUMNA_ANCHA_A_LA_DERECHA, COLUMNA_ANGOSTA_A_LA_IZQUIERDA, CONTENEDOR, GRILLA, INTRO_DE_SECCION, TITULO_DE_SECCION } from "./clases";
+import {
+  AIRE_DE_SECCION_ABAJO,
+  CABEZA_DE_PAGINA,
+  COLUMNA_ANCHA_A_LA_DERECHA,
+  COLUMNA_ANGOSTA_A_LA_IZQUIERDA,
+  CONTENEDOR,
+  GRILLA,
+  INTRO_DE_SECCION,
+  TITULO_DE_PAGINA,
+} from "./clases";
 import { estiloDelBotonDelSitio } from "./EnlaceComoBoton";
 
 /**
@@ -15,6 +24,9 @@ import { estiloDelBotonDelSitio } from "./EnlaceComoBoton";
  * izquierda y el formulario en la ancha de la derecha, con los campos del alta (el mismo borde, el mismo alto) y el botón con la forma de
  * todo botón del sitio, sin la sombra del acento (D100). Hace lo mismo que el del catálogo: no envía nada a un servidor, abre el WhatsApp del
  * sitio con lo escrito (`enlaceDelFormulario` del paquete, DP5) y confirma en pantalla. El componente del catálogo no cambia.
+ *
+ * El contacto no va al inicio (`VAN_AL_INICIO`): vive en `/contacto`, donde es lo único de la página. Por eso su título es el `h1`, con la
+ * forma y la distancia a la cabecera del de las otras páginas propias (D109).
  */
 export function AxsContacto({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeContacto>) {
   const [enviado, setEnviado] = useState(false);
@@ -31,12 +43,12 @@ export function AxsContacto({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDe
   }
 
   return (
-    <section id={ancla} aria-labelledby={`${ancla}-titulo`} data-fondo="base" className={AIRE_DE_SECCION}>
+    <section id={ancla} aria-labelledby={`${ancla}-titulo`} data-fondo="base" className={`${CABEZA_DE_PAGINA} ${AIRE_DE_SECCION_ABAJO}`}>
       <div className={`${CONTENEDOR} ${GRILLA} items-start`}>
         <div className={COLUMNA_ANGOSTA_A_LA_IZQUIERDA}>
-          <h2 id={`${ancla}-titulo`} className={TITULO_DE_SECCION}>
+          <h1 id={`${ancla}-titulo`} className={TITULO_DE_PAGINA}>
             {seccion.titulo}
-          </h2>
+          </h1>
           <p className={INTRO_DE_SECCION}>{seccion.descripcion}</p>
         </div>
         <div className={COLUMNA_ANCHA_A_LA_DERECHA}>

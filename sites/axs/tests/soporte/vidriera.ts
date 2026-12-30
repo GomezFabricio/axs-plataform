@@ -168,6 +168,9 @@ export const LIB_DE_LA_VIDRIERA = ["sitio", "contenido", "precios", "rubros", "l
 export function archivosDeLaVidriera(): string[] {
   return [
     ...archivosDe(join(RAIZ_DEL_SITIO, "app", "(vidriera)"), [".ts", ".tsx", ".css"]),
+    // El mapa del sitio y `robots.txt` (tarea 12) van en la raíz de `app/`, fuera del grupo.
+    join(RAIZ_DEL_SITIO, "app", "sitemap.ts"),
+    join(RAIZ_DEL_SITIO, "app", "robots.ts"),
     ...archivosDe(join(RAIZ_DEL_SITIO, "components", "vidriera"), [".ts", ".tsx"]),
     ...LIB_DE_LA_VIDRIERA.map((nombre) => join(RAIZ_DEL_SITIO, "lib", `${nombre}.ts`)),
   ];

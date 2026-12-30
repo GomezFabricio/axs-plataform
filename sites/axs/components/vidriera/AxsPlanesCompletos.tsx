@@ -6,7 +6,7 @@ import { Reveal } from "@axs/secciones/basicos";
 import { PEDIDOS_DE_LA_VIDRIERA, type TextoDelGenerico } from "@/lib/paginas";
 import { avisoDelCambioDePrecios, montoDelExtra, textosDePrecioDelPlan, type PlanDeLaLista } from "@/lib/textosDePrecio";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { AIRE_DE_SECCION, CAJA_DEL_PLAN, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, INTRO_DE_SECCION, MITAD, PIE_DEL_PLAN, REVELAR, TITULO_DE_SECCION } from "./clases";
+import { AIRE_DE_SECCION, CABEZA_DE_PAGINA, CAJA_DEL_PLAN, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, INTRO_DE_SECCION, MITAD, PIE_DEL_PLAN, REVELAR, TITULO_DE_PAGINA, TITULO_DE_SECCION } from "./clases";
 import { PrecioDelPlan } from "./PrecioDelPlan";
 
 /**
@@ -30,11 +30,8 @@ export function AxsPlanesCompletos({
   return (
     // Termina sobre el fondo alterno si hay extras: las preguntas que siguen arrancan con su aire (`data-fondo`, D102).
     <section id={ancla} aria-labelledby={`${ancla}-titulo`} data-fondo={extras.length === 0 ? "base" : "alterno"}>
-      <div className={`${CONTENEDOR} pt-[clamp(32px,5vw,72px)] pb-[clamp(40px,5vw,64px)]`}>
-        <h1
-          id={`${ancla}-titulo`}
-          className="m-0 max-w-[20ch] font-[family-name:var(--fuente-titulos)] text-[clamp(2.5rem,4.8vw,4.25rem)] leading-none font-bold tracking-[-0.035em] text-balance text-[var(--texto)]"
-        >
+      <div className={`${CONTENEDOR} ${CABEZA_DE_PAGINA} pb-[clamp(40px,5vw,64px)]`}>
+        <h1 id={`${ancla}-titulo`} className={TITULO_DE_PAGINA}>
           {seccion.titulo}
         </h1>
         <p className="mt-5 mb-0 max-w-[54ch] text-[clamp(1.125rem,1.4vw,1.3rem)] leading-relaxed text-pretty text-[var(--texto-secundario)]">{seccion.texto}</p>

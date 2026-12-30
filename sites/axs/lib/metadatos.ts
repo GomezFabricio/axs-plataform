@@ -103,6 +103,14 @@ export function metadatosDe(lectura: LecturaDeLaVidriera, pagina: DatosDeLaPagin
 }
 
 /**
+ * El título de una página cuya sección no tiene `seo` propio (el contacto y los documentos legales, sección 16): su título y el nombre del
+ * sitio, con la forma de los `seo.titulo` de partida («Planes y precios · Axs»). El nombre sale de los ajustes, del panel (D109).
+ */
+export function tituloConLaMarca(titulo: string, nombre: string): string {
+  return `${titulo} · ${nombre}`;
+}
+
+/**
  * Los metadatos del layout: los del inicio (`ajustes.seo`) sin la canónica ni `og:url`, que pone cada página con su ruta. Así una página
  * que no dijera la suya, como el 404 del grupo, no hereda la del inicio.
  */

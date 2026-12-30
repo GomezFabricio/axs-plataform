@@ -30,6 +30,8 @@ export const TEXTOS_DEL_SITIO = {
   vidriera: {
     menu: "Principal",
     enlacesDelPie: "El sitio",
+    /** Delante de la fecha de la última revisión de un documento legal (`actualizadoEl`, del CMS). */
+    actualizadoEl: "Actualizado el",
   },
   /** Los textos del recorrido del alta: las tareas 14, 16 y 17 los suman. */
   alta: {

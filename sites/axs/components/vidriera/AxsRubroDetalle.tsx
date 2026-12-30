@@ -7,7 +7,7 @@ import { completarMarcas } from "@/lib/marcas";
 import { PEDIDOS_DE_LA_VIDRIERA, type TextoDelGenerico } from "@/lib/paginas";
 import { rubrosQueSeOfrecen } from "@/lib/rubros";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { AIRE_DE_SECCION, COLUMNA_ANCHA_A_LA_DERECHA, COLUMNA_ANGOSTA_A_LA_IZQUIERDA, CONTENEDOR, ENTRADA, GRILLA, GRUPO_DE_BOTONES, REVELAR } from "./clases";
+import { AIRE_DE_SECCION, CABEZA_DE_PAGINA, COLUMNA_ANCHA_A_LA_DERECHA, COLUMNA_ANGOSTA_A_LA_IZQUIERDA, CONTENEDOR, ENTRADA, GRILLA, GRUPO_DE_BOTONES, REVELAR, TITULO_DE_PAGINA } from "./clases";
 import { Ejemplos } from "./Ejemplos";
 import { MuestrarioDePaletas } from "./MuestrarioDePaletas";
 
@@ -47,11 +47,8 @@ function DetalleDeUnRubro({ rubro, leyenda, boton }: { rubro: RubroDeAxs; leyend
   const aclaraciones = rubro.ejemplos.flatMap((ejemplo) => (ejemplo.inventado && ejemplo.aclaracion && repiteUnaMuestra(ejemplo) ? [ejemplo.aclaracion] : []));
   return (
     <article aria-labelledby={titulo}>
-      <div className={`${CONTENEDOR} pt-[clamp(32px,5vw,72px)] pb-[clamp(28px,3.5vw,48px)]`}>
-        <h1
-          id={titulo}
-          className="m-0 max-w-[20ch] font-[family-name:var(--fuente-titulos)] text-[clamp(2.5rem,4.8vw,4.25rem)] leading-none font-bold tracking-[-0.035em] text-balance text-[var(--texto)]"
-        >
+      <div className={`${CONTENEDOR} ${CABEZA_DE_PAGINA} pb-[clamp(28px,3.5vw,48px)]`}>
+        <h1 id={titulo} className={TITULO_DE_PAGINA}>
           {rubro.nombre}
         </h1>
         <p className="mt-5 mb-0 max-w-[54ch] text-[clamp(1.125rem,1.4vw,1.3rem)] leading-relaxed text-pretty text-[var(--texto-secundario)]">{rubro.frase}</p>
