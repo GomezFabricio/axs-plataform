@@ -73,7 +73,7 @@ export function conFotos(contenido: ContenidoDeSitio, origen: string = ORIGEN_DE
               imagen: foto(`${rubro.rubro}-${muestra.paleta}-1440.jpg`, 1440, 900),
               imagenCelular: foto(`${rubro.rubro}-${muestra.paleta}-390.jpg`, 390, 844),
             }));
-            return { ...rubro, muestras, ejemplos: rubro.ejemplos.map((ejemplo) => ({ ...ejemplo, imagen: muestras[0]?.imagen ?? null })) };
+            return { ...rubro, muestras, ejemplos: rubro.ejemplos.map((ejemplo) => ({ ...ejemplo, imagen: muestras.at(-1)?.imagen ?? null })) };
           }),
         };
       case "axsPanel": {

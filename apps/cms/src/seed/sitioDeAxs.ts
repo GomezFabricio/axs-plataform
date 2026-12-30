@@ -94,7 +94,7 @@ function comoRegistro(valor: unknown): Registro {
   return valor as Registro;
 }
 
-/** El nombre del archivo de la primera muestra de un rubro a 1440: es también la imagen de su ejemplo (sección 14). */
+/** El nombre del archivo de una muestra de un rubro: la última a 1440 es también la imagen de su ejemplo (sección 14, D105). */
 const nombreDeLaMuestra = (rubro: string, paleta: string, ancho: 1440 | 390) => `${rubro}-${paleta}-${ancho}.jpg`;
 
 /**
@@ -114,8 +114,9 @@ function conLasFotos(seccion: SeccionNueva): SeccionNueva {
             imagen: fotoDe(nombreDeLaMuestra(rubro.rubro, muestra.paleta, 1440)),
             imagenCelular: fotoDe(nombreDeLaMuestra(rubro.rubro, muestra.paleta, 390)),
           }));
-          // La imagen del ejemplo de un rubro es la primera muestra a 1440 (sección 14): el mismo archivo, la misma foto.
-          return { ...rubro, muestras, ejemplos: rubro.ejemplos.map((ejemplo) => ({ ...ejemplo, imagen: muestras[0]!.imagen })) };
+          // La imagen del ejemplo de un rubro es la última muestra a 1440 (sección 14, D105): el mismo sitio en otra paleta, así la página
+          // del rubro no repite la captura de la primera, que es la que se ve al entrar.
+          return { ...rubro, muestras, ejemplos: rubro.ejemplos.map((ejemplo) => ({ ...ejemplo, imagen: muestras.at(-1)!.imagen })) };
         }),
       };
     case "axsPanel":

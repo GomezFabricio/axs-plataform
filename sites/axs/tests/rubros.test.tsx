@@ -155,11 +155,11 @@ describe("la página de un rubro", () => {
     }
   });
 
-  it("cada aclaración se lee una sola vez, junto a la captura que explica: la del ejemplo que repite la muestra, debajo del muestrario", async () => {
+  it("cada aclaración se lee una sola vez, junto a la captura que explica: la del ejemplo que repite una muestra, debajo del muestrario", async () => {
     const rubro = rubroDe(PUBLICADO, "marcaPersonal");
     const aclaracion = rubro.ejemplos[0]!.aclaracion!;
-    // El contenido de partida: el único ejemplo es la captura de la primera muestra.
-    expect(rubro.ejemplos[0]!.imagen?.url).toBe(rubro.muestras[0]!.imagen?.url);
+    // El contenido de partida (D105): el único ejemplo es la captura de la última muestra, que el muestrario también apila.
+    expect(rubro.ejemplos[0]!.imagen?.url).toBe(rubro.muestras.at(-1)!.imagen?.url);
     const documento = await dibujar(RUTA_DE_RUBRO.marcaPersonal);
     const veces = [...documento.querySelectorAll("p, span")].filter((nodo) => nodo.textContent === aclaracion);
 

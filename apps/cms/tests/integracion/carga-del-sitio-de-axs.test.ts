@@ -330,8 +330,11 @@ describe("los textos de partida", () => {
         expect(delMolde).toContain(muestra["paleta"]);
         expect(ETIQUETAS_DE_PALETA[muestra["paleta"] as keyof typeof ETIQUETAS_DE_PALETA]).toBeTruthy();
       }
-      // La imagen de su ejemplo es la primera muestra a 1440: el mismo archivo.
-      expect(lista(rubro["ejemplos"])[0]!["imagen"]).toBe(lista(rubro["muestras"])[0]!["imagen"]);
+      // La imagen de su ejemplo es la última muestra a 1440, no la primera: la página del rubro no repite la captura que se ve al entrar
+      // (D105).
+      const muestras = lista(rubro["muestras"]);
+      expect(lista(rubro["ejemplos"])[0]!["imagen"]).toBe(muestras.at(-1)!["imagen"]);
+      expect(lista(rubro["ejemplos"])[0]!["imagen"]).not.toBe(muestras[0]!["imagen"]);
     }
   });
 });
@@ -404,7 +407,8 @@ describe("las capturas del sitio de Axs", () => {
     expect(await nombreDe(lapacho!["imagen"])).toBe("sitio-de-axs-marcaPersonal-lapacho-1440.jpg");
     expect(await nombreDe(lapacho!["imagenCelular"])).toBe("sitio-de-axs-marcaPersonal-lapacho-390.jpg");
     expect(await nombreDe(banado!["imagen"])).toBe("sitio-de-axs-marcaPersonal-banado-1440-respaldo.png");
-    expect(await nombreDe(lista(personal!["ejemplos"])[0]!["imagen"])).toBe("sitio-de-axs-marcaPersonal-lapacho-1440.jpg");
+    expect(await nombreDe(lista(personal!["ejemplos"])[0]!["imagen"])).toBe(await nombreDe(lista(personal!["muestras"]).at(-1)!["imagen"]));
+    expect(await nombreDe(lista(personal!["ejemplos"])[0]!["imagen"])).toMatch(/^sitio-de-axs-marcaPersonal-noche-1440/);
     expect(await nombreDe(lista(perfumes!["muestras"])[0]!["imagen"])).toBe("sitio-de-axs-perfumes-azahar-1440-respaldo.png");
 
     const aMedida = seccionDe(secciones, "axsAMedida");
