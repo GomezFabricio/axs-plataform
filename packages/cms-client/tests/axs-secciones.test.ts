@@ -397,7 +397,7 @@ function esquemaDel(seccion: ZodType, segmentos: readonly string[]): ZodType | u
 describe("las marcas de DP5 (m6 del preflight)", () => {
   it("cada camino de MARCAS_DE_AXS existe en el esquema de su sección y es un texto", () => {
     const caminos = Object.keys(MARCAS_DE_AXS);
-    expect(caminos).toHaveLength(6);
+    expect(caminos).toHaveLength(7);
     for (const camino of caminos) {
       const [tipo, ...campo] = camino.split(".") as [string, ...string[]];
       expect((TIPOS_DE_AXS as readonly string[]).includes(tipo), camino).toBe(true);

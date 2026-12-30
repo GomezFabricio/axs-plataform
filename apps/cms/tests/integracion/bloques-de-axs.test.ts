@@ -796,7 +796,7 @@ describe("el ejemplo", () => {
 describe("las marcas de DP5", () => {
   it("cada camino de MARCAS_DE_AXS es un texto de su bloque: la ruta del campo, sin el número de fila de las listas, está en la tabla de topes", () => {
     const caminos = Object.keys(MARCAS_DE_AXS);
-    expect(caminos).toHaveLength(6);
+    expect(caminos).toHaveLength(7);
     for (const camino of caminos) {
       const [tipo, ...campo] = camino.split(".") as [string, ...string[]];
       expect(Object.keys(TOPES), camino).toContain(tipo);

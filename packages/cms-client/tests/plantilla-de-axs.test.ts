@@ -103,9 +103,19 @@ describe("la plantilla del molde de Axs", () => {
     }
     for (const [camino, marcas] of Object.entries(permitidas)) {
       expect(conMarcas.has(camino), camino).toBe(true);
-      const texto = textosDeLasSecciones().find(({ ruta }) => ruta === camino)!.texto;
-      for (const marca of marcas) expect(texto, `${camino}: ${marca}`).toContain(marca);
+      // Un camino dentro de una lista tiene un texto por fila (los apartados de los dos documentos legales): alguno usa cada marca.
+      const textos = textosDeLasSecciones().filter(({ ruta }) => ruta === camino).map(({ texto }) => texto);
+      for (const marca of marcas) expect(textos.some((texto) => texto.includes(marca)), `${camino}: ${marca}`).toBe(true);
     }
+  });
+
+  it("el texto de partida del arrepentimiento dice el plazo con la marca {plazo}, que la página del botón llena con el parámetro de cobros (D111)", () => {
+    const legales = PLANTILLA_AXS.secciones.find((seccion) => seccion.tipo === "axsLegales");
+    if (legales?.tipo !== "axsLegales") throw new Error("La plantilla no tiene legales");
+    const arrepentimiento = legales.documentos.find((documento) => documento.documento === "arrepentimiento");
+    const textos = textosDe(arrepentimiento?.apartados ?? []).map(({ texto }) => texto);
+    expect(textos.filter((texto) => texto.includes("{plazo}"))).toHaveLength(1);
+    expect(textos.join(" ")).not.toContain("el plazo que fija la ley");
   });
 
   it("cada rubro trae una muestra por paleta de su molde, la primera la de la maqueta, sin repetir", () => {

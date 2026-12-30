@@ -98,6 +98,18 @@ describe("las marcas de cada texto, en cada guardado", () => {
     ]);
   });
 
+  it("un apartado legal admite {plazo}, el plazo de arrepentimiento que llena la página del botón, y rechaza otra marca (D111)", () => {
+    const datos = documento();
+    const documentos = lista(laSeccion(datos, "axsLegales"), "documentos");
+    lista(documentos[1]!, "apartados")[0]!["texto"] = "Tenés {plazo} desde tu primer pago.";
+    expect(alGuardar(datos)).toEqual([]);
+
+    lista(documentos[1]!, "apartados")[0]!["texto"] = "Tenés {dias} días desde tu primer pago.";
+    expect(alGuardar(datos)).toEqual([
+      { ruta: `secciones.${lugarDe(datos, "axsLegales")}.documentos.1.apartados.0.texto`, mensaje: "La marca {dias} no existe en este texto. Se puede usar {plazo}." },
+    ]);
+  });
+
   it("los textos que no admiten marcas no se juzgan: una llave en un título es texto", () => {
     const datos = documento();
     laSeccion(datos, "axsPlanes")["titulo"] = "Planes {nuevos}";

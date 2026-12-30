@@ -65,7 +65,12 @@ export const BLOQUE_AXS_LEGALES: Block = bloqueDe("axsLegales", [
         descripcion: `De ${MINIMO_DE_APARTADOS_LEGALES} a ${MAXIMO_DE_APARTADOS_LEGALES}, en el orden en que se leen.`,
         campos: [
           campoTexto("titulo", "Título", 80, { obligatorio: false, descripcion: "Opcional. Si lo dejás vacío, el apartado sigue al anterior sin título." }),
-          campoTextoLargo("texto", "Texto", MAXIMO_DEL_TEXTO_DE_UN_APARTADO, "Texto plano, sin formato. Cada línea en blanco separa un párrafo."),
+          campoTextoLargo(
+            "texto",
+            "Texto",
+            MAXIMO_DEL_TEXTO_DE_UN_APARTADO,
+            "Texto plano, sin formato. Cada línea en blanco separa un párrafo. En el documento del arrepentimiento se puede usar {plazo}: la página lo cambia por el plazo de los parámetros de cobros (por ejemplo «10 días corridos»).",
+          ),
         ],
       }),
     ],

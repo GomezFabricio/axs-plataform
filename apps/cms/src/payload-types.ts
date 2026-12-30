@@ -2684,7 +2684,7 @@ export interface AxsLegales {
        */
       titulo?: string | null;
       /**
-       * Texto plano, sin formato. Cada línea en blanco separa un párrafo.
+       * Texto plano, sin formato. Cada línea en blanco separa un párrafo. En el documento del arrepentimiento se puede usar {plazo}: la página lo cambia por el plazo de los parámetros de cobros (por ejemplo «10 días corridos»).
        */
       texto: string;
       id?: string | null;

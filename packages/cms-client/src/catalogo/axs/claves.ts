@@ -55,7 +55,7 @@ export const DESTINOS_DEL_ENLACE_SECUNDARIO = ["planes", "aMedida"] as const;
 export type DestinoDelEnlaceSecundario = (typeof DESTINOS_DEL_ENLACE_SECUNDARIO)[number];
 
 /** Las marcas que un texto de la vidriera puede llevar: el sitio las reemplaza por el dato (DP5). */
-export type MarcaDeAxs = "{monto}" | "{cuotas}" | "{porcentaje}" | "{fecha}" | "{lugares}";
+export type MarcaDeAxs = "{monto}" | "{cuotas}" | "{porcentaje}" | "{fecha}" | "{lugares}" | "{plazo}";
 
 /**
  * Las marcas que admite cada texto editable de la vidriera, por el camino del campo en su sección (DP5). Un campo que no está acá no
@@ -69,6 +69,11 @@ export const MARCAS_DE_AXS = {
   "axsPlanes.textos.pagoInicialDeContado": ["{monto}"],
   "axsPlanes.textos.cambioDePrecios": ["{fecha}"],
   "axsLujo.textoDelPrecio": ["{monto}"],
+  /**
+   * El plazo de arrepentimiento (`cobros.diasDeArrepentimiento`, «10 días corridos»), que llena la página del botón de arrepentimiento
+   * (D111). El camino es el de los dos documentos: la página de la privacidad no la llena.
+   */
+  "axsLegales.documentos.apartados.texto": ["{plazo}"],
 } as const satisfies Readonly<Record<string, readonly MarcaDeAxs[]>>;
 
 /**

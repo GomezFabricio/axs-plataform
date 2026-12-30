@@ -34,7 +34,7 @@ import {
 const RAYA_LARGA = String.fromCharCode(0x2014);
 
 /** Las marcas que DP5 permite en algún campo de la vidriera. */
-const MARCAS_POSIBLES = ["{monto}", "{cuotas}", "{porcentaje}", "{fecha}", "{lugares}"];
+const MARCAS_POSIBLES = ["{monto}", "{cuotas}", "{porcentaje}", "{fecha}", "{lugares}", "{plazo}"];
 
 describe("las claves del sitio de Axs", () => {
   it("las ocho exclusivas son las de DP2, en ese orden, con las etiquetas de DP3", () => {
@@ -110,6 +110,7 @@ describe("las claves del sitio de Axs", () => {
       "axsPlanes.textos.pagoInicialDeContado": ["{monto}"],
       "axsPlanes.textos.cambioDePrecios": ["{fecha}"],
       "axsLujo.textoDelPrecio": ["{monto}"],
+      "axsLegales.documentos.apartados.texto": ["{plazo}"],
     });
     for (const [campo, marcas] of Object.entries(MARCAS_DE_AXS)) {
       expect(marcas.length, campo).toBeGreaterThan(0);

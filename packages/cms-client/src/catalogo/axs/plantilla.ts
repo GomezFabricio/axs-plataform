@@ -10,7 +10,8 @@ import { MOLDE_AXS } from "./molde";
  *
  * Los textos son los de la maqueta aprobada (D63) donde hay un campo para ellos. Tres cambian a propósito, porque la maqueta los
  * escribe con un dato que el CMS entrega y se vería viejo el día que cambie: la cantidad de secciones de cada rubro (sale de
- * `{lugares}`), el plazo de arrepentimiento (es un parámetro de cobros) y el precio de la configuración del dominio (sale de los
+ * `{lugares}`), el plazo de arrepentimiento (es un parámetro de cobros: el documento del arrepentimiento lo dice con `{plazo}`, D111 del
+ * sitio de Axs) y el precio de la configuración del dominio (sale de los
  * precios). Ninguna cifra de dinero ni de días queda escrita en un texto que no admite marca.
  *
  * **Lo que habla de un abogado va con `reemplazar`:** los dos documentos legales, apartado por apartado, y el WhatsApp de Axs (todavía
@@ -417,7 +418,7 @@ export const PLANTILLA_AXS: Plantilla = {
             {
               titulo: "Cómo arrepentirte",
               texto: reemplazar(
-                "Podés arrepentirte de tu contratación dentro del plazo que fija la ley, contado desde tu primer pago, sin explicar el motivo.\n\nTocá el botón de arrepentimiento, que está arriba y al pie de cada página, completá tu correo y el nombre o la dirección de tu sitio, y listo. No hace falta entrar al panel.",
+                "Tenés {plazo} desde tu primer pago para arrepentirte de tu contratación, sin explicar el motivo.\n\nTocá el botón de arrepentimiento, que está arriba y al pie de cada página, completá tu correo y el nombre o la dirección de tu sitio, y listo. No hace falta entrar al panel.",
               ),
             },
             {
