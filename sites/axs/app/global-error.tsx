@@ -36,7 +36,7 @@ export default function ErrorGlobal({ reset }: { error: Error & { digest?: strin
               minHeight: 48,
               padding: "14px 24px",
               border: 0,
-              borderRadius: "var(--radio-pill, 999px)",
+              borderRadius: "var(--radio-boton, 6px)",
               background: "var(--acento-texto)",
               color: "var(--texto-sobre-acento)",
               font: "inherit",

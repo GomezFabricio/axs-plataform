@@ -11,7 +11,14 @@ import {
  * Un enlace de Next con el aspecto de `BotonDeAccion` (D64): principal (lleno, con `--acento-texto`) o secundario (un borde fino). Usa los
  * estilos y el foco que el paquete exporta, sin copiarlos; el `<style>` del foco lleva el `href` del paquete, así React lo escribe una
  * sola vez por página. Lo usan `BotonAlAlta` y el enlace secundario de la portada, que lleva a otra página de la vidriera.
+ *
+ * La forma es la del sitio y no la del paquete (D100): el radio de `--radio-boton` (en Axs, el rectángulo de 6 px de la maqueta, el mismo
+ * de los botones del alta y del de arrepentimiento) y sin la sombra del acento debajo del lleno. `BotonDeAccion` sigue igual para los otros
+ * sitios.
  */
+/** Lo que el sitio cambia de la forma del botón del paquete: el radio y la sombra. */
+const FORMA_DEL_SITIO: CSSProperties = { borderRadius: "var(--radio-boton)", boxShadow: "none" };
+
 export function EnlaceComoBoton({
   texto,
   href,
@@ -35,7 +42,7 @@ export function EnlaceComoBoton({
       prefetch={prefetch}
       data-boton-al-alta={alAlta ? "" : undefined}
       className={CLASE_DEL_BOTON_DE_ACCION}
-      style={{ ...ESTILO_BASE_DEL_BOTON_DE_ACCION, ...VARIANTES_DEL_BOTON_DE_ACCION[variante], ...estilo }}
+      style={{ ...ESTILO_BASE_DEL_BOTON_DE_ACCION, ...VARIANTES_DEL_BOTON_DE_ACCION[variante], ...FORMA_DEL_SITIO, ...estilo }}
     >
       <style href={CLASE_DEL_BOTON_DE_ACCION} precedence="default">
         {FOCO_DEL_BOTON_DE_ACCION}

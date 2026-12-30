@@ -1,6 +1,13 @@
 import { RUTA_DEL_ARREPENTIMIENTO } from "@axs/cms-client/claves";
 import type { ContenidoDeSitio, SeccionDeAxsLegales, SeccionDeAxsPortada, SeccionDeContacto } from "@axs/cms-client";
-import { CLASE_DEL_BOTON_DE_ACCION, FOCO_DEL_BOTON_DE_ACCION } from "@axs/secciones/basicos";
+import {
+  CLASE_DEL_BOTON_DE_ACCION,
+  ESTILO_BASE_DEL_BOTON_DE_ACCION,
+  FOCO_DEL_BOTON_DE_ACCION,
+  VARIANTES_DEL_BOTON_DE_ACCION,
+} from "@axs/secciones/basicos";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { PALETA_AXS_DIA, PALETA_AXS_NOCHE, type PaletaDelCatalogo } from "@axs/secciones/paletas";
 import type { ReactElement, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -13,7 +20,8 @@ import { direccionDelAlta } from "@/lib/alta/direccion";
 import { PEDIDOS_DE_LA_VIDRIERA, RUTAS } from "@/lib/paginas";
 import { rutaDelDocumento } from "@/lib/legales";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
-import { OPCIONES_DEL_ALTA, cmsDeMentira, contenidoDeLaVidriera, documentoDe, enlacesA, sinSecciones } from "./soporte/vidriera";
+import { EnlaceComoBoton } from "@/components/vidriera/EnlaceComoBoton";
+import { OPCIONES_DEL_ALTA, RAIZ_DEL_SITIO, cmsDeMentira, contenidoDeLaVidriera, documentoDe, enlacesA, sinSecciones } from "./soporte/vidriera";
 
 /**
  * La cabecera y el pie de la vidriera: los del marco del 6 (`CabeceraDeAxs` y `PieDeAxs`) con sus huecos llenos. La cabecera lleva el
@@ -69,6 +77,17 @@ describe("la cabecera de la vidriera", () => {
     ]);
     const [boton] = enlacesA(cabecera, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.generico));
     expect(boton?.textContent).toBe(portada.textoDelBoton);
+  });
+
+  it("el botón lleno va al final de la cabecera, después del de arrepentimiento, como en la maqueta", async () => {
+    const cabecera = (await vidriera(contenidoDeLaVidriera())).querySelector("header")!;
+    const enlaces = [...cabecera.querySelectorAll("a")];
+    const arrepentimiento = enlaces.findIndex((enlace) => enlace.getAttribute("href") === RUTA_DEL_ARREPENTIMIENTO);
+    const alAlta = enlaces.findIndex((enlace) => enlace.hasAttribute("data-boton-al-alta"));
+
+    expect(arrepentimiento).toBeGreaterThan(-1);
+    expect(alAlta).toBe(enlaces.length - 1);
+    expect(alAlta).toBeGreaterThan(arrepentimiento);
   });
 
   it("con el alta sola cerrada, el botón sigue yendo al alta y dice el texto del alta cerrada", async () => {
@@ -156,8 +175,44 @@ describe("el botón al alta", () => {
     expect(enlace?.getAttribute("class")).toBe(CLASE_DEL_BOTON_DE_ACCION);
     expect(enlace?.getAttribute("style")).toContain("background:var(--acento-texto)");
     expect(enlace?.getAttribute("style")).toContain("color:var(--texto-sobre-acento)");
-    expect(enlace?.getAttribute("style")).toContain("border-radius:var(--radio-pill, 999px)");
     expect([...documento.querySelectorAll("style")].map((estilo) => estilo.textContent)).toContain(FOCO_DEL_BOTON_DE_ACCION);
+  });
+
+  it("todo botón del sitio tiene la misma forma, la de --radio-boton, que en Axs es el rectángulo de 6 px de la maqueta (D100)", () => {
+    const hoja = readFileSync(join(RAIZ_DEL_SITIO, "app", "globals.css"), "utf8");
+    const documento = documentoDe(
+      <>
+        <BotonAlAlta texto="Armá tu sitio" pedido={PEDIDOS_DE_LA_VIDRIERA.generico} />
+        <BotonAlAlta texto="Quiero uno a medida" pedido={PEDIDOS_DE_LA_VIDRIERA.aMedida} variante="secundario" />
+        <EnlaceComoBoton texto="Ver planes y precios" href={RUTAS.planes} variante="secundario" />
+      </>,
+    );
+
+    expect(hoja).toMatch(/:root\s*\{[^}]*--radio-boton:\s*var\(--radio-sm\);/);
+    for (const enlace of documento.querySelectorAll("a")) {
+      expect(enlace.getAttribute("style"), enlace.textContent!).toContain("border-radius:var(--radio-boton)");
+      expect(enlace.getAttribute("style"), enlace.textContent!).not.toContain("--radio-pill");
+    }
+  });
+
+  it("el botón lleno no lleva la sombra del acento debajo (D100)", () => {
+    const documento = documentoDe(<BotonAlAlta texto="Armá tu sitio" pedido={PEDIDOS_DE_LA_VIDRIERA.generico} />);
+    const estilo = documento.querySelector("a")?.getAttribute("style") ?? "";
+
+    expect(estilo).not.toContain("--sombra-acento");
+    expect(estilo).toContain("box-shadow:none");
+  });
+
+  it("el botón del paquete sigue igual para los otros sitios: la píldora y la sombra del acento", () => {
+    expect(ESTILO_BASE_DEL_BOTON_DE_ACCION.borderRadius).toBe("var(--radio-pill, 999px)");
+    expect(VARIANTES_DEL_BOTON_DE_ACCION.principal.boxShadow).toBe("var(--sombra-acento)");
+  });
+
+  it("el botón de la página de error de todo el sitio tiene la misma forma", () => {
+    const fuente = readFileSync(join(RAIZ_DEL_SITIO, "app", "global-error.tsx"), "utf8");
+
+    expect(fuente).not.toContain("--radio-pill");
+    expect(fuente).toContain('borderRadius: "var(--radio-boton, 6px)"');
   });
 
   it("el secundario lleva los del secundario", () => {

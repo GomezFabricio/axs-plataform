@@ -19,8 +19,9 @@ import "./vidriera.css";
 // `(marco)`, donde el alta y el arrepentimiento se dibujan aunque el CMS no responda. Pasar de un grupo al otro es una carga completa.
 //
 // - La paleta que Axs elige en el panel (`axsDia` o `axsNoche`) va en `<html>`, y el body, la cabecera y el pie la toman de ahí (D35).
-// - «Saltar al contenido» es lo primero que se enfoca; después, la cabecera del marco con el menú y el botón al alta en su hueco, y el pie
-//   del marco con los enlaces de la vidriera. El botón de arrepentimiento y las condiciones del alta los pone el marco (D47).
+// - «Saltar al contenido» es lo primero que se enfoca; después, la cabecera del marco con el menú en su hueco y el botón al alta al final,
+//   después del de arrepentimiento (D100), y el pie del marco con los enlaces de la vidriera. El botón de arrepentimiento y las
+//   condiciones del alta los pone el marco (D47).
 // - Sin servicio (`noDisponible`), la página neutra con la paleta neutra y `noindex`, dentro de la cabecera y el pie del marco sin sus
 //   huecos: nada del contenido, y el botón de arrepentimiento sigue en la primera pantalla (sección 15, D88).
 // - No monta Lenis (D22, D56). `ProveedorDeMovimiento` le pasa a las secciones el estilo de animación elegido.
@@ -66,13 +67,16 @@ export default async function LayoutDeLaVidriera({ children }: { children: React
           {TEXTOS_DEL_SITIO.saltarAlContenido}
         </a>
         <ProveedorDeMovimiento estilo={ajustes.estiloDeAnimacion}>
-          <CabeceraDeAxs>
+          <CabeceraDeAxs
+            acciones={
+              portada === null ? null : (
+                <div className="max-[760px]:hidden">
+                  <BotonAlAlta texto={textoDelBotonDelGenerico(portada, opciones)} pedido={PEDIDOS_DE_LA_VIDRIERA.generico} estilo={BOTON_DE_LA_CABECERA} />
+                </div>
+              )
+            }
+          >
             <MenuDeLaVidriera etiqueta={TEXTOS_DEL_SITIO.vidriera.menu} entradas={menuDe(contenido, opciones)} />
-            {portada === null ? null : (
-              <div className="max-[760px]:hidden">
-                <BotonAlAlta texto={textoDelBotonDelGenerico(portada, opciones)} pedido={PEDIDOS_DE_LA_VIDRIERA.generico} estilo={BOTON_DE_LA_CABECERA} />
-              </div>
-            )}
           </CabeceraDeAxs>
           <main id="contenido">{children}</main>
           <PieDeAxs>

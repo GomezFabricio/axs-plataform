@@ -11,6 +11,9 @@
   --radio-lg: 14px;
   --radio-pill: 999px;
 
+  /* La forma de todo botón del sitio (D100): el rectángulo de la maqueta, también en el alta. El paquete sigue con su píldora. */
+  --radio-boton: var(--radio-sm);
+
   /*
     El hueco entre las columnas de la grilla de 12 de la vidriera (GRILLA, components/vidriera/clases.ts), el mismo en todas las filas
     y en la cabecera y el pie: así las columnas de todas las secciones caen sobre las mismas líneas.
