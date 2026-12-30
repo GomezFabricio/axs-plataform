@@ -4,6 +4,7 @@ import { motivoParaNoSembrar } from "./barreraDeProduccion.js";
 import { cargarElSitioDeDecants, carpetaProvisoriaDelEntorno } from "./decants.js";
 import { cargarSitiosDeMuestra } from "./muestra.js";
 import { seedSabrina } from "./sabrina.js";
+import { cargarSitioDeAxs, carpetaDeCapturasDelEntorno } from "./sitioDeAxs.js";
 
 /**
  * Runner del seed. Ejecutar con:
@@ -13,7 +14,7 @@ import { seedSabrina } from "./sabrina.js";
  * publicar con el contenido de referencia, aunque tenga cambios en el panel o un borrador más nuevo (ver
  * `seed/sabrina.ts`). Después carga los sitios de muestra de los moldes genéricos, que también vuelven a su contenido
  * de referencia (ver `seed/muestra.ts`), y al final el sitio de decants, el sitio a medida de un negocio de decants (ver
- * `seed/decants.ts`).
+ * `seed/decants.ts`) y, al último, el sitio de Axs, la vidriera de la plataforma, en borrador (ver `seed/sitioDeAxs.ts`).
  * Con `NODE_ENV=production` se niega: sale con 1 y un mensaje, sin conectarse a la base, salvo que se lo pida con
  *   pnpm --filter @axs/cms cms:seed -- --forzar
  * (ver `seed/barreraDeProduccion.ts`). Corrido por error contra producción, pisaría lo publicado de verdad.
@@ -23,6 +24,10 @@ import { seedSabrina } from "./sabrina.js";
  *   CARPETA_PROVISORIA_DE_DECANTS=<ruta> pnpm --filter @axs/cms cms:seed
  * (absoluta, o relativa a donde se escribe el comando; ver `seed/decants.ts`). Si esa carpeta no existe o no tiene `catalogo.json`, sale con
  * 1 antes de conectarse a la base, sin cargar nada.
+ * El sitio de Axs toma sus capturas de `sites/axs/pruebas/capturas/salida/` si existe (las deja el script de la tarea 8) y, si no, usa
+ * las fotos de prueba de la aplicación genérica; desde otra copia del repositorio se le pasa la carpeta con
+ *   CARPETA_DE_CAPTURAS_DE_AXS=<ruta> pnpm --filter @axs/cms cms:seed
+ * (absoluta, o relativa a donde se escribe el comando). Si esa carpeta no existe, sale con 1 antes de conectarse a la base.
  */
 async function main(): Promise<void> {
   // Antes de arrancar Payload: negarse no se conecta a la base ni cambia nada.
@@ -34,6 +39,8 @@ async function main(): Promise<void> {
 
   // La carpeta provisoria de decants se revisa antes de conectarse: una pedida que no sirve frena sin cargar nada.
   const carpetaProvisoria = carpetaProvisoriaDelEntorno(process.env);
+  // Y la de las capturas del sitio de Axs, por lo mismo.
+  const capturasDeAxs = carpetaDeCapturasDelEntorno(process.env);
 
   const payload = await getPayload({ config: configPromise });
 
@@ -47,6 +54,9 @@ async function main(): Promise<void> {
   // y la pasarela), y si no con los perfumes de prueba (ver `seed/decants.ts`).
   payload.logger.info("Iniciando seed del sitio de decants...");
   await cargarElSitioDeDecants(payload, { carpetaProvisoria });
+  // Después de decants, que es uno de sus ejemplos: el sitio de Axs, con su cortesía, en borrador (ver `seed/sitioDeAxs.ts`).
+  payload.logger.info("Iniciando seed del sitio de Axs...");
+  await cargarSitioDeAxs(payload, { capturas: capturasDeAxs });
   payload.logger.info("Seed completado");
 
   process.exit(0);

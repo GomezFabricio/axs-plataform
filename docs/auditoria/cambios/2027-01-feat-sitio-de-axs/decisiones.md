@@ -1172,3 +1172,68 @@ de `reglas/axs.ts`. [Propuesta]
 **Qué:** `avisosDeVistaPrevia` suma los mensajes de `reglasDeAxsAlGuardar` a los de publicación. **Por qué:** la vista al costado muestra lo que la persona
 está escribiendo, todavía sin guardar, y la tarea pide que avise una marca que no existe sin esperar al rechazo del guardado; un sitio ya guardado
 nunca trae una (el guardado la rechaza), así que solo se ve en la vista en vivo. Para un molde que no es el de Axs no cambia nada. Los hooks de `sitios` corren antes que la validación de campos de Payload (comprobado con un `PATCH` real): al publicar, las reglas de Axs responden primero, con sus mensajes («Faltan planes», «Faltan documentos legales», «Falta la foto en «Portada».»), y por eso los tests de planes y legales de la tarea 4 con tres filas iguales ahora reciben las filas repetidas (D79) y no el tope de Payload. Quitar una foto con un `PATCH` pide mandar `null`: omitir el campo conserva el valor guardado de la fila (Payload junta las filas por `id`). **Si está mal:** quitar el spread en `avisos.ts`. [Propuesta]
+
+
+## D83: Qué textos de la maqueta cambian en la plantilla, y cuáles se escribieron sin maqueta (2026-12-29)
+
+**Qué:** `PLANTILLA_AXS` (`packages/cms-client/src/catalogo/axs/plantilla.ts`) usa los textos de la maqueta aprobada (D63) en todo campo que
+la maqueta llena, con cuatro cambios a propósito, todos porque la maqueta escribe un dato que el CMS entrega y que quedaría viejo el día
+que cambie: (a) la lista del plan genérico no repite «5 secciones en marca personal, 6 en perfumerías» (esas cantidades son el parámetro de
+lugares y salen de `{lugares}` en cada rubro); (b) la pregunta «¿Cuántas secciones tengo?» responde «Las que trae el molde de tu rubro, que
+ves en la página de cada rubro» y no «5 en marca personal y 6 en perfumerías»; (c) «¿Y si me arrepiento?» dice «Tenés un plazo desde tu
+primer pago, que está en la página del botón de arrepentimiento» y no «10 días corridos» (es el parámetro `diasDeArrepentimiento`, que la ley
+fija como mínimo en 10 y Axs puede subir); (d) «¿Puedo usar mi propio dominio?» nombra el extra «de configuración del dominio» y no «$ 15.000»
+(un precio escrito en un texto sin marca contradice la restricción «ningún precio escrito»). Un test (`plantilla-de-axs.test.ts`) prohíbe
+el `$` y un plazo en días corridos en toda la plantilla. El único plazo escrito es el de entrega del a medida («15 días», sección 8.5), que
+es del producto y no de un parámetro. Donde la maqueta no tiene campo, los textos son nuevos, en la voz de la maqueta: el contacto
+(«Hablemos»), los textos de precio que cambian con un dato (`sinPagoInicial`, `pagoInicialDeContado`, `cambioDePrecios`, `sinPrecios`,
+`ahorroAnual`), el `seo` de cada página, los textos de los ajustes y los dos documentos legales. El título de la sección de procesos de la
+maqueta («De las preguntas al sitio publicado», 35 caracteres) pasa a `titulo` y el copete es «Cómo se arma» (el tope del copete es 30). La
+frase del propósito junta la grande y la aclaración de la maqueta en un solo texto (el campo es uno, hasta 260 caracteres; D63 ya decía que no
+se construyen los dos párrafos). «Cómo es el encargo» de la maqueta es el cuarto punto de `axsAMedida.puntos` (el campo del encargo no
+existe), y `textoDelEnlace` dice «Ver cómo es el encargo». El nombre de un ejemplo es lo que cabe en 60 caracteres de la leyenda de la
+maqueta («Decants, perfumes árabes en decants de 5 y 10 ml», «Sabrina Báez, creadora de contenido»): la segunda frase de cada leyenda («Catálogo
+con filtros...», «Su diseño, sus tipografías.») no tiene campo y no entra. **Por qué:** la regla de D63 («los textos de la maqueta son los de
+partida donde hay un campo») y la de «parámetros» del CLAUDE.md. **Si está mal:** cada texto se cambia desde el panel; devolver «10 días
+corridos» o un monto a un texto es una línea de la plantilla, pero queda viejo cuando el parámetro cambie. [Decidido por Axs el 2026-12-29, a
+confirmar por Fabricio]
+
+## D84: El sitio nace en borrador, con dos textos de ejemplo, y los testimonios sin ninguno (2026-12-29)
+
+**Qué:** `cargarSitioDeAxs` guarda el sitio en borrador y no lo publica. Lo que le impide publicarse es lo que la regla de siempre pide
+reemplazar: los apartados de los dos documentos legales (`reemplazar` en cada `texto`, los títulos de partida no) y el WhatsApp de Axs
+(`5493704000000`, el que no es de nadie, como en las otras plantillas; hasta que Fabricio pase el real). `testimonios` nace oculta y con la
+lista vacía: una opinión inventada de un servicio propio se leería como real, y la regla de las listas con mínimo la frena si alguien la muestra
+sin cargarla. `actualizadoEl` de los dos documentos nace con el día del diseño (`2026-12-29`) y quien revise los textos lo cambia. **Por qué:**
+sección 15 del diseño («ningún texto legal de este diseño se publica como definitivo»); el test `publicarlo se rechaza por los textos legales
+de ejemplo` ve fallar la publicación por cada apartado y por el WhatsApp, y ningún otro rechazo (ni foto, ni el pago del diseño). **Si está
+mal:** que el sitio nazca publicado exige texto legal revisado antes de la carga, que es del proyecto 8. Marcar solo los legales y no el
+WhatsApp deja publicar un número que no existe. [Propuesta]
+
+## D85: `PLANTILLAS.axs` y lo que una plantilla de Axs no trae (2026-12-29)
+
+**Qué:** (a) `PLANTILLAS.axs` existe: un sitio del molde `axs` que Axs crea desde el panel sin secciones nace de la plantilla, como los
+otros (`llenarConLaPlantilla`); la regla del texto de ejemplo ya la usa para ese molde. (b) El tipo de lo que una plantilla escribe
+(`DeLaPlantilla`) deja fuera dos campos de Axs: los `lugares` de cada rubro (los pone el armado con el parámetro, sección 11) y el `video`
+del lujo (se sube desde el panel y la sección nace oculta, sin él: un video sin dirección habría que tratarlo como «sin archivo» en
+`enFormaDePayload`, que no cambia). (c) `plantilla.test.ts` (línea 89, D64) suma `axs` a la lista de plantillas y, antes de pasar cada
+sección por el contrato, le pone esos dos campos con el mismo gesto con que le pone el mínimo de los filtros al catálogo. **Por qué:** una
+plantilla pura no puede escribir un dato del armado ni un archivo, y el contrato los exige. **Si está mal:** llenar `lugares: 0` y
+`video: { url: "" }` en la plantilla obliga a que `enFormaDePayload` y Payload los ignoren. [Propuesta]
+
+## D86: La carpeta de capturas, el respaldo y los nombres de las fotos de la carga (2026-12-29)
+
+**Qué:** (a) `CAPTURAS_DEL_SITIO_DE_AXS` vive en `apps/cms/src/seed/capturasDelSitioDeAxs.ts`, sin importaciones, y `sitioDeAxs.ts` la
+reexporta: así `sites/axs` (tarea 8) la lee sin cargar Payload. Cada entrada trae `nombre`, `campo`, `produce` y `textoAlternativo` (el de la maqueta).
+Son 23: la portada (2), las muestras de los rubros (14: cuatro paletas de marca personal y tres de perfumerías, a 1440 y a 390), decants
+(2), Sabrina (1) y el panel (3). (b) La carpeta la dice la variable de entorno `CARPETA_DE_CAPTURAS_DE_AXS` (no `CAPTURAS_DEL_SITIO_DE_AXS`,
+que es la constante: dos cosas con el mismo nombre), absoluta o relativa a donde se escribió el comando; si no hay variable, la de por omisión
+(`sites/axs/pruebas/capturas/salida/`) si existe; una carpeta pedida que no existe frena antes de conectarse. (c) Una foto de la tabla que no
+está en la carpeta usa `public/muestrario/foto-N.png` de la aplicación genérica (la N sigue la posición en la tabla) y se sube con el nombre
+`sitio-de-axs-<nombre>-respaldo.png`; la real, con `sitio-de-axs-<nombre>.<extensión>`. Así el respaldo y la real no comparten nombre y la carga
+siguiente, con la carpeta ya llena, sube la real en lugar de encontrar el respaldo (`asegurarFotoConNombre` busca por nombre y devuelve lo que
+halla). (d) El póster del lujo no está en la tabla y es siempre de respaldo (`sitio-de-axs-lujo-poster-respaldo.png`): se reemplaza desde el panel
+junto con el video. (e) Un archivo con un nombre que la tabla no tiene no se sube. (f) La imagen del ejemplo de un rubro es el mismo medio que
+la primera muestra a 1440. **Por qué:** B7 y D64; los tests de la tarea 8 comparan sus nombres con esta lista. **Si está mal:** una foto real
+que ya existe con ese nombre no se reemplaza al volver a cargar (`asegurarFotoConNombre` no actualiza el archivo, como en decants y las muestras):
+la tarea 8 o 14, al regenerar capturas, la reemplazan desde el panel o borran la foto antes de cargar. [Propuesta]
