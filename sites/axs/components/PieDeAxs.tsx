@@ -19,14 +19,25 @@ export const LISTA_DEL_PIE = "m-0 grid list-none gap-0 p-0 text-sm";
  * Va sobre la grilla de la página, dentro del `CONTENEDOR` (D102), como el pie de la maqueta: la marca a la izquierda y las dos listas en
  * la columna angosta de la derecha, la del hueco (desde la columna 9, la línea del texto de los rubros) y la de los legales al lado.
  * Hasta 1080 px, la marca arriba a todo el ancho y las dos listas en dos columnas iguales.
+ *
+ * La vidriera le pasa además el `lema` y la `nota` del pie del CMS (`ajustes.pie.descripcion` y `ajustes.pie.nota`, D114): el lema va
+ * debajo de la marca y la nota en su propia fila, al final, sobre un filete, como en la maqueta. El marco del alta se dibuja sin el CMS y
+ * no los pasa; un texto vacío tampoco deja un párrafo vacío.
  */
-export function PieDeAxs({ children }: { children?: ReactNode }) {
+export function PieDeAxs({ children, lema, nota }: { children?: ReactNode; lema?: string; nota?: string }) {
+  const conLema = lema !== undefined && lema.trim() !== "";
+  const conNota = nota !== undefined && nota.trim() !== "";
   return (
     <footer className="border-t border-[var(--borde)] bg-[var(--fondo-alterno)]">
       <div className={`${CONTENEDOR} ${GRILLA} items-start py-10`}>
-        <span className="col-span-7 font-[family-name:var(--fuente-titulos)] text-lg leading-11 font-bold tracking-tight text-[var(--texto)] max-[1080px]:col-span-full">
-          {TEXTOS_DEL_SITIO.marca}
-        </span>
+        <div className="col-span-7 max-[1080px]:col-span-full">
+          <span className="block font-[family-name:var(--fuente-titulos)] text-lg leading-11 font-bold tracking-tight text-[var(--texto)]">{TEXTOS_DEL_SITIO.marca}</span>
+          {conLema ? (
+            <p data-lema="" className="m-0 max-w-[36ch] text-sm leading-relaxed text-pretty text-[var(--texto-secundario)]">
+              {lema}
+            </p>
+          ) : null}
+        </div>
         {children === undefined || children === null ? null : <div className="col-span-2 col-start-9 max-[1080px]:col-span-6 max-[1080px]:col-start-1">{children}</div>}
         <nav aria-label={TEXTOS_DEL_SITIO.enlacesLegales} className="col-span-2 col-start-11 max-[1080px]:col-span-6 max-[1080px]:col-start-7">
           <ul className={LISTA_DEL_PIE}>
@@ -42,6 +53,11 @@ export function PieDeAxs({ children }: { children?: ReactNode }) {
             </li>
           </ul>
         </nav>
+        {conNota ? (
+          <p data-nota="" className="col-span-full m-0 border-t border-[var(--borde)] pt-5 text-sm text-[var(--texto-tenue)]">
+            {nota}
+          </p>
+        ) : null}
       </div>
     </footer>
   );

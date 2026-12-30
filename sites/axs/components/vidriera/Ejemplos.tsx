@@ -11,17 +11,19 @@ import { FotoDeLaVidriera } from "./FotoDeLaVidriera";
  * dirección vacía), con la leyenda igual. Las capturas van en una grilla de pistas de 220 px o más con `auto-fit`, que junta las que sobran:
  * un ejemplo solo ocupa la columna entera (el contenido de partida trae uno por rubro) y dos o tres se la reparten, como los ejemplos del a
  * medida de la maqueta, con la leyenda siempre debajo.
+ *
+ * Cada captura pide lo que ocupa según cuántos se reparten la columna (`tamanoDeCadaEjemplo`, D114): la lista va en la columna ancha de
+ * la página del rubro (7 de 12, unos 56vw) y en esa columna entran hasta tres pistas de 220 px.
  */
 export function Ejemplos({
   ejemplos,
-  tamano = "(max-width: 1080px) 100vw, 56vw",
   aclaracionAlLado = () => false,
 }: {
   ejemplos: readonly Ejemplo[];
-  tamano?: string;
   /** Los ejemplos cuya aclaración ya está dicha en otro lugar de la página (la página del rubro, D101): esos no la repiten. */
   aclaracionAlLado?: (ejemplo: Ejemplo) => boolean;
 }) {
+  const tamano = tamanoDeCadaEjemplo(ejemplos.length);
   return (
     <ul data-ejemplos="" className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-x-6 gap-y-10 p-0">
       {ejemplos.map((ejemplo, indice) => (
@@ -42,4 +44,16 @@ export function Ejemplos({
       ))}
     </ul>
   );
+}
+
+/** Cuántos ejemplos entran en una fila de la columna: tres pistas de 220 px con sus huecos, tanto en la columna ancha como hasta 1080 px. */
+const POR_FILA = 3;
+
+/**
+ * El `sizes` de cada captura de la lista: hasta 760 px van una debajo de la otra (la columna no deja dos pistas de 220 px); hasta 1080 px la
+ * columna es el ancho entero y se la reparten los de una fila; después, la columna ancha (56vw) repartida igual.
+ */
+export function tamanoDeCadaEjemplo(cantidad: number): string {
+  const enLaFila = Math.min(Math.max(cantidad, 1), POR_FILA);
+  return `(max-width: 760px) 100vw, (max-width: 1080px) ${Math.ceil(100 / enLaFila)}vw, ${Math.ceil(56 / enLaFila)}vw`;
 }

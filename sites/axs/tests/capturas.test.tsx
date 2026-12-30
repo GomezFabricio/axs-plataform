@@ -119,25 +119,25 @@ describe("el panel", () => {
     expect(clases(marcoDe(chica!))).toEqual(expect.arrayContaining(["flex-1", "min-h-0"]));
   });
 
-  it("con tres chicas o más, la grande guarda su proporción con su leyenda al costado, y las chicas van debajo en una fila de columnas parejas", async () => {
-    const mas = (indice: number) => ({ ...PANEL.capturas[2]!, titulo: `Otra ${indice}`, imagen: fotoDelCms(`panel-extra-${indice}.jpg`, 625, 500) });
+  it("con tres chicas no hay una fila de tres iguales: la grande y la primera chica como con una sola, y las otras dos debajo, a media página cada una (D114)", async () => {
+    const mas = { ...PANEL.capturas[2]!, titulo: "Otra", imagen: fotoDelCms("panel-extra.jpg", 625, 500) };
     // El esquema deja hasta 4 capturas (`MAXIMO_DE_CAPTURAS_DEL_PANEL`): tres chicas es el máximo que llega del CMS.
-    for (const capturas of [[...PANEL.capturas, mas(1)]]) {
-      const panel = (await dibujarElInicio(conPanel(capturas))).getElementById(anclaDe("axsPanel"))!;
-      const [grande, ...chicas] = [...panel.querySelectorAll("figure")];
-      const fila = chicas[0]!.parentElement!;
+    const panel = (await dibujarElInicio(conPanel([...PANEL.capturas, mas]))).getElementById(anclaDe("axsPanel"))!;
+    const [grande, primera, ...debajo] = [...panel.querySelectorAll("figure")];
 
-      expect(chicas, String(capturas.length)).toHaveLength(capturas.length - 1);
-      // La grande con su proporción: ninguna columna alta la obliga a recortarse.
-      expect(clases(marcoDe(grande!))).toContain("aspect-(--proporcion)");
-      expect(clases(marcoDe(grande!))).not.toContain("flex-1");
-      expect(clases(grande)).toEqual(expect.arrayContaining(["col-span-full", "grid-cols-subgrid"]));
-      expect(clases(grande!.querySelector("figcaption"))).toEqual(expect.arrayContaining(["col-start-9", "col-span-4"]));
-      // Las chicas, todas iguales, en tantas columnas como son.
-      expect(fila.getAttribute("style")).toContain(`--columnas:${chicas.length}`);
-      expect(clases(fila)).toContain("grid-cols-[repeat(var(--columnas),minmax(0,1fr))]");
-      for (const chica of chicas) expect(clases(marcoDe(chica))).toContain("aspect-[16/10]");
+    expect(debajo).toHaveLength(2);
+    // Arriba, la fila de una chica: la grande con su proporción y la chica llenando su alto, en la columna angosta.
+    expect(clases(marcoDe(grande!))).toContain("aspect-(--proporcion)");
+    expect(clases(marcoDe(primera!))).toEqual(expect.arrayContaining(["flex-1", "min-h-0"]));
+    expect(primera!.closest(".col-start-9")).not.toBeNull();
+    // Debajo, las otras dos, iguales y a media página: dos y dos, ninguna fila de tres.
+    for (const chica of debajo) {
+      expect(clases(chica)).toEqual(expect.arrayContaining(["col-span-6"]));
+      expect(clases(marcoDe(chica))).toContain("aspect-[16/10]");
     }
+    expect(debajo[0]!.parentElement).toBe(debajo[1]!.parentElement);
+    expect(panel.outerHTML).not.toMatch(/--columnas:3/);
+    for (const figura of [grande!, primera!, ...debajo]) expect(figura.lastElementChild?.tagName).toBe("FIGCAPTION");
   });
 
   it("sin chicas, la grande sola con su proporción", async () => {

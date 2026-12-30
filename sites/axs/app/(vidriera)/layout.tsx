@@ -79,7 +79,7 @@ export default async function LayoutDeLaVidriera({ children }: { children: React
             <MenuDeLaVidriera etiqueta={TEXTOS_DEL_SITIO.vidriera.menu} entradas={menuDe(contenido, opciones)} />
           </CabeceraDeAxs>
           <main id="contenido">{children}</main>
-          <PieDeAxs>
+          <PieDeAxs lema={ajustes.pie.descripcion} nota={ajustes.pie.nota}>
             <EnlacesDelPie etiqueta={TEXTOS_DEL_SITIO.vidriera.enlacesDelPie} enlaces={enlacesDelPie(contenido, opciones)} />
           </PieDeAxs>
         </ProveedorDeMovimiento>

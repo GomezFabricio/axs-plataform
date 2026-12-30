@@ -430,6 +430,19 @@ describe("el llamado después del lujo (D108)", () => {
     expect(clasesDe(llamado?.querySelector(".grid"))).toEqual(expect.arrayContaining(["grid", "grid-cols-12"]));
   });
 
+  it("no es una franja con un botón solo: el plazo del a medida en la columna ancha y el botón en la angosta, como el cierre del inicio (D114)", async () => {
+    const documento = await dibujar({ contenido: conLujo() });
+    const llamado = documento.querySelector("[data-llamado-del-encargo]")!;
+    const [boton] = botonesAlAMedida(documento).filter((uno) => llamado.contains(uno));
+    const frase = llamado.querySelector("[data-frase-del-llamado]");
+
+    expect(frase?.textContent).toBe(A_MEDIDA.plazo);
+    expect(clasesDe(frase)).toEqual(expect.arrayContaining(["col-span-7"]));
+    expect(boton?.closest(".col-start-9")).not.toBeNull();
+    // Ningún texto escrito: lo que dice el llamado es todo del CMS.
+    expect(textoDe(llamado)).toBe(`${A_MEDIDA.plazo}${A_MEDIDA.textoDelBoton}`);
+  });
+
   it("sin el lujo, el botón no se repite: la página termina con el del precio, una sola vez", async () => {
     const documento = await dibujar();
 

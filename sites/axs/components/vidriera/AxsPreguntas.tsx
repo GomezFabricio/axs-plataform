@@ -24,26 +24,27 @@ function Preguntas({ seccion, children }: { seccion: SeccionDeFaq; children: Rea
   );
 }
 
-const RESPUESTA = "m-0 max-w-[64ch] text-pretty text-[var(--texto-secundario)]";
+const RESPUESTA = "m-0 max-w-[60ch] text-pretty text-[var(--texto-secundario)]";
 
 /**
  * `acordeon`: cada pregunta es un `<details>` nativo, que se abre con el mouse, el teclado y sin JavaScript, y deja la respuesta en el HTML
- * (la encuentra la búsqueda del navegador). La marca va delante de la pregunta, pegada al texto, y gira al abrirse (solo `transform`, y
- * quieta con menos movimiento). Sin animar el alto: la regla de la casa es animar solo `transform` y `opacity`.
+ * (la encuentra la búsqueda del navegador). La marca es el «+» de la maqueta, al final de la fila contra el borde derecho de la lista, y al
+ * abrirse gira hasta quedar en «×» (solo `transform`, y quieta con menos movimiento; D114). Sin animar el alto: la regla de la casa es
+ * animar solo `transform` y `opacity`.
  */
 export function AxsPreguntas({ seccion }: PropiedadesDeSeccion<SeccionDeFaq>) {
   return (
     <Preguntas seccion={seccion}>
       {seccion.items.map((item, indice) => (
         <details key={indice} className="group border-b border-[var(--borde)]">
-          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 py-3.5 text-lg leading-snug font-semibold tracking-[-0.01em] text-[var(--texto)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--acento-texto)] [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-3.5 text-lg leading-snug font-semibold tracking-[-0.01em] text-[var(--texto)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--acento-texto)] [&::-webkit-details-marker]:hidden">
+            <span>{item.pregunta}</span>
             <i
               aria-hidden="true"
-              className="ph-light ph-caret-right shrink-0 text-xl text-[var(--texto-tenue)] group-open:rotate-90 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out"
+              className="ph-light ph-plus shrink-0 text-xl text-[var(--texto-tenue)] group-open:rotate-45 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out"
             />
-            <span>{item.pregunta}</span>
           </summary>
-          <p className={`${RESPUESTA} pb-[22px] pl-8`}>{item.respuesta}</p>
+          <p className={`${RESPUESTA} pr-11 pb-[22px]`}>{item.respuesta}</p>
         </details>
       ))}
     </Preguntas>

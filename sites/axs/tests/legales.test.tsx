@@ -157,8 +157,9 @@ describe("la página de la política de privacidad", () => {
     expect(lleva(conTitulo!.querySelector("p")?.parentElement, COLUMNA_ANCHA_A_LA_DERECHA)).toBe(true);
     // Sin título, el texto sigue en la misma columna: los textos de todos los apartados arrancan en la misma x.
     expect(lleva(sinTitulo!.querySelector("p")?.parentElement, COLUMNA_ANCHA_A_LA_DERECHA)).toBe(true);
-    // El largo de línea de un texto para leer (anti-IA, sección 2).
-    expect(conTitulo!.querySelector("p")?.parentElement?.getAttribute("class")).toContain("max-w-[68ch]");
+    // El largo de línea de un texto para leer (anti-IA, sección 2: de 65 a 75 caracteres). Con Bricolage a 17 px, 68ch daban 83 a 87 por
+    // renglón a 1440 (medido en el navegador); 60ch dan 75 o menos (D114).
+    expect(conTitulo!.querySelector("p")?.parentElement?.getAttribute("class")).toContain("max-w-[60ch]");
   });
 });
 

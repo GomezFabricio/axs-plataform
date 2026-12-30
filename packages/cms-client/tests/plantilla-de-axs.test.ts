@@ -84,6 +84,12 @@ describe("la plantilla del molde de Axs", () => {
     for (const { ruta, texto } of textos) expect(texto, ruta).not.toMatch(/[—―]/);
   });
 
+  it("ningún texto dice la frase del competidor: nada se arma «en minutos» (diseño, sección 5; D114)", () => {
+    const textos = [...textosDeLasSecciones(), ...textosDe(PLANTILLA_AXS.ajustes, "ajustes")];
+
+    expect(textos.filter(({ texto }) => /en minutos/i.test(texto)).map(({ ruta }) => ruta)).toEqual([]);
+  });
+
   it("ningún monto ni plazo de cobros queda escrito en un texto que no admite marca (los precios salen de la lista, los plazos de los parámetros)", () => {
     for (const { ruta, texto } of textosDeLasSecciones()) {
       expect(texto, ruta).not.toMatch(/\$/);

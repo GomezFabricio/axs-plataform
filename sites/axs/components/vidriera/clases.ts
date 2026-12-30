@@ -83,7 +83,7 @@ export const TITULO_DE_SECCION =
   "m-0 max-w-[24ch] font-[family-name:var(--fuente-titulos)] text-[clamp(2rem,3.4vw,2.9rem)] leading-[1.05] font-bold tracking-[-0.03em] text-balance text-[var(--texto)]";
 
 /** El texto que sigue al título de una sección. */
-export const INTRO_DE_SECCION = "mt-4 mb-0 max-w-[56ch] text-[1.1875rem] leading-relaxed text-pretty text-[var(--texto-secundario)]";
+export const INTRO_DE_SECCION = "mt-4 mb-0 max-w-[54ch] text-[1.1875rem] leading-relaxed text-pretty text-[var(--texto-secundario)]";
 
 /** La sombra corta y teñida de una captura (sin borde: anti-IA, sección 3). */
 export const SOMBRA_DE_CAPTURA = "shadow-[var(--sombra-tarjeta-de-texto)]";

@@ -64,7 +64,7 @@ export function AxsDocumentoLegal({ documento, nivel = 1, valores = {} }: Propie
               {apartado.titulo === null ? null : (
                 <TituloDelApartado className={`${TITULO_DEL_APARTADO} ${COLUMNA_ANGOSTA_A_LA_IZQUIERDA} max-[1080px]:mb-3`}>{apartado.titulo}</TituloDelApartado>
               )}
-              <div className={`${COLUMNA_ANCHA_A_LA_DERECHA} max-w-[68ch] [&>p+p]:mt-4`}>
+              <div className={`${COLUMNA_ANCHA_A_LA_DERECHA} max-w-[60ch] [&>p+p]:mt-4`}>
                 {parrafosDe(apartado.texto).map((parrafo, numero) => (
                   <p key={numero} data-parrafo="" className="m-0 text-[1.0625rem] leading-[1.7] text-pretty text-[var(--texto)]">
                     {sinMarcasSueltas(completarMarcas(parrafo, { plazo: plazoDeArrepentimiento(undefined), ...valores }))}

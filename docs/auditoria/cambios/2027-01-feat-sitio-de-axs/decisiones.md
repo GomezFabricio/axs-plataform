@@ -1947,3 +1947,95 @@ a un `file://`; y la línea del `matcher` de `tests/alta/politica.test.ts` cambi
 **Por qué:** la tarea dejaba esas piezas sin decir, y la vista previa del sitio de Axs no es la de decants: las páginas de la vidriera no leen el
 borrador (D64). **Si está mal:** (a) volver a `/` es una línea en la entrada y otra en `apagarLaVistaPrevia`; (e) sacarlo es borrar el efecto;
 (f) dibujar las demás secciones pide textos de precio de reemplazo para el a medida y el lujo. [Propuesta]
+
+## D114: La pasada final contra la maqueta aprobada, `PRODUCT.md` y las capturas de la tarea 14 (2026-12-30)
+
+**Qué:** la tarea 14 comparó cada página construida con la maqueta aprobada (D63; lo que D63 y D96 a D113 cambiaron al construir no cuenta
+como diferencia) en `axsDia` y `axsNoche`, a 1440 y 390, y revisó lo que las tareas 7 a 13 y la pasada de simetría dejaron para acá.
+
+(a) **El pie dice el lema y la nota del CMS**, como la maqueta: `ajustes.pie.descripcion` debajo de la marca y `ajustes.pie.nota` en su
+propia fila, al final, sobre un filete. Los dos ya estaban en el contenido de partida y nada los dibujaba. `PieDeAxs` los recibe como
+`lema` y `nota`; el marco del alta, el 404 y la página sin servicio se dibujan sin el CMS y no los pasan, y un texto vacío no deja un
+párrafo vacío. No se construyen los títulos de las columnas de la maqueta («El sitio», «Hablemos», «Legales»), su columna «Hablemos» ni el
+aviso «Precios en pesos de la lista vigente desde el...»: no tienen campo y serían textos escritos en el código (D48).
+
+(b) **El llamado del final de `/a-medida`** (con el lujo a la vista, D108) ya no es una franja de unos 310 px con un botón solo: se arma como
+el cierre del inicio, sobre la grilla, con el plazo del a medida (`axsAMedida.plazo`, del CMS) en la columna ancha, en el tamaño de un
+título chico, y el botón en la angosta, la misma línea del botón del precio. El cierre con su título de la maqueta («Contanos qué vendés.»)
+sigue sin campo (D87 a): esto mejora la composición sin escribir un texto.
+
+(c) **Debajo de los planes del inicio, el plazo para arrepentirse** con el enlace al botón de arrepentimiento, como la maqueta («Tenés 10
+días desde tu primer pago...»). D83 y D90 lo habían dejado sin campo; desde la tarea 12b el plazo llega con la lista de precios
+(`diasDeArrepentimiento`, D111) y el texto ya existe en `lib/textos.ts` (`formularioDeArrepentimiento.plazo`, uno de los textos del
+arrepentimiento que la vidriera puede escribir, D48): es el mismo de la página del botón, con el mismo `{plazo}`. El enlace dice
+`TEXTOS_DEL_SITIO.arrepentimiento`, el de la cabecera y el pie. Sin precios no se dibuja (el resumen no dice ningún número sin la lista);
+sin el dato de los días, el mínimo de la ley (`plazoSinDato`).
+
+(d) **La marca de las preguntas frecuentes** es el «+» de la maqueta, al final de la fila, y al abrirse gira a «×» (solo `transform`).
+Antes iba una flecha delante de la pregunta.
+
+(e) **Las capturas del muestrario que no están elegidas salen del árbol de accesibilidad** (Minor 1 de la revisión de la tarea 8): quedan
+con `visibility: hidden`, así un lector de pantalla oye solo la de la paleta elegida y, al cambiar de botón, la nueva. Sigue sin
+JavaScript. `visibility` no se interpola: con movimiento, la que se va cambia recién al terminar su fundido (una demora de 260 ms) y la
+que llega, al principio del suyo, así el fundido cruzado queda igual. Para eso el detector de movimiento (`tests/tokensDelPaquete.test.ts`)
+acepta `visibility` en una transición junto a `transform` y `opacity`; cualquier otra propiedad sigue fallando (se comprobó con
+`color`).
+
+(f) **El panel con tres chicas** (el máximo que deja el esquema) ya no las pone en una fila de tres iguales, que roza las tres tarjetas
+iguales de la regla anti-IA (sección 4): arriba va la fila de una chica (la grande con su proporción y la primera chica llenando su alto,
+como con una sola) y debajo las otras dos a media página cada una, en 16:10. Corrige D104 en lo que decía de tres.
+
+(g) **Con cinco pasos o más**, el título y la descripción de cada fila entran juntos, en una sola entrada (`Reveal` con una subgrilla);
+antes la descripción quedaba afuera y no se movía.
+
+(h) **El `sizes` de los ejemplos de un rubro** sigue a la cantidad (`tamanoDeCadaEjemplo`): uno pide la columna ancha entera (56vw), dos la
+mitad y tres un tercio, porque la columna deja entrar hasta tres pistas de 220 px. Antes todos pedían lo de uno solo (D95 b).
+
+(i) **La descripción para buscadores de la plantilla** decía «Armá tu sitio en minutos», la frase del competidor que la sección 5 del diseño
+pide no usar. Ahora: «Elegís el rubro, mirás tu sitio antes de pagar y lo cambiás vos desde el panel. Pagás por mes, sin permanencia.». Un
+test de la plantilla busca «en minutos» en todos sus textos. Cambia solo lo de partida: un sitio ya cargado sigue con el texto viejo hasta
+que Axs lo cambie desde el panel.
+
+(j) **Lo revisado que no cambia:**
+- **La tarjeta de Acosta** a 1440 en Día, que en la tarea 8 parecía corrida unos 4 px: medida en el navegador, el marco va de x 626 a 1384,
+  exactamente las columnas 6 a 12 de la grilla (la de Rocío, de 56 a 814, las 1 a 7). Lo arregló la grilla de D102.
+- **Las paletas:** `axsDia` y `axsNoche` sin cambios. El botón lleno y su foco contra el fondo y la superficie en las dos (3:1, D38) ya los
+  fija `tests/cabeceraYPie.test.tsx`; en las capturas de Noche no apareció ningún texto ni control que no se lea.
+- **La prueba de la IA y la frase del competidor:** la página la llevan las capturas de los sitios de muestra en sus paletas (el abanico, el
+  muestrario), no un dibujo ni un bloque de color; sin degradés, brillos ni tarjetas flotantes. La frase del competidor solo estaba en la
+  descripción para buscadores (i).
+- **Eyebrows:** uno solo en el inicio, el copete de los pasos, sin mayúsculas espaciadas (D103). **Raya:** ninguna en lo dibujado.
+- **Largos de línea** (anti-IA, sección 2: de 65 a 75 caracteres): medidos en el navegador, contando los renglones reales de cada párrafo
+  en todas las páginas, a 1440 y 390. Pasaban tres, y se cambiaron: los textos de los documentos legales (la privacidad y el documento del
+  arrepentimiento) daban 83 a 87 por renglón a 1440, con `max-w-[68ch]`, y pasan a `max-w-[60ch]` (el test de los legales fija el valor
+  nuevo); la respuesta de una pregunta frecuente daba 76 y pasa de 64ch a 60ch (con 62ch seguía en 76); el texto debajo del título de una sección
+  (`INTRO_DE_SECCION`) daba 77 en el lujo y pasa de 56ch a 54ch, el mismo en todas. Con eso ninguno pasa de 75 (el mayor, 72, en la privacidad). `ch` es el ancho del
+  cero: con Bricolage entran unos 1,2 caracteres por `ch`. A 390 ninguno pasa de 47.
+- **A 390, la captura del celular de la portada** se lee: la tira de Rocío ocupa casi toda la columna (D102) y su título, su texto y su
+  rótulo se leen en la captura a tamaño real.
+- **La regla `sin-animacion`** de `vidriera.css` es la tercera copia (decants, Sabrina y la vidriera; Minor de la tarea 7): queda como
+  está, candidata para el paquete en un cambio aparte.
+
+(k) **Lo que sigue distinto de la maqueta, cada cosa con su decisión:** el propósito con la primera oración destacada y el ícono chico
+(D96, D103); los pasos con su copete y su número chico, en columnas parejas y sin la captura del paso del medio (D96, D103, D104); el panel
+sin el corrimiento de 72 px (D97, D104); los dos planes en la misma caja (D99), con el botón secundario del a medida en lugar del enlace
+«Cómo es el a medida» (D99) y el mismo título en el inicio y en `/planes`, porque `axsPlanes` tiene uno solo; los ejemplos del a medida a la
+misma altura, Sabrina recortada desde arriba (D98); el lujo con la grabación y la captura a la misma altura debajo del texto (D107 d); el
+cierre de `/planes` («Miralo antes de pagar.», D92 g) y el del a medida (D87 a) sin campo; «una sola vez» debajo de cada extra (sin campo,
+D92); el botón lleno con `--acento-texto` (D63). En el celular el marco del muestrario (390/740, D102) corta el catálogo de Acosta por la
+segunda fila de productos: cualquier corte de una grilla de productos corta algo, y es el que no parte el título de Rocío.
+
+(l) **Las capturas para Fabricio** (paso 3): cada página (el inicio, `/planes`, los dos rubros, `/a-medida` con el lujo a la vista,
+`/contacto`, la privacidad y el arrepentimiento) a 1440 y 390, en `axsDia` y `axsNoche`, con `suave` y `sin-animacion`, más una página
+`index.html` que pone cada captura al lado de la de la maqueta. Están fuera del repositorio, en la carpeta de trabajo de la tarea 14
+(`t14/capturas/`), y no en `sites/axs/pruebas/capturas/salida/`, que es para la corrida con las fotos reales. Se sacaron con un CMS de mentira
+que sirve el contenido de partida con las imágenes de la propia maqueta aprobada (las mismas capturas de Rocío, Acosta, decants, Sabrina y
+el panel que Fabricio aprobó, ninguna con los degradés de prueba), como en las tareas 8 a 13: las fotos reales de los sitios de muestra
+todavía no existen, y Fabricio dijo que no frenan y se suman al final. Por eso el paso 3 queda abierto a medias en `tareas.md` hasta sacar
+las capturas con las fotos reales (D59 a). La respuesta de Fabricio, cuando las mire, se anota acá.
+
+**Por qué:** es la pasada del paso 2 de la tarea 14: la maqueta aprobada fija la dirección (D58) y lo que todavía difería sin una decisión
+se arregla o se dice. **Si está mal:** (a) sacar el lema o la nota es no pasarle la propiedad al pie; (b) volver al botón solo es borrar
+la frase; (c) sacar el aviso es una línea de `AxsPlanesResumen`; (d) la flecha delante es cambiar el ícono y su lugar; (e) volver a solo
+la opacidad es borrar las líneas de `visibility` y su lugar en el detector; (f) la fila de tres es la rama de antes en `AxsPanel`.
+[Propuesta, a confirmar por Fabricio]

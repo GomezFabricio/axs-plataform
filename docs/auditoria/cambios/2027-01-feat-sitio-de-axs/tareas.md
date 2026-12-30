@@ -994,18 +994,22 @@ aprobada (tarea 6b).
   una D nueva, porque también cambia el alta (D47); `el botón lleno y su foco dan 3:1 o más contra --fondo y --superficie
   en axsDia y axsNoche` (D38)
 
-- [ ] **Step 1: Sumar a `PRODUCT.md`** lo de la vidriera: usuarios, propósito, personalidad (las tres palabras y el
+- [x] **Step 1: Sumar a `PRODUCT.md`** lo de la vidriera: usuarios, propósito, personalidad (las tres palabras y el
   objeto de la sección 5 del diseño), calibración (variación media, motion bajo, densidad baja), anti-referencias y la
   regla de las capturas reales.
-- [ ] **Step 2: Pasada de diseño contra la maqueta aprobada** (tarea 6b, D58; la versión de D63, y lo que D63 cambia al
+- [x] **Step 2: Pasada de diseño contra la maqueta aprobada** (tarea 6b, D58; la versión de D63, y lo que D63 cambia al
   construir no cuenta como diferencia) con las skills impeccable (`SKILL.md` y
   `reference/brand.md`, sin sus scripts de navegador) y modern-web-guidance: lo que difiere de la maqueta, la prueba de la
   IA, la frase del competidor, eyebrows, tarjetas iguales, raya, largos de línea; a 390 px, si la captura del celular de la
-  portada se lee. La dirección no se decide acá: la decidió la maqueta.
+  portada se lee. La dirección no se decide acá: la decidió la maqueta. Lo que cambió y lo que no, en D114.
 - [ ] **Step 3: Capturas** con `capturar.mjs` de cada página a 1440 y 390, con `axsDia` y `axsNoche` (es la comprobación
   de las dos paletas que la maqueta no da, porque dibuja solo `axsDia`, D63), con `suave` y `sin-animacion`, en `sites/axs/pruebas/capturas/salida/`, con los ejemplos reales de D59 (a) y ninguna foto de degradé
   (D58). Las mira Fabricio al lado de la maqueta y se anota su respuesta en `decisiones.md`.
-- [ ] **Step 4: `pnpm test`, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): diseño final de la vidriera`
+  **A medias (D114 l):** están sacadas todas (cada página a 1440 y 390, en las dos paletas y los dos estilos, con una página que
+  las pone al lado de la maqueta), pero con las imágenes de la maqueta aprobada servidas por un CMS de mentira y fuera del
+  repositorio, no en `salida/`: las fotos reales de los sitios de muestra todavía no existen. Queda abierto hasta sacarlas con
+  las fotos reales y anotar la respuesta de Fabricio.
+- [x] **Step 4: `pnpm test`, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): diseño final de la vidriera`
 
 ---
 

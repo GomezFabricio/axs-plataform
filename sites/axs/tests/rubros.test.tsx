@@ -305,6 +305,20 @@ describe("los ejemplos", () => {
     }
   });
 
+  it("cada captura pide el ancho que le toca según cuántos ejemplos se reparten la columna, no el de uno solo (D114)", () => {
+    const esperado = {
+      1: "(max-width: 760px) 100vw, (max-width: 1080px) 100vw, 56vw",
+      2: "(max-width: 760px) 100vw, (max-width: 1080px) 50vw, 28vw",
+      3: "(max-width: 760px) 100vw, (max-width: 1080px) 34vw, 19vw",
+    } as const;
+    for (const cantidad of [1, 2, 3] as const) {
+      const ejemplos = Array.from({ length: cantidad }, (_, indice) => ({ ...REAL, nombre: `Ejemplo ${indice}` }));
+      const documento = documentoDe(<Ejemplos ejemplos={ejemplos} />);
+
+      for (const imagen of documento.querySelectorAll("img")) expect(imagen.getAttribute("sizes"), String(cantidad)).toBe(esperado[cantidad]);
+    }
+  });
+
   it("un ejemplo cuya foto es de otro cliente (dirección vacía) se muestra sin la foto, con su nombre", () => {
     const documento = documentoDe(<Ejemplos ejemplos={[{ ...REAL, imagen: { url: "", textoAlternativo: "" } }]} />);
 

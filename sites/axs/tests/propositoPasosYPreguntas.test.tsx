@@ -169,6 +169,10 @@ describe("los pasos", () => {
       for (const paso of lista.children) {
         expect(lleva(paso, "col-span-full"), String(cantidad)).toBe(true);
         expect(lleva(paso, "border-t"), String(cantidad)).toBe(true);
+        // El título y la descripción entran juntos: los dos dentro de la misma entrada (antes la descripción quedaba afuera, quieta).
+        const entrada = paso.querySelector(".revelar");
+        expect(entrada?.querySelector("h3"), String(cantidad)).not.toBeNull();
+        expect(entrada?.querySelector("p"), String(cantidad)).not.toBeNull();
       }
     }
   });
@@ -191,6 +195,19 @@ describe("las preguntas frecuentes", () => {
     expect(seccion.querySelector("button")).toBeNull();
     // Un componente del servidor: nada que esperar del JavaScript.
     expect(readFileSync(join(RAIZ_DEL_SITIO, "components", "vidriera", "AxsPreguntas.tsx"), "utf8")).not.toMatch(/^["']use client["']/m);
+  });
+
+  it("la marca de cada pregunta va al final de la fila, contra el borde derecho de la lista, como el «+» de la maqueta (D114)", () => {
+    const documento = documentoDe(<AxsPreguntas seccion={PREGUNTAS} ajustes={AJUSTES} />);
+
+    for (const resumen of documento.querySelectorAll("summary")) {
+      const marca = resumen.lastElementChild!;
+      expect(marca.tagName).toBe("I");
+      expect(marca.getAttribute("aria-hidden")).toBe("true");
+      expect(marca.className.split(/\s+/)).toContain("ph-plus");
+      expect(lleva(resumen, "justify-between")).toBe(true);
+      expect(resumen.firstElementChild?.textContent).toBe(resumen.textContent);
+    }
   });
 
   it("la variante abierta muestra todas las respuestas, cada pregunta con su título, sobre la misma columna", () => {

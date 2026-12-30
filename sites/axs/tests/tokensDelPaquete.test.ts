@@ -20,8 +20,11 @@ function sinComentarios(codigo: string): string {
   return codigo.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 }
 
-/** Lo único que se anima (docs/anti-ia-principios.md): `transform` y `opacity`. */
-const ANIMABLES = new Set(["transform", "opacity", "none"]);
+/**
+ * Lo único que se anima (docs/anti-ia-principios.md): `transform` y `opacity`. `visibility` también puede ir en una transición porque no se
+ * interpola: cambia de una vez, y la transición solo dice cuándo (el muestrario la oculta al terminar el fundido de opacidad, D114).
+ */
+const ANIMABLES = new Set(["transform", "opacity", "visibility", "none"]);
 
 /**
  * La utilidad de una clase de Tailwind: lo que queda después del último `:` que no está dentro de `[...]` ni de `(...)` (las variantes

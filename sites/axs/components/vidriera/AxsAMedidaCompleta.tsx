@@ -33,7 +33,7 @@ const TEXTO_DEL_PUNTO = "m-0 max-w-[48ch] text-pretty text-[var(--texto-secundar
  * Todo va sobre la grilla de 12 columnas (D102) y cada fila se arma según la cantidad que deja el panel (D107): dos ejemplos a la misma
  * altura, el grande en la ancha y el chico en la angosta, y uno solo al ancho entero; de 1 a 4 puntos en columnas parejas y con 5, filas
  * completas. La maqueta cierra la página con «Contanos qué vendés.», que no tiene campo (D87 a): no se dibuja, y la página termina con
- * el botón del precio (D107).
+ * el botón del precio (D107) o, con el lujo a la vista, con `LlamadoDelEncargo` (D108, D114).
  */
 export function AxsAMedidaCompleta({
   seccion,
@@ -79,15 +79,25 @@ export function AxsAMedidaCompleta({
 /**
  * El llamado que cierra la página cuando el lujo se ve (D108): el botón al alta del a medida otra vez, con el mismo texto del CMS, como en la
  * maqueta aprobada, que lo repite después del lujo. Sin él, lo último que se podía tocar era el enlace a la demo, en otro dominio, y el
- * botón quedaba a mitad de página. Va sobre el fondo de la página, en la grilla, desde la columna 1 como el comienzo de toda sección. Sin el
- * lujo no se dibuja: el botón del precio ya es lo último de la página y no se repite dos veces seguidas. El cierre con su título de la
- * maqueta sigue sin campo (D87 a, D107 b).
+ * botón quedaba a mitad de página. Sin el lujo no se dibuja: el botón del precio ya es lo último de la página y no se repite dos veces
+ * seguidas.
+ *
+ * El cierre de la maqueta («Contanos qué vendés.») no tiene campo (D87 a, D107 b), y un botón solo en una franja de 300 px se leía como algo
+ * que se cayó (D114). Se arma como el cierre del inicio, sobre la grilla: a la izquierda, en la columna ancha, el plazo del a medida (la
+ * promesa con que cierra el encargo, del CMS), y el botón en la columna angosta de la derecha, la misma línea del botón del precio. Ningún
+ * texto escrito.
  */
-export function LlamadoDelEncargo({ seccion }: { seccion: Pick<SeccionDeAxsAMedida, "textoDelBoton"> }) {
+export function LlamadoDelEncargo({ seccion }: { seccion: Pick<SeccionDeAxsAMedida, "plazo" | "textoDelBoton"> }) {
   return (
     <div data-llamado-del-encargo="" data-fondo="base" className={AIRE_DE_SECCION}>
-      <div className={`${CONTENEDOR} ${GRILLA}`}>
-        <div className="col-span-full">
+      <div className={`${CONTENEDOR} ${GRILLA} items-center`}>
+        <p
+          data-frase-del-llamado=""
+          className={`${COLUMNA_ANCHA} m-0 max-w-[30ch] font-[family-name:var(--fuente-titulos)] text-[clamp(1.5rem,2.4vw,2.125rem)] leading-[1.15] font-bold tracking-[-0.025em] text-balance text-[var(--texto)]`}
+        >
+          {seccion.plazo}
+        </p>
+        <div className={COLUMNA_ANGOSTA}>
           <BotonAlAlta texto={seccion.textoDelBoton} pedido={PEDIDOS_DE_LA_VIDRIERA.aMedida} />
         </div>
       </div>

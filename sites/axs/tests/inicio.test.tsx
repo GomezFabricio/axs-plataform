@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ETIQUETAS_DE_PALETA, VAN_AL_INICIO, anclaDe } from "@axs/cms-client/claves";
+import { ETIQUETAS_DE_PALETA, RUTA_DEL_ARREPENTIMIENTO, VAN_AL_INICIO, anclaDe } from "@axs/cms-client/claves";
 import type { ContenidoDeSitio, SeccionDe } from "@axs/cms-client";
 import { MAXIMO_DE_MUESTRAS_DE_UN_RUBRO } from "@axs/cms-client";
 import { PALETAS } from "@axs/secciones/paletas";
@@ -14,6 +14,7 @@ import { olvidarLosPrecios } from "@/lib/alta/precios";
 import { CONTENEDOR } from "@/components/vidriera/clases";
 import { PEDIDOS_DE_LA_VIDRIERA, RUTAS } from "@/lib/paginas";
 import { rutaDelRubro } from "@/lib/rubros";
+import { TEXTOS_DEL_SITIO } from "@/lib/textos";
 import {
   OPCIONES_DEL_ALTA,
   ORIGEN_DEL_CMS,
@@ -381,6 +382,20 @@ describe("el resumen de los rubros", () => {
     expect(rubros.querySelectorAll("script")).toHaveLength(0);
   });
 
+  it("las capturas que no están elegidas no se leen: la hoja las oculta con visibility al terminar el fundido, y la elegida se ve enseguida (D114)", () => {
+    const hoja = readFileSync(join(RAIZ_DEL_SITIO, "app", "(vidriera)", "vidriera.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    const reglaDe = (selector: string) => new RegExp(`${selector.replace(/[[\]()*.:=+"]/g, "\\$&")}(?: ?,[^{]*)? ?\\{([^}]*)\\}`).exec(hoja)?.[1] ?? "";
+
+    // Toda captura arranca oculta para el lector de pantalla; la primera (sin elegir) y la del botón elegido, visibles.
+    expect(reglaDe("[data-muestrario] [data-pantalla] [data-muestra]")).toMatch(/visibility: hidden/);
+    expect(reglaDe('[data-muestrario] [data-pantalla] [data-muestra="1"]')).toMatch(/visibility: visible/);
+    expect(reglaDe("[data-muestrario]:has(input:checked) [data-pantalla] [data-muestra]")).toMatch(/visibility: hidden/);
+    expect(reglaDe('[data-muestrario]:has(input[value="1"]:checked) [data-pantalla] [data-muestra="1"]')).toMatch(/visibility: visible/);
+    // Con movimiento, la que se va se oculta recién al terminar su fundido (260 ms) y la que llega se ve desde el principio del suyo.
+    expect(hoja).toMatch(/transition-property: opacity, visibility/);
+    expect(hoja).toMatch(/transition-delay: 0s, 260ms/);
+  });
+
   it("con una sola muestra no hay botones", async () => {
     const contenido = {
       ...PUBLICADO,
@@ -484,9 +499,31 @@ describe("el resumen de los planes", () => {
     const lista = { ...PRECIOS, descuentoAnual: 0, planes: PRECIOS.planes.map((plan) => ({ ...plan, cuotasDelPagoInicial: 1 })) };
     const planes = seccion(await dibujar({ precios: { estado: 200, cuerpo: lista } }), "axsPlanes");
 
-    expect(planes.textContent).not.toContain("menos");
+    // En los planes: el aviso de abajo puede decir «al menos 10 días» (el mínimo de la ley) y no es un ahorro.
+    expect([...planes.querySelectorAll("article")].map((plan) => plan.textContent).join(" ")).not.toContain("menos");
     expect(planes.textContent).toContain(`Y el diseño, ${enPesos(300000)}, de contado.`);
     expect(planes.textContent).not.toContain("1 cuotas");
+  });
+
+  it("debajo de los planes, el plazo de arrepentimiento con los días de la lista y el enlace al botón de arrepentimiento, como la maqueta (D114)", async () => {
+    const T = TEXTOS_DEL_SITIO.formularioDeArrepentimiento;
+    for (const [dias, plazo] of [[15, "15 días corridos"], [undefined, T.plazoSinDato]] as const) {
+      const lista = dias === undefined ? PRECIOS : { ...PRECIOS, diasDeArrepentimiento: dias };
+      const planes = seccion(await dibujar({ precios: { estado: 200, cuerpo: lista } }), "axsPlanes");
+      olvidarLosPrecios();
+      const aviso = planes.querySelector("[data-aviso-del-arrepentimiento]");
+
+      expect(aviso?.querySelector("p")?.textContent, String(dias)).toBe(T.plazo.replace("{plazo}", plazo));
+      expect(enlacesA(aviso!, RUTA_DEL_ARREPENTIMIENTO).map((enlace) => enlace.textContent)).toEqual([TEXTOS_DEL_SITIO.arrepentimiento]);
+      // Después de los dos planes, no adentro de una caja.
+      expect(aviso!.closest("article")).toBeNull();
+    }
+  });
+
+  it("sin precios no hay aviso del plazo: el resumen no dice ningún número y el botón de arrepentimiento sigue en la cabecera y el pie", async () => {
+    const planes = seccion(await dibujar({ precios: { estado: 500, cuerpo: {} } }), "axsPlanes");
+
+    expect(planes.querySelector("[data-aviso-del-arrepentimiento]")).toBeNull();
   });
 
   it("un plan que la lista no trae se dibuja con sinPrecios, y el otro con su mensual", async () => {

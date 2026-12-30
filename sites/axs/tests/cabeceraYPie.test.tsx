@@ -21,6 +21,7 @@ import { PEDIDOS_DE_LA_VIDRIERA, RUTAS } from "@/lib/paginas";
 import { rutaDelDocumento } from "@/lib/legales";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
 import { EnlaceComoBoton } from "@/components/vidriera/EnlaceComoBoton";
+import { PieDeAxs } from "@/components/PieDeAxs";
 import { CONTENEDOR, GRILLA } from "@/components/vidriera/clases";
 import { OPCIONES_DEL_ALTA, RAIZ_DEL_SITIO, cmsDeMentira, contenidoDeLaVidriera, documentoDe, enlacesA, sinSecciones } from "./soporte/vidriera";
 
@@ -172,6 +173,36 @@ describe("el pie de la vidriera", () => {
     expect(enlacesA(pie, "/alta/condiciones")).toHaveLength(1);
     // El pie también repite el menú, para quien llega al final de la página.
     expect(enlacesA(pie, RUTAS.planes)).toHaveLength(1);
+  });
+
+  it("el pie dice el lema y la nota del pie del CMS, como la maqueta: el lema debajo de la marca y la nota en su propia fila, al final (D114)", async () => {
+    const contenido = contenidoDeLaVidriera();
+    const pie = (await vidriera(contenido)).querySelector("footer")!;
+    const { descripcion, nota } = contenido.ajustes.pie;
+    const lema = pie.querySelector("[data-lema]");
+    const fila = pie.querySelector("[data-nota]");
+
+    expect(descripcion.length).toBeGreaterThan(0);
+    expect(nota.length).toBeGreaterThan(0);
+    expect(lema?.textContent).toBe(descripcion);
+    expect(fila?.textContent).toBe(nota);
+    // La nota va después de las dos listas, en una fila que ocupa el ancho entero de la grilla.
+    const listas = [...pie.querySelectorAll("nav")];
+    expect(listas.at(-1)!.compareDocumentPosition(fila!) & 4).toBe(4);
+    expect(fila!.className.split(/\s+/)).toContain("col-span-full");
+  });
+
+  it("un lema o una nota vacíos no dejan un párrafo vacío, y el pie del marco (sin el CMS) no los inventa", async () => {
+    const contenido = contenidoDeLaVidriera();
+    const sinTextos = { ...contenido, ajustes: { ...contenido.ajustes, pie: { ...contenido.ajustes.pie, descripcion: " ", nota: "" } } };
+    const pie = (await vidriera(sinTextos)).querySelector("footer")!;
+    const delMarco = documentoDe(<PieDeAxs />).querySelector("footer")!;
+
+    for (const uno of [pie, delMarco]) {
+      expect(uno.querySelector("[data-lema]")).toBeNull();
+      expect(uno.querySelector("[data-nota]")).toBeNull();
+    }
+    expect(enlacesA(delMarco, RUTA_DEL_ARREPENTIMIENTO)).toHaveLength(1);
   });
 
   it("sin contacto ni legales, el pie no los nombra", async () => {

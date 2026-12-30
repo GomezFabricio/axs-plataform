@@ -38,7 +38,7 @@ export const PLANTILLA_AXS: Plantilla = {
     datosDeContacto: { whatsapp: reemplazar("5493704000000"), ubicacion: "Formosa", localidad: "Formosa", codigoDePais: "AR" },
     seo: {
       titulo: "Axs · Sitios para marcas y perfumerías de Formosa",
-      descripcion: "Armá tu sitio en minutos: elegís el rubro, lo mirás antes de pagar y lo cambiás vos desde el panel. Pagás por mes, sin permanencia.",
+      descripcion: "Elegís el rubro, mirás tu sitio antes de pagar y lo cambiás vos desde el panel. Pagás por mes, sin permanencia.",
       descripcionAlCompartir: null,
       imagen: null,
     },
