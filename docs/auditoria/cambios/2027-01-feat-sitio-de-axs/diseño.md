@@ -204,8 +204,9 @@ líneas a 1440 y a 390. `sites/axs/lib/fuentes.ts` no cambia, ni la del alta.
   con el botón lleno de siempre. Todo va sobre una grilla de 12 columnas, con la columna angosta de la derecha en la misma
   línea en todas las secciones, y dos secciones seguidas sobre el fondo de la página quedan a un solo aire (D102). La frase,
   los pasos y las preguntas son secciones del catálogo que la vidriera dibuja con componentes propios, como la maqueta: la
-  frase en dos columnas (el texto partido por oraciones), los pasos sin numeritos (D96). La captura del paso del medio no se
-  construye.
+  frase en dos columnas (la primera oración destacada y el resto al costado, con el ícono del CMS chico), los pasos con su
+  número chico y su copete en una línea discreta, en columnas parejas según la cantidad (D96, D103, D104). Los testimonios y el
+  contacto también son de Axs (D106). La captura del paso del medio no se construye.
 - **Planes:** los dos planes con todo lo que incluyen, los dos precios (mensual y anual) a la vista, la lista de extras
   como una lista de precios con filetes finos (no tarjetas), las preguntas frecuentes.
 - **Rubro:** la captura del sitio del rubro grande, con su muestrario de paletas, lo que trae, cuántas secciones, los
@@ -372,8 +373,9 @@ encima. Con una sola muestra no hay botones.
 ### 8.3 `axsPanel`, variante `celulares` (familia `imagenYTexto`)
 
 `titulo` (60), `texto` (200), `capturas`: de 2 a 4, cada una `{ imagen (foto), titulo (60), texto (160) }`. No van
-como celulares iguales en fila: la primera grande y las otras más chicas en su columna, con la misma proporción y
-alineadas arriba y abajo con la grande (D97), para no caer en «tres tarjetas iguales» (anti-IA §4). Las capturas pueden ser de computadora recortadas, como en la maqueta (D63); la clave de la
+como celulares iguales en fila: la primera grande y las otras más chicas, con la misma proporción y alineadas arriba y
+abajo con la grande; con tres chicas, la grande arriba y ellas debajo en columnas parejas (D97, D104), para no caer en «tres
+tarjetas iguales» (anti-IA §4). Las capturas pueden ser de computadora recortadas, como en la maqueta (D63); la clave de la
 variante sigue siendo `celulares`. Lo que la
 clienta hace sola (modelo, sección 3): cambiar un texto o una foto, elegir la paleta, reordenar, publicar.
 

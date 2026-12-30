@@ -1625,3 +1625,55 @@ columna angosta.
 
 **Por qué:** la crítica de Fabricio citada en D96 y los problemas 4, 9 a 14, 16 y 17 de la crítica de diseño. **Si está mal:** cada punto es una
 constante de `clases.ts` o una regla de `vidriera.css`. **A confirmar por Fabricio.**
+
+## D103: El propósito y los pasos dibujan todos sus campos (2026-12-30)
+
+**Qué:** corrige D96 en lo que no dibujaba. Los campos obligatorios del panel se ven con el estilo de la maqueta: el `numero` de cada paso,
+chico, en el texto tenue y al tamaño del texto, arriba de su título (los pasos son una secuencia de verdad y el número la dice; no es el
+numerito grande en el acento del catálogo); el `copete` de los pasos, en una línea discreta sobre el título de la sección, en texto
+secundario y sin mayúsculas espaciadas; el `icono` del propósito, chico, de Phosphor como llega, en el texto tenue y arriba de la frase. La
+frase destacada del propósito es la primera oración del texto y la aclaración, el resto (antes, la primera mitad de las oraciones: sumar una
+corría el corte). El esquema no separa los dos textos, así que se sigue cortando por el signo final, pero solo donde empieza una oración (una
+mayúscula, un número o un «¿» después del espacio): una abreviatura («Dra.», «Av.», «etc.»), una inicial o el punto de los miles de un monto
+no cortan.
+
+**Por qué:** Important 2 de la revisión del pase: quien edita la vidriera tenía que elegir un ícono y escribir un copete y tres números que
+no cambiaban nada de lo que se ve, y el corte se corría al editar. Decisión del controlador. **Si está mal:** que el panel no pida esos
+campos para el molde `axs` pide cambiar los bloques del CMS. **A confirmar por Fabricio.**
+
+## D104: El panel y los pasos se arman según la cantidad (2026-12-30)
+
+**Qué:** corrige D97 y D96 para toda cantidad que el panel deja. El panel: con dos chicas (el contenido de partida) van en 16:9, así la
+grande pierde menos del 10 % de su ancho y se lee casi entera (con 4:3 perdía un 27 % y cortaba palabras); con una, la grande guarda su
+proporción y la chica llena el alto; con tres (el máximo, porque el esquema deja hasta 4 capturas), la grande guarda su proporción con su
+leyenda al costado, en la columna angosta, y las chicas van debajo en una fila de columnas parejas en 16:10. Los pasos: de 1 a 4, columnas
+parejas en una sola fila (12, 6, 4 o 3 columnas de la grilla); con 5 o más, cada paso es una fila completa con su filete, el título a la
+izquierda y la descripción en la columna angosta. No se suma ningún tope al esquema.
+
+**Por qué:** Important 1 y Minor 1 de la revisión del pase: con tres chicas la grande mostraba menos de la mitad, y con 2, 4 o 5 pasos
+quedaba un tercio vacío o pasos sueltos en una fila a medias; CLAUDE.md pide que toda combinación que el panel permita se vea bien.
+Decisión del controlador. **Si está mal:** cada disposición es una rama de `AxsPanel` o de `AxsPasos`. **A confirmar por Fabricio.**
+
+## D105: El ejemplo de partida de cada rubro es su última muestra (2026-12-30)
+
+**Qué:** la carga del sitio de Axs (`apps/cms/src/seed/sitioDeAxs.ts`) pone en el ejemplo de cada rubro la captura de su última muestra a
+1440 (Rocío en Noche, Acosta en Oud), no la de la primera: es el mismo sitio en otra paleta, y la página del rubro ya no repite la captura que
+se ve al entrar. Su aclaración sigue yendo debajo del muestrario, que también apila esa captura (D101).
+
+**Por qué:** Minor 3 de la revisión y el problema 15 (b) de la crítica: la misma captura dos veces, sin esconder nada del CMS. Decisión del
+controlador. **Si está mal:** cargar un ejemplo de otro sitio es cambiar el nombre del archivo en la carga y sumarlo a
+`CAPTURAS_DEL_SITIO_DE_AXS`. **A confirmar por Fabricio.**
+
+## D106: Los testimonios y el contacto, con componentes de Axs (2026-12-30)
+
+**Qué:** como D96, la vidriera dibuja con componentes propios `testimonios.destacadoYLista` (`AxsTestimonios`) y `contacto.formulario`
+(`AxsContacto`), así ninguna variante del molde `axs` la dibuja un componente del catálogo (un test lo fija). Los testimonios: sin tarjetas,
+degradés ni sombras; el destacado grande en la columna ancha y los otros en la angosta, separados por filetes; un segundo destacado va con los
+otros (el del catálogo lo perdía); sin destacado, columnas parejas hasta 3 y filas completas con más. El contacto: el título y la descripción
+en la angosta de la izquierda y el formulario en la ancha, con los campos del alta y el botón con la forma de todo botón del sitio, sin la
+sombra del acento (`estiloDelBotonDelSitio`, D100); hace lo mismo que el del catálogo (abre el WhatsApp del sitio con lo escrito). Las dos
+declaran `data-fondo`. Los del catálogo no cambian: un test fija que otro sitio sigue viendo el botón en píldora con su sombra.
+
+**Por qué:** Important 3 de la revisión del pase: las dos están en `MOLDE_AXS` y se dibujaban con su columna centrada, sus títulos en 500 y
+el botón en píldora con la sombra azul. Decisión del controlador. **Si está mal:** volver al catálogo es borrar sus dos entradas de
+`PROPIAS_DE_AXS`. **A confirmar por Fabricio.**

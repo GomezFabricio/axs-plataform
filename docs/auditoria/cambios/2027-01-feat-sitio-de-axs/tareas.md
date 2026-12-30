@@ -805,7 +805,11 @@ así esas páginas se construyen sobre la grilla corregida. Las decisiones que p
 - [x] La página del rubro: la columna titulada y cada aclaración una vez (D101). `187adc8`
 - [x] Los botones, la portada y el muestrario en el celular (D102). `0a8c57f`
 - [x] La cabecera y el pie en la columna del contenido (D102). `38783a4`
-- [ ] Que Fabricio mire las capturas de antes y después y confirme D96 a D102.
+- [x] Ronda 1 de la revisión: el panel y los pasos según la cantidad (D104). `f58243e`
+- [x] Ronda 1: los pasos y el propósito con todos sus campos (D103). `c55acf1`
+- [x] Ronda 1: los testimonios y el contacto de Axs (D106). `64acf00`
+- [x] Ronda 1: el ejemplo de partida de cada rubro, su última muestra (D105). `dc7ec89`
+- [ ] Que Fabricio mire las capturas de antes y después y confirme D96 a D106.
 
 Las tareas 11 a 13 usan la grilla (`GRILLA` y sus columnas, `clases.ts`), declaran el fondo de cada sección en `data-fondo` y
 recortan capturas con `FotoDeLaVidriera` y `recorte`.
