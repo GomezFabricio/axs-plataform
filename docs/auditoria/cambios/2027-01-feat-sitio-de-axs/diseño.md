@@ -641,7 +641,7 @@ de la página: `opcionesDelCms()` de `lib/cms.ts` del 6 da en el servidor `URL_D
   `sites/perfumerias/decants/lib/metadatos.ts:60` y `72`); la vidriera usa una sola, `metadatosDe`, con el estado de
   `leerVidriera`.
   `ajustes.urlDelSitio` no se usa en la vidriera: lo ve solo el panel («Ver sitio»), y la lista de despliegue pide que el
-  dominio del cliente `sitio-de-axs` sea el de la variable. `title.template` con el nombre del sitio. `lang="es-AR"`, `locale: "es_AR"`.
+  dominio del cliente `sitio-de-axs` sea el de la variable. El título de cada página es su `seo.titulo` tal cual, que ya lleva la marca (sin `title.template`, D89). `lang="es-AR"`, `locale: "es_AR"`.
 - **Open Graph y la tarjeta grande de X:** la imagen del `seo` de la página o, sin ella, la de `ajustes.seo.imagen`, de
   1200 por 630 (la descripción del campo en el panel lo dice), como dirección `https://` absoluta del CMS con su ancho y su
   alto; una dirección relativa no se publica en `og:image` (se resolvería contra el dominio de la vidriera). No se generan

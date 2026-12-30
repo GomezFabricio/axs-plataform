@@ -36,17 +36,31 @@ export interface DatosDeLaPagina {
   ruta: string;
 }
 
+/** El origen público del CMS (`NEXT_PUBLIC_URL_DEL_CMS`, el de `serverURL` de Payload): el único del que sale una imagen para compartir. */
+function origenPublicoDelCms(): string | null {
+  const escrita = process.env.NEXT_PUBLIC_URL_DEL_CMS;
+  if (!escrita) return null;
+  try {
+    const { protocol, origin } = new URL(escrita);
+    return protocol === "https:" ? origin : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * La imagen para compartir (D42): la de la página o, si no vale, la de los ajustes. Vale solo una dirección `https://` absoluta con su
- * ancho y su alto, la del CMS: una relativa se resolvería contra el dominio de la vidriera y la tarjeta saldría rota, y sin el tamaño las
- * redes la piden antes de dibujarla. No se genera ninguna por código.
+ * La imagen para compartir (D42): la de la página o, si no vale, la de los ajustes. Vale solo una dirección `https://` absoluta del
+ * origen público del CMS, con su ancho y su alto: una relativa se resolvería contra el dominio de la vidriera y la tarjeta saldría rota,
+ * una de otro origen no es una foto del cliente, y sin el tamaño las redes la piden antes de dibujarla. No se genera ninguna por código.
  */
 function imagenParaCompartir(...candidatas: Array<Medio | null>): Medio | null {
+  const origenDelCms = origenPublicoDelCms();
+  if (origenDelCms === null) return null;
   return (
     candidatas.find((imagen): imagen is Medio => {
       if (!tieneArchivo(imagen) || imagen.ancho === undefined || imagen.alto === undefined) return false;
       try {
-        return new URL(imagen.url).protocol === "https:";
+        return new URL(imagen.url).origin === origenDelCms;
       } catch {
         return false;
       }
@@ -59,7 +73,7 @@ const SIN_INDEXAR = { index: false, follow: false } as const;
 /**
  * Los metadatos de una página de la vidriera. Con el sitio `noDisponible`, el mensaje del CMS como título y `noindex`, aunque se pueda
  * indexar: un layout no puede cambiar los metadatos de una página, así que lo dice cada una (D51). Si no:
- * - el título y la descripción de la página, con el nombre del sitio como plantilla de los segmentos de abajo;
+ * - el título de la página tal cual (`absolute`): los `seo.titulo` ya llevan la marca, y una plantilla la repetiría (D89);
  * - la canónica, `og:url` y la imagen para compartir solo con `direccionDelSitio()` (D44);
  * - `index` solo si `sePuedeIndexar()`: sin `INDEXAR_SITIO_DE_AXS=1` cada página dice `noindex`, también en la copia de prueba (D50).
  */
@@ -71,7 +85,7 @@ export function metadatosDe(lectura: LecturaDeLaVidriera, pagina: DatosDeLaPagin
   const imagenes = imagen === null ? {} : { images: [{ url: imagen.url, alt: imagen.textoAlternativo, width: imagen.ancho, height: imagen.alto }] };
   return {
     ...(direccion === null ? {} : { metadataBase: direccion, alternates: { canonical: pagina.ruta } }),
-    title: { default: pagina.titulo, template: `%s · ${nombre}` },
+    title: { absolute: pagina.titulo },
     description: pagina.descripcion,
     openGraph: {
       type: "website",

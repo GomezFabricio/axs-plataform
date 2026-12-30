@@ -21,24 +21,26 @@ function patronDe(origen: string | undefined): PatronDeImagen[] {
   }
 }
 
-/** Una dirección de la propia máquina, que Next 16 no deja optimizar sin `dangerouslyAllowLocalIP`. */
-function esLocal({ hostname }: PatronDeImagen): boolean {
-  return hostname === "localhost" || hostname === "[::1]" || /^127\./.test(hostname);
-}
-
 /**
- * Los orígenes desde los que `next/image` optimiza fotos, leídos al construir (D42): el CMS de producción, la dirección pública de
- * `NEXT_PUBLIC_URL_DEL_CMS` (la de `serverURL` de Payload, con que llegan las fotos), y fuera de producción el CMS local. Ningún otro.
+ * Los orígenes desde los que `next/image` optimiza fotos, leídos al construir (D42): el CMS de `NEXT_PUBLIC_URL_DEL_CMS` (la dirección
+ * pública de `serverURL` de Payload, con que llegan las fotos) y, solo en desarrollo, el CMS local. Ningún otro, y solo su carpeta de
+ * fotos.
  *
- * Next 16 no optimiza una foto de una dirección local o privada (protege contra pedidos al servidor hacia la red interna): solo la deja
- * con `dangerouslyAllowLocalIP`. Se enciende en desarrollo y en una copia construida contra un CMS local, como la de las mediciones; en
- * producción el CMS es público y queda apagado. Como el único origen permitido es el del CMS y solo su carpeta de fotos, encenderlo no
- * abre otras direcciones de la red.
+ * Next 16 no optimiza una foto de una dirección local o privada (protege contra pedidos del servidor a la red interna): solo con
+ * `dangerouslyAllowLocalIP`. Se enciende únicamente con `NODE_ENV=development` (un valor raro cierra, no abre) o, para una copia de
+ * medición construida contra un CMS local (tareas 15 y 17), con `OPTIMIZAR_FOTOS_DEL_CMS_LOCAL=1`, apagada por omisión y nunca en el
+ * despliegue (D89). El optimizador no sigue redirecciones (`maximumRedirects: 0`): Next no vuelve a mirar `remotePatterns` en cada salto
+ * y, con el permiso encendido, tampoco si la dirección es privada. Las fotos de Payload se sirven sin redirigir.
  */
 function imagenesDelCms(): ImagenesDeNext {
-  const patrones = [...patronDe(process.env.NEXT_PUBLIC_URL_DEL_CMS), ...(process.env.NODE_ENV === "production" ? [] : patronDe(CMS_DE_DESARROLLO))];
+  const enDesarrollo = process.env.NODE_ENV === "development";
+  const patrones = [...patronDe(process.env.NEXT_PUBLIC_URL_DEL_CMS), ...(enDesarrollo ? patronDe(CMS_DE_DESARROLLO) : [])];
   const sinRepetir = patrones.filter((patron, indice) => patrones.findIndex((otro) => JSON.stringify(otro) === JSON.stringify(patron)) === indice);
-  return { remotePatterns: sinRepetir, dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production" || sinRepetir.some(esLocal) };
+  return {
+    remotePatterns: sinRepetir,
+    dangerouslyAllowLocalIP: enDesarrollo || process.env.OPTIMIZAR_FOTOS_DEL_CMS_LOCAL === "1",
+    maximumRedirects: 0,
+  };
 }
 
 const nextConfig: NextConfig = {

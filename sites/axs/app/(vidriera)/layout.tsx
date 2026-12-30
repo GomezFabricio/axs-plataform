@@ -42,8 +42,14 @@ export default async function LayoutDeLaVidriera({ children }: { children: React
     return (
       <html lang="es-AR" className={FUENTES_DE_AXS} style={estiloDeLaRaiz(PALETA_NEUTRA) as CSSProperties}>
         <body>
+          <a href="#contenido" className="saltar-al-contenido">
+            {TEXTOS_DEL_SITIO.saltarAlContenido}
+          </a>
           <CabeceraDeAxs />
-          <PaginaNoDisponible mensaje={lectura.mensaje} />
+          {/* La página neutra del paquete trae su propio <main>, sin id: el salto lleva a lo que la envuelve. */}
+          <div id="contenido" className="flex-1">
+            <PaginaNoDisponible mensaje={lectura.mensaje} />
+          </div>
           <PieDeAxs />
         </body>
       </html>

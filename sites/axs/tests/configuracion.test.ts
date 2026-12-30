@@ -130,11 +130,33 @@ describe("las imágenes del CMS (D42)", () => {
     expect(produccion.images?.remotePatterns).toEqual([{ protocol: "https", hostname: "cms.axs.example", port: "", pathname: "/api/medios/file/**" }]);
   });
 
-  it("una copia construida contra un CMS local (las mediciones) puede optimizar sus fotos", async () => {
-    const copia = await configuracionCon({ NEXT_PUBLIC_URL_DEL_CMS: "http://localhost:3101", NODE_ENV: "production" });
+  it("en producción, con el CMS local y sin la señal de las mediciones, el permiso queda apagado", async () => {
+    const copia = await configuracionCon({ NEXT_PUBLIC_URL_DEL_CMS: "http://localhost:3101", NODE_ENV: "production", OPTIMIZAR_FOTOS_DEL_CMS_LOCAL: "" });
 
+    expect(copia.images?.dangerouslyAllowLocalIP).toBe(false);
+  });
+
+  it("una copia de medición lo enciende solo con OPTIMIZAR_FOTOS_DEL_CMS_LOCAL=1", async () => {
+    const copia = await configuracionCon({ NEXT_PUBLIC_URL_DEL_CMS: "http://localhost:3101", NODE_ENV: "production", OPTIMIZAR_FOTOS_DEL_CMS_LOCAL: "1" });
     expect(copia.images?.dangerouslyAllowLocalIP).toBe(true);
     expect(copia.images?.remotePatterns).toEqual([{ protocol: "http", hostname: "localhost", port: "3101", pathname: "/api/medios/file/**" }]);
+
+    const otroValor = await configuracionCon({ NEXT_PUBLIC_URL_DEL_CMS: "http://localhost:3101", NODE_ENV: "production", OPTIMIZAR_FOTOS_DEL_CMS_LOCAL: "true" });
+    expect(otroValor.images?.dangerouslyAllowLocalIP).toBe(false);
+  });
+
+  it("con un NODE_ENV que no es development el permiso queda apagado y el CMS local no entra", async () => {
+    for (const entorno of ["staging", "test", ""]) {
+      const configuracion = await configuracionCon({ NEXT_PUBLIC_URL_DEL_CMS: "https://cms.axs.example", NODE_ENV: entorno, OPTIMIZAR_FOTOS_DEL_CMS_LOCAL: "" });
+      expect(configuracion.images?.dangerouslyAllowLocalIP, entorno).toBe(false);
+      expect(configuracion.images?.remotePatterns, entorno).toEqual([{ protocol: "https", hostname: "cms.axs.example", port: "", pathname: "/api/medios/file/**" }]);
+    }
+  });
+
+  it("el optimizador no sigue redirecciones: Next no vuelve a mirar remotePatterns en cada salto", async () => {
+    for (const entorno of ["development", "production"]) {
+      expect((await configuracionCon({ NEXT_PUBLIC_URL_DEL_CMS: "https://cms.axs.example", NODE_ENV: entorno })).images?.maximumRedirects, entorno).toBe(0);
+    }
   });
 
   it("sin la dirección del CMS, o con una que no es una dirección, no se abre ningún origen de más", async () => {

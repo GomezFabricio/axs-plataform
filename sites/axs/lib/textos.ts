@@ -17,6 +17,13 @@ export const TEXTOS_DEL_SITIO = {
   enlacesLegales: "Enlaces legales",
   noEncontrado: "Esta página no existe.",
   /**
+   * Lo que se ve si falla un layout raíz (`app/global-error.tsx`): no viene del CMS, que puede ser lo que falló. Sin contar qué pasó.
+   */
+  errorGlobal: {
+    mensaje: "No pudimos mostrar esta página.",
+    reintentar: "Volver a intentar",
+  },
+  /**
    * Lo único que escribe la vidriera fuera del CMS (D48): los nombres de sus listas de enlaces, para quien lee con un lector de pantalla.
    * Las entradas del menú y del pie son del CMS (la `etiquetaDelMenu` de cada sección, el título del contacto y de cada documento).
    */

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LecturaDeLaVidriera } from "@/lib/contenido";
 import { metadatosDe, metadatosDelLayout, paletaDe, viewportDe } from "@/lib/metadatos";
 import { direccionDelSitio, sePuedeIndexar } from "@/lib/sitio";
+import { resolveTitle } from "next/dist/lib/metadata/resolvers/resolve-title";
 import { contenidoDeLaVidriera } from "./soporte/vidriera";
 
 /**
@@ -21,6 +22,8 @@ const PAGINA = { titulo: "Planes y precios · Axs", descripcion: "Dos planes, si
 
 beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
+  // La dirección pública del CMS: la única de la que sale una imagen para compartir.
+  vi.stubEnv("NEXT_PUBLIC_URL_DEL_CMS", "https://cms.axs.example");
 });
 
 afterEach(() => {
@@ -62,12 +65,21 @@ describe("la dirección del sitio", () => {
 });
 
 describe("metadatosDe", () => {
-  it("título y descripción de la página, con el nombre del sitio como plantilla de las de abajo", () => {
+  it("título y descripción de la página, tal como los escribe el CMS", () => {
     const metadatos = metadatosDe(ENCONTRADO, PAGINA);
 
-    expect(metadatos.title).toEqual({ default: PAGINA.titulo, template: "%s · Axs" });
+    expect(metadatos.title).toEqual({ absolute: PAGINA.titulo });
     expect(metadatos.description).toBe(PAGINA.descripcion);
     expect(metadatos.openGraph).toMatchObject({ locale: "es_AR", siteName: "Axs", title: PAGINA.titulo, description: PAGINA.descripcion });
+  });
+
+  it("el título resuelto de una página que no es el inicio lleva la marca una sola vez", () => {
+    // Como lo arma Next: la plantilla que deja el layout se aplica al título de la página (resolve-title.js de Next 16).
+    const delLayout = resolveTitle(metadatosDelLayout(ENCONTRADO).title, null);
+    const delaPagina = resolveTitle(metadatosDe(ENCONTRADO, PAGINA).title, delLayout.template);
+
+    expect(delaPagina.absolute).toBe("Planes y precios · Axs");
+    expect(delaPagina.absolute).not.toContain("· Axs · Axs");
   });
 
   it("metadatosDe sin URL_DEL_SITIO_DE_AXS no pone canónica", () => {
@@ -129,6 +141,9 @@ describe("metadatosDe", () => {
       { ...IMAGEN, url: "" },
       { url: IMAGEN.url, textoAlternativo: IMAGEN.textoAlternativo, alto: 630 },
       { url: IMAGEN.url, textoAlternativo: IMAGEN.textoAlternativo, ancho: 1200 },
+      // Una dirección https absoluta de otro origen tampoco: la imagen es la del CMS (D42).
+      { ...IMAGEN, url: "https://otro.example/api/medios/file/compartir.png" },
+      { ...IMAGEN, url: "https://cms.axs.example.otro.example/api/medios/file/compartir.png" },
     ];
     const sinImagenDelSitio = contenidoDeLaVidriera();
 
@@ -137,6 +152,13 @@ describe("metadatosDe", () => {
       expect(metadatos.openGraph, imagen.url).not.toHaveProperty("images");
       expect(metadatos.twitter, imagen.url).not.toHaveProperty("images");
     }
+  });
+
+  it("sin la dirección pública del CMS no hay imagen para compartir", () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", "https://axs.com.ar");
+    vi.stubEnv("NEXT_PUBLIC_URL_DEL_CMS", "");
+
+    expect(metadatosDe(ENCONTRADO, PAGINA).openGraph).not.toHaveProperty("images");
   });
 
   it("sin imagen de la página usa la de los ajustes, si vale", () => {
@@ -158,7 +180,7 @@ describe("metadatosDe", () => {
     expect(metadatos.alternates).toBeUndefined();
     expect(metadatos.openGraph).not.toHaveProperty("url");
     expect(String(metadatos.metadataBase)).toBe("https://axs.com.ar/");
-    expect(metadatos.title).toEqual({ default: ENCONTRADO.estado === "encontrado" ? ENCONTRADO.contenido.ajustes.seo.titulo : "", template: "%s · Axs" });
+    expect(metadatos.title).toEqual({ absolute: ENCONTRADO.estado === "encontrado" ? ENCONTRADO.contenido.ajustes.seo.titulo : "" });
     expect(metadatosDelLayout(NO_DISPONIBLE).robots).toEqual({ index: false, follow: false });
   });
 });

@@ -125,6 +125,10 @@ describe("el sitio sin servicio", () => {
     // El botón de arrepentimiento sigue en la primera pantalla y en el pie, como en el marco (sección 15, D88).
     expect(enlacesA(documento.querySelector("header")!, RUTA_DEL_ARREPENTIMIENTO)).toHaveLength(1);
     expect(enlacesA(documento.querySelector("footer")!, RUTA_DEL_ARREPENTIMIENTO)).toHaveLength(1);
+    // «Saltar al contenido» es lo primero también acá, y lleva al mensaje.
+    const [primero] = [...documento.body.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, [tabindex]")];
+    expect(primero?.textContent).toBe(TEXTOS_DEL_SITIO.saltarAlContenido);
+    expect(documento.getElementById("contenido")?.textContent).toBe(MENSAJE);
     expect((await modulo.generateMetadata()).robots).toEqual({ index: false, follow: false });
     expect((await modulo.generateMetadata()).title).toBe(MENSAJE);
     expect((await modulo.generateViewport()).themeColor).toBe(PALETA_NEUTRA.fondo);

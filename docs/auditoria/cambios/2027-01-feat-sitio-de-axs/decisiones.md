@@ -1264,10 +1264,9 @@ dirección vacía, que es como llega en lo publicado la foto de otro cliente.
 
 (b) **`next/image` y el CMS local.** Next 16 no optimiza una foto de una dirección local o privada sin `images.dangerouslyAllowLocalIP`
 («Local IP Restriction», guía de la versión 16; `fetchExternalImage` en `next/dist/server/image-optimizer.js` responde 400), también en
-desarrollo. `next.config.ts` lo enciende fuera de producción y en una copia construida contra un CMS local (las mediciones de las tareas
-15 y 17 corren `next start` contra el CMS local), y lo deja apagado en producción, con el CMS público. `remotePatterns` abre solo la
-carpeta de fotos de Payload (`/api/medios/file/**`) del CMS de `NEXT_PUBLIC_URL_DEL_CMS` (la de `serverURL`, con que llegan las fotos) y,
-fuera de producción, la del CMS local `http://localhost:3101`. `images.unoptimized` y su comentario se quitaron (D42, D56).
+desarrollo. `remotePatterns` abre solo la carpeta de fotos de Payload (`/api/medios/file/**`) del CMS de `NEXT_PUBLIC_URL_DEL_CMS` (la de
+`serverURL`, con que llegan las fotos) y, en desarrollo, la del CMS local `http://localhost:3101`. `images.unoptimized` y su comentario se
+quitaron (D42, D56). Cuándo se enciende el permiso lo corrigió D89.
 
 (c) **El 404 del grupo.** Un layout raíz de grupo sin `not-found.tsx` recibe la página de fábrica de Next, en inglés
 (`next-app-loader` la inserta para el primer nivel de un grupo); `app/global-not-found.tsx` del 6 atiende solo las direcciones que no son de
@@ -1287,8 +1286,7 @@ con `aria-current="page"` y el subrayado del acento.
 (f) **`BotonAlAlta`:** sin ícono (los botones de la maqueta no llevan) y sin `prefetch`, porque el alta es otro layout raíz y entrar es una
 carga completa igual; en la cabecera, más bajo (44 px). El pie suma el menú, el contacto y la privacidad.
 
-(g) **Los metadatos:** `metadatosDe` pone el título de la página como `default` y el nombre del sitio como `template` de los segmentos de
-abajo (los `seo.titulo` de partida ya terminan en «· Axs»); la imagen para compartir es la de la página o, si no vale, la de `ajustes.seo`.
+(g) **Los metadatos:** la imagen para compartir es la de la página o, si no vale, la de `ajustes.seo` (el título, corregido por D89).
 El layout usa `metadatosDelLayout`, los del inicio sin canónica ni `og:url`, para que el 404 del grupo no herede la del inicio.
 
 (h) **Los detectores:** el de montos mira los archivos del 7 (`tests/soporte/vidriera.ts`, `LIB_DE_LA_VIDRIERA`: cada tarea que suma un
@@ -1303,3 +1301,35 @@ cifras). `sinTextosEscritos` y `sinColoresEscritos` no se copiaron de decants: `
 **Si está mal:** (b) apagar el permiso en la copia de medición deja sus fotos sin optimizar (400); (d) quitar la cabecera y el pie de la
 página neutra es borrar dos líneas del layout; (e) poner el arrepentimiento antes del botón es un cambio en `CabeceraDeAxs` y en el alta.
 [Propuesta]
+
+## D89: La ronda 1 de la revisión de la tarea 7: el permiso de las fotos locales, el título y el error de todo el sitio (2026-12-29)
+
+**Qué:**
+
+(a) **`dangerouslyAllowLocalIP` solo en desarrollo.** Se enciende únicamente con `NODE_ENV === "development"`; cualquier otro valor
+(`production`, `test`, uno desconocido o vacío) lo deja apagado y deja afuera el CMS local `localhost:3101`. Para una copia de medición
+construida contra un CMS local (tareas 15 y 17, `next start`) hay una señal propia, `OPTIMIZAR_FOTOS_DEL_CMS_LOCAL=1`, apagada por
+omisión y que el despliegue no pone; otro valor que `1` no la enciende. Además, `images.maximumRedirects` es 0: Next 16.4.6 sigue las
+redirecciones sin volver a mirar `remotePatterns` (`image-optimizer.js:259` y `:646-704`) y, con el permiso encendido, sin mirar si cada
+salto es una dirección privada; las fotos de Payload se sirven sin redirigir. Reemplaza lo que decía D88 (b) («también en producción con un
+CMS local»). Tests: producción con CMS local y sin la señal da apagado; con la señal en `1`, encendido; un `NODE_ENV` desconocido da apagado
+y sin el CMS local; las redirecciones en 0.
+
+(b) **El título de cada página, tal como lo escribe el CMS.** `metadatosDe` pone `title: { absolute: pagina.titulo }` y el layout no deja
+plantilla: los `seo.titulo` de partida ya terminan en «· Axs» y la plantilla `%s · Axs` del layout se aplicaba al `default` de cada página
+(«Planes y precios · Axs · Axs»). Corrige D88 (g) y la frase «`title.template` con el nombre del sitio» de la sección 16 del diseño: la marca
+la pone quien escribe el `seo` en el panel. Test: el título resuelto con `resolveTitle` de Next (la plantilla del layout sobre el de la
+página) lleva la marca una sola vez.
+
+(c) **La imagen para compartir, solo del CMS.** Vale una dirección del origen de `NEXT_PUBLIC_URL_DEL_CMS` (y `https://`), no cualquier
+`https://`; sin esa variable, ninguna imagen (D42).
+
+(d) **La página sin servicio también empieza con «Saltar al contenido»,** que lleva a lo que envuelve la página neutra del paquete (su
+`<main>` no tiene `id`).
+
+(e) **`app/global-error.tsx`:** con el CMS en 500 y sin caché, el layout de la vidriera lanza y Next dibujaba su página de fábrica, en
+inglés. El archivo dibuja `TEXTOS_DEL_SITIO.errorGlobal` (una frase y «Volver a intentar», del código porque el CMS puede ser lo que
+falló), con la paleta clara del marco y sin contar qué falló, como el de decants. Atiende también un error del layout del marco.
+
+**Por qué:** la revisión de la tarea 7 (Important 1 y 2, Minor 1 a 3). **Si está mal:** (a) una medición sin la señal ve sus fotos en
+400; (b) volver a la plantilla pide quitar «· Axs» de los `seo.titulo` de la plantilla y del panel. [Propuesta]
