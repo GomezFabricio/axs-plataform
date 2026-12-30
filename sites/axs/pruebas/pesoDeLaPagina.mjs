@@ -16,40 +16,33 @@
  *
  * `--archivos` lista cada archivo con su peso comprimido y si trae Framer Motion o Zod. `--hasta` sale con 1 si alguna ruta pasa de esos
  * KB comprimidos o trae Zod, diciendo cuál y por cuánto; sin `--hasta`, sale con 0 si pudo medir.
+ *
+ * `medirLaRuta` es la misma medición para los tests: `tests/pesoDelInicio.test.ts` la usa para cuidar el presupuesto del inicio (D117 a,
+ * D123), así el número del test y el de este script no pueden discrepar.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
-
-const { values, positionals } = parseArgs({ allowPositionals: true, options: { archivos: { type: "boolean", default: false }, hasta: { type: "string" } } });
-const [carpeta, ...rutas] = positionals;
-if (!carpeta) {
-  console.error("Falta la carpeta del sitio (la que tiene .next).");
-  process.exit(2);
-}
-const hasta = values.hasta === undefined ? null : Number(values.hasta);
-if (hasta !== null && !(hasta > 0)) {
-  console.error(`--hasta tiene que ser un número de KB mayor que cero, no «${values.hasta}».`);
-  process.exit(2);
-}
 
 const ZOD = /ZodError|invalid_type/g;
 const FRAMER_MOTION = /framerAppearId|data-framer-appear-id/g;
 
-/** El HTML armado al construir de una ruta. */
-function htmlDe(ruta) {
+/** El HTML armado al construir de una ruta. Lanza si no está: sin build, o una página que no se arma al construir. */
+function htmlDe(carpeta, ruta) {
   const nombre = ruta === "/" ? "index" : ruta.replace(/^\/+|\/+$/g, "");
   const archivo = join(carpeta, ".next", "server", "app", `${nombre}.html`);
-  if (!existsSync(archivo)) {
-    console.error(`${ruta}: no hay ${archivo}. ¿Se construyó el sitio? ¿La página se arma al construir?`);
-    process.exit(2);
-  }
+  if (!existsSync(archivo)) throw new Error(`${ruta}: no hay ${archivo}. ¿Se construyó el sitio? ¿La página se arma al construir?`);
   return readFileSync(archivo, "utf8");
 }
 
-function medir(ruta) {
-  const html = htmlDe(ruta);
+/**
+ * Lo que pesa el JavaScript de una ruta de un build: los archivos de `/_next/static/` que su HTML pide con `<script src>`, con su peso y su
+ * peso comprimido (gzip) en bytes, las apariciones de Zod y si alguno trae Framer Motion.
+ */
+export function medirLaRuta(carpeta, ruta) {
+  const html = htmlDe(carpeta, ruta);
   const pedidos = [...new Set([...html.matchAll(/<script[^>]*\ssrc="(\/_next\/static\/[^"]+)"/g)].map((coincidencia) => coincidencia[1]))].filter(
     (direccion) => !direccion.endsWith("nomodule"),
   );
@@ -69,23 +62,45 @@ function medir(ruta) {
 }
 
 const kb = (bytes) => (bytes / 1024).toFixed(1);
-const fallas = [];
-for (const ruta of rutas.length === 0 ? ["/"] : rutas) {
-  const medida = medir(ruta);
-  console.log(
-    `${ruta}: ${medida.archivos.length} archivos de JavaScript; ${kb(medida.bruto)} KB, ${kb(medida.comprimido)} KB comprimidos; ` +
-      `apariciones de ZodError e invalid_type: ${medida.zod}; Framer Motion: ${medida.framerMotion ? "sí" : "no"}`,
-  );
-  if (values.archivos) {
-    for (const archivo of medida.archivos) {
-      const marcas = [archivo.framerMotion ? "Framer Motion" : "", archivo.zod > 0 ? "Zod" : ""].filter(Boolean).join(", ");
-      console.log(`  ${archivo.direccion}  ${kb(archivo.comprimido)} KB comprimidos${marcas ? `  (${marcas})` : ""}`);
-    }
+
+function principal() {
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: { archivos: { type: "boolean", default: false }, hasta: { type: "string" } } });
+  const [carpeta, ...rutas] = positionals;
+  if (!carpeta) {
+    console.error("Falta la carpeta del sitio (la que tiene .next).");
+    process.exit(2);
   }
-  if (hasta !== null && medida.comprimido / 1024 > hasta) fallas.push(`${ruta} pasa el presupuesto por ${kb(medida.comprimido - hasta * 1024)} KB comprimidos (${kb(medida.comprimido)} de ${hasta}).`);
-  if (hasta !== null && medida.zod > 0) fallas.push(`${ruta} trae Zod (${medida.zod} apariciones).`);
+  const hasta = values.hasta === undefined ? null : Number(values.hasta);
+  if (hasta !== null && !(hasta > 0)) {
+    console.error(`--hasta tiene que ser un número de KB mayor que cero, no «${values.hasta}».`);
+    process.exit(2);
+  }
+  const fallas = [];
+  for (const ruta of rutas.length === 0 ? ["/"] : rutas) {
+    let medida;
+    try {
+      medida = medirLaRuta(carpeta, ruta);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exit(2);
+    }
+    console.log(
+      `${ruta}: ${medida.archivos.length} archivos de JavaScript; ${kb(medida.bruto)} KB, ${kb(medida.comprimido)} KB comprimidos; ` +
+        `apariciones de ZodError e invalid_type: ${medida.zod}; Framer Motion: ${medida.framerMotion ? "sí" : "no"}`,
+    );
+    if (values.archivos) {
+      for (const archivo of medida.archivos) {
+        const marcas = [archivo.framerMotion ? "Framer Motion" : "", archivo.zod > 0 ? "Zod" : ""].filter(Boolean).join(", ");
+        console.log(`  ${archivo.direccion}  ${kb(archivo.comprimido)} KB comprimidos${marcas ? `  (${marcas})` : ""}`);
+      }
+    }
+    if (hasta !== null && medida.comprimido / 1024 > hasta) fallas.push(`${ruta} pasa el presupuesto por ${kb(medida.comprimido - hasta * 1024)} KB comprimidos (${kb(medida.comprimido)} de ${hasta}).`);
+    if (hasta !== null && medida.zod > 0) fallas.push(`${ruta} trae Zod (${medida.zod} apariciones).`);
+  }
+  if (fallas.length > 0) {
+    for (const falla of fallas) console.error(falla);
+    process.exit(1);
+  }
 }
-if (fallas.length > 0) {
-  for (const falla of fallas) console.error(falla);
-  process.exit(1);
-}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) principal();

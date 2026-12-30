@@ -1,8 +1,9 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { archivosDe } from "@axs/secciones/guardias";
 import { Window } from "happy-dom";
 import { describe, expect, it } from "vitest";
+import { estadoDelBuild, siElBuildNoEstaListo } from "./soporte/build";
 import { RAIZ_DEL_SITIO } from "./soporte/vidriera";
 
 /**
@@ -10,12 +11,13 @@ import { RAIZ_DEL_SITIO } from "./soporte/vidriera";
  * sitio y al CMS (sus fotos y el video del lujo). Se mira el HTML que deja `next build` en `.next/server/app/` (cada página armada al
  * construir) y las hojas de estilos que piden, que pueden traer fuentes o `@import` de otro lado.
  *
- * Sin build, el test se salta con un aviso, como la medición de peso de Sabrina: se corre después de `next build` (tarea 15).
+ * Necesita un build fresco (`tests/soporte/build.ts`, D123): sin build, o con uno más viejo que el código, se salta con un aviso fuerte, y con
+ * `EXIGIR_BUILD_DE_AXS=1` falla. Se corre a mano después de `next build`; el CI no construye el sitio (D8).
  */
 
 const NEXT = join(RAIZ_DEL_SITIO, ".next");
 const PAGINAS = join(NEXT, "server", "app");
-const HAY_BUILD = existsSync(PAGINAS);
+const BUILD = estadoDelBuild();
 
 /** Las relaciones de `<link>` que no piden nada al cargar la página: dicen dónde está otra cosa (la canónica, otro idioma). */
 const LINKS_QUE_NO_PIDEN = new Set(["canonical", "alternate", "author", "license", "next", "prev"]);
@@ -86,12 +88,10 @@ describe("sin terceros", () => {
     ]);
   });
 
-  it.skipIf(HAY_BUILD)("sin build, avisa que el HTML no se mira", () => {
-    console.warn("sinTerceros: no hay build en sites/axs/.next/server/app; el HTML no se mira. Correrlo después de `next build`.");
-  });
+  siElBuildNoEstaListo(BUILD, "sinTerceros (el HTML del build)");
 
-  describe.skipIf(!HAY_BUILD)("en el build", () => {
-    const paginas = HAY_BUILD ? archivosDe(PAGINAS, [".html"]) : [];
+  describe.skipIf(!BUILD.listo)("en el build", () => {
+    const paginas = BUILD.listo ? archivosDe(PAGINAS, [".html"]) : [];
 
     it("hay páginas armadas que mirar, entre ellas el inicio", () => {
       expect(paginas.map((pagina) => relative(PAGINAS, pagina))).toContain("index.html");
