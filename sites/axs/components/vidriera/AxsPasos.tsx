@@ -2,7 +2,7 @@ import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeComoTrabajo } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Reveal } from "@axs/secciones/basicos";
-import { AIRE_DE_SECCION, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, REVELAR, TITULO_DE_SECCION } from "./clases";
+import { AIRE_DE_SECCION, COLUMNAS_DE_LA_GRILLA, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, REVELAR, TITULO_DE_SECCION } from "./clases";
 
 /** Hasta cuántos pasos van en columnas, en una sola fila. Con más, cada paso es una fila. */
 const MAXIMO_EN_COLUMNAS = 4;
@@ -39,8 +39,9 @@ export function AxsPasos({ seccion }: PropiedadesDeSeccion<SeccionDeComoTrabajo>
         </h2>
         <ol
           data-disposicion={enColumnas ? "columnas" : "filas"}
-          className={`${DEBAJO_DE_LA_INTRO} ${GRILLA} m-0 list-none p-0 max-[760px]:gap-y-0 ${
-            enColumnas ? "border-t border-[var(--borde)] max-[760px]:border-t-0" : "gap-y-0 border-b border-[var(--borde)]"
+          className={`${DEBAJO_DE_LA_INTRO} m-0 list-none p-0 ${
+            // Las filas se tocan por sus filetes: sin el hueco entre filas de `GRILLA`, que un `gap-y-0` sumado no le gana (D108).
+            enColumnas ? `${GRILLA} max-[760px]:gap-y-0 border-t border-[var(--borde)] max-[760px]:border-t-0` : `${COLUMNAS_DE_LA_GRILLA} border-b border-[var(--borde)]`
           }`}
         >
           {seccion.pasos.map((paso, indice) =>

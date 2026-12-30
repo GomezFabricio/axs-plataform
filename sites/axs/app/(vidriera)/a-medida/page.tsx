@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Renderizador } from "@axs/secciones";
+import { LlamadoDelEncargo } from "@/components/vidriera/AxsAMedidaCompleta";
 import { leerOpcionesDelAlta, leerVidriera } from "@/lib/contenido";
 import { metadatosDe } from "@/lib/metadatos";
 import { RUTAS, seccionDe } from "@/lib/paginas";
@@ -9,7 +10,8 @@ import { crearRegistroDeLaVidriera, datosDelRegistroDe } from "@/lib/registro";
 
 // La página del a medida (secciones 6, 8.5, 8.6 y 10 del diseño, tarea 11): `axsAMedida` entera y, si Axs la muestra, `axsLujo` debajo,
 // con los precios y los textos de precio de `axsPlanes` (D39). Es de `axsAMedida`: oculta, la página da el 404 del grupo, aunque el lujo
-// se vea. Se arma al construir y se revalida como el contenido (DP7).
+// se vea. Con el lujo, la página cierra repitiendo el botón al alta del a medida (D108). Se arma al construir y se revalida como el
+// contenido (DP7).
 
 export const revalidate = 60;
 
@@ -36,5 +38,12 @@ export default async function AMedida() {
   const lujo = seccionDe(contenido, "axsLujo");
   const [precios, opciones] = await Promise.all([leerPrecios(), leerOpcionesDelAlta()]);
   const registro = crearRegistroDeLaVidriera(datosDelRegistroDe(contenido, precios, opciones), "completa");
-  return <Renderizador secciones={lujo === null ? [aMedida] : [aMedida, lujo]} ajustes={contenido.ajustes} registro={registro} />;
+  if (lujo === null) return <Renderizador secciones={[aMedida]} ajustes={contenido.ajustes} registro={registro} />;
+  // Con el lujo, la página no termina en su enlace a otro dominio: repite el botón al alta del a medida (D108).
+  return (
+    <>
+      <Renderizador secciones={[aMedida, lujo]} ajustes={contenido.ajustes} registro={registro} />
+      <LlamadoDelEncargo seccion={aMedida} />
+    </>
+  );
 }

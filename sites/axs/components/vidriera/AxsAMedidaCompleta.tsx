@@ -5,7 +5,7 @@ import { Reveal } from "@axs/secciones/basicos";
 import { PEDIDOS_DE_LA_VIDRIERA } from "@/lib/paginas";
 import { textosDePrecioDelPlan } from "@/lib/textosDePrecio";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { AIRE_DE_SECCION_ABAJO, COLUMNA_ANCHA, COLUMNA_ANGOSTA, COLUMNAS_DE_LA_GRILLA, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, REVELAR } from "./clases";
+import { AIRE_DE_SECCION, AIRE_DE_SECCION_ABAJO, COLUMNA_ANCHA, COLUMNA_ANGOSTA, COLUMNAS_DE_LA_GRILLA, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, REVELAR } from "./clases";
 import { EnlaceConFlecha } from "./EnlaceConFlecha";
 import { FotoDeLaVidriera } from "./FotoDeLaVidriera";
 import { PrecioDelPlan } from "./PrecioDelPlan";
@@ -76,6 +76,25 @@ export function AxsAMedidaCompleta({
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * El llamado que cierra la página cuando el lujo se ve (D108): el botón al alta del a medida otra vez, con el mismo texto del CMS, como en la
+ * maqueta aprobada, que lo repite después del lujo. Sin él, lo último que se podía tocar era el enlace a la demo, en otro dominio, y el
+ * botón quedaba a mitad de página. Va sobre el fondo de la página, en la grilla, desde la columna 1 como el comienzo de toda sección. Sin el
+ * lujo no se dibuja: el botón del precio ya es lo último de la página y no se repite dos veces seguidas. El cierre con su título de la
+ * maqueta sigue sin campo (D87 a, D107 b).
+ */
+export function LlamadoDelEncargo({ seccion }: { seccion: Pick<SeccionDeAxsAMedida, "textoDelBoton"> }) {
+  return (
+    <div data-llamado-del-encargo="" data-fondo="base" className={AIRE_DE_SECCION}>
+      <div className={`${CONTENEDOR} ${GRILLA}`}>
+        <div className="col-span-full">
+          <BotonAlAlta texto={seccion.textoDelBoton} pedido={PEDIDOS_DE_LA_VIDRIERA.aMedida} />
+        </div>
+      </div>
+    </div>
   );
 }
 

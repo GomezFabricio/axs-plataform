@@ -166,7 +166,8 @@ describe("la página del a medida", () => {
     expect(documento.getElementById(anclaDe("axsPlanes"))).toBeNull();
     expect(textoDe(principal).split(TEXTOS.sinPrecios)).toHaveLength(2);
     expect(textoDe(principal)).not.toMatch(/\$\s?\d/);
-    expect(enlacesA(principal, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.aMedida))).toHaveLength(1);
+    // El del precio y el que repite el llamado después del lujo (D108): los dos siguen sin precios.
+    expect(enlacesA(principal, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.aMedida))).toHaveLength(2);
   });
 
   it("con cuotas 1, el pagoInicialDeContado de axsPlanes (D39)", async () => {
@@ -402,6 +403,39 @@ describe("el lujo", () => {
     expect(lujo.querySelector("video")).toBeNull();
     // La silueta del paquete, con el ícono de un video.
     expect(lujo.querySelector('[aria-hidden="true"] > i.ph-play')).not.toBeNull();
+  });
+});
+
+describe("el llamado después del lujo (D108)", () => {
+  /** Los enlaces al alta del a medida de la página, en el orden del documento. */
+  function botonesAlAMedida(documento: Document): HTMLAnchorElement[] {
+    return enlacesA(documento.body, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.aMedida));
+  }
+
+  it("con el lujo visible, la página termina con el botón al alta del a medida, con su texto, después del lujo y sobre la grilla", async () => {
+    const documento = await dibujar({ contenido: conLujo() });
+    const lujo = seccion(documento, "axsLujo");
+    const ultimo = botonesAlAMedida(documento).at(-1)!;
+    const llamado = documento.querySelector("[data-llamado-del-encargo]");
+    const enlaces = [...documento.body.querySelectorAll("a")];
+
+    expect(botonesAlAMedida(documento)).toHaveLength(2);
+    expect(textoDe(ultimo)).toBe(A_MEDIDA.textoDelBoton);
+    expect(lujo.compareDocumentPosition(ultimo) & 4).toBe(4);
+    expect(lujo.contains(ultimo)).toBe(false);
+    // Lo último que se puede tocar es el botón, no el enlace a otro dominio.
+    expect(enlaces.at(-1)).toBe(ultimo);
+    expect(llamado?.contains(ultimo)).toBe(true);
+    expect(llamado?.getAttribute("data-fondo")).toBe("base");
+    expect(clasesDe(llamado?.querySelector(".grid"))).toEqual(expect.arrayContaining(["grid", "grid-cols-12"]));
+  });
+
+  it("sin el lujo, el botón no se repite: la página termina con el del precio, una sola vez", async () => {
+    const documento = await dibujar();
+
+    expect(documento.querySelector("[data-llamado-del-encargo]")).toBeNull();
+    expect(botonesAlAMedida(documento)).toHaveLength(1);
+    expect(seccion(documento, "axsAMedida").querySelector("[data-precio-del-encargo]")?.contains(botonesAlAMedida(documento)[0]!)).toBe(true);
   });
 });
 

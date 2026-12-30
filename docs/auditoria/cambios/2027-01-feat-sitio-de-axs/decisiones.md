@@ -1732,3 +1732,16 @@ corre en node, como las otras páginas.
 **Por qué:** la tarea dejaba esas piezas sin decir, y la página tenía que nacer sobre el sistema del pase de diseño (D96 a D106). **Si
 está mal:** (a) sacar la imagen es una línea, pero el panel la sigue pidiendo; (b) un campo de cierre es una migración y un bloque; (e) que
 `{monto}` sea solo el número es cambiar una rama. [Propuesta]
+
+## D108: La ronda 1 de la revisión de la tarea 11: el llamado después del lujo y las filas de los pasos (2026-12-30)
+
+**Qué:** (a) **Con el lujo a la vista, la página cierra con el botón al alta del a medida** (`LlamadoDelEncargo`, en
+`AxsAMedidaCompleta.tsx`): una fila después del lujo, sobre el fondo de la página y la grilla, con `BotonAlAlta` y `axsAMedida.textoDelBoton`
+(el texto es del CMS, ninguno escrito), como la maqueta aprobada, que repite «Pedí tu sitio a medida» después del lujo. Sin el lujo no se
+dibuja: el botón del precio ya es lo último y no se repite dos veces seguidas. Esto corrige D107 b («con el lujo a la vista, el lujo queda
+último, sin otro botón después»); el cierre con su título sigue sin campo (D87 a). (b) **Los pasos con 5 o más** usan
+`COLUMNAS_DE_LA_GRILLA` en la rama de filas: el `gap-y-0` sumado a `GRILLA` no le ganaba a su `gap-y-10` y entre filas quedaban 64 px debajo
+del contenido y 24 arriba (D107 h). Un test fija que la lista no lleve `gap-y-10`.
+
+**Por qué:** Important 1 y 2 de la revisión de la tarea 11. Decisión del controlador: seguir la maqueta. **Si está mal:** (a) quitar el
+llamado es una línea de la página; un cierre con título es un campo de `axsAMedida` y su migración. [Propuesta]

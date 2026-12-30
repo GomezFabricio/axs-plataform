@@ -162,6 +162,9 @@ describe("los pasos", () => {
       const lista = documento.querySelector("ol")!;
 
       expect(lista.getAttribute("data-disposicion"), String(cantidad)).toBe("filas");
+      // Las filas se tocan por sus filetes: sin el hueco de 40 px entre filas de la grilla, que le ganaría a un `gap-y-0` (D108).
+      expect(lista.className.split(/\s+/), String(cantidad)).not.toContain("gap-y-10");
+      expect(lista.className.split(/\s+/), String(cantidad)).toEqual(expect.arrayContaining(["grid", "grid-cols-12", "gap-x-[var(--hueco)]"]));
       expect(lista.children).toHaveLength(cantidad);
       for (const paso of lista.children) {
         expect(lleva(paso, "col-span-full"), String(cantidad)).toBe(true);
