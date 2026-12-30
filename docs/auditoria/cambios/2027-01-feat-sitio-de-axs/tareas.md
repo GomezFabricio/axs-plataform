@@ -1008,7 +1008,8 @@ aprobada (tarea 6b).
   **A medias (D114 l):** están sacadas todas (cada página a 1440 y 390, en las dos paletas y los dos estilos, con una página que
   las pone al lado de la maqueta), pero con las imágenes de la maqueta aprobada servidas por un CMS de mentira y fuera del
   repositorio, no en `salida/`: las fotos reales de los sitios de muestra todavía no existen. Queda abierto hasta sacarlas con
-  las fotos reales y anotar la respuesta de Fabricio.
+  las fotos reales y anotar la respuesta de Fabricio. Sacadas otra vez en la ronda 1 de la revisión, con la portada de Sabrina como
+  imagen principal de `/a-medida` y esperando a que cargue cada imagen (D115 d).
 - [x] **Step 4: `pnpm test`, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): diseño final de la vidriera`
 
 ---

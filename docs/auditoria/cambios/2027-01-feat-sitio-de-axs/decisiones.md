@@ -1959,12 +1959,12 @@ propia fila, al final, sobre un filete. Los dos ya estaban en el contenido de pa
 párrafo vacío. No se construyen los títulos de las columnas de la maqueta («El sitio», «Hablemos», «Legales»), su columna «Hablemos» ni el
 aviso «Precios en pesos de la lista vigente desde el...»: no tienen campo y serían textos escritos en el código (D48).
 
-(b) **El llamado del final de `/a-medida`** (con el lujo a la vista, D108) ya no es una franja de unos 310 px con un botón solo: se arma como
+(b) **Corregido en D115 (c).** **El llamado del final de `/a-medida`** (con el lujo a la vista, D108) ya no es una franja de unos 310 px con un botón solo: se arma como
 el cierre del inicio, sobre la grilla, con el plazo del a medida (`axsAMedida.plazo`, del CMS) en la columna ancha, en el tamaño de un
 título chico, y el botón en la angosta, la misma línea del botón del precio. El cierre con su título de la maqueta («Contanos qué vendés.»)
 sigue sin campo (D87 a): esto mejora la composición sin escribir un texto.
 
-(c) **Debajo de los planes del inicio, el plazo para arrepentirse** con el enlace al botón de arrepentimiento, como la maqueta («Tenés 10
+(c) **Retirado en D115 (b).** **Debajo de los planes del inicio, el plazo para arrepentirse** con el enlace al botón de arrepentimiento, como la maqueta («Tenés 10
 días desde tu primer pago...»). D83 y D90 lo habían dejado sin campo; desde la tarea 12b el plazo llega con la lista de precios
 (`diasDeArrepentimiento`, D111) y el texto ya existe en `lib/textos.ts` (`formularioDeArrepentimiento.plazo`, uno de los textos del
 arrepentimiento que la vidriera puede escribir, D48): es el mismo de la página del botón, con el mismo `{plazo}`. El enlace dice
@@ -1981,7 +1981,7 @@ que llega, al principio del suyo, así el fundido cruzado queda igual. Para eso 
 acepta `visibility` en una transición junto a `transform` y `opacity`; cualquier otra propiedad sigue fallando (se comprobó con
 `color`).
 
-(f) **El panel con tres chicas** (el máximo que deja el esquema) ya no las pone en una fila de tres iguales, que roza las tres tarjetas
+(f) **Corregido en D115 (a).** **El panel con tres chicas** (el máximo que deja el esquema) ya no las pone en una fila de tres iguales, que roza las tres tarjetas
 iguales de la regla anti-IA (sección 4): arriba va la fila de una chica (la grande con su proporción y la primera chica llenando su alto,
 como con una sola) y debajo las otras dos a media página cada una, en 16:10. Corrige D104 en lo que decía de tres.
 
@@ -2022,7 +2022,9 @@ sin el corrimiento de 72 px (D97, D104); los dos planes en la misma caja (D99), 
 «Cómo es el a medida» (D99) y el mismo título en el inicio y en `/planes`, porque `axsPlanes` tiene uno solo; los ejemplos del a medida a la
 misma altura, Sabrina recortada desde arriba (D98); el lujo con la grabación y la captura a la misma altura debajo del texto (D107 d); el
 cierre de `/planes` («Miralo antes de pagar.», D92 g) y el del a medida (D87 a) sin campo; «una sola vez» debajo de cada extra (sin campo,
-D92); el botón lleno con `--acento-texto` (D63). En el celular el marco del muestrario (390/740, D102) corta el catálogo de Acosta por la
+D92); el botón lleno con `--acento-texto` (D63); la línea «Tenés 10 días desde tu primer pago para arrepentirte, sin explicar nada.
+Cómo arrepentirte» debajo de los planes del inicio, que pide un campo en `axsPlanes.textos` con la marca `{plazo}` (y su migración), a
+decidir por Fabricio (D115 b). En el celular el marco del muestrario (390/740, D102) corta el catálogo de Acosta por la
 segunda fila de productos: cualquier corte de una grilla de productos corta algo, y es el que no parte el título de Rocío.
 
 (l) **Las capturas para Fabricio** (paso 3): cada página (el inicio, `/planes`, los dos rubros, `/a-medida` con el lujo a la vista,
@@ -2039,3 +2041,42 @@ se arregla o se dice. **Si está mal:** (a) sacar el lema o la nota es no pasarl
 la frase; (c) sacar el aviso es una línea de `AxsPlanesResumen`; (d) la flecha delante es cambiar el ícono y su lugar; (e) volver a solo
 la opacidad es borrar las líneas de `visibility` y su lugar en el detector; (f) la fila de tres es la rama de antes en `AxsPanel`.
 [Propuesta, a confirmar por Fabricio]
+
+## D115: La ronda 1 de la revisión de la tarea 14: el panel con tres chicas, el aviso del inicio, el llamado del a medida, las capturas y el alto de los botones (2026-12-30)
+
+**Qué:**
+
+(a) **El panel con tres chicas** (Important 1): la disposición de D114 (f) ponía las dos de abajo a media página, casi del doble de la de
+arriba, con el corte en la columna 7 abajo y en la 9 arriba. Ahora son dos filas de `1fr` sobre la grilla de 12 columnas, que sin un alto
+fijo miden lo mismo (el de la grande con su proporción): arriba la grande de la 1 a la 8 y la primera chica de la 9 a la 12; abajo las otras
+dos, de la 1 a la 4 y de la 5 a la 8, y la 9 a la 12 de abajo queda de aire. Las tres chicas tienen el mismo marco (4 columnas por el alto
+de la fila, recortadas desde arriba a la izquierda) y el corte de la columna 9 es el mismo en las dos filas. Hasta 1080 px, una debajo de
+la otra en 16:10. Corrige D114 (f). El recorte de las chicas es más alto que ancho, así que de una captura apaisada se ve la mitad
+izquierda.
+
+(b) **Sin el aviso del arrepentimiento en el inicio** (Important 2, decisión del controlador): D114 (c) escribía en el código una frase dentro
+de una sección del CMS, que Axs no podía cambiar ni sacar desde el panel (CLAUDE.md: el contenido visible llega del CMS). Se saca; un test
+fija que el resumen de los planes no la dice. Queda en D114 (k) como un campo pendiente de `axsPlanes.textos`, con su migración, para que
+lo decida Fabricio.
+
+(c) **El llamado del final de `/a-medida` sin repetir el plazo** (Important 3): D114 (b) usaba `axsAMedida.plazo`, que ya está en negrita en
+el bloque del precio. Ahora el llamado es el botón solo, al pie del lujo, como su continuación: sobre el mismo fondo alterno, en la columna
+del texto y la captura del lujo (de la 6 a la 12), debajo del enlace a la demo, y `vidriera.css` le saca al lujo su aire de abajo cuando lo
+sigue el llamado (`[data-fondo="alterno"]:has(+ [data-llamado-del-encargo])`), así no queda una franja vacía. El llamado declara
+`data-fondo="alterno"` (antes `base`). Sigue siendo lo último que se puede tocar en la página (D108). Corrige D114 (b).
+
+(d) **Las capturas** (Important 4): en el CMS de mentira la imagen principal de `/a-medida` es la portada de Sabrina a 1440, la de la carga
+de partida (D108 c, `assets/sabrina-1440.jpg` de la maqueta), y no la de decants. El script de capturas pide ya todas las imágenes diferidas
+y espera a que cada una tenga su archivo (`complete` y `naturalWidth > 0`) antes de sacar la captura, y anota las que no llegan (antes, el
+ejemplo de Acosta de `rubro-perfumerias-axsDia-suave-1440.png` salió sin imagen). Se sacaron otra vez las 64 y la página de comparación
+las muestra.
+
+(e) **El lleno y el secundario miden lo mismo, 48 px como en la maqueta** (Important 5): el secundario del paquete suma un borde de 1 px y el
+lleno no, así que en una misma fila el secundario medía 2 px más. `estiloDelBotonDelSitio` le pone al lleno un borde transparente de 1 px,
+a los dos el mismo relleno vertical (12 px) y un alto mínimo de 48 px; el relleno de los costados sigue siendo el de cada variante. Los
+estilos de `BotonDeAccion` en el paquete no cambian (un test fija su relleno, su píldora, su sombra y el lleno sin borde), así que los otros
+sitios siguen igual.
+
+**Por qué:** los cinco Important de la revisión de la tarea 14; (b), decisión del controlador. **Si está mal:** (a) volver a media página
+es la rama de D114 (f); (b) el aviso vuelve con un campo de `axsPlanes.textos`; (c) el llamado con texto pide un campo de cierre (D87 a);
+(e) quitar el borde y el alto mínimo es una línea de `EnlaceComoBoton.tsx`. [Propuesta, a confirmar por Fabricio]

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ETIQUETAS_DE_PALETA, RUTA_DEL_ARREPENTIMIENTO, VAN_AL_INICIO, anclaDe } from "@axs/cms-client/claves";
+import { ETIQUETAS_DE_PALETA, VAN_AL_INICIO, anclaDe } from "@axs/cms-client/claves";
 import type { ContenidoDeSitio, SeccionDe } from "@axs/cms-client";
 import { MAXIMO_DE_MUESTRAS_DE_UN_RUBRO } from "@axs/cms-client";
 import { PALETAS } from "@axs/secciones/paletas";
@@ -499,31 +499,19 @@ describe("el resumen de los planes", () => {
     const lista = { ...PRECIOS, descuentoAnual: 0, planes: PRECIOS.planes.map((plan) => ({ ...plan, cuotasDelPagoInicial: 1 })) };
     const planes = seccion(await dibujar({ precios: { estado: 200, cuerpo: lista } }), "axsPlanes");
 
-    // En los planes: el aviso de abajo puede decir «al menos 10 días» (el mínimo de la ley) y no es un ahorro.
-    expect([...planes.querySelectorAll("article")].map((plan) => plan.textContent).join(" ")).not.toContain("menos");
+    expect(planes.textContent).not.toContain("menos");
     expect(planes.textContent).toContain(`Y el diseño, ${enPesos(300000)}, de contado.`);
     expect(planes.textContent).not.toContain("1 cuotas");
   });
 
-  it("debajo de los planes, el plazo de arrepentimiento con los días de la lista y el enlace al botón de arrepentimiento, como la maqueta (D114)", async () => {
+  it("el resumen no escribe ningún texto del código: el plazo de arrepentimiento de la maqueta espera un campo del CMS (D115)", async () => {
     const T = TEXTOS_DEL_SITIO.formularioDeArrepentimiento;
-    for (const [dias, plazo] of [[15, "15 días corridos"], [undefined, T.plazoSinDato]] as const) {
-      const lista = dias === undefined ? PRECIOS : { ...PRECIOS, diasDeArrepentimiento: dias };
-      const planes = seccion(await dibujar({ precios: { estado: 200, cuerpo: lista } }), "axsPlanes");
-      olvidarLosPrecios();
-      const aviso = planes.querySelector("[data-aviso-del-arrepentimiento]");
-
-      expect(aviso?.querySelector("p")?.textContent, String(dias)).toBe(T.plazo.replace("{plazo}", plazo));
-      expect(enlacesA(aviso!, RUTA_DEL_ARREPENTIMIENTO).map((enlace) => enlace.textContent)).toEqual([TEXTOS_DEL_SITIO.arrepentimiento]);
-      // Después de los dos planes, no adentro de una caja.
-      expect(aviso!.closest("article")).toBeNull();
-    }
-  });
-
-  it("sin precios no hay aviso del plazo: el resumen no dice ningún número y el botón de arrepentimiento sigue en la cabecera y el pie", async () => {
-    const planes = seccion(await dibujar({ precios: { estado: 500, cuerpo: {} } }), "axsPlanes");
+    const planes = seccion(await dibujar({ precios: { estado: 200, cuerpo: { ...PRECIOS, diasDeArrepentimiento: 15 } } }), "axsPlanes");
+    const delCodigo = T.plazo.split("{plazo}")[0]!;
 
     expect(planes.querySelector("[data-aviso-del-arrepentimiento]")).toBeNull();
+    expect(planes.textContent).not.toContain(delCodigo);
+    expect(planes.textContent).not.toContain("15 días");
   });
 
   it("un plan que la lista no trae se dibuja con sinPrecios, y el otro con su mensual", async () => {

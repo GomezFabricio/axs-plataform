@@ -1,12 +1,9 @@
 import type { ReactNode } from "react";
-import { RUTA_DEL_ARREPENTIMIENTO, anclaDe } from "@axs/cms-client/claves";
+import { anclaDe } from "@axs/cms-client/claves";
 import type { PlanDeAxs, PreciosPublicos, SeccionDeAxsPlanes } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Reveal } from "@axs/secciones/basicos";
-import { plazoDeArrepentimiento } from "@/lib/arrepentimiento";
-import { completarMarcas } from "@/lib/marcas";
 import { PEDIDOS_DE_LA_VIDRIERA, RUTAS, type TextoDelGenerico } from "@/lib/paginas";
-import { TEXTOS_DEL_SITIO } from "@/lib/textos";
 import { textosDePrecioDelPlan, type PlanDeLaLista } from "@/lib/textosDePrecio";
 import { BotonAlAlta } from "./BotonAlAlta";
 import { AIRE_DE_SECCION, CAJA_DEL_PLAN, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, INTRO_DE_SECCION, MITAD, PIE_DEL_PLAN, REVELAR, TITULO_DE_SECCION } from "./clases";
@@ -23,9 +20,8 @@ import { PrecioDelPlan } from "./PrecioDelPlan";
  * Sin precios (el CMS no respondió o la lista no tiene la forma del contrato) se lee `textos.sinPrecios` y ningún número: ni un monto de
  * respaldo ni uno viejo (D7). Un plan que la lista no trae, igual. Los botones al alta siguen: el alta cotiza con la lista vigente.
  *
- * Debajo de los planes, como en la maqueta, el plazo para arrepentirse y el enlace al botón de arrepentimiento (D114): el texto es el de la
- * página del botón (`formularioDeArrepentimiento.plazo`, D48) con los días que llegan con la lista (`diasDeArrepentimiento`, D111). Sin
- * precios no se dibuja, como cualquier otro número del resumen; el botón sigue en la cabecera y el pie.
+ * La línea del plazo para arrepentirse que la maqueta pone debajo de los planes no se dibuja: sería un texto escrito en el código dentro de
+ * una sección del CMS, y espera un campo de `axsPlanes` (D115). El botón de arrepentimiento sigue en la cabecera y el pie.
  */
 export function AxsPlanesResumen({
   seccion,
@@ -68,24 +64,8 @@ export function AxsPlanesResumen({
             ))}
           </div>
         )}
-        {precios === null ? null : <AvisoDelArrepentimiento dias={precios.diasDeArrepentimiento} />}
       </div>
     </section>
-  );
-}
-
-/** El plazo para arrepentirse, con el enlace a la página del botón. Es otro layout raíz: un `<a>`, como el de la cabecera y el pie. */
-function AvisoDelArrepentimiento({ dias }: { dias: number | undefined }) {
-  return (
-    <div data-aviso-del-arrepentimiento="" className="mt-6 flex flex-wrap items-center gap-x-5 text-[0.9375rem] text-[var(--texto-secundario)]">
-      <p className="m-0 text-pretty">{completarMarcas(TEXTOS_DEL_SITIO.formularioDeArrepentimiento.plazo, { plazo: plazoDeArrepentimiento(dias) })}</p>
-      <a
-        href={RUTA_DEL_ARREPENTIMIENTO}
-        className="inline-flex min-h-11 items-center font-semibold text-[var(--acento-texto)] underline decoration-[color-mix(in_srgb,var(--acento-texto)_40%,transparent)] underline-offset-[5px] hover:decoration-current"
-      >
-        {TEXTOS_DEL_SITIO.arrepentimiento}
-      </a>
-    </div>
   );
 }
 

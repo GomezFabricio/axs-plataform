@@ -5,7 +5,7 @@ import { Reveal } from "@axs/secciones/basicos";
 import { PEDIDOS_DE_LA_VIDRIERA } from "@/lib/paginas";
 import { textosDePrecioDelPlan } from "@/lib/textosDePrecio";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { AIRE_DE_SECCION, AIRE_DE_SECCION_ABAJO, CABEZA_DE_PAGINA, COLUMNA_ANCHA, COLUMNA_ANGOSTA, COLUMNAS_DE_LA_GRILLA, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, REVELAR, TITULO_DE_PAGINA } from "./clases";
+import { AIRE_DE_SECCION_ABAJO, CABEZA_DE_PAGINA, COLUMNA_ANCHA, COLUMNA_ANCHA_A_LA_DERECHA, COLUMNA_ANGOSTA, COLUMNAS_DE_LA_GRILLA, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, REVELAR, TITULO_DE_PAGINA } from "./clases";
 import { EnlaceConFlecha } from "./EnlaceConFlecha";
 import { FotoDeLaVidriera } from "./FotoDeLaVidriera";
 import { PrecioDelPlan } from "./PrecioDelPlan";
@@ -33,7 +33,7 @@ const TEXTO_DEL_PUNTO = "m-0 max-w-[48ch] text-pretty text-[var(--texto-secundar
  * Todo va sobre la grilla de 12 columnas (D102) y cada fila se arma según la cantidad que deja el panel (D107): dos ejemplos a la misma
  * altura, el grande en la ancha y el chico en la angosta, y uno solo al ancho entero; de 1 a 4 puntos en columnas parejas y con 5, filas
  * completas. La maqueta cierra la página con «Contanos qué vendés.», que no tiene campo (D87 a): no se dibuja, y la página termina con
- * el botón del precio (D107) o, con el lujo a la vista, con `LlamadoDelEncargo` (D108, D114).
+ * el botón del precio (D107) o, con el lujo a la vista, con `LlamadoDelEncargo` (D108, D115).
  */
 export function AxsAMedidaCompleta({
   seccion,
@@ -82,22 +82,16 @@ export function AxsAMedidaCompleta({
  * botón quedaba a mitad de página. Sin el lujo no se dibuja: el botón del precio ya es lo último de la página y no se repite dos veces
  * seguidas.
  *
- * El cierre de la maqueta («Contanos qué vendés.») no tiene campo (D87 a, D107 b), y un botón solo en una franja de 300 px se leía como algo
- * que se cayó (D114). Se arma como el cierre del inicio, sobre la grilla: a la izquierda, en la columna ancha, el plazo del a medida (la
- * promesa con que cierra el encargo, del CMS), y el botón en la columna angosta de la derecha, la misma línea del botón del precio. Ningún
- * texto escrito.
+ * El cierre de la maqueta («Contanos qué vendés.») no tiene campo (D87 a), y un botón solo en su propia franja se leía como algo que se cayó
+ * (D114). Va al pie del lujo, como su continuación (D115): sobre el mismo fondo alterno, en la columna del texto y la captura del lujo (de
+ * la 6 a la 12), debajo del enlace a la demo; `vidriera.css` le saca al lujo su aire de abajo cuando lo sigue el llamado, así entre el
+ * enlace y el botón no queda una franja vacía. Ningún texto más que el del botón: el plazo ya está en el bloque del precio.
  */
-export function LlamadoDelEncargo({ seccion }: { seccion: Pick<SeccionDeAxsAMedida, "plazo" | "textoDelBoton"> }) {
+export function LlamadoDelEncargo({ seccion }: { seccion: Pick<SeccionDeAxsAMedida, "textoDelBoton"> }) {
   return (
-    <div data-llamado-del-encargo="" data-fondo="base" className={AIRE_DE_SECCION}>
-      <div className={`${CONTENEDOR} ${GRILLA} items-center`}>
-        <p
-          data-frase-del-llamado=""
-          className={`${COLUMNA_ANCHA} m-0 max-w-[30ch] font-[family-name:var(--fuente-titulos)] text-[clamp(1.5rem,2.4vw,2.125rem)] leading-[1.15] font-bold tracking-[-0.025em] text-balance text-[var(--texto)]`}
-        >
-          {seccion.plazo}
-        </p>
-        <div className={COLUMNA_ANGOSTA}>
+    <div data-llamado-del-encargo="" data-fondo="alterno" className={`bg-[var(--fondo-alterno)] pt-8 ${AIRE_DE_SECCION_ABAJO}`}>
+      <div className={`${CONTENEDOR} ${GRILLA}`}>
+        <div className={COLUMNA_ANCHA_A_LA_DERECHA}>
           <BotonAlAlta texto={seccion.textoDelBoton} pedido={PEDIDOS_DE_LA_VIDRIERA.aMedida} />
         </div>
       </div>

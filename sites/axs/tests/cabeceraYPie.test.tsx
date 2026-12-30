@@ -265,9 +265,34 @@ describe("el botón al alta", () => {
     expect(estilo).toContain("box-shadow:none");
   });
 
-  it("el botón del paquete sigue igual para los otros sitios: la píldora y la sombra del acento", () => {
+  it("el lleno y el secundario miden lo mismo, 48 px como en la maqueta: el lleno lleva un borde transparente del ancho del secundario (D115)", () => {
+    const documento = documentoDe(
+      <>
+        <BotonAlAlta texto="Armá el tuyo" pedido={PEDIDOS_DE_LA_VIDRIERA.generico} />
+        <BotonAlAlta texto="Quiero uno a medida" pedido={PEDIDOS_DE_LA_VIDRIERA.aMedida} variante="secundario" />
+      </>,
+    );
+    const [lleno = "", secundario = ""] = [...documento.querySelectorAll("a")].map((enlace) => enlace.getAttribute("style") ?? "");
+    /** El alto que da el estilo en línea: el relleno de arriba y de abajo, el borde y un renglón (15 px por 1,3), o el mínimo. */
+    const alto = (estilo: string) => {
+      const [arriba] = /padding:(\d+)px/.exec(estilo)!.slice(1).map(Number) as [number];
+      const borde = /border:(\d+)px/.exec(estilo)?.[1];
+      const minimo = Number(/min-height:(\d+)px/.exec(estilo)?.[1] ?? 0);
+      return Math.max(minimo, 2 * arriba + 2 * Number(borde ?? 0) + 15 * 1.3);
+    };
+
+    expect(lleno).toContain("border:1px solid transparent");
+    expect(secundario).toContain("border:1px solid var(--boton-secundario-borde)");
+    expect(alto(lleno)).toBe(48);
+    expect(alto(secundario)).toBe(48);
+  });
+
+  it("el botón del paquete sigue igual para los otros sitios: la píldora, la sombra del acento, su relleno y el lleno sin borde", () => {
     expect(ESTILO_BASE_DEL_BOTON_DE_ACCION.borderRadius).toBe("var(--radio-pill, 999px)");
+    expect(ESTILO_BASE_DEL_BOTON_DE_ACCION.padding).toBe("15px 26px");
     expect(VARIANTES_DEL_BOTON_DE_ACCION.principal.boxShadow).toBe("var(--sombra-acento)");
+    expect(VARIANTES_DEL_BOTON_DE_ACCION.principal.border).toBeUndefined();
+    expect(VARIANTES_DEL_BOTON_DE_ACCION.secundario.padding).toBe("15px 22px");
   });
 
   it("el botón de la página de error de todo el sitio tiene la misma forma", () => {

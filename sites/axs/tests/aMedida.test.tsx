@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { anclaDe } from "@axs/cms-client/claves";
 import { PLANTILLA_AXS, aplicarPlantilla, type ContenidoDeSitio, type Ejemplo, type PreciosPublicos, type Seccion, type SeccionDe, type SeccionDeAxsLujo } from "@axs/cms-client";
 import type { Metadata } from "next";
@@ -8,7 +10,7 @@ import { olvidarLasOpciones } from "@/lib/alta/opciones";
 import { olvidarLosPrecios } from "@/lib/alta/precios";
 import { PEDIDOS_DE_LA_VIDRIERA, RUTAS } from "@/lib/paginas";
 import { textoDelPrecioDelLujo } from "@/lib/textosDePrecio";
-import { OPCIONES_DEL_ALTA, ORIGEN_DEL_CMS, PRECIOS, cmsDeMentira, conFotos, contenidoDeLaVidriera, documentoDe, enlacesA, fotoDelCms, sinSecciones } from "./soporte/vidriera";
+import { OPCIONES_DEL_ALTA, ORIGEN_DEL_CMS, PRECIOS, RAIZ_DEL_SITIO, cmsDeMentira, conFotos, contenidoDeLaVidriera, documentoDe, enlacesA, fotoDelCms, sinSecciones } from "./soporte/vidriera";
 
 /**
  * La página del a medida (tarea 11, secciones 5, 6, 8.5, 8.6 y 10 del diseño, la maqueta aprobada de D63): `axsAMedida` entera (los
@@ -426,21 +428,25 @@ describe("el llamado después del lujo (D108)", () => {
     // Lo último que se puede tocar es el botón, no el enlace a otro dominio.
     expect(enlaces.at(-1)).toBe(ultimo);
     expect(llamado?.contains(ultimo)).toBe(true);
-    expect(llamado?.getAttribute("data-fondo")).toBe("base");
+    expect(llamado?.getAttribute("data-fondo")).toBe("alterno");
     expect(clasesDe(llamado?.querySelector(".grid"))).toEqual(expect.arrayContaining(["grid", "grid-cols-12"]));
   });
 
-  it("no es una franja con un botón solo: el plazo del a medida en la columna ancha y el botón en la angosta, como el cierre del inicio (D114)", async () => {
+  it("el llamado no repite ningún texto de la página: es el botón solo, al pie del lujo, sobre su fondo y en su columna, sin franja propia (D115)", async () => {
     const documento = await dibujar({ contenido: conLujo() });
     const llamado = documento.querySelector("[data-llamado-del-encargo]")!;
     const [boton] = botonesAlAMedida(documento).filter((uno) => llamado.contains(uno));
-    const frase = llamado.querySelector("[data-frase-del-llamado]");
+    const hoja = readFileSync(join(RAIZ_DEL_SITIO, "app", "(vidriera)", "vidriera.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
 
-    expect(frase?.textContent).toBe(A_MEDIDA.plazo);
-    expect(clasesDe(frase)).toEqual(expect.arrayContaining(["col-span-7"]));
-    expect(boton?.closest(".col-start-9")).not.toBeNull();
-    // Ningún texto escrito: lo que dice el llamado es todo del CMS.
-    expect(textoDe(llamado)).toBe(`${A_MEDIDA.plazo}${A_MEDIDA.textoDelBoton}`);
+    expect(textoDe(llamado)).toBe(A_MEDIDA.textoDelBoton);
+    // El plazo se dice una vez, en el bloque del precio.
+    expect(textoDe(documento.body).split(A_MEDIDA.plazo)).toHaveLength(2);
+    // Sigue la banda del lujo: el mismo fondo, y el botón en la columna del texto y la captura del lujo (de la 6 a la 12).
+    expect(llamado.getAttribute("data-fondo")).toBe("alterno");
+    expect(clasesDe(llamado)).toContain("bg-[var(--fondo-alterno)]");
+    expect(boton?.closest(".col-start-6")).not.toBeNull();
+    // El lujo no suma su aire de abajo cuando lo sigue el llamado: entre el enlace a la demo y el botón no queda una franja vacía.
+    expect(hoja).toMatch(/\[data-fondo="alterno"\]:has\(\+ \[data-llamado-del-encargo\]\) ?\{ ?padding-bottom: 0;? ?\}/);
   });
 
   it("sin el lujo, el botón no se repite: la página termina con el del precio, una sola vez", async () => {

@@ -39,6 +39,14 @@
 }
 
 /*
+  El llamado del final de `/a-medida` (D115) es la continuación del lujo: va sobre el mismo fondo alterno y el lujo no suma su aire de
+  abajo, así el botón queda debajo del enlace a la demo y no en una franja vacía propia.
+*/
+[data-fondo="alterno"]:has(+ [data-llamado-del-encargo]) {
+  padding-bottom: 0;
+}
+
+/*
   El muestrario de paletas de un rubro (MuestrarioDePaletas, D63): las capturas apiladas en el marco y la del botón elegido a la vista,
   sin JavaScript. Hasta que se elige, la primera; después, la del número del botón elegido. Una regla por cada muestra posible (de 1 a
   4, el tope del esquema). El cambio es un fundido de opacidad de 260 ms, solo para quien no pidió menos movimiento. Cada texto
