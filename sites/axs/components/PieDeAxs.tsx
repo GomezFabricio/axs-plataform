@@ -1,32 +1,48 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RUTA_DEL_ARREPENTIMIENTO } from "@axs/cms-client/claves";
+import { CONTENEDOR, GRILLA } from "@/components/vidriera/clases";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
+
+/** Un enlace del pie: 44 px de alto para el dedo, subrayado suave. Lo usan los del marco y los de la vidriera (`EnlacesDelPie`). */
+export const ENLACE_DEL_PIE =
+  "inline-flex min-h-11 items-center text-[var(--texto-secundario)] underline decoration-[var(--borde)] underline-offset-4 hover:text-[var(--acento-texto)]";
+
+/** Una lista de enlaces del pie: uno debajo del otro, así ninguno queda solo en un renglón de una fila partida (D102). */
+export const LISTA_DEL_PIE = "m-0 grid list-none gap-0 p-0 text-sm";
 
 /**
  * El pie del marco de Axs (D31, D56): los dos enlaces fijos, a las condiciones del alta y al botón de arrepentimiento, fuera del
  * hueco: están también en las páginas del alta, donde la persona paga y que no pasan por ningún layout del proyecto 7. `children`
  * es el hueco para los enlaces del 7, que no repite el de arrepentimiento.
+ *
+ * Va sobre la grilla de la página, dentro del `CONTENEDOR` (D102), como el pie de la maqueta: la marca a la izquierda y las dos listas en
+ * la columna angosta de la derecha, la del hueco (desde la columna 9, la línea del texto de los rubros) y la de los legales al lado.
+ * Hasta 1080 px, la marca arriba a todo el ancho y las dos listas en dos columnas iguales.
  */
 export function PieDeAxs({ children }: { children?: ReactNode }) {
   return (
-    <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-[var(--borde)] bg-[var(--fondo-alterno)] px-[clamp(20px,5vw,56px)] py-8">
-      <span className="font-[family-name:var(--fuente-titulos)] text-lg font-bold tracking-tight text-[var(--texto)]">{TEXTOS_DEL_SITIO.marca}</span>
-      {children}
-      <nav aria-label={TEXTOS_DEL_SITIO.enlacesLegales}>
-        <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-0 p-0 text-sm">
-          <li>
-            <Link href="/alta/condiciones" className="inline-flex min-h-11 items-center text-[var(--texto-secundario)] underline decoration-[var(--borde)] underline-offset-4 hover:text-[var(--acento-texto)]">
-              {TEXTOS_DEL_SITIO.condiciones}
-            </Link>
-          </li>
-          <li>
-            <a href={RUTA_DEL_ARREPENTIMIENTO} className="inline-flex min-h-11 items-center text-[var(--texto-secundario)] underline decoration-[var(--borde)] underline-offset-4 hover:text-[var(--acento-texto)]">
-              {TEXTOS_DEL_SITIO.arrepentimiento}
-            </a>
-          </li>
-        </ul>
-      </nav>
+    <footer className="border-t border-[var(--borde)] bg-[var(--fondo-alterno)]">
+      <div className={`${CONTENEDOR} ${GRILLA} items-start py-10`}>
+        <span className="col-span-7 font-[family-name:var(--fuente-titulos)] text-lg leading-11 font-bold tracking-tight text-[var(--texto)] max-[1080px]:col-span-full">
+          {TEXTOS_DEL_SITIO.marca}
+        </span>
+        {children === undefined || children === null ? null : <div className="col-span-2 col-start-9 max-[1080px]:col-span-6 max-[1080px]:col-start-1">{children}</div>}
+        <nav aria-label={TEXTOS_DEL_SITIO.enlacesLegales} className="col-span-2 col-start-11 max-[1080px]:col-span-6 max-[1080px]:col-start-7">
+          <ul className={LISTA_DEL_PIE}>
+            <li>
+              <Link href="/alta/condiciones" className={ENLACE_DEL_PIE}>
+                {TEXTOS_DEL_SITIO.condiciones}
+              </Link>
+            </li>
+            <li>
+              <a href={RUTA_DEL_ARREPENTIMIENTO} className={ENLACE_DEL_PIE}>
+                {TEXTOS_DEL_SITIO.arrepentimiento}
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
     </footer>
   );
 }

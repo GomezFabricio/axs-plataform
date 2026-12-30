@@ -251,9 +251,11 @@ describe("la portada", () => {
 
 describe("el ancho de la página", () => {
   it("el contenido de las secciones empieza donde la cabecera: el ancho máximo incluye el mismo relleno, sin depender de box-sizing", () => {
+    // La cabecera usa el mismo contenedor (D102); el relleno es el de siempre del marco.
     const cabecera = readFileSync(join(RAIZ_DEL_SITIO, "components", "CabeceraDeAxs.tsx"), "utf8");
-    const relleno = /px-\[(clamp\([^\]]+\))\]/.exec(cabecera)?.[1];
+    const relleno = "clamp(20px,5vw,56px)";
     const clases = CONTENEDOR.split(/\s+/);
+    expect(cabecera).toContain("CONTENEDOR");
 
     expect(relleno).toBeDefined();
     // `* { box-sizing: border-box }` de globals.css (fuera de capa) le gana a una utilidad: `box-content` no haría nada.

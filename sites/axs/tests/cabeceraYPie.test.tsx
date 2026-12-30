@@ -21,6 +21,7 @@ import { PEDIDOS_DE_LA_VIDRIERA, RUTAS } from "@/lib/paginas";
 import { rutaDelDocumento } from "@/lib/legales";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
 import { EnlaceComoBoton } from "@/components/vidriera/EnlaceComoBoton";
+import { CONTENEDOR, GRILLA } from "@/components/vidriera/clases";
 import { OPCIONES_DEL_ALTA, RAIZ_DEL_SITIO, cmsDeMentira, contenidoDeLaVidriera, documentoDe, enlacesA, sinSecciones } from "./soporte/vidriera";
 
 /**
@@ -120,7 +121,37 @@ describe("la cabecera de la vidriera", () => {
   });
 });
 
+/** Si un elemento lleva todas las clases de una constante de `clases.ts`. */
+function lleva(elemento: Element | null | undefined, clases: string): boolean {
+  const propias = new Set(elemento?.className.split(/\s+/) ?? []);
+  return clases.split(/\s+/).every((clase) => propias.has(clase));
+}
+
+describe("la cabecera y el pie en pantallas anchas", () => {
+  it("su contenido sigue la columna de las secciones: el mismo ancho máximo y el mismo relleno, centrado (D102)", async () => {
+    const documento = await vidriera(contenidoDeLaVidriera());
+
+    expect(lleva(documento.querySelector("header > div"), CONTENEDOR)).toBe(true);
+    expect(lleva(documento.querySelector("footer > div"), CONTENEDOR)).toBe(true);
+  });
+});
+
 describe("el pie de la vidriera", () => {
+  it("la marca y las dos listas van sobre la grilla de la página, cada lista en su columna y un enlace debajo del otro (D102)", async () => {
+    const pie = (await vidriera(contenidoDeLaVidriera())).querySelector("footer")!;
+    const interior = pie.firstElementChild!;
+    const [sitio, legales] = [...pie.querySelectorAll("nav")];
+
+    expect(lleva(interior, GRILLA)).toBe(true);
+    expect(sitio?.getAttribute("aria-label")).toBe(TEXTOS_DEL_SITIO.vidriera.enlacesDelPie);
+    expect(legales?.getAttribute("aria-label")).toBe(TEXTOS_DEL_SITIO.enlacesLegales);
+    // La lista de la vidriera arranca en la columna angosta de las secciones; la de los legales, al lado.
+    expect(sitio!.closest(".col-start-9")).not.toBeNull();
+    expect(legales!.className.split(/\s+/)).toContain("col-start-11");
+    // Listas verticales: ningún enlace queda solo en un renglón de una fila que se parte.
+    for (const lista of pie.querySelectorAll("ul")) expect(lista.className.split(/\s+/)).not.toContain("flex-wrap");
+  });
+
   it("en la cabecera y en el pie hay exactamente un enlace a RUTA_DEL_ARREPENTIMIENTO cada uno, los del 6", async () => {
     const documento = await vidriera(contenidoDeLaVidriera());
 
