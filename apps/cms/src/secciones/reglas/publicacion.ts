@@ -1,6 +1,7 @@
 import type { Field } from "payload";
 import {
   FAMILIAS,
+  TIPOS_DE_AXS,
   TIPOS_DE_CATALOGO,
   TIPOS_DE_DECANTS,
   textosQueSiguenDeEjemplo,
@@ -13,6 +14,7 @@ import { CAMPOS_DE_AJUSTES } from "../ajustes";
 import { BLOQUES } from "../bloques";
 import { SOLO_EN_LA_VARIANTE } from "../bloques/comunes";
 import { contarLugaresUsados } from "../lugares";
+import { reglasDeAxsAlPublicar } from "./axs";
 import { etiquetaDe, type Incumplimiento } from "./cadaGuardado";
 import type { ContextoDePublicacion } from "./contexto";
 import { lugarDe } from "./lugarDe";
@@ -107,7 +109,7 @@ function esRegistro(valor: unknown): valor is Record<string, unknown> {
 }
 
 /** Una sección del documento con su lugar (el de `secciones.<indice>`) y si se ve. */
-interface Seccion {
+export interface Seccion {
   indice: number;
   tipo: unknown;
   variante: unknown;
@@ -253,15 +255,16 @@ function esFotoObligatoria(campo: Field, variante: unknown): boolean {
   return campo.required === true || (typeof variante === "string" && campo.custom?.[SOLO_EN_LA_VARIANTE] === variante);
 }
 
-/** Las secciones a las que se les pide su foto al publicar: las de catálogo y las tres de decants. */
-const CON_LA_REGLA_DE_LA_FOTO: readonly unknown[] = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_DECANTS];
+/** Las secciones a las que se les pide su foto al publicar: las de catálogo, las tres de decants y las de Axs. */
+const CON_LA_REGLA_DE_LA_FOTO: readonly unknown[] = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_DECANTS, ...TIPOS_DE_AXS];
 
 /**
  * Regla de la foto faltante (diseño, sección 14): una sección visible de catálogo no se publica sin las fotos que
  * su bloque pide. Se mira cada campo de foto obligatorio, también el de cada elemento de una lista. Lo que publica
  * el contrato nunca trae una foto nula (DP11): esta regla frena antes de guardar lo que no la tiene. Las exclusivas de Sabrina
  * y de lujo siguen con lo que pide Payload; las tres de decants (`TIPOS_DE_DECANTS`) también la cumplen, porque la foto de «Qué
- * es un decant» se pide solo en una variante y Payload no sabe de variantes.
+ * es un decant» se pide solo en una variante y Payload no sabe de variantes. Las de Axs (`TIPOS_DE_AXS`) la cumplen para dar el mensaje de siempre
+ * («Falta la foto en «Portada»») también en la vista al costado y en «Primeros pasos», que no pasan por Payload.
  */
 function reglaDeLaFotoFaltante(visibles: Seccion[]): Incumplimiento[] {
   return visibles.flatMap((seccion): Incumplimiento[] => {
@@ -496,6 +499,7 @@ export function incumplimientosDePublicacion(
     ...reglaDeLoQueVaAlPrincipio(visibles, molde),
     ...reglaDeLaMismaFamilia(visibles),
     ...reglaDelDestacado(visibles),
+    ...reglasDeAxsAlPublicar(visibles, reglaDeLaMismaFamilia),
     ...reglaDeLasListasVacias(visibles),
     ...reglaDelNombreProvisorio(datos, contexto),
     ...reglaDelTextoDeEjemplo(datos, contexto),

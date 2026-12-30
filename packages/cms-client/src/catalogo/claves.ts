@@ -26,6 +26,7 @@ export {
   FAMILIAS_DE_AXS,
   MARCAS_DE_AXS,
   TIPOS_DE_AXS,
+  TITULOS_DE_LOS_DOCUMENTOS,
   VAN_AL_INICIO,
   VARIANTES_DE_AXS,
   type ClaveDeDocumentoLegal,

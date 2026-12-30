@@ -667,7 +667,9 @@ describe("los planes (sección 8.4)", () => {
       const respuesta = await publicar(titular, sitio, { secciones });
 
       expect(respuesta.status, `${cuantos} planes`).toBe(400);
-      expect(await rutasDe(respuesta), `${cuantos} planes`).toEqual([`secciones.${lugarDe(secciones, "axsPlanes")}.planes`]);
+      // Con uno solo faltan planes; con tres iguales, las filas repetidas se rechazan (D79: lo dice la regla de cada guardado, antes del tope de Payload).
+      const lugar = lugarDe(secciones, "axsPlanes");
+      expect(await rutasDe(respuesta), `${cuantos} planes`).toEqual(cuantos === 1 ? [`secciones.${lugar}.planes`] : [`secciones.${lugar}.planes.1.plan`, `secciones.${lugar}.planes.2.plan`]);
     }
   });
 
@@ -725,7 +727,9 @@ describe("los legales (sección 8.8)", () => {
       const respuesta = await publicar(titular, sitio, { secciones });
 
       expect(respuesta.status, `${cuantos} documentos`).toBe(400);
-      expect(await rutasDe(respuesta), `${cuantos} documentos`).toEqual([`secciones.${lugarDe(secciones, "axsLegales")}.documentos`]);
+      // Con uno solo faltan documentos; con tres iguales, las filas repetidas se rechazan (D79: lo dice la regla de cada guardado, antes del tope de Payload).
+      const lugar = lugarDe(secciones, "axsLegales");
+      expect(await rutasDe(respuesta), `${cuantos} documentos`).toEqual(cuantos === 1 ? [`secciones.${lugar}.documentos`] : [`secciones.${lugar}.documentos.1.documento`, `secciones.${lugar}.documentos.2.documento`]);
     }
   });
 

@@ -1,6 +1,7 @@
 import type { Block, Field } from "payload";
 import { ETIQUETAS_DE_TIPO, MENSAJE_ENLACE_INVALIDO, MOLDES, type Molde, type TipoDeSeccion } from "@axs/cms-client";
 import { ENUM_DE_ICONO, PARTE_DEL_CAMPO, PARTE_DEL_CAMPO_EN_LA_VARIANTE, validarEnlace } from "../bloques/comunes";
+import { reglasDeAxsAlGuardar } from "./axs";
 import { reglaDelMaterial } from "./lujo";
 import { recorrerCampos } from "./recorrer";
 
@@ -12,7 +13,18 @@ import { recorrerCampos } from "./recorrer";
  */
 
 /** Las reglas de cada guardado: protegen el dato también en un borrador. */
-export type ReglaDeCadaGuardado = "molde" | "campo" | "promocion" | "material" | "forma" | "archivoAjeno" | "productoAjeno";
+export type ReglaDeCadaGuardado =
+  | "molde"
+  | "campo"
+  | "promocion"
+  | "material"
+  | "forma"
+  | "archivoAjeno"
+  | "productoAjeno"
+  // Las del sitio de Axs (`reglas/axs.ts`): una marca que el texto no admite, lo que va una sola vez y las paletas de las muestras de un rubro.
+  | "marca"
+  | "unaSolaVez"
+  | "paletaDeLasMuestras";
 
 /**
  * Las reglas de publicación, una por cada función de `publicacion.ts`: lo que impide publicar. «Primeros pasos» agrupa los
@@ -36,6 +48,10 @@ export const REGLAS_DE_PUBLICACION = [
   "accionHaciaSeccion",
   "lugares",
   "disenoPagado",
+  // Las del sitio de Axs (`reglas/axs.ts`).
+  "faltanPlanes",
+  "faltanDocumentos",
+  "ejemploSinAclaracion",
 ] as const;
 
 export type ReglaDePublicacion = (typeof REGLAS_DE_PUBLICACION)[number];
@@ -248,5 +264,7 @@ export function incumplimientosDeCadaGuardado(
   const deLosCampos = reglasDeLosCampos(datos, campos, bloques).filter((incumplimiento) => !yaDichas.has(incumplimiento.ruta));
   // La clave de material de una sección de lujo, contra el material del molde del sitio (`reglas/lujo.ts`).
   const delMaterial = reglaDelMaterial(datos, campos, bloques);
-  return [...delMolde, ...deLosCampos, ...deLasPromociones, ...delMaterial];
+  // Las del sitio de Axs: las marcas de cada texto, lo que va una sola vez y las paletas de las muestras (`reglas/axs.ts`).
+  const deAxs = reglasDeAxsAlGuardar(datos);
+  return [...delMolde, ...deLosCampos, ...deLasPromociones, ...delMaterial, ...deAxs];
 }

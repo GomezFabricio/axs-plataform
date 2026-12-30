@@ -1,0 +1,361 @@
+import { describe, expect, it } from "vitest";
+import { MOLDES } from "@axs/cms-client";
+import { Sitios } from "@/collections/Sitios";
+import { BLOQUES } from "@/secciones/bloques";
+import { incumplimientosDeCadaGuardado } from "@/secciones/reglas/cadaGuardado";
+import type { ContextoDePublicacion } from "@/secciones/reglas/contexto";
+import { incumplimientosDePublicacion } from "@/secciones/reglas/publicacion";
+import { reglasDeAxsAlGuardar } from "@/secciones/reglas/axs";
+import { avisosDeVistaPrevia } from "@/secciones/vistaPrevia/avisos";
+import { documentoDeSabrina } from "../../soporte/documentoDeSabrina";
+import { FAQ, PROPOSITO, aMedida, cierre, legales, panel, planes, portada, rubros } from "../../soporte/seccionesDeAxs";
+import { sinLaRegla } from "../../soporte/sinLaRegla";
+import type { Seccion } from "../../soporte/guardadoDeSitios";
+
+/**
+ * Las reglas del sitio de Axs (sección 13 del diseño del sitio de Axs): las de cada guardado (las marcas de cada texto, lo que va una sola vez
+ * y las paletas de las muestras) y las de publicación (los dos planes, los dos documentos, la aclaración de un ejemplo inventado y las
+ * familias del inicio). Son funciones puras sobre el documento: la API y los hooks se prueban en `integracion/publicar-sitio-de-axs`.
+ */
+
+const FOTO = 1;
+const SIN_CONTEXTO: ContextoDePublicacion = { lugares: null, plantilla: null, generacion: null };
+const CONTACTO: Seccion = { blockType: "contacto", variante: "formulario", visible: true };
+
+type Documento = { molde: string; paleta: string; nombre: string; clienta: number; estiloDeAnimacion: string; secciones: Seccion[] };
+
+/** Un sitio de Axs que cumple todo: la portada, el propósito, los rubros, los planes, las preguntas, el cierre y los legales. */
+function documento(secciones: Seccion[] = [portada(FOTO), PROPOSITO, rubros(FOTO), planes(), FAQ, cierre(), legales()]): Documento {
+  return { molde: "axs", paleta: "axsDia", nombre: "Axs", clienta: 1, estiloDeAnimacion: "suave", secciones: structuredClone(secciones) };
+}
+
+const alGuardar = (datos: Record<string, unknown>) => sinLaRegla(reglasDeAxsAlGuardar(datos));
+const alPublicar = (datos: Record<string, unknown>) => sinLaRegla(incumplimientosDePublicacion(datos, MOLDES.axs, SIN_CONTEXTO));
+const enCadaGuardado = (datos: Record<string, unknown>) => sinLaRegla(incumplimientosDeCadaGuardado(datos, Sitios.fields, BLOQUES));
+
+/** La lista de adentro de una sección, para cambiarla en el documento. */
+function lista(seccion: Seccion, campo: string): Seccion[] {
+  return seccion[campo] as Seccion[];
+}
+
+function laSeccion(datos: Documento, tipo: string): Seccion {
+  const encontrada = datos.secciones.find((seccion) => seccion["blockType"] === tipo);
+  if (!encontrada) throw new Error(`El documento de prueba no tiene ${tipo}`);
+  return encontrada;
+}
+
+const lugarDe = (datos: Documento, tipo: string) => datos.secciones.findIndex((seccion) => seccion["blockType"] === tipo);
+
+describe("el sitio de Axs de partida", () => {
+  it("cumple todas las reglas", () => {
+    expect(alGuardar(documento())).toEqual([]);
+    expect(enCadaGuardado(documento())).toEqual([]);
+    expect(alPublicar(documento())).toEqual([]);
+  });
+});
+
+describe("las marcas de cada texto, en cada guardado", () => {
+  it("una marca de otro campo se rechaza", () => {
+    const datos = documento();
+    lista(laSeccion(datos, "axsRubros"), "rubros")[0]!["textoDeLugares"] = "Hasta {monto} secciones a la vez.";
+
+    expect(alGuardar(datos)).toEqual([
+      { ruta: `secciones.${lugarDe(datos, "axsRubros")}.rubros.0.textoDeLugares`, mensaje: "La marca {monto} no existe en este texto. Se puede usar {lugares}." },
+    ]);
+  });
+
+  it("una marca inventada se rechaza, y el mensaje dice las que sí se pueden usar", () => {
+    const datos = documento();
+    (laSeccion(datos, "axsPlanes")["textos"] as Seccion)["conPagoInicial"] = "Pago inicial de {importe}, en hasta {cuotas} cuotas.";
+
+    expect(alGuardar(datos)).toEqual([
+      { ruta: `secciones.${lugarDe(datos, "axsPlanes")}.textos.conPagoInicial`, mensaje: "La marca {importe} no existe en este texto. Se puede usar {monto} y {cuotas}." },
+    ]);
+  });
+
+  it("cada marca mala va con su mensaje y las buenas pasan", () => {
+    const datos = documento();
+    (laSeccion(datos, "axsPlanes")["textos"] as Seccion)["ahorroAnual"] = "Ahorrás {porcentaje} % ({monto} y {fecha}).";
+
+    expect(alGuardar(datos).map(({ mensaje }) => mensaje)).toEqual([
+      "La marca {monto} no existe en este texto. Se puede usar {porcentaje}.",
+      "La marca {fecha} no existe en este texto. Se puede usar {porcentaje}.",
+    ]);
+  });
+
+  it("un texto sin marcas pasa", () => {
+    const datos = documento();
+    (laSeccion(datos, "axsPlanes")["textos"] as Seccion)["cambioDePrecios"] = "Cambian los precios.";
+
+    expect(alGuardar(datos)).toEqual([]);
+  });
+
+  it("también se rechaza en una sección oculta: un borrador no puede guardar una marca que no existe", () => {
+    const datos = documento([...documento().secciones, { blockType: "axsLujo", variante: "grabacion", visible: false, textoDelPrecio: "Cuesta {valor}." }]);
+
+    expect(alGuardar(datos)).toEqual([
+      { ruta: `secciones.${lugarDe(datos, "axsLujo")}.textoDelPrecio`, mensaje: "La marca {valor} no existe en este texto. Se puede usar {monto}." },
+    ]);
+  });
+
+  it("los textos que no admiten marcas no se juzgan: una llave en un título es texto", () => {
+    const datos = documento();
+    laSeccion(datos, "axsPlanes")["titulo"] = "Planes {nuevos}";
+
+    expect(alGuardar(datos)).toEqual([]);
+  });
+
+  it("la regla es parte de cada guardado: el guardado la devuelve junto con las de siempre", () => {
+    const datos = documento();
+    lista(laSeccion(datos, "axsRubros"), "rubros")[0]!["textoDeLugares"] = "Hasta {monto}.";
+
+    expect(enCadaGuardado(datos).map(({ mensaje }) => mensaje)).toEqual(["La marca {monto} no existe en este texto. Se puede usar {lugares}."]);
+  });
+});
+
+describe("lo que va una sola vez, en cada guardado", () => {
+  it("un rubro repetido", () => {
+    const datos = documento();
+    const filas = lista(laSeccion(datos, "axsRubros"), "rubros");
+    filas[1]!["rubro"] = "marcaPersonal";
+    filas[1]!["muestras"] = structuredClone(filas[0]!["muestras"]);
+
+    expect(alGuardar(datos)).toEqual([{ ruta: `secciones.${lugarDe(datos, "axsRubros")}.rubros.1.rubro`, mensaje: "Ese rubro ya está en la lista." }]);
+  });
+
+  it("un plan repetido", () => {
+    const datos = documento();
+    lista(laSeccion(datos, "axsPlanes"), "planes")[1]!["plan"] = "generico";
+
+    expect(alGuardar(datos)).toEqual([{ ruta: `secciones.${lugarDe(datos, "axsPlanes")}.planes.1.plan`, mensaje: "Cada plan va una sola vez." }]);
+  });
+
+  it("un documento repetido", () => {
+    const datos = documento();
+    lista(laSeccion(datos, "axsLegales"), "documentos")[1]!["documento"] = "privacidad";
+
+    expect(alGuardar(datos)).toEqual([{ ruta: `secciones.${lugarDe(datos, "axsLegales")}.documentos.1.documento`, mensaje: "Ese documento ya está en la lista." }]);
+  });
+
+  it("dos filas sin elegir no se cuentan como repetidas: un borrador puede quedar a mitad de camino", () => {
+    const datos = documento();
+    const planesGuardados = lista(laSeccion(datos, "axsPlanes"), "planes");
+    delete planesGuardados[0]!["plan"];
+    delete planesGuardados[1]!["plan"];
+
+    expect(alGuardar(datos)).toEqual([]);
+  });
+});
+
+describe("las paletas de las muestras de un rubro, en cada guardado", () => {
+  const muestrasDe = (datos: Documento, fila: number) => lista(lista(laSeccion(datos, "axsRubros"), "rubros")[fila]!, "muestras");
+
+  it("una paleta de otro rubro se rechaza en un borrador, con el mensaje del publicar", () => {
+    const datos = documento();
+    muestrasDe(datos, 0)[0]!["paleta"] = "azahar";
+
+    expect(alGuardar(datos)).toEqual([
+      {
+        ruta: `secciones.${lugarDe(datos, "axsRubros")}.rubros.0.muestras`,
+        mensaje: "La paleta «Azahar» no es de este rubro. Las de este rubro son Lapacho, Bañado, Laguna y Noche.",
+      },
+    ]);
+  });
+
+  it("una paleta repetida se rechaza", () => {
+    const datos = documento();
+    muestrasDe(datos, 1)[1]!["paleta"] = "azahar";
+
+    expect(alGuardar(datos)).toEqual([
+      { ruta: `secciones.${lugarDe(datos, "axsRubros")}.rubros.1.muestras`, mensaje: "Cada paleta va una sola vez en las muestras de un rubro." },
+    ]);
+  });
+
+  it("un rubro sin elegir no se juzga y una paleta que no existe la rechaza el select, no esta regla", () => {
+    const datos = documento();
+    delete lista(laSeccion(datos, "axsRubros"), "rubros")[0]!["rubro"];
+    muestrasDe(datos, 1)[0]!["paleta"] = "inventada";
+
+    expect(alGuardar(datos)).toEqual([]);
+  });
+});
+
+describe("las reglas no miran secciones de otro molde", () => {
+  it("un sitio de Sabrina con un texto que dice {monto} se guarda y se publica igual", () => {
+    const datos = documentoDeSabrina();
+    const faq = datos.secciones.find((seccion) => seccion["blockType"] === "faq")!;
+    faq["titulo"] = "Cuesta {monto} por {cuotas}";
+
+    expect(alGuardar(datos)).toEqual([]);
+    expect(incumplimientosDePublicacion(datos, MOLDES.sabrina, SIN_CONTEXTO)).toEqual([]);
+  });
+});
+
+describe("al publicar: los dos planes y los dos documentos", () => {
+  it("faltan planes", () => {
+    const datos = documento();
+    const filas = lista(laSeccion(datos, "axsPlanes"), "planes");
+    filas.splice(1, 1);
+
+    expect(alPublicar(datos)).toEqual([
+      { ruta: `secciones.${lugarDe(datos, "axsPlanes")}.planes`, mensaje: "Faltan planes: tienen que estar el genérico y el a medida." },
+    ]);
+  });
+
+  it("con los dos planes, aunque vengan al revés, no falta ninguno", () => {
+    const datos = documento();
+    lista(laSeccion(datos, "axsPlanes"), "planes").reverse();
+
+    expect(alPublicar(datos)).toEqual([]);
+  });
+
+  it("faltan documentos legales: nombra los títulos de los que faltan", () => {
+    const datos = documento();
+    lista(laSeccion(datos, "axsLegales"), "documentos").splice(1, 1);
+
+    expect(alPublicar(datos)).toEqual([
+      { ruta: `secciones.${lugarDe(datos, "axsLegales")}.documentos`, mensaje: "Faltan documentos legales: Botón de arrepentimiento." },
+    ]);
+  });
+
+  it("sin ningún documento, nombra los dos", () => {
+    const datos = documento();
+    laSeccion(datos, "axsLegales")["documentos"] = [];
+
+    expect(alPublicar(datos).map(({ mensaje }) => mensaje)).toEqual(["Faltan documentos legales: Política de privacidad y Botón de arrepentimiento."]);
+  });
+
+  it("una sección oculta no se juzga: la obligatoria oculta ya la frena otra regla", () => {
+    const datos = documento();
+    const planesDelDocumento = laSeccion(datos, "axsPlanes");
+    planesDelDocumento["visible"] = false;
+    lista(planesDelDocumento, "planes").splice(1, 1);
+
+    expect(alPublicar(datos).map(({ mensaje }) => mensaje)).toEqual(["«Planes» no se puede quitar ni ocultar."]);
+  });
+});
+
+describe("al publicar: un ejemplo inventado lleva su aclaración", () => {
+  const conAMedida = () => documento([portada(FOTO), PROPOSITO, rubros(FOTO), planes(), aMedida(FOTO), FAQ, cierre(), legales()]);
+
+  it("un ejemplo inventado sin aclaración, en «A medida»", () => {
+    const datos = conAMedida();
+    lista(laSeccion(datos, "axsAMedida"), "ejemplos")[0]!["aclaracion"] = "";
+
+    expect(alPublicar(datos)).toEqual([
+      { ruta: `secciones.${lugarDe(datos, "axsAMedida")}.ejemplos.0.aclaracion`, mensaje: "Un ejemplo inventado necesita su aclaración." },
+    ]);
+  });
+
+  it("un ejemplo inventado sin aclaración, en un rubro", () => {
+    const datos = conAMedida();
+    const ejemplo = lista(lista(laSeccion(datos, "axsRubros"), "rubros")[1]!, "ejemplos")[0]!;
+    delete ejemplo["aclaracion"];
+
+    expect(alPublicar(datos)).toEqual([
+      { ruta: `secciones.${lugarDe(datos, "axsRubros")}.rubros.1.ejemplos.0.aclaracion`, mensaje: "Un ejemplo inventado necesita su aclaración." },
+    ]);
+  });
+
+  it("uno que no dice si es inventado cuenta como inventado, como lo arma el contrato", () => {
+    const datos = conAMedida();
+    const ejemplo = lista(laSeccion(datos, "axsAMedida"), "ejemplos")[0]!;
+    delete ejemplo["inventado"];
+    ejemplo["aclaracion"] = "   ";
+
+    expect(alPublicar(datos).map(({ mensaje }) => mensaje)).toEqual(["Un ejemplo inventado necesita su aclaración."]);
+  });
+
+  it("uno real sin aclaración pasa", () => {
+    const datos = conAMedida();
+    const ejemplo = lista(laSeccion(datos, "axsAMedida"), "ejemplos")[0]!;
+    ejemplo["inventado"] = false;
+    delete ejemplo["aclaracion"];
+
+    expect(alPublicar(datos)).toEqual([]);
+  });
+
+  it("uno inventado con su aclaración pasa", () => {
+    expect(alPublicar(conAMedida())).toEqual([]);
+  });
+
+  it("los ejemplos de una sección oculta no se juzgan", () => {
+    const datos = conAMedida();
+    const seccion = laSeccion(datos, "axsAMedida");
+    seccion["visible"] = false;
+    lista(seccion, "ejemplos")[0]!["aclaracion"] = "";
+
+    expect(alPublicar(datos).map(({ mensaje }) => mensaje)).toEqual([]);
+  });
+});
+
+describe("al publicar: la foto de cada sección de Axs", () => {
+  it("una portada sin su foto dice «Falta la foto en «Portada».» (con la regla de siempre)", () => {
+    const datos = documento();
+    delete laSeccion(datos, "axsPortada")["imagen"];
+
+    expect(alPublicar(datos)).toEqual([{ ruta: `secciones.${lugarDe(datos, "axsPortada")}.imagen`, mensaje: "Falta la foto en «Portada»." }]);
+  });
+
+  it("la captura de una muestra de rubro que falta, también, y la de una sección oculta no se pide", () => {
+    const datos = documento();
+    delete lista(lista(laSeccion(datos, "axsRubros"), "rubros")[0]!, "muestras")[1]!["imagenCelular"];
+
+    expect(alPublicar(datos)).toEqual([{ ruta: `secciones.${lugarDe(datos, "axsRubros")}.rubros.0.muestras.1.imagenCelular`, mensaje: "Falta la foto en «Rubros»." }]);
+
+    laSeccion(datos, "axsRubros")["visible"] = false;
+    expect(alPublicar(datos).map(({ mensaje }) => mensaje)).toEqual(["«Rubros» no se puede quitar ni ocultar."]);
+  });
+});
+
+describe("al publicar: las familias del inicio (D40)", () => {
+  const CON_TRES_DE_OTRA_PAGINA = [portada(FOTO), rubros(FOTO), FAQ, panel(FOTO), CONTACTO, aMedida(FOTO), planes(), cierre(), legales()];
+  const MENSAJE_DEL_INICIO = "En el inicio no pueden ir más de dos secciones seguidas con el mismo diseño: «Rubros», «El panel» y «A medida».";
+
+  it("el orden «Rubros», las preguntas, «El panel», contacto y «A medida» no se publica", () => {
+    const datos = documento(CON_TRES_DE_OTRA_PAGINA);
+
+    expect(alPublicar(datos)).toEqual([{ ruta: `secciones.${lugarDe(datos, "axsAMedida")}`, mensaje: MENSAJE_DEL_INICIO }]);
+  });
+
+  it("con el propósito entre «El panel» y «A medida», se publica", () => {
+    const datos = documento([portada(FOTO), rubros(FOTO), FAQ, panel(FOTO), PROPOSITO, aMedida(FOTO), planes(), cierre(), legales()]);
+
+    expect(alPublicar(datos)).toEqual([]);
+  });
+
+  it("tres seguidas también en el documento: la regla de siempre las nombra y esta no las repite", () => {
+    const datos = documento([portada(FOTO), PROPOSITO, rubros(FOTO), panel(FOTO), aMedida(FOTO), planes(), FAQ, cierre(), legales()]);
+
+    expect(alPublicar(datos).map(({ mensaje }) => mensaje)).toEqual(["No pueden ir más de dos secciones seguidas con el mismo diseño: «Rubros», «El panel» y «A medida»."]);
+  });
+
+  it("una oculta de las del inicio no cuenta", () => {
+    const datos = documento(CON_TRES_DE_OTRA_PAGINA);
+    laSeccion(datos, "axsPanel")["visible"] = false;
+
+    expect(alPublicar(datos)).toEqual([]);
+  });
+});
+
+describe("la vista al costado", () => {
+  const avisos = (datos: Record<string, unknown>) => avisosDeVistaPrevia(datos, MOLDES.axs, Sitios.fields, BLOQUES, SIN_CONTEXTO);
+
+  it("avisa lo que impediría publicar: faltan planes", () => {
+    const datos = documento();
+    lista(laSeccion(datos, "axsPlanes"), "planes").splice(1, 1);
+
+    expect(avisos(datos)).toContain("Faltan planes: tienen que estar el genérico y el a medida.");
+  });
+
+  it("avisa una marca que no existe, sin esperar al guardado", () => {
+    const datos = documento();
+    lista(laSeccion(datos, "axsRubros"), "rubros")[0]!["textoDeLugares"] = "Hasta {monto}.";
+
+    expect(avisos(datos)).toContain("La marca {monto} no existe en este texto. Se puede usar {lugares}.");
+  });
+
+  it("no avisa nada de un sitio que cumple", () => {
+    expect(avisos(documento())).toEqual([]);
+  });
+});

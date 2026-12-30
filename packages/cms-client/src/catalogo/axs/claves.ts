@@ -92,3 +92,13 @@ export const VAN_AL_INICIO: readonly TipoDeSeccion[] = [
 export const CLAVES_DE_DOCUMENTO_LEGAL = ["privacidad", "arrepentimiento"] as const;
 
 export type ClaveDeDocumentoLegal = (typeof CLAVES_DE_DOCUMENTO_LEGAL)[number];
+
+/**
+ * Cómo se titula cada documento legal al nacer el sitio (sección 8.8 y 15): los títulos de partida. La plantilla los pone en cada
+ * documento nuevo, y la regla de publicación los usa para decir cuáles faltan (sección 13). Quien edita puede cambiar el título de un
+ * documento; esta lista no cambia con él.
+ */
+export const TITULOS_DE_LOS_DOCUMENTOS = {
+  privacidad: "Política de privacidad",
+  arrepentimiento: "Botón de arrepentimiento",
+} as const satisfies Record<ClaveDeDocumentoLegal, string>;

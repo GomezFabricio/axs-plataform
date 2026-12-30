@@ -29,22 +29,30 @@ const PALETAS_DE_LOS_RUBROS: readonly ClavePaleta[] = [...new Set(CLAVES_DE_MOLD
 const EN_LISTA = new Intl.ListFormat("es", { style: "long", type: "conjunction" });
 
 /**
- * Las muestras de un rubro (D63): cada paleta tiene que ser una de las del molde de ese rubro y ninguna se repite. La lista guardada es la
- * de un rubro, así que el rubro es el dato hermano (`siblingData`). Un rubro sin elegir no se juzga: lo pide su propio campo. Payload la
- * corre al publicar, con el resto de lo que valida. Solo juzga paletas del catálogo (las que tienen etiqueta): una que no existe ya la rechaza
- * el `select` de su muestra, y acá no se nombraría («undefined») ni se contaría como repetida.
+ * Lo que está mal en las paletas de las muestras de un rubro (D63): cada una tiene que ser del molde de ese rubro y ninguna se repite.
+ * Devuelve el mensaje, o `null` si están bien. Un rubro sin elegir no se juzga: lo pide su propio campo. Solo juzga las paletas que
+ * ofrece algún rubro (`PALETAS_DE_LOS_RUBROS`): una que ningún rubro ofrece, o que no existe, ya la rechaza el `select` de su muestra, y acá
+ * no se diría dos veces ni se contaría como repetida. Lo usan el `validate` de la lista (al publicar) y la regla de cada guardado (`reglas/axs.ts`, D79), con el mismo mensaje.
+ */
+export function incumplimientoDeLasMuestras(rubro: unknown, paletas: readonly unknown[]): string | null {
+  const delCatalogo = paletas.filter((paleta): paleta is ClavePaleta => PALETAS_DE_LOS_RUBROS.includes(paleta as ClavePaleta));
+  if (esMoldeGenerico(rubro)) {
+    const delRubro = MOLDES[rubro].paletas;
+    const ajena = delCatalogo.find((paleta) => !delRubro.includes(paleta));
+    if (ajena !== undefined) return `La paleta «${ETIQUETAS_DE_PALETA[ajena]}» no es de este rubro. Las de este rubro son ${EN_LISTA.format(delRubro.map((paleta) => ETIQUETAS_DE_PALETA[paleta]))}.`;
+  }
+  if (new Set(delCatalogo).size !== delCatalogo.length) return "Cada paleta va una sola vez en las muestras de un rubro.";
+  return null;
+}
+
+/**
+ * Las muestras de un rubro (D63): la lista guardada es la de un rubro, así que el rubro es el dato hermano (`siblingData`). Payload la corre
+ * al publicar, con el resto de lo que valida; en un borrador, la misma comprobación la hace la regla de cada guardado.
  */
 export const validarLasMuestras: ArrayFieldValidation = (valor, { siblingData }) => {
   if (!Array.isArray(valor)) return true;
-  const paletas = valor.map((fila) => (typeof fila === "object" && fila !== null ? (fila as { paleta?: unknown }).paleta : undefined)).filter((paleta): paleta is ClavePaleta => typeof paleta === "string" && Object.hasOwn(ETIQUETAS_DE_PALETA, paleta));
-  const rubro = (siblingData as { rubro?: unknown }).rubro;
-  if (esMoldeGenerico(rubro)) {
-    const delRubro = MOLDES[rubro].paletas;
-    const ajena = paletas.find((paleta) => !delRubro.includes(paleta));
-    if (ajena !== undefined) return `La paleta «${ETIQUETAS_DE_PALETA[ajena]}» no es de este rubro. Las de este rubro son ${EN_LISTA.format(delRubro.map((paleta) => ETIQUETAS_DE_PALETA[paleta]))}.`;
-  }
-  if (new Set(paletas).size !== paletas.length) return "Cada paleta va una sola vez en las muestras de un rubro.";
-  return true;
+  const paletas = valor.map((fila) => (typeof fila === "object" && fila !== null ? (fila as { paleta?: unknown }).paleta : undefined));
+  return incumplimientoDeLasMuestras((siblingData as { rubro?: unknown }).rubro, paletas) ?? true;
 };
 
 const CAMPOS_DE_UNA_MUESTRA: Field[] = [

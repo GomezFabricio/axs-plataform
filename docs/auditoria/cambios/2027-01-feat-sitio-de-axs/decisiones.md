@@ -1074,6 +1074,8 @@ D63 dice «una de las paletas del molde del rubro, sin repetir»; un `select` no
 regla de cada guardado es de la tarea 5. **Si está mal:** si Fabricio quiere que un borrador también lo rechace, es sumar una regla a
 `reglas/axs.ts` en la tarea 5 (la tabla de la sección 13 no la trae). [Propuesta]
 
+Corregida por D79 (la regla (b) también corre en cada guardado).
+
 ## D74: Lo que el contrato dice de los rubros, los planes y los legales (2026-12-29)
 
 **Qué:** (a) `lugares` de cada rubro es un entero desde 0 que pone el armado; el bloque no lo guarda. (b) Los planes son como mucho dos,
@@ -1124,3 +1126,49 @@ JSON entero de lo publicado de cada uno contra armarlo sin ningún dato de lugar
 parámetros por `servicioDisponible` (`diasDeCobros`, `cobros/servicios/servicioDisponible.ts`) en todo sitio con suscripción, así que
 un espía literal falla también en la base y no distingue los lugares. **Si está mal:** el espía literal solo sirve en los flujos que no
 pasan por `servicioDisponible`. [Propuesta]
+
+## D79: La paleta de una muestra se comprueba también en cada guardado (2026-12-29)
+
+**Qué:** la regla «cada paleta es del molde de su rubro y no se repite» (D73, b) corre ahora en cada guardado, también en un borrador, desde
+`reglas/axs.ts` (`reglaDeLasPaletasDeLasMuestras`), con el mismo mensaje y el nombre de regla `paletaDeLasMuestras`. El `validate` de la lista
+`muestras` sigue (es lo que Payload corre al publicar, antes de los hooks) y las dos capas comparten una sola función,
+`incumplimientoDeLasMuestras(rubro, paletas)`, que ahora vive en `bloques/axs/rubros.ts` y devuelve el mensaje o `null`. La ruta del rechazo
+en un borrador es la lista de las muestras de ese rubro (`secciones.<i>.rubros.<j>.muestras`), la misma que usa Payload al publicar. A
+diferencia del `validate`, que se salta una sección oculta, la de cada guardado juzga también las ocultas, como la de lo que va una sola vez:
+una paleta de otro rubro es un dato mal puesto y no uno a medio cargar. Se suma una fila a la sección 13 del diseño. **Por qué:** D73 dejó
+esta decisión a la tarea 5 y la sección 13 pone las otras reglas de «una sola vez» (rubro, plan, documento) en cada guardado; sin esta, un
+borrador guardaba lo que luego no se podía publicar. **Si está mal:** quitar `reglaDeLasPaletasDeLasMuestras` de `reglasDeAxsAlGuardar`
+devuelve el comportamiento de D73; el cambio de rubro con las muestras de antes sin tocar queda rechazado en un borrador hasta que se cambien
+las dos cosas. [Propuesta]
+
+## D80: `reglas/axs.ts` recibe la regla de las familias en lugar de importarla (2026-12-29)
+
+**Qué:** `reglasDeAxsAlPublicar(visibles, reglaDeLaMismaFamilia)` recibe la regla 5 de siempre como segundo argumento, y `publicacion.ts` se la
+pasa; por eso `reglaDeLaMismaFamilia` **no** se exporta (D53 pedía exportarla) y el cuerpo de la función no cambia. Se sumó el `export` de la
+interfaz `Seccion`, que usa el tipo. **Por qué:** `cadaGuardado.ts` importa `reglas/axs.ts` (la regla de cada guardado), y `bloques/index.ts` carga
+`cadaGuardado.ts` por `decants/combos.ts`; si `axs.ts` importa `publicacion.ts` (que carga `bloques/index.ts` y `referencias.ts`), `referencias.ts`
+lee `SLUGS_DE_BLOQUE` antes de que exista y la carga falla con «SLUGS_DE_BLOQUE is not iterable». Pasar la función evita el ciclo sin copiar la
+regla. **Si está mal:** mover `Seccion` y `reglaDeLaMismaFamilia` a una hoja que no cargue `bloques/index.ts` y exportarla desde ahí permite la
+firma de un solo argumento. [Propuesta]
+
+## D81: Lo que miran las reglas de Axs, y lo que no (2026-12-29)
+
+**Qué:** (a) **Marcas:** solo se juzgan los seis campos de `MARCAS_DE_AXS` (el resto de los textos no se mira: una llave en un título es texto),
+en toda sección de Axs, también las ocultas. Una marca es lo que va entre llaves sin otras llaves adentro (`{monto}`, `{}`); hay un mensaje por cada
+marca distinta, y la lista de las que sí se pueden usar va con «y» (`Se puede usar {monto} y {cuotas}.`). (b) **Los dos documentos:** el mensaje
+nombra los que **faltan**, con sus títulos de partida, que quedan en `TITULOS_DE_LOS_DOCUMENTOS` de `catalogo/axs/claves.ts` (m10 del preflight; la
+tarea 6 los usa para la plantilla): «Política de privacidad» y «Botón de arrepentimiento». (c) **Los dos planes:** falta el genérico o el a medida
+(no importa el orden). (d) **Ejemplo inventado:** uno que no dice si es inventado cuenta como inventado, como en `aEjemplos`, y una aclaración
+de puros espacios es una aclaración vacía; vale en «A medida» y en cada rubro, solo en secciones visibles. (e) **Las familias del inicio:** una tercia
+que ya está seguida en el documento la nombra la regla de siempre (con su mensaje «No pueden ir...») y el inicio no la repite; solo rige donde hay
+secciones de Axs. (f) **Los nombres de regla nuevos** (`marca`, `unaSolaVez`, `paletaDeLasMuestras`; `faltanPlanes`, `faltanDocumentos`,
+`ejemploSinAclaracion`) van todos al paso «Secciones» de «Primeros pasos»; las familias del inicio usan `mismaFamilia`. (g) **La foto:** `TIPOS_DE_AXS`
+entra en `CON_LA_REGLA_DE_LA_FOTO`, así que «Falta la foto en «Portada»» (y las de «El panel», «A medida», «Lujo» y «Rubros», por cada muestra) sale
+en la vista al costado y en «Primeros pasos». **Por qué:** sección 13 del diseño, m9 y m10 del preflight. **Si está mal:** son constantes y filtros
+de `reglas/axs.ts`. [Propuesta]
+
+## D82: La vista al costado avisa también lo de cada guardado de Axs (2026-12-29)
+
+**Qué:** `avisosDeVistaPrevia` suma los mensajes de `reglasDeAxsAlGuardar` a los de publicación. **Por qué:** la vista al costado muestra lo que la persona
+está escribiendo, todavía sin guardar, y la tarea pide que avise una marca que no existe sin esperar al rechazo del guardado; un sitio ya guardado
+nunca trae una (el guardado la rechaza), así que solo se ve en la vista en vivo. Para un molde que no es el de Axs no cambia nada. Los hooks de `sitios` corren antes que la validación de campos de Payload (comprobado con un `PATCH` real): al publicar, las reglas de Axs responden primero, con sus mensajes («Faltan planes», «Faltan documentos legales», «Falta la foto en «Portada».»), y por eso los tests de planes y legales de la tarea 4 con tres filas iguales ahora reciben las filas repetidas (D79) y no el tope de Payload. Quitar una foto con un `PATCH` pide mandar `null`: omitir el campo conserva el valor guardado de la fila (Payload junta las filas por `id`). **Si está mal:** quitar el spread en `avisos.ts`. [Propuesta]

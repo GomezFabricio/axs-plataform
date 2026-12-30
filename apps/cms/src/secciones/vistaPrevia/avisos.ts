@@ -2,6 +2,7 @@ import type { Block, Field } from "payload";
 import type { Molde } from "@axs/cms-client";
 import { SOLO_SI_LA_SECCION_SE_VE } from "../bloques/comunes";
 import type { Incumplimiento } from "../reglas/cadaGuardado";
+import { reglasDeAxsAlGuardar } from "../reglas/axs";
 import type { ContextoDePublicacion } from "../reglas/contexto";
 import { incumplimientosDePublicacion } from "../reglas/publicacion";
 import { lugarDe } from "../reglas/lugarDe";
@@ -13,6 +14,8 @@ import { etiquetaDelCampo, recorrerCampos } from "../reglas/recorrer";
  * borrador tal cual, y arriba lista lo que impediría publicarlo, para que no se descubra recién al apretar
  * «Publicar». Son dos cosas:
  * - los mensajes de las reglas de publicación (`incumplimientosDePublicacion`);
+ * - los de las reglas de cada guardado del sitio de Axs (`reglasDeAxsAlGuardar`): la vista al costado muestra lo que la persona está
+ *   escribiendo, todavía sin guardar, y una marca que el texto no admite se avisa acá y no recién con el rechazo del guardado;
  * - un aviso por cada campo obligatorio vacío, porque Payload no valida los campos de un borrador y lo
  *   reclama recién al publicar. Se miran todas las secciones, también las ocultas: Payload exige los
  *   obligatorios de toda sección, se vea o no, salvo la foto de una sección de catálogo, que Payload no pide si la sección
@@ -126,7 +129,7 @@ export function avisosDeVistaPrevia(
   archivosAjenos: readonly string[] = [],
 ): string[] {
   const ajenos = new Set(archivosAjenos);
-  const deLasReglas = incumplimientosDePublicacion(datos, molde, contexto).filter(({ ruta }) => !ajenos.has(ruta));
+  const deLasReglas = [...incumplimientosDePublicacion(datos, molde, contexto), ...reglasDeAxsAlGuardar(datos)].filter(({ ruta }) => !ajenos.has(ruta));
   // Un campo, un aviso: si una regla ya dice lo que falta en un campo (la foto de una sección de catálogo), el aviso
   // genérico del campo obligatorio vacío no se repite. Un archivo ajeno es un campo que ya tiene su aviso.
   const yaDichas = new Set([...deLasReglas.map(({ ruta }) => ruta), ...ajenos]);

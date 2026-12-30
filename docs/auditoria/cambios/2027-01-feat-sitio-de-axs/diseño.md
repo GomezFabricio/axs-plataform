@@ -528,6 +528,7 @@ cambia. [Propuesta]
 | Un ejemplo inventado lleva su aclaración | al publicar | `Un ejemplo inventado necesita su aclaración.` |
 | Las familias del inicio | al publicar: la regla 5 corrida sobre las visibles que van al inicio (`VAN_AL_INICIO`), sin las de otras páginas (D40) | `En el inicio no pueden ir más de dos secciones seguidas con el mismo diseño: <a>, <b> y <c>.` |
 | Textos de ejemplo | al publicar (la regla de siempre, `textosQueSiguenDeEjemplo`) | la de siempre |
+| Paleta de cada muestra de un rubro (del molde del rubro, sin repetir) | cada guardado y al publicar (D79) | `La paleta «<nombre>» no es de este rubro. Las de este rubro son <lista>.` y `Cada paleta va una sola vez en las muestras de un rubro.` |
 | Enlaces `https://` | cada guardado (regla 8) | la de siempre |
 
 Las reglas nuevas viven en archivos de `apps/cms/src/secciones/reglas/` y solo miran secciones `axs*`: no cambian lo que
