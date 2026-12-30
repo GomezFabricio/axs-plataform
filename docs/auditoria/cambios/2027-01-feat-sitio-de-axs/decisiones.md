@@ -1529,3 +1529,99 @@ proponía la revisión, ya no la dejaría debajo. `sizes` pasa a lo que ocupa un
 
 **Por qué:** Important 1 y 2 de la revisión de la tarea 10. **Si está mal:** (a) quitar la prioridad baja es borrar un campo; (b) volver a
 pistas fijas es cambiar `auto-fit` por `auto-fill`. [Propuesta]
+
+## D96: El propósito, los pasos y las preguntas se dibujan con componentes de Axs (2026-12-30)
+
+**Qué:** el sitio de Axs registra sus propios componentes para `proposito.frase`, `comoTrabajo.pasos` y `faq.acordeon` y `faq.abierta`
+(`AxsProposito`, `AxsPasos`, `AxsPreguntas` y `AxsPreguntasAbiertas`), con el diseño de la maqueta aprobada y sobre `CONTENEDOR`: el
+propósito con un filete arriba y dos columnas alineadas abajo (la frase a 8 de 12 columnas y la aclaración en la angosta de la derecha); los
+pasos en una lista ordenada de tres columnas iguales con filetes en el hueco y sin los numeritos; las preguntas en `<details>`/`<summary>`
+nativos, que andan sin JavaScript, alineadas a la izquierda y de 860 px como máximo. El propósito no suma un campo: `partirElProposito` parte
+el texto del CMS por oraciones (la primera mitad es la frase y el resto la aclaración; con el texto de partida da los dos párrafos de la
+maqueta), y el ícono del CMS no se dibuja. El número y el copete de los pasos tampoco. `combinarRegistros` no deja dos registros para la
+misma variante: el registro de la vidriera parte de una copia del catálogo sin esos tres tipos. Los componentes del catálogo y su registro
+no cambian: un test comprueba que armar el registro de la vidriera deja igual `REGISTRO_DE_CATALOGO` y que otro sitio sigue dibujando la
+frase del catálogo. Esto reemplaza lo que D63 decía de la frase y los pasos («se dibujan con los componentes del catálogo»).
+
+**Por qué:** la crítica de Fabricio: «No me gusta del todo el diseno del sitio, revisalo. hay cosas que no se ven simetricas, cuadros mas
+pequenos, otros mas grandes en la misma fila, etc.». Los componentes del catálogo traían su propia columna centrada (980 y 820 px), sus
+rellenos y sus títulos en peso 500, y rompían la columna de la página en la primera pantalla después de la portada. **Si está mal:** volver
+a registrar los del catálogo es borrar `PROPIAS_DE_AXS` de `lib/registro.ts`. **A confirmar por Fabricio.**
+
+## D97: El panel con las capturas alineadas arriba y abajo (2026-12-30)
+
+**Qué:** las capturas chicas del panel van en la columna angosta, sin el corrimiento de 72 px de la maqueta, todas con la misma proporción
+(4:3, recortadas desde arriba a la izquierda), y dan el alto de la fila; la grande lo llena recortada desde arriba a la izquierda, así las dos
+columnas empiezan y terminan a la misma altura y las leyendas de abajo cierran en la misma línea. Con una sola chica es al revés: la grande
+guarda su proporción y la chica llena el alto. Hasta 1080 px, una debajo de la otra con su proporción; en el celular la grande se recorta a
+su mitad izquierda en una proporción de 2:3, porque entera sus textos quedaban de 4 o 5 px. `FotoDeLaVidriera` suma `recorte` (un marco con
+`object-cover`, con la proporción de la foto en `--proporcion`).
+
+**Por qué:** la crítica de Fabricio citada en D96; el panel dejaba unos 400 px vacíos debajo de la grande y dos chicas de alturas distintas.
+**Si está mal:** volver al corrimiento es sumar el margen a la columna y quitar el recorte. **A confirmar por Fabricio.**
+
+## D98: Los dos ejemplos del a medida a la misma altura (2026-12-30)
+
+**Qué:** en el resumen del a medida la apaisada (Decants) da el alto y la vertical (Sabrina) lo llena, recortada desde arriba (se ve la
+cabecera y la foto); las dos figuras comparten las dos filas de la grilla (`subgrid`), así las leyendas quedan en una línea. En el celular
+las dos van al ancho entero con la misma proporción (16:10), sin la de Sabrina al 62 % pegada a la izquierda.
+
+**Por qué:** la crítica de Fabricio citada en D96; las leyendas quedaban a dos alturas, 135 px de diferencia. **Si está mal:** alinear abajo
+en lugar de recortar es la otra salida que daba la crítica. **A confirmar por Fabricio.**
+
+## D99: Los dos planes en la misma caja y con la misma altura (2026-12-30)
+
+**Qué:** en el inicio y en `/planes` los dos planes van a media página cada uno (`MITAD`), en la misma caja de superficie con el mismo radio
+y el mismo relleno (`CAJA_DEL_PLAN`), estirados a la misma altura y con los botones al pie (`PIE_DEL_PLAN`). El genérico se destaca por su
+precio más grande y su botón lleno; el a medida lleva el botón secundario, también en `/planes` (antes, lleno). Reemplaza lo que pedía la
+sección 5 del diseño («asimétricos: el genérico sobre la superficie y protagonista, el a medida sobre un filete»).
+
+**Por qué:** la crítica de Fabricio citada en D96: era «uno con caja y su hermano sin», con los títulos a alturas distintas y dos bordes
+izquierdos en el celular. **Si está mal:** volver a la asimetría es devolverle el filete al a medida. **A confirmar por Fabricio.**
+
+## D100: Una sola forma de botón en todo el sitio (2026-12-30)
+
+**Qué:** todo botón del sitio es el rectángulo de 6 px de la maqueta: el token `--radio-boton` (en `app/globals.css`, vale `--radio-sm`) lo
+lee `EnlaceComoBoton`, que además apaga la sombra del acento debajo del lleno (`box-shadow: none`) y centra el texto. El botón de
+arrepentimiento y el de la página de error de todo el sitio usan el mismo radio; los del alta ya eran de 6 px. `BotonDeAccion` del paquete
+no cambia: sigue con su píldora y su sombra para los otros sitios (un test lo fija). En la cabecera el botón lleno va al final, después del
+de arrepentimiento, como en la maqueta (`CabeceraDeAxs` suma el hueco `acciones`).
+
+**Por qué:** la crítica de Fabricio citada en D96: en la misma fila de la cabecera había una píldora con sombra azul y un rectángulo.
+**Si está mal:** la píldora en todo el sitio es cambiar el valor de `--radio-boton`. **A confirmar por Fabricio.**
+
+## D101: La columna de lo que trae, en la página del rubro, sin campo nuevo (2026-12-30)
+
+**Qué:** no se suma un campo al CMS (pediría una migración). La columna empieza con el texto de los lugares como su título (`h2`, en el
+tamaño de un título de columna, sin los filetes), y debajo la lista y los botones, en la columna angosta de la izquierda de la grilla. Cada
+aclaración se dibuja una sola vez, junto a la captura que explica: la de un ejemplo que repite la captura de una muestra va debajo del
+muestrario; la de un ejemplo que es otro sitio, debajo de su captura. Nada de lo que manda el CMS se esconde: el ejemplo que repite la
+muestra sigue con su captura y su nombre.
+
+**Por qué:** la crítica de Fabricio citada en D96; la columna arrancaba con un filete y una frase en negrita, sin título, y la aclaración se
+leía dos veces. **Si está mal:** el título propio («Qué trae») pide un campo en `axsRubros` y su migración. **A confirmar por Fabricio.**
+
+## D102: La grilla de 12 columnas, el aire entre secciones y los detalles del pase de diseño (2026-12-30)
+
+**Qué:**
+
+(a) **Una grilla para todas las filas** (`GRILLA`, `components/vidriera/clases.ts`): 12 columnas con un solo hueco, `--hueco`
+(`clamp(24px, 3vw, 40px)`, en `app/globals.css`). Las filas de una captura y su texto van de la 1 a la 7 y de la 9 a la 12 (o en el espejo,
+de la 1 a la 4 y de la 6 a la 12), así la columna angosta de la derecha arranca en la misma x en los rubros, el panel, el propósito, los
+pasos y el cierre. Los planes van a media página. Ninguna sección arma su propia fila en fracciones (un test lo fija).
+
+(b) **El aire entre secciones:** cada sección declara su fondo en `data-fondo` (`base`, `alterno`, `superficie`) y `vidriera.css` saca el aire
+de arriba de una sección `base` que sigue a otra `base`: dos secciones seguidas sobre el fondo de la página quedan a un solo aire (eran
+unos 265 px entre el panel y los planes). Es una regla y no un `pt-0` fijo porque el orden lo elige Axs en el panel. Un solo aire de sección
+(`AIRE_DE_SECCION`, también en el cierre y abajo de la portada) y una sola distancia entre la introducción y lo que muestra
+(`DEBAJO_DE_LA_INTRO`).
+
+(c) **Los detalles:** el anillo de los puntos del muestrario es `--texto-tenue`, que contrasta 3:1 o más con la superficie en `axsDia` y
+`axsNoche`, así se ven los dos colores de cada paleta; hasta 760 px los botones de un mismo grupo (la portada, la página del rubro) van uno
+debajo del otro y al ancho entero; la imagen de la portada en el celular ocupa la columna del texto (`sizes` a `100vw`); el marco del
+muestrario en el celular pasa de 390/600 a 390/740, que corta debajo del texto de la portada de muestra y no por la mitad de su título; la
+cabecera y el pie van dentro de `CONTENEDOR`, y el pie se arma sobre la grilla, con las dos listas de enlaces una debajo de la otra en la
+columna angosta.
+
+**Por qué:** la crítica de Fabricio citada en D96 y los problemas 4, 9 a 14, 16 y 17 de la crítica de diseño. **Si está mal:** cada punto es una
+constante de `clases.ts` o una regla de `vidriera.css`. **A confirmar por Fabricio.**

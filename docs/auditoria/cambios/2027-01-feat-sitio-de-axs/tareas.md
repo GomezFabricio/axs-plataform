@@ -791,6 +791,27 @@ D58).
 
 ---
 
+### Pase de diseño: la crítica de Fabricio (D96 a D102)
+
+«No me gusta del todo el diseno del sitio, revisalo. hay cosas que no se ven simetricas, cuadros mas pequenos, otros mas
+grandes en la misma fila, etc.» Una crítica de solo lectura encontró 18 problemas; se arreglan antes de las tareas 11 a 13,
+así esas páginas se construyen sobre la grilla corregida. Las decisiones que pedían a Fabricio quedan «a confirmar».
+
+- [x] La grilla de 12 columnas y un solo aire entre secciones (D102). `8948f67`
+- [x] Una sola forma de botón (D100). `989f1a0`
+- [x] El propósito, los pasos y las preguntas con componentes de Axs (D96). `90e4b91`
+- [x] Las capturas del panel y del a medida a la misma altura (D97, D98). `ca149fe`
+- [x] Los dos planes en la misma caja (D99). `33d5b0c`
+- [x] La página del rubro: la columna titulada y cada aclaración una vez (D101). `187adc8`
+- [x] Los botones, la portada y el muestrario en el celular (D102). `0a8c57f`
+- [x] La cabecera y el pie en la columna del contenido (D102). `38783a4`
+- [ ] Que Fabricio mire las capturas de antes y después y confirme D96 a D102.
+
+Las tareas 11 a 13 usan la grilla (`GRILLA` y sus columnas, `clases.ts`), declaran el fondo de cada sección en `data-fondo` y
+recortan capturas con `FotoDeLaVidriera` y `recorte`.
+
+---
+
 ### Task 11: El plan a medida y el lujo
 
 **Juicio:** diseño. Espera la maqueta aprobada (tarea 6b).

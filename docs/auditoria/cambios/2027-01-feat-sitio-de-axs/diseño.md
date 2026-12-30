@@ -199,10 +199,13 @@ líneas a 1440 y a 390. `sites/axs/lib/fuentes.ts` no cambia, ni la del alta.
   que son sitios de muestra; título de dos líneas como máximo, subtexto de 20 palabras o menos, el botón y un enlace
   secundario (cuatro elementos, sin etiqueta arriba). Después la frase grande, los tres pasos, los rubros en filas
   alternadas de 7 y 4 columnas (la captura con el muestrario de paletas, y el texto), el panel con una captura grande y dos
-  chicas corridas hacia abajo, los dos planes (asimétricos: el genérico sobre la superficie y protagonista, el a medida
-  sobre un filete, al costado y más callado), el a medida en una fila de imagen y texto, y el cierre sobre la superficie,
-  con el botón lleno de siempre. La frase y los pasos son las secciones del catálogo y se dibujan con sus componentes: la
-  maqueta los dibuja en dos párrafos y con una captura en el paso del medio, y eso no se construye (D63).
+  chicas que empiezan y terminan a su altura (D97), los dos planes en la misma caja y con la misma altura (el genérico se
+  destaca por su precio y su botón lleno, D99), el a medida en una fila de imagen y texto, y el cierre sobre la superficie,
+  con el botón lleno de siempre. Todo va sobre una grilla de 12 columnas, con la columna angosta de la derecha en la misma
+  línea en todas las secciones, y dos secciones seguidas sobre el fondo de la página quedan a un solo aire (D102). La frase,
+  los pasos y las preguntas son secciones del catálogo que la vidriera dibuja con componentes propios, como la maqueta: la
+  frase en dos columnas (el texto partido por oraciones), los pasos sin numeritos (D96). La captura del paso del medio no se
+  construye.
 - **Planes:** los dos planes con todo lo que incluyen, los dos precios (mensual y anual) a la vista, la lista de extras
   como una lista de precios con filetes finos (no tarjetas), las preguntas frecuentes.
 - **Rubro:** la captura del sitio del rubro grande, con su muestrario de paletas, lo que trae, cuántas secciones, los
@@ -369,8 +372,8 @@ encima. Con una sola muestra no hay botones.
 ### 8.3 `axsPanel`, variante `celulares` (familia `imagenYTexto`)
 
 `titulo` (60), `texto` (200), `capturas`: de 2 a 4, cada una `{ imagen (foto), titulo (60), texto (160) }`. No van
-como celulares iguales en fila: la primera grande y las otras más chicas y corridas, para no caer en «tres tarjetas
-iguales» (anti-IA §4). Las capturas pueden ser de computadora recortadas, como en la maqueta (D63); la clave de la
+como celulares iguales en fila: la primera grande y las otras más chicas en su columna, con la misma proporción y
+alineadas arriba y abajo con la grande (D97), para no caer en «tres tarjetas iguales» (anti-IA §4). Las capturas pueden ser de computadora recortadas, como en la maqueta (D63); la clave de la
 variante sigue siendo `celulares`. Lo que la
 clienta hace sola (modelo, sección 3): cambiar un texto o una foto, elegir la paleta, reordenar, publicar.
 
