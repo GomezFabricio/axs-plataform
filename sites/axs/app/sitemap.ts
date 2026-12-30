@@ -12,9 +12,9 @@ import { direccionDelSitio, sePuedeIndexar } from "@/lib/sitio";
 // preguntarle nada al CMS: la copia de prueba también tiene la dirección.
 //
 // Se arma en cada pedido (D109): la señal y la dirección son las del servidor que corre, no las del build, así una imagen construida sin la
-// señal no deja producción fuera de los buscadores ni una con la señal indexa una copia de prueba. Con `force-dynamic`, Next no guarda los
-// `fetch` de esta ruta: cada pedido del mapa lee el contenido del CMS (el `revalidate` de `obtenerSitio` no vale acá, D110); las opciones
-// del alta salen de su memoria de 60 segundos. Solo pasa con la indexación encendida.
+// señal no deja producción fuera de los buscadores ni una con la señal indexa una copia de prueba. Con `force-dynamic`, Next no guarda un `fetch`
+// que no dice nada de su caché, pero sí el que trae su propio `revalidate`: el de `obtenerSitio` (`revalidate: 60`) se respeta, así que el
+// contenido sale de su caché de 60 segundos igual que las opciones del alta (D118, que corrige D110 b). Solo pasa con la indexación encendida.
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
