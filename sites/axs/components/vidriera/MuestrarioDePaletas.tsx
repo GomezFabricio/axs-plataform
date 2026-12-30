@@ -14,8 +14,9 @@ import { SOMBRA_DE_CAPTURA } from "./clases";
  *
  * Lo usan el resumen de los rubros del inicio y la página de cada rubro (tarea 10). `nombre` agrupa los botones de un muestrario (uno por
  * rubro); `aclaraciones` son las de los ejemplos inventados, que van debajo de la captura, nunca encima. Con `principal` (la página del
- * rubro, donde la captura es la imagen grande de la primera pantalla) la primera captura se pide enseguida y con prioridad alta; las
- * demás, y todas en el inicio, al acercarse.
+ * rubro, donde la captura es la imagen grande de la primera pantalla) la primera captura se pide enseguida y con prioridad alta, y las
+ * demás con prioridad baja: están en el mismo marco, transparentes, y `loading="lazy"` no las difiere, porque decide por la distancia a la
+ * pantalla y no por si se ven. En el inicio, donde el muestrario queda abajo, todas se piden al acercarse.
  */
 export function MuestrarioDePaletas({
   nombre,
@@ -32,7 +33,7 @@ export function MuestrarioDePaletas({
   aclaraciones: readonly string[];
   /** El `sizes` de la captura de la compu: lo que ocupa el marco en esa página. */
   tamano: string;
-  /** Si la captura es la imagen principal de la página (se ve al entrar): la primera no se difiere. */
+  /** Si la captura es la imagen principal de la página (se ve al entrar): la primera va con prioridad alta y las otras, con baja. */
   principal?: boolean;
 }) {
   // Una muestra cuya captura es de otro cliente (dirección vacía en lo publicado) no se ofrece: su botón no mostraría nada.
@@ -44,7 +45,7 @@ export function MuestrarioDePaletas({
         className={`relative aspect-[1440/900] overflow-hidden rounded-[var(--radio-lg)] bg-[var(--superficie)] max-[760px]:aspect-[390/600] ${SOMBRA_DE_CAPTURA}`}
       >
         {visibles.map((muestra, indice) => (
-          <CapturaDeLaMuestra key={muestra.paleta} muestra={muestra} numero={indice + 1} tamano={tamano} primero={principal && indice === 0} />
+          <CapturaDeLaMuestra key={muestra.paleta} muestra={muestra} numero={indice + 1} tamano={tamano} prioridad={principal ? (indice === 0 ? "alta" : "baja") : "comun"} />
         ))}
       </div>
       {visibles.length > 1 ? (
@@ -65,10 +66,20 @@ export function MuestrarioDePaletas({
 }
 
 /**
- * La captura de una muestra: la de la compu y, hasta 760 px, la del celular, recortadas al marco. Se pide al acercarse, salvo la que se ve
- * al entrar en la página de un rubro (`primero`), que es la imagen principal: sin diferir y con `fetchPriority="high"`.
+ * Cómo se pide la captura de una muestra: `alta` es la imagen principal de la página de un rubro (sin diferir, `fetchPriority="high"`);
+ * `baja`, las otras de ese mismo marco (diferidas y con `fetchPriority="low"`, que es lo que de verdad las deja para después, porque el
+ * marco está en la primera pantalla); `comun`, las del inicio (diferidas, con la prioridad que elija el navegador).
  */
-function CapturaDeLaMuestra({ muestra, numero, tamano, primero }: { muestra: MuestraDeUnRubro; numero: number; tamano: string; primero: boolean }) {
+type PrioridadDeLaCaptura = "alta" | "baja" | "comun";
+
+const PEDIDO_DE_LA_CAPTURA = {
+  alta: { loading: "eager", fetchPriority: "high" },
+  baja: { loading: "lazy", fetchPriority: "low" },
+  comun: { loading: "lazy" },
+} as const satisfies Record<PrioridadDeLaCaptura, { loading: "eager" | "lazy"; fetchPriority?: "high" | "low" }>;
+
+/** La captura de una muestra: la de la compu y, hasta 760 px, la del celular, recortadas al marco, pedida según su `prioridad`. */
+function CapturaDeLaMuestra({ muestra, numero, tamano, prioridad }: { muestra: MuestraDeUnRubro; numero: number; tamano: string; prioridad: PrioridadDeLaCaptura }) {
   if (muestra.imagen === null) {
     return (
       <picture data-muestra={String(numero)} className="absolute inset-0 block">
@@ -83,7 +94,7 @@ function CapturaDeLaMuestra({ muestra, numero, tamano, primero }: { muestra: Mue
     alt: compu.textoAlternativo,
     ...(compu.ancho !== undefined && compu.alto !== undefined ? { width: compu.ancho, height: compu.alto } : { fill: true }),
     sizes: tamano,
-    ...(primero ? { loading: "eager", fetchPriority: "high" } : { loading: "lazy" }),
+    ...PEDIDO_DE_LA_CAPTURA[prioridad],
   });
   const delCelular =
     celular === null

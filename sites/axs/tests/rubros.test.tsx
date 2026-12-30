@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Ejemplos } from "@/components/vidriera/Ejemplos";
+import { MuestrarioDePaletas } from "@/components/vidriera/MuestrarioDePaletas";
 import { direccionDelAlta } from "@/lib/alta/direccion";
 import { olvidarLasOpciones } from "@/lib/alta/opciones";
 import { olvidarLosPrecios } from "@/lib/alta/precios";
@@ -157,9 +158,12 @@ describe("la página de un rubro", () => {
 
     expect(primera?.getAttribute("fetchpriority")).toBe("high");
     expect(primera?.getAttribute("loading")).not.toBe("lazy");
+    // Las otras están en el mismo marco, en la primera pantalla, y transparentes: `lazy` no las difiere (decide por cercanía, no por
+    // visibilidad), así que van con prioridad baja para no competir con la principal.
+    expect(resto.length).toBeGreaterThan(0);
     for (const otra of resto) {
       expect(otra.getAttribute("loading")).toBe("lazy");
-      expect(otra.getAttribute("fetchpriority")).toBeNull();
+      expect(otra.getAttribute("fetchpriority")).toBe("low");
     }
     // Ninguna entrada con `Reveal` alrededor del título ni de la captura: atrasaría la imagen principal.
     let ancestro: Element | null = muestrario;
@@ -168,6 +172,18 @@ describe("la página de un rubro", () => {
       ancestro = ancestro.parentElement;
     }
     expect(documento.querySelectorAll('img[fetchpriority="high"]')).toHaveLength(1);
+  });
+
+  it("fuera de la página del rubro (el inicio) el muestrario no cambia la prioridad de ninguna captura", () => {
+    const rubro = rubroDe(PUBLICADO, "marcaPersonal");
+    const documento = documentoDe(<MuestrarioDePaletas nombre="m" leyenda="Paletas" muestras={rubro.muestras} aclaraciones={[]} tamano="100vw" />);
+    const capturas = [...documento.querySelectorAll("[data-pantalla] img")];
+
+    expect(capturas).toHaveLength(rubro.muestras.length);
+    for (const captura of capturas) {
+      expect(captura.getAttribute("loading")).toBe("lazy");
+      expect(captura.getAttribute("fetchpriority")).toBeNull();
+    }
   });
 
   it("el botón lleva al genérico con ese rubro y el secundario al a medida, sin rubro", async () => {
@@ -240,6 +256,19 @@ describe("los ejemplos", () => {
     const conEnlace = documentoDe(<Ejemplos ejemplos={[INVENTADO, REAL]} />);
     const enlaces = [...conEnlace.querySelectorAll("a")];
     expect(enlaces.map((enlace) => [enlace.getAttribute("href"), enlace.textContent?.trim()])).toEqual([[REAL.enlace!.url, REAL.enlace!.texto]]);
+  });
+
+  it("la grilla no deja columnas vacías: un ejemplo solo ocupa la columna entera, con su leyenda debajo", () => {
+    for (const ejemplos of [[INVENTADO], [INVENTADO, REAL], [INVENTADO, REAL, { ...REAL, nombre: "Otro" }]]) {
+      const documento = documentoDe(<Ejemplos ejemplos={ejemplos} />);
+      const lista = documento.querySelector("[data-ejemplos]")!;
+
+      // `auto-fit` junta las pistas que sobran, así uno, dos o tres ejemplos se reparten la columna (con `auto-fill`, uno solo quedaba en
+      // un tercio). Las pistas de 220 px o más dejan entrar tres en la columna de 7 de 12 a 1440, sin un tercero solo en otra fila.
+      expect(lista.className, String(ejemplos.length)).toMatch(/grid-cols-\[repeat\(auto-fit,minmax\(min\(100%,220px\),1fr\)\)\]/);
+      expect(lista.className).not.toMatch(/auto-fill/);
+      for (const figura of documento.querySelectorAll("figure")) expect(figura.lastElementChild?.tagName).toBe("FIGCAPTION");
+    }
   });
 
   it("un ejemplo cuya foto es de otro cliente (dirección vacía) se muestra sin la foto, con su nombre", () => {

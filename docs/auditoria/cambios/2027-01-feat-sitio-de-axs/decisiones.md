@@ -1482,8 +1482,8 @@ sección 5 no los pide) y no los lee.
 
 (c) **La captura del muestrario es la imagen principal de la página:** se ve en la primera pantalla a 1440 y a 390, así que su primera muestra
 se pide sin diferir y con `fetchPriority="high"` (`MuestrarioDePaletas` suma `principal`), sin `Reveal` alrededor (como la portada, D36); las
-otras muestras siguen diferidas, y el inicio no cambia. La sección 17 dice que la de la portada es «la única» con prioridad alta: vale por
-página, y la de un rubro está entre las páginas que mide el LCP.
+otras muestras van con `fetchPriority="low"` (D95), y el inicio no cambia. La sección 17 decía que la de la portada era «la única» con
+prioridad alta; ahora dice una por página, la principal de su primera pantalla, y la de un rubro está entre las páginas que mide el LCP.
 
 (d) **Las aclaraciones van debajo del muestrario y debajo de cada ejemplo inventado.** La del muestrario, como en el inicio, porque la captura
 de un sitio inventado se ve primero; la del ejemplo, porque la pide la sección 14. Con el contenido de partida el único ejemplo de cada rubro
@@ -1510,3 +1510,22 @@ como el de un contenedor Linux, no hay archivo que encontrar. No se agrega nada 
 **Por qué:** la tarea dejaba esas piezas sin decir, y cada una es la forma más corta de cumplir la sección 5 y la 8.2 sin tocar lo del inicio.
 **Si está mal:** (b) mover los botones a la cabeza es mover un bloque; (c) volver a diferir la captura es quitar `principal`; (d) quitar la
 aclaración del muestrario en la página es pasarle una lista vacía. [Propuesta]
+
+## D95: La ronda 1 de la revisión de la tarea 10: las capturas ocultas del muestrario y la grilla de los ejemplos (2026-12-30)
+
+**Qué:**
+
+(a) **Las otras capturas del muestrario, con prioridad baja.** En la página de un rubro el muestrario está en la primera pantalla y sus capturas
+apiladas, las no elegidas con `opacity: 0`: `loading="lazy"` no las difiere, porque decide por la distancia a la pantalla y no por si se ven.
+Con `principal`, la primera va con `fetchPriority="high"` y las demás con `loading="lazy"` y `fetchPriority="low"`; en el inicio, todas
+siguen diferidas y sin `fetchPriority`. No se les saca el `src` hasta elegirlas: el muestrario tiene que andar sin JavaScript (D63). La
+sección 17 del diseño dice ahora una imagen con prioridad alta por página, y D94 c queda igual.
+
+(b) **La grilla de los ejemplos, con `auto-fit` y pistas de 220 px.** Con `auto-fill` y 260 px, el único ejemplo del contenido de partida
+quedaba en un tercio de su columna a 1440 y dejaba dos tercios vacíos. `auto-fit` junta las pistas que sobran: uno solo ocupa la columna
+entera, dos se la reparten y tres entran en la misma fila (con 260 px el tercero bajaba solo a otra). La leyenda sigue debajo de la captura,
+como en los ejemplos del a medida de la maqueta y como pide la sección 14 («debajo, nunca encima»); ponerla al costado, la otra salida que
+proponía la revisión, ya no la dejaría debajo. `sizes` pasa a lo que ocupa uno solo: el ancho entero hasta 1080 px y 56vw después.
+
+**Por qué:** Important 1 y 2 de la revisión de la tarea 10. **Si está mal:** (a) quitar la prioridad baja es borrar un campo; (b) volver a
+pistas fijas es cambiar `auto-fit` por `auto-fill`. [Propuesta]

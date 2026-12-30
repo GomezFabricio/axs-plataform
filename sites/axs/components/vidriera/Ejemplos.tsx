@@ -8,12 +8,13 @@ import { FotoDeLaVidriera } from "./FotoDeLaVidriera";
  * dibuja aunque venga. El enlace al sitio de muestra va debajo, solo si está: un ejemplo sin enlace no deja uno vacío.
  *
  * La foto la dibuja `FotoDeLaVidriera`: la silueta sin foto (la vista previa) y nada si la foto es de otro cliente (llega con la
- * dirección vacía), con la leyenda igual. Las capturas van en una grilla que pone tantas como entran (de 260 px o más), así uno, dos o tres
- * ejemplos se ven bien sin otra regla.
+ * dirección vacía), con la leyenda igual. Las capturas van en una grilla de pistas de 220 px o más con `auto-fit`, que junta las que sobran:
+ * un ejemplo solo ocupa la columna entera (el contenido de partida trae uno por rubro) y dos o tres se la reparten, como los ejemplos del a
+ * medida de la maqueta, con la leyenda siempre debajo.
  */
-export function Ejemplos({ ejemplos, tamano = "(max-width: 640px) 100vw, (max-width: 1080px) 46vw, 25vw" }: { ejemplos: readonly Ejemplo[]; tamano?: string }) {
+export function Ejemplos({ ejemplos, tamano = "(max-width: 1080px) 100vw, 56vw" }: { ejemplos: readonly Ejemplo[]; tamano?: string }) {
   return (
-    <ul data-ejemplos="" className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-x-6 gap-y-10 p-0">
+    <ul data-ejemplos="" className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-x-6 gap-y-10 p-0">
       {ejemplos.map((ejemplo, indice) => (
         <li key={indice} className="m-0">
           <figure className="m-0">

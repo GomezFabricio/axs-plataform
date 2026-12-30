@@ -674,7 +674,9 @@ Presupuestos, medidos en `next start` contra el CMS local con la carga inicial: 
 
 - Las páginas son componentes de servidor; solo son de cliente la entrada con movimiento (`Reveal` del paquete, nunca en la
   portada), el video y el formulario de arrepentimiento.
-- La imagen de la portada es la única con `fetchPriority="high"`; el resto, diferidas con su tamaño reservado.
+- Una sola imagen por página con `fetchPriority="high"`, la principal de la primera pantalla: la de la portada en el inicio y la
+  primera captura del muestrario en la página de un rubro (D94 c). El resto, diferidas con su tamaño reservado; las otras capturas de
+  ese muestrario, que están en la primera pantalla aunque no se vean, con `fetchPriority="low"` (D95).
 - **`next/image` hacia el CMS** (D42): las fotos llegan con la dirección de `serverURL` de Payload, de otro origen.
   `next.config.ts` suma `images.remotePatterns` con el origen del CMS de producción y el de desarrollo, leídos al construir.
   La tarea 7 comprueba en la documentación de Next 16 si en desarrollo bloquea las direcciones locales y, si es así,
