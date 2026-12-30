@@ -10,6 +10,7 @@ import { olvidarLosPrecios } from "@/lib/alta/precios";
 import { datosEstructuradosDePlanes } from "@/lib/metadatos";
 import { PEDIDOS_DE_LA_VIDRIERA, RUTAS } from "@/lib/paginas";
 import { montoDelExtra, textosDePrecioDelPlan } from "@/lib/textosDePrecio";
+import { COLUMNA_ANCHA, COLUMNAS_DE_LA_GRILLA } from "@/components/vidriera/clases";
 import {
   OPCIONES_DEL_ALTA,
   ORIGEN_DEL_CMS,
@@ -234,6 +235,19 @@ describe("la página de los planes", () => {
       expect(items[indice]!.getAttribute("class")).toContain("border-b");
       expect(items[indice]!.getAttribute("class")).not.toContain("rounded");
     });
+  });
+
+  it("la lista de extras va sobre la grilla de 12, de la columna 1 a la 8, como las preguntas: no con un ancho fijo de 980 px (D121)", async () => {
+    const seccion = losPlanes(await dibujar());
+    // La de los extras: cada fila con su nombre en un h3 (las listas de cada plan no lo llevan).
+    const lista = [...seccion.querySelectorAll("ul")].find((una) => una.querySelector("li > h3") !== null)!;
+    const columna = lista.parentElement!;
+    const clases = (elemento: Element | null) => (elemento?.getAttribute("class") ?? "").split(/\s+/);
+
+    expect(clases(columna)).toEqual(expect.arrayContaining(COLUMNA_ANCHA.split(" ")));
+    expect(clases(columna.parentElement)).toEqual(expect.arrayContaining(COLUMNAS_DE_LA_GRILLA.split(" ")));
+    expect(clases(lista)).toContain("border-t");
+    expect(seccion.innerHTML).not.toContain("max-w-[980px]");
   });
 
   it("con proximaLista dice cambioDePrecios con «1 de abril de 2027»", async () => {

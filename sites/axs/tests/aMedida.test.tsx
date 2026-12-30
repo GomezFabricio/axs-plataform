@@ -472,14 +472,22 @@ describe("el llamado después del lujo (D108)", () => {
     expect(textoDe(llamado)).toBe(A_MEDIDA.textoDelBoton);
     // El plazo se dice una vez, en el bloque del precio.
     expect(textoDe(documento.body).split(A_MEDIDA.plazo)).toHaveLength(2);
-    // Sigue la banda del lujo: el mismo fondo, y el botón desde la columna 1, la línea del título y la grabación (D120), no corrido a la
-    // columna de la captura con la izquierda vacía.
+    // Sigue la banda del lujo: el mismo fondo.
     expect(llamado.getAttribute("data-fondo")).toBe("alterno");
     expect(clasesDe(llamado)).toContain("bg-[var(--fondo-alterno)]");
-    expect(clasesDe(boton?.parentElement)).toContain("col-span-full");
-    expect(boton?.closest("[class*='col-start-']")).toBeNull();
+    expect(boton).toBeDefined();
     // El lujo no suma su aire de abajo cuando lo sigue el llamado: entre el enlace a la demo y el botón no queda una franja vacía.
     expect(hoja).toMatch(/\[data-fondo="alterno"\]:has\(\+ \[data-llamado-del-encargo\]\) ?\{ ?padding-bottom: 0;? ?\}/);
+  });
+
+  it("los dos botones al alta van en el mismo lugar: en la angosta, contra el borde derecho, y hasta 1080 px a la izquierda (D121)", async () => {
+    const documento = await dibujar({ contenido: conLujo() });
+    const [delPrecio, delLlamado] = botonesAlAMedida(documento);
+
+    // Antes, el del precio cerraba su fila a la derecha y el del llamado arrancaba en la columna 1: el mismo botón en lados opuestos.
+    expect(clasesDe(delLlamado?.parentElement)).toEqual(clasesDe(delPrecio?.parentElement));
+    expect(clasesDe(delLlamado?.parentElement)).toEqual(expect.arrayContaining(["col-start-9", "col-span-4", "flex", "justify-end", "max-[1080px]:justify-start"]));
+    expect(delLlamado?.parentElement?.parentElement?.className).toContain("grid-cols-12");
   });
 
   it("sin el lujo, el botón no se repite: la página termina con el del precio, una sola vez", async () => {

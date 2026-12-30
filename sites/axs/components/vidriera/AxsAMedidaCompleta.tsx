@@ -10,6 +10,13 @@ import { EnlaceConFlecha } from "./EnlaceConFlecha";
 import { FotoDeLaVidriera } from "./FotoDeLaVidriera";
 import { PrecioDelPlan } from "./PrecioDelPlan";
 
+/**
+ * El lugar del botón al alta del a medida, el mismo en sus dos apariciones (D121): en la angosta y contra el borde derecho de la página, como
+ * el de `.encargo-precio` de la maqueta (`justify-self: end`); hasta 1080 px, a la izquierda. El del llamado del final va en el mismo lugar
+ * que el del precio: antes arrancaba en la columna 1 y el mismo botón quedaba en lados opuestos de la página.
+ */
+const LUGAR_DEL_BOTON = `${COLUMNA_ANGOSTA} flex justify-end max-[1080px]:justify-start`;
+
 /** Hasta cuántos puntos van en columnas parejas. Con más, cada punto es una fila (D107, como los pasos de D104). */
 const MAXIMO_EN_COLUMNAS = 4;
 
@@ -68,7 +75,7 @@ export function AxsAMedidaCompleta({
             <p className="mt-6 mb-0 font-semibold text-pretty text-[var(--texto)]">{seccion.plazo}</p>
           </div>
           {/* El botón cierra la fila contra el borde derecho de la página, como en la maqueta (D120); hasta 1080 px, debajo y a la izquierda. */}
-          <div className={`${COLUMNA_ANGOSTA} flex justify-end max-[1080px]:justify-start`}>
+          <div className={LUGAR_DEL_BOTON}>
             <BotonAlAlta texto={seccion.textoDelBoton} pedido={PEDIDOS_DE_LA_VIDRIERA.aMedida} />
           </div>
         </div>
@@ -85,15 +92,15 @@ export function AxsAMedidaCompleta({
  *
  * El cierre de la maqueta («Contanos qué vendés.») no tiene campo (D87 a), y un botón solo en su propia franja se leía como algo que se cayó
  * (D114). Va al pie del lujo, como su continuación (D115): sobre el mismo fondo alterno, debajo del enlace a la demo; `vidriera.css` le
- * saca al lujo su aire de abajo cuando lo sigue el llamado, así entre el enlace y el botón no queda una franja vacía. Arranca en la columna
- * 1, la línea donde empiezan el título, la grabación y todo lo que va solo en su fila (D120): en la columna de la captura quedaba corrido a
- * mitad de la página, con la izquierda vacía. Ningún texto más que el del botón: el plazo ya está en el bloque del precio.
+ * saca al lujo su aire de abajo cuando lo sigue el llamado, así entre el enlace y el botón no queda una franja vacía. Va en el mismo lugar
+ * que el botón del precio (`LUGAR_DEL_BOTON`, D121): en la angosta, contra el borde derecho, como los botones del cierre de la maqueta van
+ * en su columna de la derecha. Ningún texto más que el del botón: el plazo ya está en el bloque del precio.
  */
 export function LlamadoDelEncargo({ seccion }: { seccion: Pick<SeccionDeAxsAMedida, "textoDelBoton"> }) {
   return (
     <div data-llamado-del-encargo="" data-fondo="alterno" className={`bg-[var(--fondo-alterno)] pt-8 ${AIRE_DE_SECCION_ABAJO}`}>
       <div className={`${CONTENEDOR} ${GRILLA}`}>
-        <div className="col-span-full">
+        <div className={LUGAR_DEL_BOTON}>
           <BotonAlAlta texto={seccion.textoDelBoton} pedido={PEDIDOS_DE_LA_VIDRIERA.aMedida} />
         </div>
       </div>

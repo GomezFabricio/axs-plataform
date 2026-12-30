@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { olvidarLasOpciones } from "@/lib/alta/opciones";
 import { olvidarLosPrecios } from "@/lib/alta/precios";
 import { PieDeAxs } from "@/components/PieDeAxs";
+import { AxsAMedidaResumen } from "@/components/vidriera/AxsAMedidaResumen";
 import {
   AIRE_DE_SECCION,
   COLUMNA_ANCHA,
@@ -108,6 +109,29 @@ describe("la grilla de la vidriera", () => {
     expect(lleva(fila, GRILLA)).toBe(true);
     expect(lleva(fila?.children[0], COLUMNA_ANGOSTA_A_LA_IZQUIERDA)).toBe(true);
     expect(lleva(fila?.children[1], COLUMNA_ANCHA_A_LA_DERECHA)).toBe(true);
+  });
+
+  it("los dos ejemplos del a medida van sobre las columnas de la grilla, el grande en 6 y el chico en 2, separados por el hueco del sitio (D121)", async () => {
+    const aMedida = seccion(await dibujarElInicio(), "axsAMedida");
+    const [grande, chico] = [...aMedida.querySelectorAll("figure")];
+    const ejemplos = grande?.parentElement;
+
+    // Antes, una grilla propia de 5 y 2 fracciones con 20 px entre las dos, la mitad del hueco de las demás filas.
+    expect(lleva(ejemplos, `${COLUMNA_ANCHA_A_LA_DERECHA} grid-cols-subgrid`)).toBe(true);
+    expect(lleva(ejemplos, "gap-x-5")).toBe(false);
+    expect(lleva(grande, "col-span-6")).toBe(true);
+    expect(lleva(chico, "col-span-2")).toBe(true);
+    expect(chico?.parentElement).toBe(ejemplos);
+  });
+
+  it("un ejemplo solo ocupa las 8 columnas de los ejemplos: no deja las 2 del chico vacías (D121)", () => {
+    const seccionDelInicio = PUBLICADO.secciones.find((una) => una.tipo === "axsAMedida")!;
+    if (seccionDelInicio.tipo !== "axsAMedida") throw new Error("El contenido de prueba no trae axsAMedida");
+    const documento = documentoDe(<AxsAMedidaResumen seccion={{ ...seccionDelInicio, ejemplos: seccionDelInicio.ejemplos.slice(0, 1) }} ajustes={PUBLICADO.ajustes} />);
+    const figuras = [...documento.querySelectorAll("figure")];
+
+    expect(figuras).toHaveLength(1);
+    expect(lleva(figuras[0], "col-span-full")).toBe(true);
   });
 
   it("ninguna sección arma su propia fila de columnas en fracciones (7 y 4, 4 y 7, 7 y 5): todas van sobre la grilla", () => {

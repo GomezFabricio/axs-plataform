@@ -19,6 +19,15 @@
  *   adentro tiene un fondo propio que lo cubre casi entero. Un texto al lado de una imagen no se compara: el texto no tiene que medir lo que
  *   la imagen.
  *
+ * - **Dos fotos de la misma fila, separadas por el hueco de la grilla**, también en una grilla de adentro (D121): dos capturas lado a lado que
+ *   no son columnas de la grilla de 12 (los dos ejemplos del a medida del inicio iban a 20 px) se separan por `--hueco`, como las demás.
+ * - **Los filetes sobre las líneas de la grilla** (D121): todo lo de `main` con un filete arriba y sin bordes a los costados (una lista de
+ *   extras, las preguntas, la fila del precio; un botón o un campo con su borde no es un filete, y lo de adentro de una caja con fondo y
+ *   esquinas redondeadas, como la de un plan, se alinea con la caja) empieza al principio de una columna de la grilla de 12 y termina al final de otra; un ancho máximo fijo (980 o 860
+ *   px) lo dejaba entre dos columnas.
+ * - **Lo que se repite, en el mismo lugar** (`ALINEADOS`, D121): los dos botones al alta de `/a-medida` (el del precio y el del llamado del
+ *   final, con el lujo a la vista) empiezan y terminan en la misma x.
+ *
  * Sale con 0 si ninguna fila falla y con 1 si alguna sí, diciendo la página, el ancho, la grilla y cuánto. Una ruta que no responde 200
  * también falla. `--detalle` imprime cada fila medida (la x, el ancho y el hueco de cada hijo), para los informes.
  *
@@ -37,6 +46,14 @@ export const ANCHOS_POR_OMISION = [1440, 1600, 390];
 export const TOLERANCIA = 2;
 /** La parte del lugar de un hijo que una foto o un video tienen que ocupar para que el hijo cuente como imagen. */
 export const PARTE_DE_LA_IMAGEN = 0.4;
+
+/**
+ * Lo que se repite en una página y tiene que ir en el mismo lugar (D121): cada par, con los selectores de las dos cosas. Si la página no
+ * tiene las dos (el llamado del a medida se dibuja solo con el lujo a la vista), el par no se mide.
+ */
+export const ALINEADOS = [
+  { nombre: "los dos botones al alta del a medida", selectores: ["[data-precio-del-encargo] a[href]", "[data-llamado-del-encargo] a[href]"] },
+];
 
 /**
  * Agrupa los hijos de una grilla en filas: dos hijos van en la misma fila si comparten parte de su alto (más que la tolerancia). Un hijo alto
@@ -71,9 +88,15 @@ export function revisarFilas({ hueco, grillas }) {
   for (const grilla of grillas) {
     for (const fila of filasDe(grilla.hijos)) {
       if (fila.length < 2) continue;
-      if (grilla.deLaPagina) huecosDe(fila).forEach((espacio, indice) => {
-        if (espacio > hueco + TOLERANCIA) {
-          fallas.push(`${grilla.nombre}: entre ${fila[indice].nombre} y ${fila[indice + 1].nombre} hay ${redondo(espacio)} px, más que el hueco de la grilla (${redondo(hueco)} px)`);
+      huecosDe(fila).forEach((espacio, indice) => {
+        const [antes, despues] = [fila[indice], fila[indice + 1]];
+        if (grilla.deLaPagina && espacio > hueco + TOLERANCIA) {
+          fallas.push(`${grilla.nombre}: entre ${antes.nombre} y ${despues.nombre} hay ${redondo(espacio)} px, más que el hueco de la grilla (${redondo(hueco)} px)`);
+        }
+        // Dos fotos lado a lado en una grilla de adentro (las que se pisan, como el celular sobre el escritorio, no cuentan).
+        const dosFotos = antes.tipo === "imagen" && despues.tipo === "imagen";
+        if (!grilla.deLaPagina && dosFotos && espacio >= 0 && Math.abs(espacio - hueco) > TOLERANCIA) {
+          fallas.push(`${grilla.nombre}: entre las fotos ${antes.nombre} y ${despues.nombre} hay ${redondo(espacio)} px, no el hueco de la grilla (${redondo(hueco)} px)`);
         }
       });
       const visuales = fila.filter((hijo) => hijo.visual !== null);
@@ -92,9 +115,45 @@ export function revisarFilas({ hueco, grillas }) {
   return fallas;
 }
 
-/** Las filas medidas, para leerlas: la x, el ancho y el alto de cada hijo, y el hueco hasta el siguiente. */
-export function detalleDe({ hueco, grillas }) {
-  const lineas = [];
+/** Si `x` cae sobre una de las líneas (con la tolerancia del redondeo). */
+const sobreUnaLinea = (x, lineas) => lineas.some((linea) => Math.abs(linea - x) <= TOLERANCIA);
+
+/**
+ * Lo que falla de los filetes: `{ lineas: { inicios, finales }, filetes: [{ nombre, caja }] }`, donde `inicios` y `finales` son las x donde
+ * empieza y termina cada columna de la grilla de 12. Cada filete empieza donde empieza una columna y termina donde termina otra. Sin
+ * líneas (una página sin la grilla de 12) no se mide nada.
+ */
+export function revisarFiletes({ lineas, filetes }) {
+  if (lineas === null) return [];
+  return filetes.flatMap(({ nombre, caja }) => {
+    const izquierda = caja.izquierda;
+    const derecha = caja.izquierda + caja.ancho;
+    const bien = sobreUnaLinea(izquierda, lineas.inicios) && sobreUnaLinea(derecha, lineas.finales);
+    return bien ? [] : [`${nombre}: el filete va de x ${redondo(izquierda)} a ${redondo(derecha)}, fuera de las líneas de la grilla`];
+  });
+}
+
+/** Lo que falla de los pares de `ALINEADOS`: `[{ nombre, cajas: [caja, caja] }]`; los dos con la misma x a la izquierda y a la derecha. */
+export function revisarAlineados(pares) {
+  return pares.flatMap(({ nombre, cajas: [una, otra] }) => {
+    const bordes = (caja) => [caja.izquierda, caja.izquierda + caja.ancho];
+    const [a, b] = [bordes(una), bordes(otra)];
+    const iguales = Math.abs(a[0] - b[0]) <= TOLERANCIA && Math.abs(a[1] - b[1]) <= TOLERANCIA;
+    return iguales ? [] : [`${nombre}: uno va de x ${redondo(a[0])} a ${redondo(a[1])} y el otro de x ${redondo(b[0])} a ${redondo(b[1])}`];
+  });
+}
+
+/** Todo lo que falla en las medidas de una página: las filas, los filetes y lo que se repite. */
+export function revisarMedidas(medidas) {
+  return [...revisarFilas(medidas), ...revisarFiletes(medidas), ...revisarAlineados(medidas.alineados)];
+}
+
+/** Las filas medidas, para leerlas: la x, el ancho y el alto de cada hijo, y el hueco hasta el siguiente; y cada filete y cada par. */
+export function detalleDe({ hueco, grillas, filetes = [], alineados = [] }) {
+  const lineas = [
+    ...filetes.map(({ nombre, caja }) => `filete ${nombre}: de x ${redondo(caja.izquierda)} a ${redondo(caja.izquierda + caja.ancho)}`),
+    ...alineados.map(({ nombre, cajas }) => `par ${nombre}: ${cajas.map((caja) => `de x ${redondo(caja.izquierda)} a ${redondo(caja.izquierda + caja.ancho)}`).join(" y ")}`),
+  ];
   for (const grilla of grillas) {
     for (const fila of filasDe(grilla.hijos)) {
       if (fila.length < 2) continue;
@@ -110,8 +169,11 @@ export function detalleDe({ hueco, grillas }) {
   return lineas;
 }
 
-/** Lo que corre en la página: mide el hueco del sitio y cada grilla de dos columnas o más con sus hijos. Se serializa: no usa nada de afuera. */
-export function medirLasGrillas(parteDeLaImagen) {
+/**
+ * Lo que corre en la página: mide el hueco del sitio, cada grilla de dos columnas o más con sus hijos, las líneas de la grilla de 12, los
+ * filetes de `main` y los pares de `alineados`. Se serializa: no usa nada de afuera.
+ */
+export function medirLasGrillas({ parteDeLaImagen, alineados }) {
   const sonda = document.createElement("div");
   sonda.style.cssText = "position:absolute;visibility:hidden;height:0;width:var(--hueco)";
   document.body.append(sonda);
@@ -170,7 +232,50 @@ export function medirLasGrillas(parteDeLaImagen) {
     });
     if (hijos.length > 1) grillas.push({ nombre: nombreDe(elemento), deLaPagina: subgrilla || pistas === 12, hijos });
   }
-  return { hueco, grillas };
+  // Las líneas de la grilla de 12: las de la más ancha que no es una subgrilla (todas caen sobre las mismas).
+  const deDoce = [...document.querySelectorAll("main *")].filter((elemento) => {
+    const estilo = getComputedStyle(elemento);
+    return estilo.display === "grid" && !estilo.gridTemplateColumns.startsWith("subgrid") && estilo.gridTemplateColumns.split(/\s+/).length === 12 && seVe(elemento);
+  });
+  const ancha = deDoce.sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+  let lineas = null;
+  if (ancha !== undefined) {
+    const estilo = getComputedStyle(ancha);
+    const pistas = estilo.gridTemplateColumns.split(/\s+/).map(parseFloat);
+    const espacio = parseFloat(estilo.columnGap) || 0;
+    let x = ancha.getBoundingClientRect().left + scrollX + parseFloat(estilo.paddingLeft) + parseFloat(estilo.borderLeftWidth);
+    const inicios = [];
+    const finales = [];
+    for (const pista of pistas) {
+      inicios.push(x);
+      finales.push(x + pista);
+      x += pista + espacio;
+    }
+    lineas = { inicios, finales };
+  }
+  // Una caja: fondo propio y esquinas redondeadas (la de un plan). Lo de adentro se alinea con su relleno, no con la grilla.
+  const dentroDeUnaCaja = (elemento) => {
+    for (let padre = elemento.parentElement; padre !== null && padre.tagName !== "MAIN"; padre = padre.parentElement) {
+      if (conFondo(padre) && parseFloat(getComputedStyle(padre).borderTopLeftRadius) > 0) return true;
+    }
+    return false;
+  };
+  // Los filetes: lo de `main` con una línea arriba que se ve, sin bordes a los costados (un botón o un campo con su borde no es un filete).
+  const filetes = [...document.querySelectorAll("main *")]
+    .filter((elemento) => {
+      const estilo = getComputedStyle(elemento);
+      const arriba = parseFloat(estilo.borderTopWidth) > 0 && estilo.borderTopStyle !== "none";
+      const costados = parseFloat(estilo.borderLeftWidth) > 0 || parseFloat(estilo.borderRightWidth) > 0;
+      return arriba && !costados && seVe(elemento) && !dentroDeUnaCaja(elemento);
+    })
+    .map((elemento) => ({ nombre: nombreDe(elemento), caja: cajaDe(elemento) }));
+  // Los pares que van en el mismo lugar: el primero que se ve de cada selector.
+  const primero = (selector) => [...document.querySelectorAll(selector)].find((elemento) => seVeElMedio(elemento));
+  const pares = alineados.flatMap(({ nombre, selectores }) => {
+    const elementos = selectores.map(primero);
+    return elementos.every((elemento) => elemento !== undefined) ? [{ nombre, cajas: elementos.map(cajaDe) }] : [];
+  });
+  return { hueco, grillas, lineas, filetes, alineados: pares };
 }
 
 function cargarPlaywright() {
@@ -233,11 +338,12 @@ async function principal() {
             continue;
           }
           await recorrer(pagina);
-          const medidas = await pagina.evaluate(medirLasGrillas, PARTE_DE_LA_IMAGEN);
+          const medidas = await pagina.evaluate(medirLasGrillas, { parteDeLaImagen: PARTE_DE_LA_IMAGEN, alineados: ALINEADOS });
           if (values.detalle) for (const linea of detalleDe(medidas)) console.log(`${ruta} a ${ancho}: ${linea}`);
-          const propias = revisarFilas(medidas);
+          const propias = revisarMedidas(medidas);
           fallas.push(...propias.map((falla) => `${ruta} a ${ancho}: ${falla}`));
-          console.log(`${ruta} a ${ancho}: ${medidas.grillas.length} grillas, ${propias.length === 0 ? "todas las filas parejas" : `${propias.length} filas fallan`}`);
+          const cuantos = `${medidas.grillas.length} grillas, ${medidas.filetes.length} filetes, ${medidas.alineados.length} pares`;
+          console.log(`${ruta} a ${ancho}: ${cuantos}, ${propias.length === 0 ? "todo parejo" : `${propias.length} fallan`}`);
         } finally {
           await contexto.close();
         }
@@ -247,7 +353,7 @@ async function principal() {
     await navegador.close();
   }
   if (fallas.length > 0) {
-    console.error(`\n${fallas.length} filas fallan:\n${fallas.map((falla) => `- ${falla}`).join("\n")}`);
+    console.error(`\n${fallas.length} fallan:\n${fallas.map((falla) => `- ${falla}`).join("\n")}`);
     process.exit(1);
   }
 }

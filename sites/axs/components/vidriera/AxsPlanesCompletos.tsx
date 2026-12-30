@@ -6,7 +6,7 @@ import { Reveal } from "@axs/secciones/basicos";
 import { PEDIDOS_DE_LA_VIDRIERA, type TextoDelGenerico } from "@/lib/paginas";
 import { avisoDelCambioDePrecios, montoDelExtra, textosDePrecioDelPlan, type PlanDeLaLista } from "@/lib/textosDePrecio";
 import { BotonAlAlta } from "./BotonAlAlta";
-import { AIRE_DE_SECCION, CABEZA_DE_PAGINA, CAJA_DEL_PLAN, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, INTRO_DE_SECCION, MITAD, PIE_DEL_PLAN, REVELAR, TITULO_DE_PAGINA, TITULO_DE_SECCION } from "./clases";
+import { AIRE_DE_SECCION, CABEZA_DE_PAGINA, CAJA_DEL_PLAN, COLUMNA_ANCHA, COLUMNAS_DE_LA_GRILLA, CONTENEDOR, DEBAJO_DE_LA_INTRO, ENTRADA, GRILLA, INTRO_DE_SECCION, MITAD, PIE_DEL_PLAN, REVELAR, TITULO_DE_PAGINA, TITULO_DE_SECCION } from "./clases";
 import { PrecioDelPlan } from "./PrecioDelPlan";
 
 /**
@@ -59,22 +59,25 @@ export function AxsPlanesCompletos({
           <div className={CONTENEDOR}>
             <h2 className={TITULO_DE_SECCION}>{seccion.extras.titulo}</h2>
             <p className={INTRO_DE_SECCION}>{seccion.extras.texto}</p>
-            <Reveal className={`${REVELAR} ${DEBAJO_DE_LA_INTRO} max-w-[980px]`} {...ENTRADA}>
-              <ul className="m-0 list-none border-t border-[var(--texto)] p-0">
-                {extras.map((extra) => (
-                  <li
-                    key={extra.clave}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-8 gap-y-1 border-b border-[var(--borde)] py-5 max-[640px]:grid-cols-1"
-                  >
-                    <h3 className="m-0 text-lg font-semibold tracking-[-0.01em] text-[var(--texto)]">{extra.nombre}</h3>
-                    <p className="col-start-1 m-0 max-w-[62ch] text-base text-pretty text-[var(--texto-secundario)]">{extra.descripcion}</p>
-                    <p className="col-start-2 row-span-2 row-start-1 m-0 text-right text-lg font-semibold whitespace-nowrap text-[var(--texto)] tabular-nums max-[640px]:col-start-1 max-[640px]:row-span-1 max-[640px]:row-start-auto max-[640px]:text-left">
-                      {montoDelExtra(extra, seccion.textos)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
+            {/* Sobre la grilla de 12, de la 1 a la 8 como las preguntas (D121): los 980 px de la maqueta no caían sobre ninguna línea. */}
+            <div className={`${COLUMNAS_DE_LA_GRILLA} ${DEBAJO_DE_LA_INTRO}`}>
+              <Reveal className={`${REVELAR} ${COLUMNA_ANCHA}`} {...ENTRADA}>
+                <ul className="m-0 list-none border-t border-[var(--texto)] p-0">
+                  {extras.map((extra) => (
+                    <li
+                      key={extra.clave}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-8 gap-y-1 border-b border-[var(--borde)] py-5 max-[640px]:grid-cols-1"
+                    >
+                      <h3 className="m-0 text-lg font-semibold tracking-[-0.01em] text-[var(--texto)]">{extra.nombre}</h3>
+                      <p className="col-start-1 m-0 max-w-[62ch] text-base text-pretty text-[var(--texto-secundario)]">{extra.descripcion}</p>
+                      <p className="col-start-2 row-span-2 row-start-1 m-0 text-right text-lg font-semibold whitespace-nowrap text-[var(--texto)] tabular-nums max-[640px]:col-start-1 max-[640px]:row-span-1 max-[640px]:row-start-auto max-[640px]:text-left">
+                        {montoDelExtra(extra, seccion.textos)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </Reveal>
+            </div>
           </div>
         </div>
       )}

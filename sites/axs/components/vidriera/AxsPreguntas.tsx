@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeFaq } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
-import { AIRE_DE_SECCION, CONTENEDOR, DEBAJO_DE_LA_INTRO, TITULO_DE_SECCION } from "./clases";
+import { AIRE_DE_SECCION, COLUMNA_ANCHA, COLUMNAS_DE_LA_GRILLA, CONTENEDOR, DEBAJO_DE_LA_INTRO, TITULO_DE_SECCION } from "./clases";
 
 /**
- * Las preguntas frecuentes de la vidriera (D96, la maqueta aprobada): el título como el de toda sección y la lista sobre la columna de la
- * página, alineada a la izquierda y de 860 px como máximo, con un filete arriba y uno debajo de cada pregunta. Las dos variantes del molde
+ * Las preguntas frecuentes de la vidriera (D96, la maqueta aprobada): el título como el de toda sección y la lista sobre la grilla de 12,
+ * de la columna 1 a la 8 (`COLUMNA_ANCHA`), con un filete arriba y uno debajo de cada pregunta. La maqueta la cortaba a 860 px, que no cae
+ * sobre ninguna línea de la grilla: la ancha (872 px a 1440) es lo más cerca y termina donde termina todo lo ancho de la página (D121). Las dos variantes del molde
  * se ven igual de cerradas; cambia cómo se leen las respuestas. Componentes del servidor: nada espera al JavaScript. Los del catálogo
  * (con su columna centrada y sus títulos en peso 500) no cambian.
  */
@@ -18,7 +19,9 @@ function Preguntas({ seccion, children }: { seccion: SeccionDeFaq; children: Rea
         <h2 id={`${ancla}-titulo`} className={TITULO_DE_SECCION}>
           {seccion.titulo}
         </h2>
-        <div className={`${DEBAJO_DE_LA_INTRO} max-w-[860px] border-t border-[var(--borde)]`}>{children}</div>
+        <div className={`${COLUMNAS_DE_LA_GRILLA} ${DEBAJO_DE_LA_INTRO}`}>
+          <div className={`${COLUMNA_ANCHA} border-t border-[var(--borde)]`}>{children}</div>
+        </div>
       </div>
     </section>
   );

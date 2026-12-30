@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { AxsPasos } from "@/components/vidriera/AxsPasos";
 import { AxsPreguntas, AxsPreguntasAbiertas } from "@/components/vidriera/AxsPreguntas";
 import { AxsProposito, partirElProposito } from "@/components/vidriera/AxsProposito";
-import { COLUMNA_ANGOSTA, CONTENEDOR, TITULO_DE_SECCION } from "@/components/vidriera/clases";
+import { COLUMNA_ANCHA, COLUMNA_ANGOSTA, COLUMNAS_DE_LA_GRILLA, CONTENEDOR, TITULO_DE_SECCION } from "@/components/vidriera/clases";
 import { crearRegistroDeLaVidriera, datosDelRegistroDe } from "@/lib/registro";
 import { PRECIOS, RAIZ_DEL_SITIO, contenidoDeLaVidriera, documentoDe } from "./soporte/vidriera";
 
@@ -207,6 +207,21 @@ describe("las preguntas frecuentes", () => {
       expect(marca.className.split(/\s+/)).toContain("ph-plus");
       expect(lleva(resumen, "justify-between")).toBe(true);
       expect(resumen.firstElementChild?.textContent).toBe(resumen.textContent);
+    }
+  });
+
+  it("la lista va sobre la grilla de 12, de la columna 1 a la 8, con su filete arriba: no con un ancho fijo que la deja entre dos columnas (D121)", () => {
+    for (const Variante of [AxsPreguntas, AxsPreguntasAbiertas]) {
+      const documento = documentoDe(<Variante seccion={PREGUNTAS} ajustes={AJUSTES} />);
+      const seccion = documento.getElementById(anclaDe("faq"))!;
+      // La primera pregunta: el `<details>` del acordeón o la fila de la abierta, con su título.
+      const primera = seccion.querySelector("details") ?? seccion.querySelector("h3")!.parentElement!;
+      const lista = primera.parentElement!;
+
+      expect(lleva(lista, COLUMNA_ANCHA), Variante.name).toBe(true);
+      expect(lleva(lista, "border-t"), Variante.name).toBe(true);
+      expect(lleva(lista.parentElement, COLUMNAS_DE_LA_GRILLA), Variante.name).toBe(true);
+      expect(seccion.innerHTML, Variante.name).not.toMatch(/max-w-\[\d+px\]/);
     }
   });
 
