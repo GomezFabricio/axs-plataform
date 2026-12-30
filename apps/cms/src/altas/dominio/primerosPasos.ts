@@ -48,6 +48,8 @@ export const PASO_DE_LA_REGLA: Readonly<Record<ReglaDePublicacion, ClaveDePaso>>
   faltanPlanes: "secciones",
   faltanDocumentos: "secciones",
   ejemploSinAclaracion: "secciones",
+  lujoSinAMedida: "secciones",
+  demoDeEjemplo: "secciones",
   destacado: "secciones",
   listaVacia: "secciones",
   accionHaciaSeccion: "secciones",

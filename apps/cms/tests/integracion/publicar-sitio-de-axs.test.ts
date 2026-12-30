@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Clienta, Sitio } from "@/payload-types";
 import { clienteConSitio, esperarRechazo, guardarBorrador, publicar, seccionesDe, type Seccion } from "../soporte/guardadoDeSitios";
-import { crearClienta, crearDuena, crearSitio, subirMedio, type UsuarioDeTest } from "../soporte/fabricas";
-import { FAQ, PROPOSITO, aMedida, cierre, contenidoMinimoDeAxs, legales, panel, planes, portada, rubros } from "../soporte/seccionesDeAxs";
+import { crearClienta, crearDuena, crearSitio, subirMedio, subirVideo, type UsuarioDeTest } from "../soporte/fabricas";
+import { FAQ, PROPOSITO, aMedida, cierre, contenidoMinimoDeAxs, legales, lujo, panel, planes, portada, rubros } from "../soporte/seccionesDeAxs";
 
 /**
  * Las reglas del sitio de Axs por la API (sección 13 del diseño del sitio de Axs): lo que rechaza cada guardado, también el de un
@@ -107,6 +107,35 @@ describe("lo que impide publicar", () => {
     ]);
 
     ejemplo["inventado"] = false;
+    const respuesta = await publicar(titular, sitio, { secciones });
+    expect(respuesta.status, await respuesta.clone().text()).toBe(200);
+  });
+
+  it("el lujo visible sin «A medida» no se publica: ninguna página pública lo dibujaría; con «A medida» visible, sí (D122)", async () => {
+    const { clienta, sitio, titular, foto } = await sitioDeAxs();
+    const video = (await subirVideo(clienta)).id;
+    const sinAMedida = [...(await seccionesDe(sitio)), lujo(foto, video)];
+
+    await esperarRechazo(sitio, () => publicar(titular, sitio, { secciones: sinAMedida }), [
+      { path: `secciones.${lugarDe(sinAMedida, "axsLujo")}`, message: "El lujo se muestra en la página del a medida: mostrá también «A medida» u ocultá el lujo." },
+    ]);
+
+    const conAMedida = [...(await seccionesDe(sitio)), aMedida(foto), lujo(foto, video)];
+    const respuesta = await publicar(titular, sitio, { secciones: conAMedida });
+    expect(respuesta.status, await respuesta.clone().text()).toBe(200);
+  });
+
+  it("el lujo con el enlace a la demo de la plantilla (decants.example) no se publica; con la dirección real, sí (D122)", async () => {
+    const { clienta, sitio, titular, foto } = await sitioDeAxs();
+    const video = (await subirVideo(clienta)).id;
+    const secciones = [...(await seccionesDe(sitio)), aMedida(foto), lujo(foto, video, { enlaceALaDemo: { texto: "Ver la sección en Decants", url: "https://decants.example" } })];
+    const lugar = lugarDe(secciones, "axsLujo");
+
+    await esperarRechazo(sitio, () => publicar(titular, sitio, { secciones }), [
+      { path: `secciones.${lugar}.enlaceALaDemo.url`, message: "El enlace a la demo todavía es el de ejemplo (decants.example): poné la dirección real de la sección o ocultá el lujo." },
+    ]);
+
+    secciones[lugar]!["enlaceALaDemo"] = { texto: "Ver la sección en Decants", url: "https://decants.com.ar/giros" };
     const respuesta = await publicar(titular, sitio, { secciones });
     expect(respuesta.status, await respuesta.clone().text()).toBe(200);
   });

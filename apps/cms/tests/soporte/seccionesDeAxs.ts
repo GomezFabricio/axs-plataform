@@ -75,7 +75,8 @@ export function lujo(foto: number, video: number, extra: Seccion = {}): Seccion 
     video,
     poster: foto,
     textoDelPrecio: "Cada sección de lujo nueva se suma por {monto}.",
-    enlaceALaDemo: { texto: "Ver la sección en Decants", url: "https://decants.example" },
+    // Una dirección que no es de ejemplo: la de `decants.example` (la de la plantilla) no se publica (D122).
+    enlaceALaDemo: { texto: "Ver la sección en Decants", url: "https://demo.axs.com.ar/decants" },
     nota: "Se cotizan aparte del diseño.",
     textoDelBoton: "Ver la grabación",
     detalleDelVideo: "10 s, sin sonido",

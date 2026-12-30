@@ -52,6 +52,8 @@ export const REGLAS_DE_PUBLICACION = [
   "faltanPlanes",
   "faltanDocumentos",
   "ejemploSinAclaracion",
+  "lujoSinAMedida",
+  "demoDeEjemplo",
 ] as const;
 
 export type ReglaDePublicacion = (typeof REGLAS_DE_PUBLICACION)[number];

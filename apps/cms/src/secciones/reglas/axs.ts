@@ -1,6 +1,7 @@
 import {
   CLAVES_DE_DOCUMENTO_LEGAL,
   CLAVES_DE_PLAN,
+  ETIQUETAS_DE_TIPO,
   MARCAS_DE_AXS,
   MARCAS_DE_LOS_DOCUMENTOS_LEGALES,
   TIPOS_DE_AXS,
@@ -18,7 +19,7 @@ import type { Seccion } from "./publicacion";
  * - `reglasDeAxsAlGuardar`: valen en cada guardado, también en un borrador (Payload no valida los campos de un borrador): las marcas de cada
  *   texto, lo que va una sola vez (un rubro, un plan, un documento, una paleta en las muestras de un rubro).
  * - `reglasDeAxsAlPublicar`: valen solo cuando el resultado queda publicado y miran las secciones visibles: los dos planes, los dos
- *   documentos, la aclaración de un ejemplo inventado y las familias del inicio.
+ *   documentos, la aclaración de un ejemplo inventado, las familias del inicio, el lujo sin «A medida» y el enlace a la demo de ejemplo.
  */
 
 type Registro = Record<string, unknown>;
@@ -240,6 +241,59 @@ function reglaDeLasFamiliasDelInicio(visibles: Seccion[], reglaDeLaMismaFamilia:
 }
 
 /**
+ * El lujo se ve solo en la página del a medida (D122, I1 de la revisión final): `/a-medida` da 404 sin «A medida» visible y el inicio no lo
+ * dibuja, así que un lujo visible sin ella se publicaba y no lo veía nadie, mientras la vista previa sí lo mostraba. Con el lujo oculto no
+ * se pide nada.
+ */
+function reglaDelLujoSinAMedida(visibles: Seccion[]): Incumplimiento[] {
+  if (visibles.some(({ tipo }) => tipo === "axsAMedida")) return [];
+  return visibles
+    .filter(({ tipo }) => tipo === "axsLujo")
+    .map(({ indice }): Incumplimiento => ({
+      ruta: `secciones.${indice}`,
+      mensaje: `El lujo se muestra en la página del a medida: mostrá también «${ETIQUETAS_DE_TIPO.axsAMedida}» u ocultá el lujo.`,
+      regla: "lujoSinAMedida",
+    }));
+}
+
+/**
+ * El dominio de una dirección de ejemplo: `example` o uno que termina en `.example`, los reservados para ejemplos (RFC 2606), como el
+ * `https://decants.example` con que la plantilla trae el enlace a la demo. `null` si la dirección no es de ejemplo o no se puede leer (la
+ * forma la juzga la regla 8 al guardar).
+ */
+function dominioDeEjemplo(direccion: unknown): string | null {
+  if (typeof direccion !== "string" || direccion.trim() === "") return null;
+  try {
+    const { hostname } = new URL(direccion);
+    return hostname === "example" || hostname.endsWith(".example") ? hostname : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * El enlace a la demo del lujo no es el de ejemplo (D122, minor 6b del ledger): la plantilla lo trae con `https://decants.example` y el lujo
+ * nace oculto hasta tener la dirección real (D63); al mostrarlo con la de ejemplo, el enlace llevaría a un dominio que no existe. El
+ * mensaje va en el campo de la dirección y nombra el dominio. Un lujo sin enlace no lo necesita.
+ */
+function reglaDeLaDemoDeEjemplo(visibles: Seccion[]): Incumplimiento[] {
+  return visibles
+    .filter(({ tipo }) => tipo === "axsLujo")
+    .flatMap(({ indice, datos }): Incumplimiento[] => {
+      const enlace = datos["enlaceALaDemo"];
+      const dominio = esRegistro(enlace) ? dominioDeEjemplo(enlace["url"]) : null;
+      if (dominio === null) return [];
+      return [
+        {
+          ruta: `secciones.${indice}.enlaceALaDemo.url`,
+          mensaje: `El enlace a la demo todavía es el de ejemplo (${dominio}): poné la dirección real de la sección o ocultá el lujo.`,
+          regla: "demoDeEjemplo",
+        },
+      ];
+    });
+}
+
+/**
  * La regla de las familias de siempre (`reglaDeLaMismaFamilia` de `publicacion.ts`, regla 5): `publicacion.ts` la pasa, así hay una sola. Esta
  * hoja no la importa: `cadaGuardado.ts` importa esta hoja y lo carga `bloques/index.ts` (por `decants/combos.ts`), y `publicacion.ts` carga
  * `bloques/index.ts` entero: con el import, el orden de carga se rompe (D80).
@@ -256,5 +310,7 @@ export function reglasDeAxsAlPublicar(visibles: Seccion[], reglaDeLaMismaFamilia
     ...reglaDeLosDosDocumentos(visibles),
     ...reglaDeLaAclaracionDelEjemplo(visibles),
     ...reglaDeLasFamiliasDelInicio(visibles, reglaDeLaMismaFamilia),
+    ...reglaDelLujoSinAMedida(visibles),
+    ...reglaDeLaDemoDeEjemplo(visibles),
   ];
 }

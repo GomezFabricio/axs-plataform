@@ -8,7 +8,7 @@ import { incumplimientosDePublicacion } from "@/secciones/reglas/publicacion";
 import { reglasDeAxsAlGuardar } from "@/secciones/reglas/axs";
 import { avisosDeVistaPrevia } from "@/secciones/vistaPrevia/avisos";
 import { documentoDeSabrina } from "../../soporte/documentoDeSabrina";
-import { FAQ, PROPOSITO, aMedida, cierre, legales, panel, planes, portada, rubros } from "../../soporte/seccionesDeAxs";
+import { FAQ, PROPOSITO, aMedida, cierre, legales, lujo, panel, planes, portada, rubros } from "../../soporte/seccionesDeAxs";
 import { sinLaRegla } from "../../soporte/sinLaRegla";
 import type { Seccion } from "../../soporte/guardadoDeSitios";
 
@@ -311,6 +311,67 @@ describe("al publicar: un ejemplo inventado lleva su aclaración", () => {
   });
 });
 
+describe("al publicar: el lujo se ve en la página del a medida", () => {
+  const VIDEO = 2;
+  const conLujo = (extra: Seccion = {}, conAMedida = true) =>
+    documento([portada(FOTO), PROPOSITO, rubros(FOTO), planes(), ...(conAMedida ? [aMedida(FOTO)] : []), lujo(FOTO, VIDEO, extra), FAQ, cierre(), legales()]);
+  const MENSAJE = "El lujo se muestra en la página del a medida: mostrá también «A medida» u ocultá el lujo.";
+
+  it("el lujo visible sin «A medida» no se publica: ninguna página pública lo dibujaría", () => {
+    const datos = conLujo({}, false);
+
+    expect(alPublicar(datos)).toEqual([{ ruta: `secciones.${lugarDe(datos, "axsLujo")}`, mensaje: MENSAJE }]);
+    expect(incumplimientosDePublicacion(datos, MOLDES.axs, SIN_CONTEXTO).map(({ regla }) => regla)).toEqual(["lujoSinAMedida"]);
+  });
+
+  it("con «A medida» oculta, tampoco", () => {
+    const datos = conLujo();
+    laSeccion(datos, "axsAMedida")["visible"] = false;
+
+    expect(alPublicar(datos)).toEqual([{ ruta: `secciones.${lugarDe(datos, "axsLujo")}`, mensaje: MENSAJE }]);
+  });
+
+  it("con «A medida» visible se publica, y el lujo oculto no pide nada", () => {
+    expect(alPublicar(conLujo())).toEqual([]);
+    expect(alPublicar(conLujo({ visible: false }, false))).toEqual([]);
+  });
+});
+
+describe("al publicar: el enlace a la demo del lujo no es el de ejemplo", () => {
+  const VIDEO = 2;
+  const conLujo = (extra: Seccion = {}) => documento([portada(FOTO), PROPOSITO, rubros(FOTO), planes(), aMedida(FOTO), lujo(FOTO, VIDEO, extra), FAQ, cierre(), legales()]);
+
+  it("con la dirección de la plantilla, https://decants.example, no se publica, y el mensaje nombra el campo", () => {
+    const datos = conLujo({ enlaceALaDemo: { texto: "Ver la sección en Decants", url: "https://decants.example" } });
+
+    expect(alPublicar(datos)).toEqual([
+      {
+        ruta: `secciones.${lugarDe(datos, "axsLujo")}.enlaceALaDemo.url`,
+        mensaje: "El enlace a la demo todavía es el de ejemplo (decants.example): poné la dirección real de la sección o ocultá el lujo.",
+      },
+    ]);
+  });
+
+  it("cualquier dirección de un dominio de ejemplo (.example) tampoco, con su camino", () => {
+    const datos = conLujo({ enlaceALaDemo: { texto: "Ver", url: "https://demo.decants.example/giros" } });
+
+    expect(alPublicar(datos).map(({ mensaje }) => mensaje)).toEqual([
+      "El enlace a la demo todavía es el de ejemplo (demo.decants.example): poné la dirección real de la sección o ocultá el lujo.",
+    ]);
+  });
+
+  it("con una dirección real, o sin enlace, se publica; el lujo oculto no se juzga", () => {
+    expect(alPublicar(conLujo({ enlaceALaDemo: { texto: "Ver", url: "https://decants.com.ar/giros" } }))).toEqual([]);
+    expect(alPublicar(conLujo({ enlaceALaDemo: { texto: "", url: "" } }))).toEqual([]);
+    expect(alPublicar(conLujo({ enlaceALaDemo: null }))).toEqual([]);
+    expect(alPublicar(conLujo({ visible: false, enlaceALaDemo: { texto: "Ver", url: "https://decants.example" } }))).toEqual([]);
+  });
+
+  it("un dominio que solo contiene «example» no es de ejemplo", () => {
+    expect(alPublicar(conLujo({ enlaceALaDemo: { texto: "Ver", url: "https://example.com.ar/giros" } }))).toEqual([]);
+  });
+});
+
 describe("al publicar: la foto de cada sección de Axs", () => {
   it("una portada sin su foto dice «Falta la foto en «Portada».» (con la regla de siempre)", () => {
     const datos = documento();
@@ -368,6 +429,12 @@ describe("la vista al costado", () => {
     lista(laSeccion(datos, "axsPlanes"), "planes").splice(1, 1);
 
     expect(avisos(datos)).toContain("Faltan planes: tienen que estar el genérico y el a medida.");
+  });
+
+  it("avisa el lujo visible sin «A medida», antes de publicar", () => {
+    const datos = documento([...documento().secciones, lujo(FOTO, 2)]);
+
+    expect(avisos(datos)).toContain("El lujo se muestra en la página del a medida: mostrá también «A medida» u ocultá el lujo.");
   });
 
   it("avisa una marca que no existe, sin esperar al guardado", () => {

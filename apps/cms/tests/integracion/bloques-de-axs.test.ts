@@ -498,11 +498,13 @@ describe("las fotos y el video que se piden solo si la sección se ve (B5)", () 
     for (const parte of partes.slice(0, -1)) fila = (fila[/^\d+$/.test(parte) ? Number(parte) : parte] ?? {}) as Record<string, unknown>;
     delete fila[partes.at(-1)!];
 
-    const oculta = await conSecciones(sitio, [{ ...completa, visible: false }]);
+    // El lujo visible pide «A medida» visible, la página donde se dibuja (D122): va con ella, así solo falta el material.
+    const conSuPagina = tipo === "axsLujo" ? [aMedida(foto)] : [];
+    const oculta = await conSecciones(sitio, [...conSuPagina, { ...completa, visible: false }]);
     const alOcultar = await publicar(titular, sitio, { secciones: oculta });
     expect(alOcultar.status, await alOcultar.clone().text()).toBe(200);
 
-    const visible = await conSecciones(sitio, [{ ...completa, visible: true }]);
+    const visible = await conSecciones(sitio, [...conSuPagina, { ...completa, visible: true }]);
     const alMostrar = await publicar(titular, sitio, { secciones: visible });
     expect(alMostrar.status).toBe(400);
     expect(await rutasDe(alMostrar)).toEqual([`secciones.${lugarDe(visible, tipo)}.${ruta}`]);
