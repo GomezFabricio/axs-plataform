@@ -1,0 +1,152 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { anclaDe } from "@axs/cms-client/claves";
+import type { SeccionDeComoTrabajo, SeccionDeFaq, SeccionDeProposito } from "@axs/cms-client";
+import { REGISTRO_DE_CATALOGO, Renderizador } from "@axs/secciones";
+import { describe, expect, it } from "vitest";
+import { AxsPasos } from "@/components/vidriera/AxsPasos";
+import { AxsPreguntas, AxsPreguntasAbiertas } from "@/components/vidriera/AxsPreguntas";
+import { AxsProposito, partirElProposito } from "@/components/vidriera/AxsProposito";
+import { COLUMNA_ANGOSTA, CONTENEDOR, TITULO_DE_SECCION } from "@/components/vidriera/clases";
+import { crearRegistroDeLaVidriera, datosDelRegistroDe } from "@/lib/registro";
+import { PRECIOS, RAIZ_DEL_SITIO, contenidoDeLaVidriera, documentoDe } from "./soporte/vidriera";
+
+/**
+ * El propósito, los pasos y las preguntas frecuentes de la vidriera (D96, la crítica de Fabricio: «hay cosas que no se ven
+ * simetricas»): el sitio de Axs registra sus propios componentes para esas tres secciones, con el diseño de la maqueta aprobada y sobre
+ * la columna de la página. Los del catálogo no cambian: los siguen usando los otros sitios.
+ */
+
+const CONTENIDO = contenidoDeLaVidriera();
+const AJUSTES = CONTENIDO.ajustes;
+const PROPOSITO = CONTENIDO.secciones.find((una): una is SeccionDeProposito => una.tipo === "proposito")!;
+const PASOS = CONTENIDO.secciones.find((una): una is SeccionDeComoTrabajo => una.tipo === "comoTrabajo")!;
+const PREGUNTAS = CONTENIDO.secciones.find((una): una is SeccionDeFaq => una.tipo === "faq")!;
+
+function lleva(elemento: Element | null | undefined, clases: string): boolean {
+  if (!elemento) return false;
+  const propias = new Set(elemento.className.split(/\s+/));
+  return clases.split(/\s+/).every((clase) => propias.has(clase));
+}
+
+/** Si un elemento está dentro del contenedor de la página (la columna de 1328 px de las otras secciones). */
+function dentroDelContenedor(elemento: Element | null): boolean {
+  for (let actual = elemento; actual !== null; actual = actual.parentElement) if (lleva(actual, CONTENEDOR)) return true;
+  return false;
+}
+
+describe("el registro: el propósito, los pasos y las preguntas son de Axs", () => {
+  it("las tres secciones las dibujan los componentes del sitio, en las dos páginas y con y sin precios; el contacto y los testimonios, el catálogo", () => {
+    for (const pagina of ["inicio", "completa"] as const) {
+      for (const precios of [PRECIOS, null]) {
+        const registro = crearRegistroDeLaVidriera(datosDelRegistroDe(CONTENIDO, precios, null), pagina);
+
+        expect(registro.proposito).toEqual({ frase: AxsProposito });
+        expect(registro.comoTrabajo).toEqual({ pasos: AxsPasos });
+        expect(registro.faq).toEqual({ acordeon: AxsPreguntas, abierta: AxsPreguntasAbiertas });
+        for (const tipo of ["contacto", "testimonios"] as const) expect(registro[tipo], `${pagina} ${tipo}`).toEqual(REGISTRO_DE_CATALOGO[tipo]);
+      }
+    }
+  });
+
+  it("armar el registro de la vidriera no cambia el del catálogo: los otros sitios siguen dibujando sus componentes", () => {
+    const antes = Object.fromEntries(Object.entries(REGISTRO_DE_CATALOGO).map(([tipo, variantes]) => [tipo, { ...variantes }]));
+
+    crearRegistroDeLaVidriera(datosDelRegistroDe(CONTENIDO, PRECIOS, null), "inicio");
+    crearRegistroDeLaVidriera(datosDelRegistroDe(CONTENIDO, PRECIOS, null), "completa");
+
+    expect(REGISTRO_DE_CATALOGO).toEqual(antes);
+    expect(REGISTRO_DE_CATALOGO.proposito?.frase?.name).toBe("Frase");
+    expect(REGISTRO_DE_CATALOGO.comoTrabajo?.pasos?.name).toBe("Pasos");
+    expect(REGISTRO_DE_CATALOGO.faq?.acordeon?.name).toBe("Acordeon");
+    expect(REGISTRO_DE_CATALOGO.faq?.abierta?.name).toBe("Abierta");
+    // Lo que dibuja el catálogo para otro sitio, igual que antes: la frase centrada con su ícono.
+    const otro = documentoDe(<Renderizador secciones={[PROPOSITO]} ajustes={AJUSTES} registro={REGISTRO_DE_CATALOGO} />);
+    expect(otro.querySelector("section")?.getAttribute("style")).toContain("linear-gradient");
+  });
+});
+
+describe("el propósito", () => {
+  it("parte el texto del CMS en dos: la frase con la primera mitad de las oraciones y la aclaración con el resto", () => {
+    expect(partirElProposito(PROPOSITO.texto)).toEqual({
+      frase: "Cada sitio sale de un molde diseñado para tu rubro. Vos elegís los colores, el orden y lo que dice, y siempre queda bien.",
+      aclaracion: "No hay que saber de diseño ni de computación. Si sabés mandar una foto por WhatsApp, sabés cambiar tu sitio.",
+    });
+    expect(partirElProposito("Una sola oración.")).toEqual({ frase: "Una sola oración.", aclaracion: "" });
+    expect(partirElProposito("Uno. ¿Dos? Tres.")).toEqual({ frase: "Uno. ¿Dos?", aclaracion: "Tres." });
+    expect(partirElProposito("Sin punto final")).toEqual({ frase: "Sin punto final", aclaracion: "" });
+    // Los montos no cortan una oración: el punto de los miles no lleva espacio después.
+    expect(partirElProposito("Desde $ 29.900 por mes. Sin permanencia.")).toEqual({ frase: "Desde $ 29.900 por mes.", aclaracion: "Sin permanencia." });
+  });
+
+  it("dibuja la frase y la aclaración en dos columnas alineadas a la izquierda, sobre la columna de la página, sin ícono ni nada escondido", () => {
+    const documento = documentoDe(<AxsProposito seccion={PROPOSITO} ajustes={AJUSTES} />);
+    const seccion = documento.getElementById(anclaDe("proposito"))!;
+    const [frase, aclaracion] = [...seccion.querySelectorAll("p")];
+
+    expect(seccion.getAttribute("data-fondo")).toBe("base");
+    expect(dentroDelContenedor(frase!)).toBe(true);
+    expect(lleva(aclaracion, COLUMNA_ANGOSTA)).toBe(true);
+    expect(`${frase!.textContent} ${aclaracion!.textContent}`).toBe(PROPOSITO.texto);
+    expect(seccion.querySelector("i, svg")).toBeNull();
+    expect(seccion.outerHTML).not.toMatch(/text-center|text-align:\s*center|linear-gradient/);
+  });
+
+  it("con una sola oración, la frase sola", () => {
+    const documento = documentoDe(<AxsProposito seccion={{ ...PROPOSITO, texto: "Una sola oración." }} ajustes={AJUSTES} />);
+
+    expect([...documento.querySelectorAll("p")].map((parrafo) => parrafo.textContent)).toEqual(["Una sola oración."]);
+  });
+});
+
+describe("los pasos", () => {
+  it("dibujan el título como las otras secciones y los pasos en una lista ordenada de tres columnas, sin los numeritos", () => {
+    const documento = documentoDe(<AxsPasos seccion={PASOS} ajustes={AJUSTES} />);
+    const seccion = documento.getElementById(anclaDe("comoTrabajo"))!;
+    const titulo = seccion.querySelector("h2");
+    const pasos = [...seccion.querySelectorAll("ol > li")];
+
+    expect(seccion.getAttribute("data-fondo")).toBe("base");
+    expect(titulo?.textContent).toBe(PASOS.titulo);
+    expect(titulo?.className).toBe(TITULO_DE_SECCION);
+    expect(dentroDelContenedor(titulo)).toBe(true);
+    expect(pasos.map((paso) => [paso.querySelector("h3")?.textContent, paso.querySelector("p")?.textContent])).toEqual(
+      PASOS.pasos.map((paso) => [paso.titulo, paso.descripcion]),
+    );
+    // Los mismos anchos: cada paso ocupa 4 de las 12 columnas.
+    for (const paso of pasos) expect(lleva(paso, "col-span-4")).toBe(true);
+    // El orden lo dice la lista ordenada: ningún 01, 02, 03 en la sección (anti-IA, sección 4).
+    for (const paso of PASOS.pasos) expect(seccion.textContent).not.toContain(paso.numero);
+  });
+});
+
+describe("las preguntas frecuentes", () => {
+  it("el acordeón es una lista de <details> sobre la columna de la página: se abre sin JavaScript y cada respuesta está en el HTML", () => {
+    const documento = documentoDe(<AxsPreguntas seccion={PREGUNTAS} ajustes={AJUSTES} />);
+    const seccion = documento.getElementById(anclaDe("faq"))!;
+    const titulo = seccion.querySelector("h2");
+    const items = [...seccion.querySelectorAll("details")];
+
+    expect(seccion.getAttribute("data-fondo")).toBe("base");
+    expect(titulo?.className).toBe(TITULO_DE_SECCION);
+    expect(dentroDelContenedor(titulo)).toBe(true);
+    expect(items.map((item) => [item.querySelector("summary")?.textContent, item.querySelector("p")?.textContent])).toEqual(
+      PREGUNTAS.items.map((item) => [item.pregunta, item.respuesta]),
+    );
+    expect(items.every((item) => !item.hasAttribute("open"))).toBe(true);
+    expect(seccion.querySelector("button")).toBeNull();
+    // Un componente del servidor: nada que esperar del JavaScript.
+    expect(readFileSync(join(RAIZ_DEL_SITIO, "components", "vidriera", "AxsPreguntas.tsx"), "utf8")).not.toMatch(/^["']use client["']/m);
+  });
+
+  it("la variante abierta muestra todas las respuestas, cada pregunta con su título, sobre la misma columna", () => {
+    const documento = documentoDe(<AxsPreguntasAbiertas seccion={{ ...PREGUNTAS, variante: "abierta" }} ajustes={AJUSTES} />);
+    const seccion = documento.getElementById(anclaDe("faq"))!;
+
+    expect(seccion.querySelector("details")).toBeNull();
+    expect(dentroDelContenedor(seccion.querySelector("h2"))).toBe(true);
+    expect([...seccion.querySelectorAll("h3")].map((pregunta) => [pregunta.textContent, pregunta.nextElementSibling?.textContent])).toEqual(
+      PREGUNTAS.items.map((item) => [item.pregunta, item.respuesta]),
+    );
+  });
+});

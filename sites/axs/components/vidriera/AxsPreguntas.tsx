@@ -1,0 +1,65 @@
+import type { ReactNode } from "react";
+import { anclaDe } from "@axs/cms-client/claves";
+import type { SeccionDeFaq } from "@axs/cms-client";
+import type { PropiedadesDeSeccion } from "@axs/secciones";
+import { AIRE_DE_SECCION, CONTENEDOR, DEBAJO_DE_LA_INTRO, TITULO_DE_SECCION } from "./clases";
+
+/**
+ * Las preguntas frecuentes de la vidriera (D96, la maqueta aprobada): el título como el de toda sección y la lista sobre la columna de la
+ * página, alineada a la izquierda y de 860 px como máximo, con un filete arriba y uno debajo de cada pregunta. Las dos variantes del molde
+ * se ven igual de cerradas; cambia cómo se leen las respuestas. Componentes del servidor: nada espera al JavaScript. Los del catálogo
+ * (con su columna centrada y sus títulos en peso 500) no cambian.
+ */
+function Preguntas({ seccion, children }: { seccion: SeccionDeFaq; children: ReactNode }) {
+  const ancla = anclaDe(seccion.tipo);
+  return (
+    <section id={ancla} aria-labelledby={`${ancla}-titulo`} data-fondo="base" className={AIRE_DE_SECCION}>
+      <div className={CONTENEDOR}>
+        <h2 id={`${ancla}-titulo`} className={TITULO_DE_SECCION}>
+          {seccion.titulo}
+        </h2>
+        <div className={`${DEBAJO_DE_LA_INTRO} max-w-[860px] border-t border-[var(--borde)]`}>{children}</div>
+      </div>
+    </section>
+  );
+}
+
+const RESPUESTA = "m-0 max-w-[64ch] text-pretty text-[var(--texto-secundario)]";
+
+/**
+ * `acordeon`: cada pregunta es un `<details>` nativo, que se abre con el mouse, el teclado y sin JavaScript, y deja la respuesta en el HTML
+ * (la encuentra la búsqueda del navegador). La marca va delante de la pregunta, pegada al texto, y gira al abrirse (solo `transform`, y
+ * quieta con menos movimiento). Sin animar el alto: la regla de la casa es animar solo `transform` y `opacity`.
+ */
+export function AxsPreguntas({ seccion }: PropiedadesDeSeccion<SeccionDeFaq>) {
+  return (
+    <Preguntas seccion={seccion}>
+      {seccion.items.map((item, indice) => (
+        <details key={indice} className="group border-b border-[var(--borde)]">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 py-3.5 text-lg leading-snug font-semibold tracking-[-0.01em] text-[var(--texto)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--acento-texto)] [&::-webkit-details-marker]:hidden">
+            <i
+              aria-hidden="true"
+              className="ph-light ph-caret-right shrink-0 text-xl text-[var(--texto-tenue)] group-open:rotate-90 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out"
+            />
+            <span>{item.pregunta}</span>
+          </summary>
+          <p className={`${RESPUESTA} pb-[22px] pl-8`}>{item.respuesta}</p>
+        </details>
+      ))}
+    </Preguntas>
+  );
+}
+
+/** `abierta`: todas las respuestas a la vista, para leerlas de una pasada; cada pregunta es un título (`h3`) con su respuesta debajo. */
+export function AxsPreguntasAbiertas({ seccion }: PropiedadesDeSeccion<SeccionDeFaq>) {
+  return (
+    <Preguntas seccion={seccion}>
+      {seccion.items.map((item, indice) => (
+        <div key={indice} className="border-b border-[var(--borde)] py-5">
+          <h3 className="m-0 text-lg leading-snug font-semibold tracking-[-0.01em] text-balance text-[var(--texto)]">{item.pregunta}</h3>
+          <p className={`${RESPUESTA} mt-2`}>{item.respuesta}</p>
+        </div>
+      ))}
+    </Preguntas>
+  );
+}

@@ -13,11 +13,11 @@ const planes = contenidoDeLaVidriera().secciones.find((seccion) => seccion.tipo 
 const TEXTOS = planes?.tipo === "axsPlanes" ? planes.textos : undefined;
 
 describe("el registro de la vidriera", () => {
-  it("dibuja las secciones del catálogo, con y sin precios, en las dos páginas", () => {
+  it("dibuja con el catálogo el contacto y los testimonios, con y sin precios, en las dos páginas (el propósito, los pasos y las preguntas son de Axs, D96)", () => {
     for (const pagina of ["inicio", "completa"] as const) {
       for (const precios of [PRECIOS, null]) {
         const registro = crearRegistroDeLaVidriera({ precios, textosDePrecio: TEXTOS!, opciones: null, textoDelBotonSinAlta: null, destinosConPagina: ["planes"] }, pagina);
-        for (const tipo of ["proposito", "comoTrabajo", "faq", "contacto", "testimonios"] as const) {
+        for (const tipo of ["contacto", "testimonios"] as const) {
           expect(registro[tipo], `${pagina} ${tipo}`).toEqual(REGISTRO_DE_CATALOGO[tipo]);
         }
       }

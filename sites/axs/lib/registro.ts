@@ -5,9 +5,12 @@ import type { DestinoDelEnlaceSecundario } from "@axs/cms-client/claves";
 import { AxsAMedidaResumen } from "@/components/vidriera/AxsAMedidaResumen";
 import { AxsCierre } from "@/components/vidriera/AxsCierre";
 import { AxsPanel } from "@/components/vidriera/AxsPanel";
+import { AxsPasos } from "@/components/vidriera/AxsPasos";
 import { AxsPlanesCompletos } from "@/components/vidriera/AxsPlanesCompletos";
 import { AxsPlanesResumen } from "@/components/vidriera/AxsPlanesResumen";
 import { AxsPortada } from "@/components/vidriera/AxsPortada";
+import { AxsPreguntas, AxsPreguntasAbiertas } from "@/components/vidriera/AxsPreguntas";
+import { AxsProposito } from "@/components/vidriera/AxsProposito";
 import { AxsRubroDetalle } from "@/components/vidriera/AxsRubroDetalle";
 import { AxsRubrosResumen } from "@/components/vidriera/AxsRubrosResumen";
 import type { OpcionesDeLaVidriera } from "./contenido";
@@ -43,6 +46,19 @@ export function datosDelRegistroDe(contenido: ContenidoDeSitio, precios: Precios
 }
 
 /**
+ * Las secciones del catálogo que la vidriera dibuja con componentes propios (D96): el propósito, los pasos y las preguntas, con el diseño
+ * de la maqueta y sobre la columna de la página. Los del catálogo traen su propio ancho centrado, sus rellenos y sus títulos, y no
+ * cambian porque los usan los otros sitios.
+ */
+const PROPIAS_DE_AXS = { proposito: { frase: AxsProposito }, comoTrabajo: { pasos: AxsPasos }, faq: { acordeon: AxsPreguntas, abierta: AxsPreguntasAbiertas } } as const satisfies Registro;
+
+/**
+ * El registro del catálogo sin los tipos que la vidriera dibuja con los suyos: `combinarRegistros` no deja que dos registros dibujen la
+ * misma variante. Es una copia: el del catálogo, que comparten todos los sitios, queda igual.
+ */
+const CATALOGO_SIN_LAS_PROPIAS: Registro = Object.fromEntries(Object.entries(REGISTRO_DE_CATALOGO).filter(([tipo]) => !Object.hasOwn(PROPIAS_DE_AXS, tipo)));
+
+/**
  * Qué componente dibuja cada sección de la vidriera, con los datos atados a los componentes que los muestran, como
  * `crearRegistroDeLujo(manifiesto)` ata el material (sección 7 del diseño). `inicio` dibuja el resumen de las secciones que tienen
  * página propia; `completa`, la sección entera (su página y la vista previa, que las dibuja todas). Son componentes síncronos: la vista
@@ -70,5 +86,5 @@ export function crearRegistroDeLaVidriera(datos: DatosDelRegistro, pagina: "inic
     axsRubros: { filas: (propiedades) => createElement(AxsRubroDetalle, { ...propiedades, opciones, textoDelGenerico }) },
     axsPlanes: { dosPlanes: (propiedades) => createElement(AxsPlanesCompletos, { ...propiedades, precios, textoDelGenerico }) },
   };
-  return combinarRegistros(REGISTRO_DE_CATALOGO, deTodaPagina, pagina === "inicio" ? delInicio : completas);
+  return combinarRegistros(CATALOGO_SIN_LAS_PROPIAS, PROPIAS_DE_AXS, deTodaPagina, pagina === "inicio" ? delInicio : completas);
 }

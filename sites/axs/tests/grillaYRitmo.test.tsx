@@ -122,13 +122,14 @@ describe("la grilla de la vidriera", () => {
 });
 
 describe("el ritmo de las secciones", () => {
-  it("cada sección de Axs en el inicio declara su fondo: los rubros el alterno, el cierre la superficie y las demás el de la página", async () => {
+  it("cada sección del inicio declara su fondo: los rubros el alterno, el cierre la superficie y las demás el de la página", async () => {
     const documento = await dibujarElInicio();
-    const DEL_CATALOGO = new Set([anclaDe("proposito"), anclaDe("comoTrabajo")]);
-    const fondos = [...documento.querySelectorAll("body > section")].filter((una) => !DEL_CATALOGO.has(una.id)).map((una) => [una.id, una.getAttribute("data-fondo")]);
+    const fondos = [...documento.querySelectorAll("body > section")].map((una) => [una.id, una.getAttribute("data-fondo")]);
 
     expect(fondos).toEqual([
       [anclaDe("axsPortada"), "base"],
+      [anclaDe("proposito"), "base"],
+      [anclaDe("comoTrabajo"), "base"],
       [anclaDe("axsRubros"), "alterno"],
       [anclaDe("axsPanel"), "base"],
       [anclaDe("axsPlanes"), "base"],
