@@ -142,3 +142,36 @@ demostración toma el nombre de lo que muestra la foto (una remera amarilla, un 
 Quedan dos cosas para Fabricio: las remeras y los pantalones son fotos de objetos de museo (la remera amarilla lleva un emblema
 chico y una cinta métrica al borde), y la gorra y la zapatilla traen un fondo que no es de estudio. Si prefiere otras, se
 cambian por el archivo sin tocar nada más (el nombre del archivo es el `slug` del producto).
+
+## D16: las fotos de los productos de demostración pasan a ser de dominio público o CC0 (2026-12-31)
+
+**Qué:** la revisión de la tarea 5 marcó que nueve de las diez fotos de D15 eran CC BY o CC BY-SA, que piden un crédito visible, y que
+el sitio las sirve públicamente sin ninguno. Se reemplazaron esas nueve por fotos CC0 o de dominio público, que no piden crédito; la
+décima (el botín, dominio público) se queda. Esta entrada reemplaza la tabla de D15. **Por qué no un crédito visible:** Fabricio pidió
+sacar los pies de foto de los sitios, y un crédito por foto en el sitio de muestra va en contra. **También:** la zapatilla de D15 era
+un Dr. Martens y el sitio de muestra la mostraba como «Calzados Pilcomayo»; ninguna foto nueva muestra la marca de un fabricante.
+Se buscó solo entre archivos con la etiqueta CC0 o dominio público de Wikimedia Commons (sus subidas de Unsplash anteriores a 2017, el
+acceso abierto del Metropolitan Museum y fotos subidas por su autor); no se usó nada CC BY ni CC BY-SA. Mismas reglas: WebP de 1200 px
+de lado mayor y hasta 150 KB, sin personas, nombre del archivo igual al `slug`.
+
+Como la foto manda (D15), los productos se renombraron a lo que muestran; las categorías, las marcas inventadas y los tamaños de la
+lista siguen (tres remeras, dos pantalones, tres de calzado y dos accesorios; dos sin marca, uno con una sola opción sin nombre, dos en
+promoción). La gorra pasó a ser un sombrero de paja y el cinto, un bolso de cuero, porque no se encontró una foto de gorra ni de cinto
+sin personas ni texto con esa licencia.
+
+| Producto (slug) | Archivo de Commons | Autoría | Licencia |
+|---|---|---|---|
+| Remera Gris Claro (`remera-gris-claro`) | [Clothing flatlay (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Clothing_flatlay_(Unsplash).jpg), recortada | NordWood Themes | CC0 |
+| Pantalón Gris de Vestir (`pantalon-gris-de-vestir`) | la misma, otro recorte | NordWood Themes | CC0 |
+| Botín Marrón con Cordones (`botin-marron-con-cordones`) | la misma, otro recorte | NordWood Themes | CC0 |
+| Remera Azul Estampada (`remera-azul-estampada`) | [Maglia rione Bregoglio.jpg](https://commons.wikimedia.org/wiki/File:Maglia_rione_Bregoglio.jpg) | CervoThePres | CC0 |
+| Remera Naranja Degradé (`remera-naranja-degrade`) | [02123jfClothes shirts pants in Philippinesfvf 05.jpg](https://commons.wikimedia.org/wiki/File:02123jfClothes_shirts_pants_in_Philippinesfvf_05.jpg), recortada para sacar la etiqueta del cuello | Judgefloro | CC0 |
+| Pantalón Marrón de Gabardina (`pantalon-marron-de-gabardina`) | [Jeans MET 1978.175.3 F.jpg](https://commons.wikimedia.org/wiki/File:Jeans_MET_1978.175.3_F.jpg) | The Metropolitan Museum of Art (acceso abierto) | CC0 |
+| Botín de Cuero con Elástico (`botin-de-cuero-con-elastico`, antes `botin-de-cuero`) | [AustralianElasticSidedBoots.JPG](https://commons.wikimedia.org/wiki/File:AustralianElasticSidedBoots.JPG) | User AYArktos (Wikipedia en inglés) | Dominio público |
+| Sandalia de Cuero Negra (`sandalia-de-cuero-negra`) | [Italian shoes summer 2010.jpg](https://commons.wikimedia.org/wiki/File:Italian_shoes_summer_2010.jpg) | Jeanne boleyn | Dominio público |
+| Sombrero de Paja (`sombrero-de-paja`) | [Farmer's Hat in a Cornfield (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Farmer%27s_Hat_in_a_Cornfield_(Unsplash).jpg), recortada | Alex Blăjan | CC0 |
+| Bolso de Cuero Marrón (`bolso-de-cuero-marron`) | [Leather duffel bag on the ground (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Leather_duffel_bag_on_the_ground_(Unsplash).jpg) | Harsh Jadav | CC0 |
+
+Quedan dos cosas para Fabricio, que son de gusto y no de licencia: la remera gris conserva la etiqueta genérica del cuello («The
+Basics»), y la remera azul lleva una estampa en italiano de un barrio de Génova; la sandalia está sobre una alfombra. Cambiar una foto
+es reemplazar el archivo.

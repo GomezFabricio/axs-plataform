@@ -135,7 +135,7 @@ describe("el proxy de la aplicación genérica", () => {
   it("una foto de los productos de muestra de comercios no pasa por el proxy", async () => {
     const { config } = await proxyCon();
 
-    expect(unstable_doesMiddlewareMatch({ config, url: "/muestrario/comercios/remera-lapacho-amarillo.webp" })).toBe(false);
+    expect(unstable_doesMiddlewareMatch({ config, url: "/muestrario/comercios/remera-gris-claro.webp" })).toBe(false);
     // Solo esa carpeta: el muestrario sigue pasando por el proxy.
     expect(unstable_doesMiddlewareMatch({ config, url: "/muestrario" })).toBe(true);
     expect(unstable_doesMiddlewareMatch({ config, url: "/muestrario/comercios" })).toBe(true);

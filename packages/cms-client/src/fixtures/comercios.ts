@@ -104,28 +104,29 @@ const YACARE = "Marroquinería Yacaré";
 
 /** Los diez productos del sitio de muestra: tres remeras, dos pantalones, tres de calzado y dos accesorios; dos sin marca y dos en promoción. */
 export const PRODUCTOS_DE_DEMOSTRACION_DE_COMERCIOS: readonly ProductoDeDemostracionDeComercios[] = [
-  demostracion("remera-lapacho-amarillo", "Remera Lapacho Amarillo", TEJIDOS, "Remeras", opciones([["S", "M", "L", "XL"], precio(17900)]),
-    "Algodón suave en el amarillo del lapacho, de corte recto y manga corta."),
-  demostracion("remera-manga-larga-oliva", "Remera Manga Larga Oliva", TEJIDOS, "Remeras",
+  demostracion("remera-gris-claro", "Remera Gris Claro", "", "Remeras", opciones([["S", "M", "L", "XL"], precio(14200)]),
+    "Gris claro y lisa, de cuello redondo y punto grueso. La que va con todo."),
+  demostracion("remera-azul-estampada", "Remera Azul Estampada", TEJIDOS, "Remeras", opciones([["S", "M", "L", "XL"], precio(17900)]),
+    "Azul intenso con una estampa blanca al frente y cuello redondo."),
+  demostracion("remera-naranja-degrade", "Remera Naranja Degradé", TEJIDOS, "Remeras",
     opciones([["S", "M", "L"], precio(19500, { monto: 15900, hasta: "2027-02-15" })]),
-    "Verde oliva liso, de cuello redondo y manga larga, para las noches de invierno."),
-  demostracion("remera-basica-blanca", "Remera Básica Blanca", "", "Remeras", opciones([["S", "M", "L", "XL"], precio(14200)]),
-    "Blanca, lisa y de cuello redondo. La que va debajo de todo."),
-  demostracion("pantalon-de-gabardina", "Pantalón de Gabardina", CANADON, "Pantalones", opciones([["38", "40", "42", "44"], precio(38700)]),
-    "Gabardina color arena, de tiro alto y pierna ancha, con cierre y botón."),
-  demostracion("pantalon-azul-con-pinzas", "Pantalón Azul con Pinzas", CANADON, "Pantalones", opciones([["40", "42"], precio(44900)], [["44"], precio(46500)]),
-    "Azul medio, con dos pinzas adelante y cintura con pasadores."),
-  demostracion("zapatilla-de-lona-azul", "Zapatilla de Lona Azul", PILCOMAYO, "Calzado", opciones([["38", "39", "40", "41", "42"], precio(52300)]),
-    "Lona azul con suela de goma color miel y cordones negros."),
-  demostracion("sandalia-de-cuero-negra", "Sandalia de Cuero Negra", PILCOMAYO, "Calzado",
-    opciones([["38", "39", "40", "41"], precio(36800, { monto: 31900, hasta: null })]),
-    "Sandalia cerrada de cuero negro, con tira al tobillo y planta acolchada."),
-  demostracion("botin-de-cuero", "Botín de Cuero", PILCOMAYO, "Calzado", opciones([["40", "41", "42", "43", "44"], precio(71400)]),
+    "Teñida en degradé de naranja a amarillo, de manga corta y cuello redondo."),
+  demostracion("pantalon-gris-de-vestir", "Pantalón Gris de Vestir", CANADON, "Pantalones", opciones([["38", "40", "42", "44"], precio(38700)]),
+    "Gris con microcuadros, de corte clásico y botamanga prolija."),
+  demostracion("pantalon-marron-de-gabardina", "Pantalón Marrón de Gabardina", CANADON, "Pantalones",
+    opciones([["40", "42"], precio(44900)], [["44"], precio(46500)]),
+    "Gabardina color tierra de tiro alto, con botones de metal y bolsillos al frente."),
+  demostracion("botin-marron-con-cordones", "Botín Marrón con Cordones", PILCOMAYO, "Calzado", opciones([["38", "39", "40", "41", "42"], precio(78400)]),
+    "Cuero marrón engrasado, con cordones y suela de goma negra, para todo el año."),
+  demostracion("botin-de-cuero-con-elastico", "Botín de Cuero con Elástico", PILCOMAYO, "Calzado", opciones([["40", "41", "42", "43", "44"], precio(71400)]),
     "Cuero engrasado con laterales elásticos y suela de goma, para la obra y para el campo."),
-  demostracion("cinto-de-cuero-oscuro", "Cinto de Cuero Oscuro", YACARE, "Accesorios", opciones([["90 cm", "100 cm"], precio(16700)]),
-    "Cuero marrón oscuro con costuras a tono y hebilla de metal."),
-  demostracion("gorra-de-visera-plana", "Gorra de Visera Plana", "", "Accesorios", opciones([[""], precio(9800)]),
-    "Algodón celeste con visera plana y ajuste atrás."),
+  demostracion("sandalia-de-cuero-negra", "Sandalia de Cuero Negra", PILCOMAYO, "Calzado",
+    opciones([["36", "37", "38", "39"], precio(36800, { monto: 31900, hasta: null })]),
+    "Sandalia de tiras de cuero negro, con hebillas al tobillo y planta de cuero."),
+  demostracion("sombrero-de-paja", "Sombrero de Paja", "", "Accesorios", opciones([[""], precio(9800)]),
+    "Paja natural tejida, de ala ancha y cinta al tono, para el sol de enero."),
+  demostracion("bolso-de-cuero-marron", "Bolso de Cuero Marrón", YACARE, "Accesorios", opciones([["Chico"], precio(38900)], [["Grande"], precio(46500)]),
+    "Cuero curtido a mano, con dos bolsillos al frente y bandolera ajustable."),
 ];
 
 /** La foto de un producto de demostración: la fija del muestrario, con su texto alternativo. */
@@ -207,7 +208,7 @@ export const seccionesDeMuestraDeComercios: SeccionesDeComercios = {
     accion: WHATSAPP,
     mensajeDeConsulta: MENSAJE_DE_CONSULTA,
     textos: TEXTOS_DE_LA_FICHA,
-    productos: ["Zapatilla de Lona Azul", "Remera Lapacho Amarillo", "Pantalón Azul con Pinzas", "Sandalia de Cuero Negra"].map((nombre) => armado(porNombre(nombre))),
+    productos: ["Botín Marrón con Cordones", "Remera Azul Estampada", "Pantalón Marrón de Gabardina", "Sandalia de Cuero Negra"].map((nombre) => armado(porNombre(nombre))),
   },
   promociones: {
     id: "promociones",
@@ -267,7 +268,7 @@ export const seccionesDeMuestraDeComercios: SeccionesDeComercios = {
     titulo: "Adentro de la tienda",
     fotos: [
       { imagen: foto(3, "Perchas con camisas de lino en el fondo del local"), leyenda: "Las camisas, al fondo" },
-      { imagen: foto(4, "Pared con zapatillas de lona ordenadas por talle"), leyenda: "La pared del calzado, por talle" },
+      { imagen: foto(4, "Pared con botines y sandalias ordenados por talle"), leyenda: "La pared del calzado, por talle" },
       { imagen: foto(5, "Cintos de cuero colgados de un clavo"), leyenda: null },
       { imagen: foto(6, "Bolsas de papel con pedidos listos para retirar"), leyenda: "Pedidos listos para retirar" },
       { imagen: foto(1, "Vidriera de la tienda de noche"), leyenda: "La vidriera en diciembre" },
@@ -280,7 +281,7 @@ export const seccionesDeMuestraDeComercios: SeccionesDeComercios = {
     titulo: "Lo que cuentan los que ya compraron",
     testimonios: [
       {
-        cita: "Pedí las zapatillas por WhatsApp un martes y el jueves ya las estaba usando. Me las guardaron con mi talle.",
+        cita: "Pedí los botines por WhatsApp un martes y el jueves ya los estaba usando. Me los guardaron con mi talle.",
         nombre: "Graciela M.",
         rol: "Docente, barrio San Miguel",
         destacado: true,
@@ -322,7 +323,7 @@ export const seccionesDeMuestraDeComercios: SeccionesDeComercios = {
     titulo: "Lo que más nos preguntan",
     items: [
       { pregunta: "¿Puedo cambiar un talle?", respuesta: "Sí, dentro de los siete días y con la etiqueta puesta. Escribinos por WhatsApp y lo coordinamos." },
-      { pregunta: "¿Las zapatillas son de cuero?", respuesta: "Las de lona son de tela, y las sandalias, los botines y los cintos, de cuero curtido. Cada ficha lo dice." },
+      { pregunta: "¿Los botines son de cuero?", respuesta: "Los botines, las sandalias y los bolsos son de cuero curtido, y las remeras, de algodón. Cada ficha lo dice." },
       { pregunta: "¿Mandan al interior?", respuesta: "Mandamos por encomienda a Clorinda, El Colorado y Pirané. Para otras localidades, escribinos." },
     ],
   },
@@ -376,7 +377,7 @@ export const seccionesMinimasDeComercios: SeccionesDeComercios = {
     mensajeDeConsulta: "Hola, quiero {producto}.",
     textos: { ...TEXTOS_DEL_CATALOGO, todos: "Todos", verMas: "Más", sinResultados: "Nada.", verLaFicha: "Ficha", presentacion: "Talle", contador: "{n}", contadorDeUno: "Uno" },
     ayuda: null,
-    productos: [armado(porNombre("Gorra de Visera Plana"))],
+    productos: [armado(porNombre("Sombrero de Paja"))],
   },
   destacados: {
     id: "destacados",
@@ -387,7 +388,7 @@ export const seccionesMinimasDeComercios: SeccionesDeComercios = {
     accion: WHATSAPP,
     mensajeDeConsulta: "Hola, quiero {producto}.",
     textos: TEXTOS_DE_LA_FICHA,
-    productos: [armado(porNombre("Remera Básica Blanca"))],
+    productos: [armado(porNombre("Remera Gris Claro"))],
   },
   promociones: {
     id: "promociones",
@@ -493,7 +494,7 @@ const MAXIMO_DE_HORARIOS = 7;
  * Un producto con cada texto en el tope de la colección de productos (nombre 60, marca 40, categoría 30, descripción 200 y cada
  * etiqueta 20) y sus seis opciones, con promoción: el caso más largo que una sección tiene que dibujar. Sin datos de perfume.
  */
-const NOMBRE_MAXIMO = aLargo("Remera Lapacho Amarillo edición de verano", 60);
+const NOMBRE_MAXIMO = aLargo("Remera Azul Estampada edición de verano", 60);
 const CASA_MAXIMA = aLargo("Tejidos del Alto de Formosa", 40);
 const CATEGORIA_MAXIMA = aLargo("Ropa de verano para la familia", 30);
 
@@ -503,7 +504,7 @@ function productoMaximo(id: number): Producto {
     nombre: NOMBRE_MAXIMO,
     casa: CASA_MAXIMA,
     categoria: CATEGORIA_MAXIMA,
-    descripcion: aLargo("Algodón suave en el amarillo del lapacho, de corte recto y manga corta, para los días de calor", 200),
+    descripcion: aLargo("Algodón suave en azul intenso, de corte recto y manga corta, para los días de calor", 200),
     genero: null,
     familia: null,
     notas: { salida: null, corazon: null, fondo: null },
@@ -512,7 +513,7 @@ function productoMaximo(id: number): Producto {
       precio: precio(118900 + n * 1000, { monto: 99900 + n * 1000, hasta: "2027-01-31" }),
     })),
     ...structuredClone(SIN_DATOS_DE_PERFUME),
-    imagen: { url: `/muestrario/comercios/${PRODUCTOS_DE_DEMOSTRACION_DE_COMERCIOS[id % PRODUCTOS_DE_DEMOSTRACION_DE_COMERCIOS.length]!.slug}.webp`, textoAlternativo: aLargo("Remera Lapacho Amarillo, de Tejidos del Alto", 120) },
+    imagen: { url: `/muestrario/comercios/${PRODUCTOS_DE_DEMOSTRACION_DE_COMERCIOS[id % PRODUCTOS_DE_DEMOSTRACION_DE_COMERCIOS.length]!.slug}.webp`, textoAlternativo: aLargo("Remera Azul Estampada, de Tejidos del Alto", 120) },
     ancla: `remera-${id}`,
   };
 }
@@ -629,7 +630,7 @@ export const seccionesMaximasDeComercios: SeccionesDeComercios = {
     variante: "destacadoYLista",
     titulo: aLargo("Lo que cuentan los que ya compraron acá", 40),
     testimonios: varios(6, (n) => ({
-      cita: aLargo("Pedí las zapatillas por WhatsApp un martes y el jueves ya las estaba usando, porque me las guardaron con mi talle", 260),
+      cita: aLargo("Pedí los botines por WhatsApp un martes y el jueves ya los estaba usando, porque me los guardaron con mi talle", 260),
       nombre: aLargo("Graciela Montiel Paz", 20),
       rol: aLargo("Docente del barrio San Miguel", 30),
       destacado: n === 1,
