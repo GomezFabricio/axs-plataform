@@ -48,19 +48,21 @@ Diseño: `diseño.md`. Decisiones: `decisiones.md`.
 
 ## Cierre
 
-Las nueve tareas del plan están hechas, en la rama `feat/molde-comercios` (de `23c9e0c` a `4e60914`, más el commit de los
-documentos de la tarea 9). Sin subir: push, PR y merge los decide Fabricio.
+Las nueve tareas del plan están hechas, en la rama `feat/molde-comercios` (de `23c9e0c` a `4e60914`, más los documentos y los
+dos arreglos de la tarea 9). Sin subir: push, PR y merge los decide Fabricio.
 
 ### Lo verificado
 
 - **La suite entera** (`pnpm test`) sobre el código final, el de la tarea 8, corrida justo antes de su commit: `cms-client` 500,
   `secciones` 977, el CMS 5736 en 308 archivos, el sitio de Axs 815 (5 saltados, los que piden un build), la aplicación genérica 253,
-  Sabrina 177 y decants 283, todos en verde. La tarea 9 solo cambia documentos.
+  Sabrina 177 y decants 283, todos en verde. Después la tarea 9 sumó los dos arreglos de D24, que solo tocan el CMS.
 - **Perfumes, decants y marca personal no cambian** (D22): el contenido publicado de Perfumería Acosta, decants, Sabrina y Rocío
   Villalba es el mismo antes y después, salvo los cuatro campos nuevos con los valores de hoy; el HTML de las portadas de Acosta,
   decants y Rocío es el mismo; las capturas de Acosta y de decants a 1440 y a 390 dan «Pasa.» con ruido cero; el panel del sitio de
-  Acosta y el de decants se ve igual. Una diferencia en el panel del producto, abajo en «Lo que queda abierto».
-- **Las reglas rotas a propósito** (D23): catorce roturas, una por una; la suite notó trece. La que no, abajo.
+  Acosta y el de decants se ve igual, y el del producto también, después del arreglo del título de «Presentaciones» (D24).
+- **Las reglas rotas a propósito** (D23 y D24): catorce roturas, una por una; la suite notó las catorce (R11, después del test que
+  sumó D24).
+- **La suite del CMS** después de los arreglos de D24: 310 archivos y 5742 tests en verde, con `typecheck` y `lint` del CMS limpios.
 - **El panel de comercios en el navegador** (tarea 4), **el sitio de muestra de comercios** a 1440 y a 390 en sus cuatro paletas, con
   el WhatsApp de un producto con una sola opción (tarea 6) y **el sitio de Axs** con comercios, en el inicio, la página del rubro y el
   bloque de casos a 1440, 1080 y 390 (tarea 8). El bloque de casos se miró también con la paleta oscura (`axsNoche`) a 1440 y a 390
@@ -79,13 +81,9 @@ documentos de la tarea 9). Sin subir: push, PR y merge los decide Fabricio.
 
 ### Lo que queda abierto
 
-- **El título de «Presentaciones» en el panel del producto de perfumes y decants cambió de aspecto** (D22): era el título grande de la
-  lista, con el asterisco negro, y ahora es un rótulo chico de campo con el asterisco rojo. Lo causa el rótulo según el molde de esa
-  lista en `collections/Productos.ts`. Los textos son los mismos; los tests de caracterización comparan textos y no lo ven. Va a la
-  revisión de la rama.
-- **La comprobación propia del `down()` de `comercios_columnas` no tiene un test** (D23, R11): hoy la tanda corre la misma
-  comprobación antes, así que quitarla no cambia nada visible, pero no hay un test «sin la tanda» como el de la migración de los
-  valores.
+Los dos problemas que encontró la verificación (el título de «Presentaciones» en el panel del producto y la comprobación propia del
+`down()` de las columnas sin test) se arreglaron en D24.
+
 - Los límites conocidos de D19 (desde el espacio de Axs, el catálogo nuevo de un comercio arranca con textos de perfume y la categoría
   no se ve al crear un producto; textos fijos de Payload en el panel de comercios).
 

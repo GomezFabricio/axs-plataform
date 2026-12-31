@@ -342,3 +342,28 @@ nota el de la vitrina. **R11 no lo nota la suite:** el `down()` de las columnas 
 la misma comprobación como primera negativa de la tanda, así que sin su propia llamada sigue negándose igual. La llamada propia solo
 cuenta si la tanda no corre, y para esta migración no hay un test que lo pruebe, como sí lo hay para la de los valores
 (`migracion-comercios-valores-sin-la-tanda.test.ts`). Queda para la revisión de la rama.
+
+## D24: los dos problemas de la verificación, arreglados (tarea 9, 2026-12-31)
+
+**El título de «Presentaciones» en el panel del producto** (D22). Payload dibuja el título de una lista dentro de su `h3`, con el rótulo
+como `span` (`FieldLabel` con `as: "span"`), y así se ve grande y con el asterisco negro. El rótulo según el molde lo reemplazaba por
+un `FieldLabel` sin `as`, que es el `label` chico de un campo, con el asterisco rojo. **Qué:** `textoSegunElMolde` suma la forma
+`titulo`, para el título de una lista: el mismo `Label`, que `TextoSegunElMolde` dibuja como lo hace Payload (`as="span"`). La lista de
+presentaciones la usa; los rótulos de los campos siguen con `rotulo`. **Comprobado:** `tests/unitarios/panel/titulo-de-una-lista.test.ts`
+mira con qué llama el componente a `FieldLabel` (simulado: sin navegador no hay `h3` que medir) en perfumes, decants y comercios, que
+«Casa» sigue siendo un rótulo de campo, y que toda lista del producto y de los bloques con rótulo según el molde lo pide como título y
+ningún otro campo lo hace; falla con el código de antes y al sacar el `as="span"`. Y a mano, como en D22: con la base y la rama
+cargadas de nuevo, el producto de Acosta y el de decants, y el sitio de los dos, dan las mismas medidas y los mismos píxeles salvo la
+hora de «Última modificación» y «Creado» (las dos cargas se hicieron con un minuto de diferencia); el recorte de «Presentaciones» es
+idéntico byte a byte. En comercios dice «Opciones», con la misma forma de título. Capturas en `.superpowers/sdd/capturas/comercios/9/`
+(`panel-presentaciones-base.png`, `panel-presentaciones-rama.png` y `panel-opciones-comercios.png`).
+
+**La comprobación propia del `down()` de las columnas** (D23, R11). **Qué:** `migracion-comercios-columnas-sin-la-tanda.test.ts`, como
+el de los valores: deja en blanco las negativas de la tanda y mira que, sin ellas, la migración baja y vuelve a subir igual cuando nada
+la frena, y que con un producto sin marca se niega con su propio mensaje sin cambiar el esquema. **Comprobado:** en una copia aparte, con
+la llamada propia quitada (R11), el test nuevo falla.
+
+**Corrección de la tabla de D23:** R11 ahora lo nota la suite (1 test de `migracion-comercios-columnas-sin-la-tanda`). Las catorce
+roturas las notó la suite.
+
+**La suite del CMS** después de los dos arreglos: 310 archivos, 5742 tests, en verde; `typecheck` y `lint` del CMS, sin errores.
