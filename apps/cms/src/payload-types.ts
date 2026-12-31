@@ -1176,14 +1176,14 @@ export interface Catalogo {
     verMas: string;
     sinResultados: string;
     consultar: string;
-    salida: string;
-    corazon: string;
-    fondo: string;
+    salida?: string | null;
+    corazon?: string | null;
+    fondo?: string | null;
     cerrar: string;
     /**
      * Encabeza la línea de momentos y estaciones de la ficha. Ej: Para cuándo
      */
-    paraCuando: string;
+    paraCuando?: string | null;
     /**
      * Ya no se usa: el número de botella no se muestra en ningún sitio.
      */
@@ -1191,7 +1191,7 @@ export interface Catalogo {
     /**
      * Va debajo de la foto de prueba. Ej: El decant junto a la botella de la que sale.
      */
-    prueba: string;
+    prueba?: string | null;
     verLaFicha?: string | null;
     presentacion?: string | null;
     piramide?: string | null;
@@ -1320,9 +1320,9 @@ export interface Destacados {
    */
   textos: {
     consultar: string;
-    salida: string;
-    corazon: string;
-    fondo: string;
+    salida?: string | null;
+    corazon?: string | null;
+    fondo?: string | null;
     cerrar: string;
   };
   id?: string | null;

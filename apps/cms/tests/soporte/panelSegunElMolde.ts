@@ -1,5 +1,10 @@
 import type { Field, Option } from "payload";
+import { VARIANTES } from "@axs/cms-client";
+import { Productos } from "@/collections/Productos";
 import { elegirTexto, llevaMarcaDeObligatorio, opcionesDelComponente } from "@/panel/textoSegunElMolde";
+import { CAMPOS_DE_AJUSTES } from "@/secciones/ajustes";
+import { BLOQUES } from "@/secciones/bloques";
+import { tiposDelMolde } from "@/secciones/bloques/comunes";
 
 /**
  * Lo que el panel muestra de unos campos con esos datos, sin navegador (tarea 2 del molde de comercios; la usa también la tarea 4 para
@@ -41,10 +46,10 @@ function textoDe(componente: unknown, fijo: unknown, que: string, datos: Datos):
   return opciones ? [elegirTexto(opciones, datos[opciones.campoDelMolde])] : textoFijo(fijo, que);
 }
 
-function seVe(campo: Field, datos: Datos, hermanos: Datos): boolean {
+function seVe(campo: Field, datos: Datos, hermanos: Datos, bloque?: Datos): boolean {
   const admin = campo.admin as { hidden?: boolean; condition?: (...argumentos: unknown[]) => boolean } | undefined;
   if (admin?.hidden === true) return false;
-  return admin?.condition === undefined || Boolean(admin.condition(datos, hermanos, { blockData: undefined, operation: "update", path: [], user: null }));
+  return admin?.condition === undefined || Boolean(admin.condition(datos, hermanos, { blockData: bloque, operation: "update", path: [], user: null }));
 }
 
 function opcionesQueSeOfrecen(campo: Field, datos: Datos, hermanos: Datos): string[] {
@@ -54,9 +59,10 @@ function opcionesQueSeOfrecen(campo: Field, datos: Datos, hermanos: Datos): stri
   return opciones.flatMap((opcion) => (typeof opcion === "string" ? [opcion] : textoFijo(opcion.label, "el rótulo de una opción")));
 }
 
-function recorrer(campos: readonly Field[], datos: Datos, hermanos: Datos): string[] {
+/** `bloque` es la fila de la sección donde están los campos (lo que Payload da a una condición como `blockData`); fuera de una, nada. */
+function recorrer(campos: readonly Field[], datos: Datos, hermanos: Datos, bloque?: Datos): string[] {
   return campos.flatMap((campo) => {
-    if (!seVe(campo, datos, hermanos)) return [];
+    if (!seVe(campo, datos, hermanos, bloque)) return [];
     const componentes = componentesDe(campo);
     const textos = [
       ...textoDe(componentes["Label"], "label" in campo ? campo.label : undefined, "un rótulo", datos),
@@ -70,30 +76,30 @@ function recorrer(campos: readonly Field[], datos: Datos, hermanos: Datos): stri
     const propios = nombre === undefined ? hermanos : registro(hermanos[nombre]);
     switch (campo.type) {
       case "group":
-        return [...textos, ...recorrer(campo.fields, datos, propios)];
+        return [...textos, ...recorrer(campo.fields, datos, propios, bloque)];
       case "array":
-        return [...textos, ...recorrer(campo.fields, datos, filaDe(nombre === undefined ? undefined : hermanos[nombre]))];
+        return [...textos, ...recorrer(campo.fields, datos, filaDe(nombre === undefined ? undefined : hermanos[nombre]), bloque)];
       case "blocks": {
         // Los bloques que traen los datos, cada uno con su fila como hermanos; sin datos, todos los que se pueden elegir.
         const filas = nombre === undefined ? undefined : hermanos[nombre];
         const conDatos = Array.isArray(filas) && filas.length > 0;
         const bloques = conDatos
           ? filas.flatMap((fila) => {
-              const bloque = campo.blocks.find((candidato) => candidato.slug === registro(fila)["blockType"]);
-              return bloque ? [{ bloque, fila: registro(fila) }] : [];
+              const definicion = campo.blocks.find((candidato) => candidato.slug === registro(fila)["blockType"]);
+              return definicion ? [{ definicion, fila: registro(fila) }] : [];
             })
-          : campo.blocks.map((bloque) => ({ bloque, fila: {} }));
-        return [...textos, ...bloques.flatMap(({ bloque, fila }) => recorrer(bloque.fields, datos, fila))];
+          : campo.blocks.map((definicion) => ({ definicion, fila: {} }));
+        return [...textos, ...bloques.flatMap(({ definicion, fila }) => recorrer(definicion.fields, datos, fila, fila))];
       }
       case "row":
       case "collapsible":
-        return [...textos, ...recorrer(campo.fields, datos, hermanos)];
+        return [...textos, ...recorrer(campo.fields, datos, hermanos, bloque)];
       case "tabs":
         return [
           ...textos,
           ...campo.tabs.flatMap((pestana) => [
             ...textoFijo(pestana.label, "el rótulo de una pestaña"),
-            ...recorrer(pestana.fields, datos, "name" in pestana && pestana.name ? registro(hermanos[pestana.name]) : hermanos),
+            ...recorrer(pestana.fields, datos, "name" in pestana && pestana.name ? registro(hermanos[pestana.name]) : hermanos, bloque),
           ]),
         ];
       default:
@@ -128,4 +134,29 @@ export function obligatoriosDelPanel(campos: Field[], datos: Record<string, unkn
           : [];
     return [...(marcado ? [aqui.join(".")] : []), ...hijos];
   });
+}
+
+/** Lo que el panel muestra en un sitio y en un producto de ese molde, sin repetir un texto (lo repite cada variante de cada sección). */
+export interface PanelDeUnMolde {
+  secciones: string[];
+  ajustes: string[];
+  producto: string[];
+}
+
+/**
+ * El panel de un sitio y de un producto con el molde `molde` (tarea 4 del molde de comercios): los bloques de las secciones que ofrece
+ * el molde, cada una en todas las variantes que existen (con la variante en `blockData`, como la lee Payload: así entran los textos de
+ * la vitrina, que solo se ven con ella), los ajustes del sitio y los campos del producto con el molde de su cliente.
+ */
+export function panelDeUnMolde(molde: string): PanelDeUnMolde {
+  const tipos = tiposDelMolde(molde);
+  const filas = tipos.flatMap((tipo) => (VARIANTES[tipo] as readonly string[]).map((variante) => ({ blockType: tipo, variante, visible: true })));
+  const secciones: Field = { name: "secciones", type: "blocks", blocks: BLOQUES.filter((bloque) => (tipos as string[]).includes(bloque.slug)) };
+  const sitio = { molde, secciones: filas };
+  const sinRepetir = (textos: string[]) => [...new Set(textos)];
+  return {
+    secciones: sinRepetir(textosDelPanel([secciones], sitio)),
+    ajustes: sinRepetir(textosDelPanel(CAMPOS_DE_AJUSTES, sitio)),
+    producto: sinRepetir(textosDelPanel(Productos.fields as Field[], { moldeDelCliente: molde })),
+  };
 }

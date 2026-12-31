@@ -19,10 +19,11 @@ import {
   type SeccionDeCatalogo,
 } from "@axs/cms-client";
 import type { Catalogo } from "../../payload-types";
+import { textoSegunElMolde } from "../../panel/textoSegunElMolde";
 import { aAccion, type ContextoDeArmado } from "../contrato/comunes";
 import { productosDelContexto, soloLoQueTienePrecio } from "../contrato/productos";
 import { bloqueDe, campoTexto } from "./comunes";
-import { TEXTOS_DE_DECANTS, TEXTOS_DE_LA_FICHA, TEXTOS_DE_LA_VITRINA, aTextos, campoTextos, camposDeLaConsulta } from "./deProductos";
+import { TEXTOS_DE_DECANTS, TEXTOS_DE_LA_FICHA, TEXTOS_DE_LA_VITRINA, aTextos, campoTextos, camposDeLaConsulta, vocabularioDelEspacio } from "./deProductos";
 
 const TEXTOS = ["todos", "verMas", "sinResultados", ...TEXTOS_DE_LA_FICHA, ...TEXTOS_DE_DECANTS, ...TEXTOS_DE_LA_VITRINA] as const;
 
@@ -81,16 +82,21 @@ const CONDICIONES_DE_LOS_TEXTOS = Object.fromEntries(TEXTOS_DE_LA_VITRINA.map((t
  * siempre; en comercios, la categoría y la marca) y, además, los que el bloque ya tiene elegidos (F2 del preflight del molde de
  * comercios). Payload aplica este filtro también al validar el guardado: sin los ya elegidos, pasar de molde un sitio con un catálogo
  * (de perfumes a comercios con género y familia, o al revés con la categoría) fallaría con un «selección inválida» que no dice nada.
- * Así un valor guardado sigue valiendo y el armado del contenido decide qué grupos manda.
+ * Así un valor guardado sigue valiendo y el armado del contenido decide qué grupos manda. Cada grupo lleva el nombre que le da el molde
+ * («Marca» donde perfumes dice «Casa»); uno que el molde no nombra, el de siempre.
  */
 function gruposQueSeOfrecen({ data, options, siblingData }: { data: unknown; options: SelectField["options"]; siblingData: unknown }): SelectField["options"] {
-  const delMolde: readonly string[] = vocabularioDeProducto((data as { molde?: unknown } | undefined)?.molde).gruposDeFiltrosQueSeOfrecen;
+  const vocabulario = vocabularioDeProducto((data as { molde?: unknown } | undefined)?.molde);
+  const delMolde: readonly string[] = vocabulario.gruposDeFiltrosQueSeOfrecen;
   const elegidos = (siblingData as { gruposDeFiltros?: unknown } | undefined)?.gruposDeFiltros;
   const yaElegidos: readonly unknown[] = Array.isArray(elegidos) ? elegidos : [];
-  return options.filter((opcion) => {
-    const valor = typeof opcion === "string" ? opcion : opcion.value;
-    return delMolde.includes(valor) || yaElegidos.includes(valor);
-  });
+  const etiquetas: Readonly<Record<string, string | undefined>> = vocabulario.etiquetasDeLosFiltros;
+  return options
+    .filter((opcion) => {
+      const valor = typeof opcion === "string" ? opcion : opcion.value;
+      return delMolde.includes(valor) || yaElegidos.includes(valor);
+    })
+    .map((opcion) => (typeof opcion === "string" || etiquetas[opcion.value] === undefined ? opcion : { ...opcion, label: etiquetas[opcion.value]! }));
 }
 
 /**
@@ -106,7 +112,9 @@ const CAMPO_GRUPOS_DE_FILTROS: SelectField = {
   required: true,
   // Un `select` de varias opciones no tiene `maxRows` en Payload: el tope lo hace cumplir la regla de cada guardado.
   custom: { maximoDeOpciones: MAXIMO_DE_GRUPOS_DE_FILTROS },
-  defaultValue: [...GRUPOS_DE_FILTROS_DE_PARTIDA],
+  // Los de partida son los del molde del sitio del espacio (`vocabularioDelEspacio`): género y familia salvo en comercios, que arranca con
+  // la categoría y la marca. En el espacio de Axs, sin sitio, los de siempre.
+  defaultValue: async ({ req }) => [...(await vocabularioDelEspacio(req)).gruposDeFiltrosDePartida],
   options: GRUPOS_DE_FILTROS.map((grupo) => ({ label: ETIQUETAS_DE_LOS_FILTROS[grupo], value: grupo })),
   filterOptions: gruposQueSeOfrecen,
   admin: {
@@ -114,6 +122,10 @@ const CAMPO_GRUPOS_DE_FILTROS: SelectField = {
     description: "De uno a tres, en el orden en que se ven. Un grupo con un solo valor distinto no se muestra.",
   },
 };
+
+/** La descripción de siempre de la opción de la presentación sin precio; un molde sin datos de perfume la dice con sus palabras. */
+const DESCRIPCION_DE_LAS_PRESENTACIONES_SIN_PRECIO =
+  "Si no la mostrás, un perfume que no tiene ninguna presentación con precio tampoco se ve. En el sitio de decants vale para todo el sitio (promociones, combos y demás); en los otros sitios, solo para el catálogo.";
 
 /**
  * Qué hace el catálogo con una presentación que no tiene monto. «A consultar» es lo de siempre; «No mostrarla» la saca, y saca
@@ -128,8 +140,13 @@ const CAMPO_PRESENTACIONES_SIN_PRECIO: SelectField = {
   defaultValue: "aConsultar",
   options: PRESENTACIONES_SIN_PRECIO.map((opcion) => ({ label: ETIQUETAS_DE_LAS_PRESENTACIONES_SIN_PRECIO[opcion], value: opcion })),
   admin: {
-    description:
-      "Si no la mostrás, un perfume que no tiene ninguna presentación con precio tampoco se ve. En el sitio de decants vale para todo el sitio (promociones, combos y demás); en los otros sitios, solo para el catálogo.",
+    description: DESCRIPCION_DE_LAS_PRESENTACIONES_SIN_PRECIO,
+    components: textoSegunElMolde({
+      campoDelMolde: "molde",
+      como: "descripcion",
+      conDatosDePerfume: DESCRIPCION_DE_LAS_PRESENTACIONES_SIN_PRECIO,
+      sinDatosDePerfume: "Si no la mostrás, un producto que no tiene ninguna opción con precio tampoco se ve.",
+    }),
   },
 };
 

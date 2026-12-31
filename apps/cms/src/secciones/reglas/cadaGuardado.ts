@@ -5,13 +5,14 @@ import {
   GRUPOS_DE_FILTROS,
   MENSAJE_ENLACE_INVALIDO,
   MOLDES,
+  elMoldeTieneDatosDePerfume,
   vocabularioDeProducto,
   type ClaveMolde,
   type GrupoDeFiltro,
   type Molde,
   type TipoDeSeccion,
 } from "@axs/cms-client";
-import { ENUM_DE_ICONO, PARTE_DEL_CAMPO, PARTE_DEL_CAMPO_EN_LA_VARIANTE, validarEnlace } from "../bloques/comunes";
+import { ENUM_DE_ICONO, PARTE_DEL_CAMPO, PARTE_DEL_CAMPO_EN_LA_VARIANTE, moldeDelDocumento, validarEnlace } from "../bloques/comunes";
 import { reglasDeAxsAlGuardar } from "./axs";
 import { reglaDelMaterial } from "./lujo";
 import { recorrerCampos } from "./recorrer";
@@ -251,6 +252,16 @@ export function incumplimientosDeLasPromociones(datos: Record<string, unknown>, 
 }
 
 /**
+ * El mensaje de un texto que le falta su marcador (`custom.mensajeDelMarcador`): el de siempre, o el de `custom.mensajeDelMarcadorSinDatosDePerfume`
+ * si el molde del documento no tiene datos de perfume (el contador dice «productos» en comercios). Lo elige el servidor con el molde del
+ * documento que se guarda, nunca el panel.
+ */
+function mensajeDelMarcador(custom: Record<string, unknown>, datos: Record<string, unknown>): string {
+  const sinDatosDePerfume = custom["mensajeDelMarcadorSinDatosDePerfume"];
+  return String(typeof sinDatosDePerfume === "string" && !elMoldeTieneDatosDePerfume(moldeDelDocumento(datos)) ? sinDatosDePerfume : custom["mensajeDelMarcador"]);
+}
+
+/**
  * Reglas 7, 8 y 9, campo por campo (la 8 también pide la dirección de una acción de enlace). La regla 7 mira todo `select`, no solo los de íconos: Payload no
  * valida un borrador y cada `select` es un tipo enumerado de la base, así que un valor que no es una
  * opción llega a Postgres y la respuesta es un 500. Los de íconos conservan su mensaje.
@@ -285,7 +296,7 @@ function reglasDeLosCampos(datos: Record<string, unknown>, campos: Field[], bloq
     // Un texto que tiene que llevar un marcador (`{numero}`): el que escribió algo sin él se rechaza; lo que todavía no se escribió
     // no incumple (un borrador puede quedar a medias, y al publicar lo pide Payload).
     if (campo.type === "text" && typeof campo.custom?.["marcadorObligatorio"] === "string" && hayTexto(valor) && !(valor as string).includes(campo.custom["marcadorObligatorio"])) {
-      incumplimientos.push({ ruta, mensaje: String(campo.custom["mensajeDelMarcador"]), regla: "campo" });
+      incumplimientos.push({ ruta, mensaje: mensajeDelMarcador(campo.custom, datos), regla: "campo" });
     }
     // Un texto que tiene que ser una parte de otro campo de su sección (el énfasis de la portada, parte del título): escrito igual, y solo
     // en la variante en que el panel lo muestra. Lo que todavía no se escribió no incumple; un título que falta no lo contiene.

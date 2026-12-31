@@ -23,6 +23,7 @@ import {
   crearProducto,
   crearSitio,
   obtenerPayloadDeTest,
+  peticionDeSistema,
   subirMedio,
 } from "../soporte/fabricas";
 import { erroresDe, esperarRechazo, guardarBorrador, publicar, seccionesDe, type Seccion } from "../soporte/guardadoDeSitios";
@@ -173,7 +174,7 @@ describe("los campos del catálogo: se ven solo en la vitrina, con su texto de p
     }
   });
 
-  it("cada texto de la vitrina nace con el de partida, es obligatorio salvo la fuente y la leyenda, y tiene su tope (DP13)", () => {
+  it("cada texto de la vitrina nace con el de partida, es obligatorio salvo la fuente y la leyenda, y tiene su tope (DP13)", async () => {
     const topes: Record<(typeof TEXTOS_DE_LA_VITRINA)[number], number> = {
       verLaFicha: 24,
       presentacion: 24,
@@ -189,9 +190,13 @@ describe("los campos del catálogo: se ven solo en la vitrina, con su texto de p
       contador: 40,
       contadorDeUno: 40,
     };
+    // Los que cambian con el molde del sitio del espacio (el contador dice «productos» en comercios) nacen de una función; en el espacio
+    // de Axs, sin sitio, el de siempre.
+    const req = await peticionDeSistema();
     for (const nombre of TEXTOS_DE_LA_VITRINA) {
       const campo = campoDe(textosDe("catalogo"), nombre) as Field & { required?: boolean; maxLength?: number; defaultValue?: unknown };
-      expect(campo.defaultValue, nombre).toBe(TEXTOS_DE_PARTIDA_DEL_CATALOGO[nombre]);
+      const nacido = typeof campo.defaultValue === "function" ? await campo.defaultValue({ req, user: null, locale: undefined }) : campo.defaultValue;
+      expect(nacido, nombre).toBe(TEXTOS_DE_PARTIDA_DEL_CATALOGO[nombre]);
       expect(campo.maxLength, nombre).toBe(topes[nombre]);
       expect(campo.required, nombre).toBe(nombre !== "fuenteDeLaPiramide" && nombre !== "etiquetaLeyenda");
     }
