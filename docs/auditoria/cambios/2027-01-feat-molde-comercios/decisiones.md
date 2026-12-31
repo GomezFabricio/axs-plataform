@@ -175,3 +175,27 @@ sin personas ni texto con esa licencia.
 Quedan dos cosas para Fabricio, que son de gusto y no de licencia: la remera gris conserva la etiqueta genérica del cuello («The
 Basics»), y la remera azul lleva una estampa en italiano de un barrio de Génova; la sandalia está sobre una alfombra. Cambiar una foto
 es reemplazar el archivo.
+
+## D17: corrección de D16: dos fotos todavía mostraban una marca (2026-12-31)
+
+**Qué:** D16 decía que ninguna foto mostraba la marca de un fabricante y llamaba «genérica» a la etiqueta de la remera gris. Era falso
+en dos fotos, y la revisión lo encontró:
+- **Botín de Cuero con Elástico** (`botin-de-cuero-con-elastico`): es una bota Blundstone (la descripción del archivo en Commons dice
+  «Blundstone brand») y la lengüeta lleva el texto en relieve y un número de modelo.
+- **Remera Gris Claro** (`remera-gris-claro`): la etiqueta del cuello decía «THE BASICS» con el logo de C&A, una marca propia de una
+  cadena, no una etiqueta genérica.
+
+**Qué se hizo:** la remera gris sigue con la misma foto (NordWood Themes, CC0, la de D16) pero con otro recorte, de debajo del cuello
+para abajo, de modo que la etiqueta no se ve; el resto de la foto no se toca. El botín se reemplazó por otra foto, que cambió el
+producto: **Zapato de Cuero Marrón** (`zapato-de-cuero-marron`), una foto CC0 sin personas ni texto, y se borró
+`botin-de-cuero-con-elastico.webp`. Los demás productos y fotos de D16 quedan como estaban; se miraron de nuevo a 1200 px y ninguna
+muestra una marca ni un logo. En el mismo
+paso se corrigió el texto alternativo de la galería, que todavía decía «Cintos» (el cinto se había reemplazado por un bolso).
+
+| Producto (slug) | Archivo de Commons | Autoría | Licencia |
+|---|---|---|---|
+| Zapato de Cuero Marrón (`zapato-de-cuero-marron`) | [Brown leather boots on a wood floor (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Brown_leather_boots_on_a_wood_floor_(Unsplash).jpg) | Radek Skrzypczak | CC0 |
+| Remera Gris Claro (`remera-gris-claro`) | la misma de D16 ([Clothing flatlay (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Clothing_flatlay_(Unsplash).jpg)), otro recorte | NordWood Themes | CC0 |
+
+La remera gris queda como una foto del tejido plegado, sin la forma completa de la prenda: es lo que deja un recorte limpio. Si
+Fabricio prefiere una foto entera de una remera sin marca, hay que buscar otra.

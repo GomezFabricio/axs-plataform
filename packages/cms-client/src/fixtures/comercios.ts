@@ -118,8 +118,8 @@ export const PRODUCTOS_DE_DEMOSTRACION_DE_COMERCIOS: readonly ProductoDeDemostra
     "Gabardina color tierra de tiro alto, con botones de metal y bolsillos al frente."),
   demostracion("botin-marron-con-cordones", "Botín Marrón con Cordones", PILCOMAYO, "Calzado", opciones([["38", "39", "40", "41", "42"], precio(78400)]),
     "Cuero marrón engrasado, con cordones y suela de goma negra, para todo el año."),
-  demostracion("botin-de-cuero-con-elastico", "Botín de Cuero con Elástico", PILCOMAYO, "Calzado", opciones([["40", "41", "42", "43", "44"], precio(71400)]),
-    "Cuero engrasado con laterales elásticos y suela de goma, para la obra y para el campo."),
+  demostracion("zapato-de-cuero-marron", "Zapato de Cuero Marrón", PILCOMAYO, "Calzado", opciones([["40", "41", "42", "43", "44"], precio(71400)]),
+    "Cuero marrón lustrado, con cordones y costuras a la vista, para la oficina y para salir."),
   demostracion("sandalia-de-cuero-negra", "Sandalia de Cuero Negra", PILCOMAYO, "Calzado",
     opciones([["36", "37", "38", "39"], precio(36800, { monto: 31900, hasta: null })]),
     "Sandalia de tiras de cuero negro, con hebillas al tobillo y planta de cuero."),
@@ -269,7 +269,7 @@ export const seccionesDeMuestraDeComercios: SeccionesDeComercios = {
     fotos: [
       { imagen: foto(3, "Perchas con camisas de lino en el fondo del local"), leyenda: "Las camisas, al fondo" },
       { imagen: foto(4, "Pared con botines y sandalias ordenados por talle"), leyenda: "La pared del calzado, por talle" },
-      { imagen: foto(5, "Cintos de cuero colgados de un clavo"), leyenda: null },
+      { imagen: foto(5, "Bolsos de cuero colgados de un clavo"), leyenda: null },
       { imagen: foto(6, "Bolsas de papel con pedidos listos para retirar"), leyenda: "Pedidos listos para retirar" },
       { imagen: foto(1, "Vidriera de la tienda de noche"), leyenda: "La vidriera en diciembre" },
     ],
@@ -443,7 +443,7 @@ export const seccionesMinimasDeComercios: SeccionesDeComercios = {
     fotos: [
       { imagen: foto(3, "Perchas"), leyenda: null },
       { imagen: foto(4, "Calzado"), leyenda: null },
-      { imagen: foto(5, "Cintos"), leyenda: null },
+      { imagen: foto(5, "Bolsos"), leyenda: null },
     ],
   },
   testimonios: {
