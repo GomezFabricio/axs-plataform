@@ -313,6 +313,16 @@ describe("las vistas de altas", () => {
 /* ------------------------------------------------------------------------------------- la alta de Axs */
 
 describe("«Nueva alta»", () => {
+  it("la pantalla ofrece los rubros en el orden del alta: Marca personal, Comercio y Perfumería", async () => {
+    const formulario = elementos(await ver(NuevaAlta, dueno, { segmentos: ["altas", "nueva"] })).find((elemento) => (elemento.type as { name?: string }).name === "FormularioDeNuevaAlta");
+
+    expect(formulario?.props["rubros"]).toEqual([
+      { valor: "marcaPersonal", etiqueta: TEXTOS.rubros.marcaPersonal },
+      { valor: "comercios", etiqueta: TEXTOS.rubros.comercios },
+      { valor: "perfumes", etiqueta: TEXTOS.rubros.perfumes },
+    ]);
+  });
+
   it("nueva alta crea el cliente y el sitio y muestra el enlace una vez", async () => {
     const antes = { altas: await contar("altas"), clientas: await contar("clientas"), sitios: await contar("sitios") };
 
