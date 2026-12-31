@@ -83,3 +83,10 @@ Fabricio; el diseño las resuelve así (ver `diseño.md`, 5.2, 5.3, 5.7 y 5.8):
 - **Bañado** entra (D4).
 - **La ficha** de comercios usa `#producto/` y la reserva "producto"; perfumes y decants siguen con
   `#perfume/`.
+
+## D11: Fabricio aprueba el diseño (2026-12-31)
+
+Ante la pregunta de si aprobaba el diseño, con la lista de lo decidido por el diseño (paletas, categoría,
+perfumerías como caso de comercios, tres rubros en el alta, la tienda de ropa de ejemplo): "Si".
+**Qué:** el diseño queda aprobado y se arma el plan. Las marcas `[a confirmar por Fabricio]` de D4 a D8
+quedan aprobadas en esta respuesta. **Por qué:** se le mostraron una por una antes de preguntar.

@@ -1,7 +1,7 @@
 # Molde de comercios
 
 **Tipo:** feat
-**Estado:** diseño escrito, esperando la aprobación de Fabricio (2026-12-31)
+**Estado:** diseño aprobado por Fabricio (2026-12-31, D11); plan escrito, esperando su aprobación
 **Nivel de ceremonia:** Completo
 **Estructural:** true (suma un molde genérico y un rubro, con su migración de valores; el producto
 deja de exigir datos de perfume en los sitios de comercios)
