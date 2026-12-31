@@ -96,3 +96,49 @@ quedan aprobadas en esta respuesta. **Por qué:** se le mostraron una por una an
 Ante el plan de nueve tareas y sus decisiones DP7 (Archivo y Libre Franklin), DP8 (Tienda Costanera) y
 los productos de ejemplo sin fotos: "si". **Qué:** el plan queda aprobado, con esas tres decisiones, y
 se ejecuta con sub-agentes (implementador, revisión por tarea, revisión final de la rama).
+
+## D13: los productos de ejemplo de comercios, buscados en la web (2026-12-31)
+
+Antes de escribirlos se buscaron en la web, como los de perfumerías (D71 de ese proyecto): las tres marcas (Taller Guaicurú, Paso
+Formoseño, Algodonera Clorinda) y los seis nombres no dan ningún negocio ni producto. **Qué:** un nombre se cambió:
+«Bermuda Estero Bellaco» pasó a **«Bermuda Cañada Seca»**, porque Bellaco Adventure es una marca de ropa que vende una bermuda, y
+«Bellaco» a secas es el nombre de esa marca. Los otros cinco quedan como los pedía el plan. **Por qué:** un producto con nombre de
+ejemplo no se publica, así que ningún cliente puede llamar así a uno suyo; mejor que no se parezca a una marca que existe.
+
+## D14: lo que el sitio de comercios hace con el molde de un sitio que todavía no existe (2026-12-31)
+
+**Qué:** los seis productos de ejemplo se crean antes de que se guarde el sitio, en su misma transacción, y las reglas de `productos`
+que dependen del molde (la marca, el nombre de las opciones, el género y la familia, los datos de perfume) leen el molde del sitio del
+cliente **de la base**: para esa lectura el cliente todavía no tiene sitio y sus productos se juzgaban como los de perfumes (la gorra
+sin marca y sin nombre de opción, y todos sin género, se rechazaban). El hook de la plantilla le anota a la petición el molde del
+sitio que va a guardar (`secciones/moldeDelSitioQueNace.ts`, en `req.context`) mientras crea los productos, y lo saca al terminar. Lo
+lee solo `moldeDelSitioDelCliente`, solo para el cliente del sitio que nace y solo mientras dura esa creación. **Por qué:** `req.context`
+lo llena únicamente el código del servidor: un pedido HTTP no puede escribirlo, así que «el molde de las reglas sale siempre de la
+base» sigue valiendo para todo lo que viene de afuera. La alternativa, crear los productos después de guardar el sitio, obligaba a
+guardarlo dos veces (y a crear una versión de más) para poner los destacados.
+
+## D15: las fotos de los diez productos de demostración de comercios (2026-12-31)
+
+**Qué:** WebP de 1200 px de lado mayor y hasta 150 KB, una por producto, de Wikimedia Commons, en
+`sites/genericos/public/muestrario/comercios/<slug>.webp`. Todas son de licencia libre para uso comercial; las de CC BY y CC BY-SA piden
+nombrar al autor y la licencia, y esta tabla es esa mención. Ninguna muestra personas. Se redimensionaron y se pasaron a WebP; no se
+retocaron. **Por qué estas:** las pidió el plan con licencia libre y sin personas, y estas son fotos de producto sobre fondo liso o
+sobre el piso; el resto de los resultados eran fotos de gente o con la marca de un fabricante a toda pantalla. El producto de
+demostración toma el nombre de lo que muestra la foto (una remera amarilla, un pantalón azul con pinzas): la foto manda.
+
+| Producto | Archivo de Commons | Autoría | Licencia |
+|---|---|---|---|
+| Remera Lapacho Amarillo | [T-shirt (AM 2002.94.1.1-1).jpg](https://commons.wikimedia.org/wiki/File:T-shirt_(AM_2002.94.1.1-1).jpg) | Auckland Museum | CC BY 4.0 |
+| Remera Manga Larga Oliva | [Onderhemd, legergroen, lange mouw - Vrijheidsmuseum Groesbeek 3.1.244.jpg](https://commons.wikimedia.org/wiki/File:Onderhemd,_legergroen,_lange_mouw_-_Vrijheidsmuseum_Groesbeek_3.1.244.jpg) | Chris Booms (Vrijheidsmuseum Groesbeek) | CC BY 4.0 |
+| Remera Básica Blanca | [T-shirt, netball (AM 2017.66.37-4).jpg](https://commons.wikimedia.org/wiki/File:T-shirt,_netball_(AM_2017.66.37-4).jpg) | Auckland Museum | CC BY 4.0 |
+| Pantalón de Gabardina | [Broek , U.S. khaki - Vrijheidsmuseum Groesbeek 3.1.383.jpg](https://commons.wikimedia.org/wiki/File:Broek_,_U.S._khaki_-_Vrijheidsmuseum_Groesbeek_3.1.383.jpg) | Chris Booms (Vrijheidsmuseum Groesbeek) | CC BY 4.0 |
+| Pantalón Azul con Pinzas | [Broek, donker blauw - Vrijheidsmuseum Groesbeek 3.1.275.jpg](https://commons.wikimedia.org/wiki/File:Broek,_donker_blauw_-_Vrijheidsmuseum_Groesbeek_3.1.275.jpg) | Chris Booms (Vrijheidsmuseum Groesbeek) | CC BY 4.0 |
+| Zapatilla de Lona Azul | [Dr Martens Delray shoes.jpg](https://commons.wikimedia.org/wiki/File:Dr_Martens_Delray_shoes.jpg) | Nick-D | CC BY-SA 4.0 |
+| Sandalia de Cuero Negra | [02018 0149 Herren-Leder-Trekkingsandalen.jpg](https://commons.wikimedia.org/wiki/File:02018_0149_Herren-Leder-Trekkingsandalen.jpg) | Silar | CC BY-SA 4.0 |
+| Botín de Cuero | [AustralianElasticSidedBoots.JPG](https://commons.wikimedia.org/wiki/File:AustralianElasticSidedBoots.JPG) | User AYArktos (Wikipedia en inglés) | Dominio público |
+| Cinto de Cuero Oscuro | [Cinturón de cuero y hebilla Londres, 2015.JPG](https://commons.wikimedia.org/wiki/File:Cintur%C3%B3n_de_cuero_y_hebilla_Londres,_2015.JPG) | Benjamín Núñez González | CC BY-SA 4.0 |
+| Gorra de Visera Plana | [Blue baseball cap on wooden table.jpg](https://commons.wikimedia.org/wiki/File:Blue_baseball_cap_on_wooden_table.jpg) | Will Daan | CC BY-SA 3.0 |
+
+Quedan dos cosas para Fabricio: las remeras y los pantalones son fotos de objetos de museo (la remera amarilla lleva un emblema
+chico y una cinta métrica al borde), y la gorra y la zapatilla traen un fondo que no es de estudio. Si prefiere otras, se
+cambian por el archivo sin tocar nada más (el nombre del archivo es el `slug` del producto).

@@ -1,5 +1,6 @@
 import type { Ajustes, RubroDeAxs, SeccionDe } from "../tipos";
 import { PLANTILLA_AXS } from "./axs/plantilla";
+import { PLANTILLA_COMERCIOS } from "./comercios/plantilla";
 import type { ClaveMoldeVigente, TipoDeAxs, TipoDeCatalogo } from "./claves";
 import type { TipoDeDecants } from "./decants/claves";
 import { PLANTILLA_DECANTS } from "./decants/plantilla";
@@ -10,7 +11,8 @@ import type { ProductoDeEjemplo } from "./perfumes/productosDeEjemplo";
 import { esTextoAReemplazar, type TextoAReemplazar } from "./reemplazar";
 
 export { reemplazar, type TextoAReemplazar } from "./reemplazar";
-export { PRODUCTOS_DE_EJEMPLO_PERFUMES, type ProductoDeEjemplo } from "./perfumes/productosDeEjemplo";
+export { PRODUCTOS_DE_EJEMPLO_PERFUMES, type ProductoDeEjemplo, type ProductoDeEjemploDePerfumes } from "./perfumes/productosDeEjemplo";
+export { PRODUCTOS_DE_EJEMPLO_COMERCIOS } from "./comercios/productosDeEjemplo";
 
 /**
  * La plantilla de un molde (diseño, sección 7): las secciones y los ajustes con que nace un sitio, con sus textos de
@@ -94,7 +96,7 @@ export interface Plantilla {
    */
   nombreProvisorio?: string;
   /**
-   * Los productos con que nace el sitio, si el molde muestra productos (el de perfumes, D49 del molde de perfumerías): el CMS los
+   * Los productos con que nace el sitio, si el molde muestra productos (el de perfumes, D49 del molde de perfumerías, y el de comercios): el CMS los
    * crea al crear el sitio, solo si el cliente no tiene ninguno, y destaca los tres primeros. Sin foto y de ejemplo: no llegan
    * al público y no dejan publicar mientras estén activos.
    */
@@ -229,6 +231,7 @@ export const PLANTILLAS: Readonly<Partial<Record<ClaveMoldeVigente, Plantilla>>>
   perfumes: PLANTILLA_PERFUMES,
   decants: PLANTILLA_DECANTS,
   axs: PLANTILLA_AXS,
+  comercios: PLANTILLA_COMERCIOS,
 };
 
 /**
@@ -253,7 +256,7 @@ function textosDeLosEjemplos(): { casas: Set<string>; descripciones: Set<string>
     textosDeLosEjemplosArmados = {
       casas: new Set(ejemplos.map((ejemplo) => ejemplo.casa.trim())),
       descripciones: new Set(ejemplos.map((ejemplo) => ejemplo.descripcion.trim())),
-      notas: new Set(ejemplos.flatMap((ejemplo) => Object.values(ejemplo.notas).map((nota) => nota.trim()))),
+      notas: new Set(ejemplos.flatMap((ejemplo) => Object.values(ejemplo.notas ?? {}).map((nota) => nota.trim()))),
     };
   }
   return textosDeLosEjemplosArmados;

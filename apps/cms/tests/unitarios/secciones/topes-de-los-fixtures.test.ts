@@ -1,7 +1,7 @@
 import type { Block } from "payload";
 import { describe, expect, it } from "vitest";
-import { TIPOS_DE_CATALOGO, TIPOS_DE_DECANTS, type Seccion } from "@axs/cms-client";
-import { seccionesMaximas, seccionesMaximasDeDecants, seccionesMaximasDePerfumes } from "@axs/cms-client/fixtures";
+import { MOLDES, TEXTOS_DE_DATOS_DE_PERFUME, TIPOS_DE_CATALOGO, TIPOS_DE_DECANTS, type Seccion } from "@axs/cms-client";
+import { seccionesMaximas, seccionesMaximasDeComercios, seccionesMaximasDeDecants, seccionesMaximasDePerfumes } from "@axs/cms-client/fixtures";
 import { Productos } from "@/collections/Productos";
 import { BLOQUES } from "@/secciones/bloques";
 import { aFormaDePayload, conTopes, type ConTope } from "../../soporte/formaDePayload";
@@ -79,8 +79,8 @@ describe("los fixtures máximos y los topes de los bloques", () => {
       notasSimples: [1, 2, 3].map(() => ({ nota: "n".repeat(24) })),
       paraCuando: { frase: "f".repeat(60) },
       numeroDeBotella: "B1234567",
-      // La categoría es de comercios (tarea 1 del molde de comercios): un perfume la trae nula, y los fixtures de comercios llegan en la
-      // tarea 5. Hasta entonces se prueba acá, llena hasta su tope.
+      // La categoría es de comercios: un perfume la trae nula. Se llena acá para que el tope de la colección se pruebe con este producto
+      // también; el producto máximo de comercios se prueba abajo, con los campos que ese molde muestra.
       categoria: "c".repeat(30),
     };
     const topes = conTopes(Productos.fields, await aFormaDePayload(producto, () => 1), "producto");
@@ -91,6 +91,50 @@ describe("los fixtures máximos y los topes de los bloques", () => {
 
     expect(topes.map((tope) => tope.ruta)).toContain("producto.notas.fondo");
     expect(topes.map((tope) => tope.ruta)).toContain("producto.presentaciones.5.etiqueta");
+    expect(distintos).toEqual([]);
+  });
+
+  it("los fixtures máximos de comercios: cada texto en su tope y cada lista en su maxRows, y vacíos los textos de datos de perfume", async () => {
+    const distintos: string[] = [];
+    const dePerfume = new Set<string>(TEXTOS_DE_DATOS_DE_PERFUME);
+    const tiposDeComercios = Object.keys(seccionesMaximasDeComercios);
+    expect(tiposDeComercios.sort()).toEqual(Object.keys(MOLDES.comercios.tipos).sort());
+    for (const tipo of tiposDeComercios) {
+      const seccion = seccionesMaximasDeComercios[tipo as keyof typeof seccionesMaximasDeComercios] as Seccion;
+      const { id: _id, tipo: _tipo, ...datos } = seccion;
+      for (const tope of conTopes(bloqueDe(tipo).fields, await aFormaDePayload(datos, () => 1), tipo)) {
+        if (ARMADOS_POR_AXS.includes(tope.ruta)) continue;
+        if (tope.clase === "texto") {
+          // En un molde sin datos de perfume el contrato manda vacíos estos textos (DP3): su tope no se prueba, sí que lleguen vacíos.
+          if (/\.textos\./.test(tope.ruta) && dePerfume.has(tope.ruta.split(".").pop()!)) {
+            if (tope.valor !== "") distintos.push(`${tope.ruta}: tendría que ir vacío`);
+          } else if (tope.maximo === undefined) distintos.push(`${tope.ruta}: sin maxLength`);
+          else {
+            const largo = typeof tope.valor === "string" ? tope.valor.length : "nada";
+            if (largo !== tope.maximo) distintos.push(`${tope.ruta}: ${largo} en lugar de ${tope.maximo}`);
+          }
+        } else if (tope.maximo !== undefined) {
+          const filas = Array.isArray(tope.filas) ? tope.filas.length : "nada";
+          if (filas !== tope.maximo) distintos.push(`${tope.ruta}: ${filas} filas en lugar de ${tope.maximo}`);
+        }
+      }
+    }
+
+    expect(distintos).toEqual([]);
+  });
+
+  it("el producto máximo de los fixtures de comercios está en los topes de la colección de productos, en los campos que ese molde muestra", async () => {
+    const topes = conTopes(Productos.fields, await aFormaDePayload(seccionesMaximasDeComercios.catalogo.productos[0]!, () => 1), "producto");
+    const queMuestraComercios = (ruta: string) => /^producto\.(nombre|casa|categoria|descripcion|presentaciones(\.\d+\.etiqueta)?)$/.test(ruta);
+    const delMolde = topes.filter((tope) => queMuestraComercios(tope.ruta));
+    const distintos = delMolde.flatMap((tope): string[] => {
+      if (tope.clase === "texto") return typeof tope.valor === "string" && tope.valor.length === tope.maximo ? [] : [`${tope.ruta}: ${String(tope.valor)}`];
+      return Array.isArray(tope.filas) && tope.filas.length === tope.maximo ? [] : [`${tope.ruta}: filas`];
+    });
+
+    expect(delMolde.map((tope) => tope.ruta)).toEqual(
+      expect.arrayContaining(["producto.nombre", "producto.casa", "producto.categoria", "producto.descripcion", "producto.presentaciones", "producto.presentaciones.5.etiqueta"]),
+    );
     expect(distintos).toEqual([]);
   });
 

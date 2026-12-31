@@ -131,6 +131,15 @@ describe("el proxy de la aplicación genérica", () => {
     expect(unstable_doesMiddlewareMatch({ config, url: "/s/ana" })).toBe(true);
     expect(unstable_doesMiddlewareMatch({ config, url: "/favicon.ico" })).toBe(true);
   });
+
+  it("una foto de los productos de muestra de comercios no pasa por el proxy", async () => {
+    const { config } = await proxyCon();
+
+    expect(unstable_doesMiddlewareMatch({ config, url: "/muestrario/comercios/remera-lapacho-amarillo.webp" })).toBe(false);
+    // Solo esa carpeta: el muestrario sigue pasando por el proxy.
+    expect(unstable_doesMiddlewareMatch({ config, url: "/muestrario" })).toBe(true);
+    expect(unstable_doesMiddlewareMatch({ config, url: "/muestrario/comercios" })).toBe(true);
+  });
 });
 
 /**

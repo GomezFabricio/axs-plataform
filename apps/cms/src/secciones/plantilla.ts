@@ -12,6 +12,7 @@ import { maximoDeProductos } from "../globals/Parametros";
 import { peticionDelSistema } from "../permisos/actorDeSistema";
 import { idDeRelacion } from "../permisos/persona";
 import { enFormaDePayload, esRegistro } from "./formaDePayload";
+import { conElMoldeDelSitioQueNace } from "./moldeDelSitioQueNace";
 
 /**
  * Un sitio nuevo nace de la plantilla de su molde (diseño, sección 7). Lo usa hoy Axs al crear el sitio desde el panel y
@@ -76,10 +77,12 @@ function productoEnFormaDePayload(producto: ProductoDeEjemplo, clienta: number):
   return {
     nombre: producto.nombre,
     casa: producto.casa,
+    categoria: producto.categoria ?? null,
     descripcion: producto.descripcion,
-    genero: producto.genero,
-    familia: producto.familia,
-    notas: { ...producto.notas },
+    // Un producto de comercios no trae datos de perfume: lo que falta nace nulo.
+    genero: producto.genero ?? null,
+    familia: producto.familia ?? null,
+    notas: { salida: producto.notas?.salida ?? null, corazon: producto.notas?.corazon ?? null, fondo: producto.notas?.fondo ?? null },
     presentaciones: producto.presentaciones.map(({ etiqueta, precio }) => ({ etiqueta, precio: { ...precio } })),
     imagen: null,
     activo: true,
@@ -125,15 +128,19 @@ async function ponerLosProductosDeEjemplo(req: PayloadRequest, datos: Registro, 
   }
   const delSistema = peticionDelSistema(req);
   const ids: number[] = [];
-  for (const producto of productos.slice(0, entran)) {
-    const creado = await req.payload.create({
-      collection: "productos",
-      data: productoEnFormaDePayload(producto, clienta) as never,
-      overrideAccess: true,
-      req: delSistema,
-    });
-    ids.push(creado.id);
-  }
+  // El sitio todavía no está en la base: las reglas de los productos que dependen del molde (la marca, el género, los datos de perfume)
+  // juzgan con el del sitio que se va a guardar.
+  await conElMoldeDelSitioQueNace(req, clienta, datos["molde"], async () => {
+    for (const producto of productos.slice(0, entran)) {
+      const creado = await req.payload.create({
+        collection: "productos",
+        data: productoEnFormaDePayload(producto, clienta) as never,
+        overrideAccess: true,
+        req: delSistema,
+      });
+      ids.push(creado.id);
+    }
+  });
   if (destacados) destacados["productos"] = ids.slice(0, DESTACADOS_DE_EJEMPLO);
 }
 
@@ -150,7 +157,7 @@ async function ponerLosProductosDeEjemplo(req: PayloadRequest, datos: Registro, 
  * guardado juzgan el sitio ya lleno. Corre después del acceso de campo (que Payload resuelve antes de los hooks de la
  * colección), así que escribe `generacion` también cuando quien crea no podría.
  *
- * Si la plantilla trae productos de ejemplo (la de perfumes), los crea acá, antes de que corran las reglas de cada guardado, en
+ * Si la plantilla trae productos de ejemplo (la de perfumes y la de comercios), los crea acá, antes de que corran las reglas de cada guardado, en
  * la misma transacción (`ponerLosProductosDeEjemplo`).
  */
 export const llenarConLaPlantilla: CollectionBeforeChangeHook = async ({ data, operation, req }) => {

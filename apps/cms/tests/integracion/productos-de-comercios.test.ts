@@ -395,14 +395,14 @@ describe("el molde de un sitio no pasa a uno que pide la marca o el nombre de ca
 
   it("con todos los productos con marca y nombre, pasa a decants y a perfumes", async () => {
     const { clienta, sitio } = await clienteDe("comercios");
-    const producto = await crearProducto(clienta, { ...SIN_GENERO, casa: "Taller Guaicurú" });
+    const producto = await crearProducto(clienta, { ...SIN_GENERO, casa: "Marca de prueba" });
     await payload.db.drizzle.execute(sql`UPDATE productos SET genero = 'unisex', familia = 'floral' WHERE id = ${producto.id}`);
 
     const enDecants = await conElMoldeCambiado("decants", { minimoDeVisibles: 3 }, () => cambiarElMolde(sitio, "decants", clienta));
     expect(enDecants.molde).toBe("decants");
     // Otro sitio de comercios con el mismo producto (el de otro cliente), a perfumes.
     const { clienta: otra, sitio: otro } = await clienteDe("comercios");
-    const suyo = await crearProducto(otra, { ...SIN_GENERO, casa: "Taller Guaicurú" });
+    const suyo = await crearProducto(otra, { ...SIN_GENERO, casa: "Marca de prueba" });
     await payload.db.drizzle.execute(sql`UPDATE productos SET genero = 'unisex', familia = 'floral' WHERE id = ${suyo.id}`);
     expect((await cambiarElMolde(otro, "perfumes", otra)).molde).toBe("perfumes");
   });

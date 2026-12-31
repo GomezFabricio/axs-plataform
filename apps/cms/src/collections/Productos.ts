@@ -36,6 +36,7 @@ import { idDeRelacion } from "../permisos/persona";
 import { campoImagen, campoPrecio } from "../secciones/bloques/comunes";
 import { datosDePerfumeNuevos } from "../secciones/datosDePerfume";
 import { elMoldePermiteProductosSinGenero } from "../secciones/generoYFamilia";
+import { moldeDelSitioQueNace } from "../secciones/moldeDelSitioQueNace";
 import { incumplimientosDeLasPromociones } from "../secciones/reglas/cadaGuardado";
 import {
   asignarClientaAlCrear,
@@ -254,19 +255,7 @@ export const generoYFamiliaSegunElMolde: CollectionBeforeChangeHook = async ({ d
   if (!faltaElGenero && !faltaLaFamilia) return data;
 
   const clienta = idDeRelacion(producto["clienta"]);
-  if (clienta !== undefined) {
-    const { docs } = await req.payload.find({
-      collection: "sitios",
-      where: { clienta: { equals: clienta } },
-      select: { molde: true },
-      depth: 0,
-      limit: 1,
-      pagination: false,
-      overrideAccess: true,
-      req,
-    });
-    if (elMoldePermiteProductosSinGenero(docs[0]?.molde)) return data;
-  }
+  if (clienta !== undefined && elMoldePermiteProductosSinGenero(await moldeDelSitioDelCliente(req, clienta))) return data;
   const errors = [
     ...(faltaElGenero ? [{ message: MENSAJE_GENERO, path: "genero" }] : []),
     ...(faltaLaFamilia ? [{ message: MENSAJE_FAMILIA, path: "familia" }] : []),
@@ -276,10 +265,14 @@ export const generoYFamiliaSegunElMolde: CollectionBeforeChangeHook = async ({ d
 
 /**
  * El molde del sitio del cliente, leído de la base con la petición de la operación (misma transacción) y sin acceso: es una
- * comprobación del dato. Un cliente sin sitio, o sin cliente, da `undefined`. Lo usan las reglas de la marca y de la etiqueta.
+ * comprobación del dato. Un cliente sin sitio, o sin cliente, da `undefined`. Lo usan las reglas del género y la familia, la marca, la
+ * etiqueta y los datos de perfume. La única excepción es el producto de ejemplo que nace con su sitio (`moldeDelSitioQueNace`).
  */
 async function moldeDelSitioDelCliente(req: PayloadRequest, clienta: number | undefined): Promise<unknown> {
   if (clienta === undefined) return undefined;
+  // Un producto de ejemplo que nace con su sitio: el sitio todavía no está en la base y el hook de la plantilla anotó su molde.
+  const queNace = moldeDelSitioQueNace(req, clienta);
+  if (queNace) return queNace.molde;
   const { docs } = await req.payload.find({
     collection: "sitios",
     where: { clienta: { equals: clienta } },

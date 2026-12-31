@@ -10,6 +10,7 @@ import {
   esTipoDeLujo,
   reemplazar,
   rutasAReemplazar,
+  textosDeEjemploDelProducto,
   textosQueSiguenDeEjemplo,
   type ClaveMoldeVigente,
   type DatosDeSitioNuevo,
@@ -86,7 +87,7 @@ function textosDeLaSeccion(plantilla: Plantilla, tipo: string): Array<{ ruta: st
 
 describe("la plantilla de cada molde", () => {
   it("la plantilla tiene una sección por tipo del molde, menos las de lujo, y cumple el contrato después de aplicarla", () => {
-    expect(Object.keys(PLANTILLAS)).toEqual(["marcaPersonal", "perfumes", "decants", "axs"]);
+    expect(Object.keys(PLANTILLAS)).toEqual(["marcaPersonal", "perfumes", "decants", "axs", "comercios"]);
     for (const [clave, plantilla] of Object.entries(PLANTILLAS) as Array<[ClaveMoldeVigente, Plantilla]>) {
       const molde = MOLDES[clave];
       expect(plantilla.molde).toBe(clave);
@@ -420,5 +421,15 @@ describe("textosQueSiguenDeEjemplo", () => {
 
     expect(conOtroNombre.map(({ ruta }) => ruta)).not.toContain(`secciones.${indice}.titulo`);
     expect(conOtroNombre.map(({ ruta }) => ruta)).not.toContain("seo.titulo");
+  });
+});
+
+describe("textosDeEjemploDelProducto", () => {
+  it("un producto sin marca no cuenta como texto de ejemplo", () => {
+    // La gorra de ejemplo de comercios no tiene marca: la marca vacía de un producto no es la de un ejemplo, ni mantiene su ejemplo al
+    // producto de otro cliente que tampoco la tenga.
+    expect(textosDeEjemploDelProducto({ casa: "", descripcion: "Una descripción propia.", notas: null })).toEqual([]);
+    expect(textosDeEjemploDelProducto({ casa: "   ", descripcion: null, notas: null })).toEqual([]);
+    expect(textosDeEjemploDelProducto({ casa: null, descripcion: null, notas: null })).toEqual([]);
   });
 });

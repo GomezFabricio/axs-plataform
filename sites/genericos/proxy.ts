@@ -108,7 +108,7 @@ export function proxy(pedido: NextRequest): NextResponse {
 
 /**
  * Pasa todo menos lo que Next sirve por su cuenta (`/_next/`) y los archivos de `public/` (las fotos del muestrario y las de
- * los productos de muestra): el proxy corre antes que `public/`, así que se los deja afuera por su ruta. Una exclusión por
+ * los productos de muestra, de perfumes y de comercios): el proxy corre antes que `public/`, así que se los deja afuera por su ruta. Una exclusión por
  * extensión dejaría `/robots.txt` y `/sitemap.xml` sin reescribir al slug, en 404 (D49).
  */
-export const config = { matcher: "/((?!_next/|muestrario/foto-|muestrario/perfumes/).*)" };
+export const config = { matcher: "/((?!_next/|muestrario/foto-|muestrario/perfumes/|muestrario/comercios/).*)" };
