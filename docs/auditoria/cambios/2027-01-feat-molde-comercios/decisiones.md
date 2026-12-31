@@ -90,3 +90,9 @@ Ante la pregunta de si aprobaba el diseño, con la lista de lo decidido por el d
 perfumerías como caso de comercios, tres rubros en el alta, la tienda de ropa de ejemplo): "Si".
 **Qué:** el diseño queda aprobado y se arma el plan. Las marcas `[a confirmar por Fabricio]` de D4 a D8
 quedan aprobadas en esta respuesta. **Por qué:** se le mostraron una por una antes de preguntar.
+
+## D12: Fabricio aprueba el plan (2026-12-31)
+
+Ante el plan de nueve tareas y sus decisiones DP7 (Archivo y Libre Franklin), DP8 (Tienda Costanera) y
+los productos de ejemplo sin fotos: "si". **Qué:** el plan queda aprobado, con esas tres decisiones, y
+se ejecuta con sub-agentes (implementador, revisión por tarea, revisión final de la rama).
