@@ -607,7 +607,11 @@ export interface Producto {
   /**
    * La marca del perfume.
    */
-  casa: string;
+  casa?: string | null;
+  /**
+   * Por ejemplo, «Remeras», «Calzado» o «Cortes». Sirve para filtrar el catálogo.
+   */
+  categoria?: string | null;
   descripcion?: string | null;
   /**
    * Hasta tres notas, como «ciruela» o «cacao». Se ven en la tarjeta y arriba en la ficha.
@@ -641,7 +645,7 @@ export interface Producto {
     /**
      * Por ejemplo, «100 ml» o «Decant 10 ml».
      */
-    etiqueta: string;
+    etiqueta?: string | null;
     precio?: {
       /**
        * Sin centavos. Si lo dejás vacío, el sitio dice que es a consultar.
@@ -1101,7 +1105,7 @@ export interface Catalogo {
   /**
    * De uno a tres, en el orden en que se ven. Un grupo con un solo valor distinto no se muestra.
    */
-  gruposDeFiltros: ('genero' | 'familia' | 'casa' | 'momento' | 'estacion')[];
+  gruposDeFiltros: ('genero' | 'familia' | 'casa' | 'momento' | 'estacion' | 'categoria')[];
   /**
    * Si no la mostrás, un perfume que no tiene ninguna presentación con precio tampoco se ve. En el sitio de decants vale para todo el sitio (promociones, combos y demás); en los otros sitios, solo para el catálogo.
    */
@@ -2298,7 +2302,8 @@ export interface AxsRubros {
    * Uno por rubro, en el orden en que se ven. Un rubro que no está acá no tiene página.
    */
   rubros: {
-    rubro: 'marcaPersonal' | 'perfumes';
+    rubro: 'marcaPersonal' | 'perfumes' | 'comercios';
+    esUnCasoDe?: ('marcaPersonal' | 'perfumes' | 'comercios') | null;
     nombre: string;
     frase: string;
     /**
@@ -3046,7 +3051,7 @@ export interface Sitio {
   /**
    * Qué secciones, diseños y colores puede usar este sitio. Lo fija Axs.
    */
-  molde: 'sabrina' | 'marcaPersonal' | 'perfumes' | 'casaBenitez' | 'decants' | 'axs';
+  molde: 'sabrina' | 'marcaPersonal' | 'perfumes' | 'casaBenitez' | 'decants' | 'axs' | 'comercios';
   nombre: string;
   secciones?:
     | (
@@ -3946,7 +3951,7 @@ export interface Alta {
   origen: 'sola' | 'axs';
   plan: 'generico' | 'aMedida';
   estado: 'vistaPrevia' | 'pagando' | 'pagada' | 'vencida' | 'descartada' | 'consulta' | 'contactada';
-  rubro?: ('marcaPersonal' | 'perfumes') | null;
+  rubro?: ('marcaPersonal' | 'perfumes' | 'comercios') | null;
   rubroLibre?: string | null;
   nombre?: string | null;
   marca?: string | null;
@@ -4298,6 +4303,7 @@ export interface ProductosSelect<T extends boolean = true> {
   _order?: T;
   nombre?: T;
   casa?: T;
+  categoria?: T;
   descripcion?: T;
   notasSimples?:
     | T
@@ -4748,6 +4754,10 @@ export interface Parametro {
      * Cuántas secciones puede mostrar a la vez. Un cliente suma más con sus lugares adicionales.
      */
     perfumes: number;
+    /**
+     * Cuántas secciones puede mostrar a la vez. Un cliente suma más con sus lugares adicionales.
+     */
+    comercios: number;
   };
   cobros: {
     /**
@@ -4926,7 +4936,7 @@ export interface Parametro {
     /**
      * Qué rubros acepta el alta sola. Tiene que quedar al menos uno.
      */
-    rubrosAbiertos: ('marcaPersonal' | 'perfumes')[];
+    rubrosAbiertos: ('marcaPersonal' | 'perfumes' | 'comercios')[];
     /**
      * Cuántos días se guarda una vista previa sin pagar antes de borrarse.
      */
@@ -5056,6 +5066,7 @@ export interface ParametrosSelect<T extends boolean = true> {
     | {
         marcaPersonal?: T;
         perfumes?: T;
+        comercios?: T;
       };
   cobros?:
     | T

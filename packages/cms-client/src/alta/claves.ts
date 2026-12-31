@@ -83,7 +83,15 @@ export type PaletaDelAlta = "lapacho" | "banado" | "laguna" | "noche" | "azahar"
 export const PALETAS_DEL_ALTA = {
   marcaPersonal: ["lapacho", "banado", "laguna", "noche"],
   perfumes: ["azahar", "iris", "oud"],
+  comercios: ["lapacho", "banado", "laguna", "noche"],
 } as const satisfies Record<ClaveMoldeGenerico, readonly (PaletaDelAlta & ClavePaleta)[]>;
+
+/**
+ * El orden en que el alta muestra los rubros (DP9 del molde de comercios; D7: «Marca personal, Comercio y Perfumería»). No es el de
+ * `CLAVES_DE_MOLDE_GENERICO`, que sigue el de los tipos enumerados de la base y suma cada molde nuevo al final. Son todos los moldes
+ * genéricos, una vez cada uno: un test lo compara con esa lista.
+ */
+export const ORDEN_DE_LOS_RUBROS = ["marcaPersonal", "comercios", "perfumes"] as const satisfies readonly ClaveMoldeGenerico[];
 
 /**
  * El fondo y el acento de cada paleta, los únicos dos valores que el alta necesita. Los valores completos viven en

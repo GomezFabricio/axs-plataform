@@ -86,12 +86,13 @@ const validarMaximoDeProductos: NumberFieldValidation = (valor, opciones) => {
  * Los lugares que tiene un sitio de cada molde genérico cuando nace el global: cuántas secciones puede mostrar a la
  * vez (diseño, sección 4). Es el valor inicial del parámetro `lugaresPorMolde.<molde>`, que después edita Axs.
  */
-export const LUGARES_INICIALES: Readonly<Record<ClaveMoldeGenerico, number>> = { marcaPersonal: 5, perfumes: 6 };
+export const LUGARES_INICIALES: Readonly<Record<ClaveMoldeGenerico, number>> = { marcaPersonal: 5, perfumes: 6, comercios: 6 };
 
 /** Cómo se nombra cada molde genérico en la etiqueta de su parámetro de lugares. */
 const NOMBRES_PARA_LOS_LUGARES: Readonly<Record<ClaveMoldeGenerico, string>> = {
   marcaPersonal: "marca personal",
   perfumes: "perfumería",
+  comercios: "comercio",
 };
 
 /** Lo menos y lo más que puede tener un sitio de este molde: sus visibles mínimos y la cantidad de secciones que ofrece. */
@@ -407,6 +408,7 @@ export const PARAMETROS_NUMERICOS_DEL_ALTA = [
 export const NOMBRES_DE_LOS_RUBROS: Readonly<Record<ClaveMoldeGenerico, string>> = {
   marcaPersonal: "Marca personal",
   perfumes: "Perfumería",
+  comercios: "Comercio",
 };
 
 /** Los rubros abiertos no quedan vacíos. El mensaje va antes que el de Payload, que pide el campo en inglés. */

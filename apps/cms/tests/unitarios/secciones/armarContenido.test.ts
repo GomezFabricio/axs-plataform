@@ -500,6 +500,8 @@ describe("los productos del armado", () => {
       id: 1,
       nombre: "Perfume 1",
       casa: "Velarde",
+      // La categoría es de comercios: fuera de ese molde llega nula (diseño del molde de comercios, 5.2).
+      categoria: null,
       descripcion: null,
       genero: { clave: "unisex", etiqueta: "Unisex" },
       familia: { clave: "citrica", etiqueta: "Cítrica" },

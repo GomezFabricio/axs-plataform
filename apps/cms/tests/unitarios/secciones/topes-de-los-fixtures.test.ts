@@ -79,6 +79,9 @@ describe("los fixtures máximos y los topes de los bloques", () => {
       notasSimples: [1, 2, 3].map(() => ({ nota: "n".repeat(24) })),
       paraCuando: { frase: "f".repeat(60) },
       numeroDeBotella: "B1234567",
+      // La categoría es de comercios (tarea 1 del molde de comercios): un perfume la trae nula, y los fixtures de comercios llegan en la
+      // tarea 5. Hasta entonces se prueba acá, llena hasta su tope.
+      categoria: "c".repeat(30),
     };
     const topes = conTopes(Productos.fields, await aFormaDePayload(producto, () => 1), "producto");
     const distintos = topes.flatMap((tope): string[] => {

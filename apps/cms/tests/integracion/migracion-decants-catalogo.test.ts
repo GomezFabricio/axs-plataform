@@ -126,6 +126,8 @@ describe("la migración del catálogo extendido", () => {
       "molde_axs_valores",
       "bloques_de_axs_1",
       "bloques_de_axs_2",
+      "comercios_valores",
+      "comercios_columnas",
     ]);
   });
 

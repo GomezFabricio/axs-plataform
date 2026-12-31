@@ -92,7 +92,8 @@ const ARMADOS_POR_EL_ENDPOINT: Partial<Record<string, string[]>> = {
   // El giro de la portada (el producto armado y su material) sale de los dos campos que arma Axs, `producto` y `material`.
   portada: ["giro", "producto", "material"],
   // Los lugares de cada rubro los pone el armado con el parámetro de lugares de su molde (sección 11 del diseño del sitio de Axs).
-  axsRubros: ["rubros.lugares"],
+  // «Es un caso de» (molde de comercios) se guarda desde la tarea 1, oculto, y entra al contrato en la tarea 7: hasta entonces no viaja.
+  axsRubros: ["rubros.lugares", "rubros.esUnCasoDe"],
 };
 
 describe("los bloques de las secciones", () => {

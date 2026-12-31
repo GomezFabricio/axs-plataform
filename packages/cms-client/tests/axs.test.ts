@@ -126,8 +126,8 @@ describe("las claves del sitio de Axs", () => {
     }
   });
 
-  it("las claves del molde y de las paletas son las dos nuevas, al final de su lista", () => {
-    expect(CLAVES_DE_MOLDE.at(-1)).toBe("axs");
+  it("las claves del molde y de las paletas son las dos nuevas, al final de su lista (después del molde, solo el de comercios)", () => {
+    expect(CLAVES_DE_MOLDE.slice(-2)).toEqual(["axs", "comercios"]);
     expect(CLAVES_DE_PALETA.slice(-2)).toEqual(["axsDia", "axsNoche"]);
     expect([ETIQUETAS_DE_PALETA.axsDia, ETIQUETAS_DE_PALETA.axsNoche]).toEqual(["Día", "Noche"]);
   });
@@ -160,9 +160,9 @@ describe("el molde axs", () => {
     expect(() => armarMolde({ ...MOLDE_AXS, plan: "generico" })).toThrow("Molde «axs»: el plan no coincide con CLAVES_DE_MOLDE_GENERICO.");
   });
 
-  it("MOLDES.axs es MOLDE_AXS, el último de los moldes", () => {
+  it("MOLDES.axs es MOLDE_AXS, el último de los moldes antes del de comercios", () => {
     expect(MOLDES.axs).toBe(MOLDE_AXS);
-    expect(Object.keys(MOLDES).at(-1)).toBe("axs");
+    expect(Object.keys(MOLDES).slice(-2)).toEqual(["axs", "comercios"]);
   });
 
   it("el molde axs queda igual a la tabla de la sección 7 del diseño: los trece tipos, sus cuatro obligatorias y un mínimo de 6", () => {

@@ -40,6 +40,8 @@ vi.mock("next/font/google", () => ({
   Schibsted_Grotesk: () => ({ variable: "fuente-de-texto" }),
   Bodoni_Moda: () => ({ variable: "fuente-de-titulos-de-perfumes" }),
   Jost: () => ({ variable: "fuente-de-texto-de-perfumes" }),
+  Archivo: () => ({ variable: "fuente-de-titulos-de-comercios" }),
+  Libre_Franklin: () => ({ variable: "fuente-de-texto-de-comercios" }),
 }));
 
 const TOKEN = "datos.firma";

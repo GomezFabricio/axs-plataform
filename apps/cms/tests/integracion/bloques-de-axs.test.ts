@@ -43,7 +43,7 @@ function ipNueva(): string {
 const largo = (maximo: number, base = "a") => base.repeat(maximo);
 
 /** Los lugares de cada molde genérico que trae quien arma, para armar los rubros sin el endpoint. */
-const LUGARES_DE_PRUEBA = { marcaPersonal: 5, perfumes: 6 };
+const LUGARES_DE_PRUEBA = { marcaPersonal: 5, perfumes: 6, comercios: 6 };
 
 /** La sección completa de cada tipo, con esa foto y ese video. */
 const COMPLETAS: Record<(typeof DE_AXS)[number], (foto: number, video: number) => Seccion> = {
@@ -524,7 +524,7 @@ describe("las fotos y el video que se piden solo si la sección se ve (B5)", () 
 describe("los rubros (sección 8.2, D63)", () => {
   it("rubros acepta solo claves de CLAVES_DE_MOLDE_GENERICO: una de un molde a medida se rechaza, también en un borrador", async () => {
     const { sitio, titular, foto } = await sitioDeAxs();
-    expect(Object.fromEntries(CLAVES_DE_MOLDE_GENERICO.map((clave) => [clave, true]))).toEqual({ marcaPersonal: true, perfumes: true });
+    expect(Object.fromEntries(CLAVES_DE_MOLDE_GENERICO.map((clave) => [clave, true]))).toEqual({ marcaPersonal: true, perfumes: true, comercios: true });
 
     const opciones = (campoDe(bloqueDe("axsRubros"), "rubros") as { fields: Field[] }).fields.find((hijo) => "name" in hijo && hijo.name === "rubro");
     expect(opciones).toMatchObject({ type: "select", options: CLAVES_DE_MOLDE_GENERICO.map((clave) => expect.objectContaining({ value: clave })) });
@@ -1078,7 +1078,7 @@ describe("los mapeadores de Axs", () => {
     expect(armados.rubros[1]!.seo.imagen).toBeNull();
     expect(Object.keys(armados.rubros[0]!)).not.toContain("ruta");
     // Los lugares son los del contexto, no un número del mapeador: con otros, salen otros.
-    const conOtros = MAPEADORES.axsRubros(bloqueGuardado("axsRubros"), { ...PUBLICADO, lugaresPorMolde: { marcaPersonal: 7, perfumes: 9 } });
+    const conOtros = MAPEADORES.axsRubros(bloqueGuardado("axsRubros"), { ...PUBLICADO, lugaresPorMolde: { marcaPersonal: 7, perfumes: 9, comercios: 8 } });
     expect(conOtros.rubros.map((rubro) => rubro.lugares)).toEqual([7, 9]);
   });
 

@@ -32,3 +32,4 @@ export {
   type ProductoDeDecants,
   type SeccionesDeDecants,
 } from "./decants";
+export { contenidoDeCostanera } from "./comercios";

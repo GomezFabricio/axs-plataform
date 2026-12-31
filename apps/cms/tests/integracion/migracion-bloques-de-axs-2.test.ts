@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { migrations } from "@/migrations";
 import { COLUMNAS_CON_VALORES_NUEVOS, TABLAS_DE_LAS_SECCIONES_DE_AXS_2 } from "@/migrations/20261229_223201_bloques_de_axs_2";
 import { crearClienta, crearProducto, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
-import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
+import { argumentosDeMigracion, bajarLasDeComercios, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre, subirLasDeComercios } from "../soporte/migraciones";
 
 /**
  * La migración de los rubros, los planes y los legales de Axs (tarea 4 del sitio de Axs): crea las tablas de las tres secciones, con sus
@@ -81,12 +81,12 @@ async function sitioConLaSeccion(tipo: keyof typeof TABLA_DE, variante: string) 
 const VARIANTE_DE = { axsRubros: "filas", axsPlanes: "dosPlanes", axsLegales: "documento" } as const;
 
 describe("la migración de los rubros, los planes y los legales de Axs", () => {
-  it("va después de la de los otros bloques de Axs, y es la última registrada y la primera que baja", () => {
+  it("va después de la de los otros bloques de Axs y antes de las dos del molde de comercios, que bajan antes", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-2)).toEqual(["bloques_de_axs_1", "bloques_de_axs_2"]);
-    expect(migrations.at(-1)?.name).toBe(NOMBRE);
-    expect(NOMBRE > migrations.at(-2)!.name).toBe(true);
+    expect(nombres.slice(-4)).toEqual(["bloques_de_axs_1", "bloques_de_axs_2", "comercios_valores", "comercios_columnas"]);
+    expect(migrations.at(-3)?.name).toBe(NOMBRE);
+    expect(NOMBRE > migrations.at(-4)!.name).toBe(true);
   });
 
   it("la comprobación de los valores mira cada columna que usa el destino de una acción, con los tres que suma", async () => {
@@ -118,9 +118,12 @@ describe("la migración de los rubros, los planes y los legales de Axs", () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
+    // Las de comercios bajan antes y suben después: suman un rubro y una columna a las tablas de los rubros, que esta suelta.
+    await bajarLasDeComercios(argumentos);
     await MIGRACION.down(argumentos);
     const revertido = { destinos: await destinos(), tablas: (await tablas()).filter((tabla) => TABLAS_NUEVAS.test(tabla)) };
     await MIGRACION.up(argumentos);
+    await subirLasDeComercios(argumentos);
 
     for (const destino of DESTINOS_NUEVOS) expect(revertido.destinos).not.toContain(destino);
     expect(revertido.destinos.slice(-8)).toEqual(["decantsCombos", "axsPortada", "axsPanel", "axsAMedida", "axsLujo", "axsCierre", "pasarelaDeProductos", "productoEstrella"]);

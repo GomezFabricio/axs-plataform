@@ -55,21 +55,21 @@ async function unaEntrada(): Promise<() => Promise<void>> {
 
 describe("la migración del registro del contenido borrado", () => {
   it("va después de los pedidos de arrepentimiento y antes de la franja del débito sin autorizar, que baja antes", () => {
-    expect(migrations.at(-14)?.name).toBe(REGISTRO.name);
-    expect(migrations.at(-15)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
-    expect(migrations.at(-13)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
-    expect(migrations.at(-12)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
-    expect(migrations.at(-11)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
-    expect(migrations.at(-10)?.name.endsWith("_parametros_de_altas")).toBe(true);
-    expect(migrations.at(-9)?.name.endsWith("_coleccion_de_altas")).toBe(true);
-    expect(migrations.at(-8)?.name.endsWith("_rediseno_productos")).toBe(true);
-    expect(migrations.at(-7)?.name.endsWith("_rediseno_valores")).toBe(true);
-    expect(migrations.at(-6)?.name.endsWith("_rediseno_portada")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_rediseno_secciones")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_rediseno_contador")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_bloques_de_axs_1")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_bloques_de_axs_2")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_molde_axs_valores")).toBe(true);
+    expect(migrations.at(-16)?.name).toBe(REGISTRO.name);
+    expect(migrations.at(-17)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
+    expect(migrations.at(-15)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
+    expect(migrations.at(-14)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-13)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-12)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-11)?.name.endsWith("_coleccion_de_altas")).toBe(true);
+    expect(migrations.at(-10)?.name.endsWith("_rediseno_productos")).toBe(true);
+    expect(migrations.at(-9)?.name.endsWith("_rediseno_valores")).toBe(true);
+    expect(migrations.at(-8)?.name.endsWith("_rediseno_portada")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_rediseno_secciones")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_rediseno_contador")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_bloques_de_axs_1")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_bloques_de_axs_2")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_molde_axs_valores")).toBe(true);
   });
 
   it("el tipo de la acción suma contenidoBorrado detrás de los que ya tenía", async () => {

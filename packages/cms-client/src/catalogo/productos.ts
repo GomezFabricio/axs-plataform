@@ -55,8 +55,12 @@ export const ETIQUETAS_DE_ESTACION = {
   invierno: "Invierno",
 } as const satisfies Record<EstacionDelAnio, string>;
 
-/** Los grupos por los que se puede filtrar el catálogo, en el orden en que el panel los ofrece. */
-export const GRUPOS_DE_FILTROS = ["genero", "familia", "casa", "momento", "estacion"] as const;
+/**
+ * Los grupos por los que se puede filtrar el catálogo, en el orden en que el panel los ofrece. Es el orden del tipo enumerado de la
+ * base: la categoría (molde de comercios, diseño 5.2) va al final. Qué grupos ofrece un catálogo depende del molde
+ * (`vocabularioDeProducto`).
+ */
+export const GRUPOS_DE_FILTROS = ["genero", "familia", "casa", "momento", "estacion", "categoria"] as const;
 export type GrupoDeFiltro = (typeof GRUPOS_DE_FILTROS)[number];
 
 /**
@@ -70,6 +74,7 @@ export const ETIQUETAS_DE_LOS_FILTROS = {
   casa: "Casa",
   momento: "Momento",
   estacion: "Estación",
+  categoria: "Categoría",
 } as const satisfies Record<GrupoDeFiltro, string>;
 
 /** Cuántos grupos de filtros elige un catálogo como mucho, y cuáles trae por defecto (los de siempre: género y familia). */
@@ -129,6 +134,73 @@ export const TEXTOS_DE_PARTIDA_DEL_CATALOGO = {
   contador: `Se ven ${MARCADOR_DE_LA_CANTIDAD} perfumes`,
   contadorDeUno: "Se ve 1 perfume",
 } as const;
+
+/**
+ * Los textos del catálogo que solo usan los datos de perfume de un producto (DP3 del molde de comercios): las tres capas de la
+ * ficha, «Para cuándo», la botella, la prueba y los de la pirámide y la etiqueta de la vitrina. En un molde sin datos de perfume el
+ * panel no los muestra y el contrato los manda vacíos (nada los dibuja sin esos datos); en perfumes y decants no cambian.
+ */
+export const TEXTOS_DE_DATOS_DE_PERFUME = [
+  "salida",
+  "corazon",
+  "fondo",
+  "paraCuando",
+  "botella",
+  "prueba",
+  "piramide",
+  "botellaEnUso",
+  "salidaCuando",
+  "corazonCuando",
+  "fondoCuando",
+  "fuenteDeLaPiramide",
+  "botellaAyuda",
+  "etiquetaLeyenda",
+] as const;
+
+/**
+ * Lo que cambia según el molde en el producto y en el catálogo (DP2 del molde de comercios): la dirección de la ficha y la palabra de
+ * reserva de su ancla, los rótulos de los filtros, los grupos que el panel ofrece y con los que nace un catálogo, y los textos de
+ * partida del catálogo. Lo elige `vocabularioDeProducto` (en `moldes.ts`, que sabe qué molde no tiene datos de perfume).
+ */
+export interface VocabularioDeProducto {
+  prefijoDeLaFicha: "#perfume/" | "#producto/";
+  reservaDelAncla: "perfume" | "producto";
+  etiquetasDeLosFiltros: Readonly<Partial<Record<GrupoDeFiltro, string>>>;
+  gruposDeFiltrosQueSeOfrecen: readonly GrupoDeFiltro[];
+  gruposDeFiltrosDePartida: readonly GrupoDeFiltro[];
+  textosDePartidaDelCatalogo: Readonly<Record<keyof typeof TEXTOS_DE_PARTIDA_DEL_CATALOGO, string>>;
+}
+
+/** El vocabulario de un molde con datos de perfume (perfumes, decants y todo molde que no declare lo contrario): el de siempre. */
+export const VOCABULARIO_CON_DATOS_DE_PERFUME: VocabularioDeProducto = {
+  prefijoDeLaFicha: "#perfume/",
+  reservaDelAncla: "perfume",
+  etiquetasDeLosFiltros: ETIQUETAS_DE_LOS_FILTROS,
+  gruposDeFiltrosQueSeOfrecen: ["genero", "familia", "casa", "momento", "estacion"],
+  gruposDeFiltrosDePartida: GRUPOS_DE_FILTROS_DE_PARTIDA,
+  textosDePartidaDelCatalogo: TEXTOS_DE_PARTIDA_DEL_CATALOGO,
+};
+
+/**
+ * El vocabulario de un molde sin datos de perfume (comercios): «Marca» donde perfumes dice «Casa», la categoría, la ficha en
+ * `#producto/`, el contador de productos y vacíos los textos que solo usan datos de perfume.
+ */
+export const VOCABULARIO_SIN_DATOS_DE_PERFUME: VocabularioDeProducto = {
+  prefijoDeLaFicha: "#producto/",
+  reservaDelAncla: "producto",
+  etiquetasDeLosFiltros: { categoria: ETIQUETAS_DE_LOS_FILTROS.categoria, casa: "Marca" },
+  gruposDeFiltrosQueSeOfrecen: ["categoria", "casa"],
+  gruposDeFiltrosDePartida: ["categoria", "casa"],
+  textosDePartidaDelCatalogo: {
+    ...TEXTOS_DE_PARTIDA_DEL_CATALOGO,
+    ...Object.fromEntries(
+      TEXTOS_DE_DATOS_DE_PERFUME.filter((clave) => Object.hasOwn(TEXTOS_DE_PARTIDA_DEL_CATALOGO, clave)).map((clave) => [clave, ""]),
+    ),
+    presentacion: "Opción",
+    contador: `Se ven ${MARCADOR_DE_LA_CANTIDAD} productos`,
+    contadorDeUno: "Se ve 1 producto",
+  },
+};
 
 /** Los textos de la vitrina que pueden quedar vacíos: vacíos, no se dibujan (la fuente de la pirámide y la leyenda de la etiqueta). */
 export const TEXTOS_DE_LA_VITRINA_OPCIONALES = ["fuenteDeLaPiramide", "etiquetaLeyenda"] as const;

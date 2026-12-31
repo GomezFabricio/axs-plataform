@@ -73,7 +73,8 @@ export function aProducto(producto: Producto, contexto: ContextoDeArmado): Produ
   const armado = ProductoSchema.safeParse({
     id: producto.id,
     nombre: producto.nombre,
-    casa: producto.casa,
+    // La marca y el nombre de una opción ya no son obligatorios en la colección (molde de comercios): vacíos llegan como texto vacío.
+    casa: producto.casa ?? "",
     descripcion: producto.descripcion || null,
     genero: claveConEtiqueta(producto.genero, etiquetaDeGenero),
     familia: claveConEtiqueta(producto.familia, etiquetaDeFamilia),
@@ -85,7 +86,7 @@ export function aProducto(producto: Producto, contexto: ContextoDeArmado): Produ
       frase: producto.paraCuando?.frase || null,
     },
     presentaciones: (producto.presentaciones ?? []).map((presentacion) => ({
-      etiqueta: presentacion.etiqueta,
+      etiqueta: presentacion.etiqueta ?? "",
       precio: aPrecio(presentacion.precio, contexto.ahora),
     })),
     numeroDeBotella: producto.numeroDeBotella || null,
@@ -96,7 +97,7 @@ export function aProducto(producto: Producto, contexto: ContextoDeArmado): Produ
     // de la de prueba. Nunca silueta: nula si falta, si no está poblada o si es de otro cliente, también en la vista previa.
     imagenDelDecant: aMedioOpcional(producto.imagenDelDecant, contexto.clientaId),
     imagenDelDecantIlustrativa: esFotoIlustrativa(producto.imagenDelDecant, contexto.clientaId),
-    ancla: contexto.anclas?.get(producto.id) ?? anclaDeProducto(producto.casa, producto.nombre),
+    ancla: contexto.anclas?.get(producto.id) ?? anclaDeProducto(producto.casa ?? "", producto.nombre),
   });
   return armado.success ? armado.data : null;
 }

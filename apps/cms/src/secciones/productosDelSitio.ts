@@ -138,7 +138,7 @@ export async function anclasDelSitio(req: PayloadRequest, sitio: { clienta?: num
     overrideAccess: true,
     req,
   });
-  return anclasDeProductos(docs);
+  return anclasDeProductos(docs.map(({ id, casa, nombre }) => ({ id, nombre, casa: casa ?? "" })));
 }
 
 /**

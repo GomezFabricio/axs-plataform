@@ -21,7 +21,12 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
  * vinieron después y suman valores a los mismos tipos: la de esta migración los rearma sin ellos, así que en una reversión de verdad
  * baja después de las dos y sube antes. Van en el orden en que se aplican.
  */
-const POSTERIORES = [...migracionesEntre("_decants_valores", "_decants_valores"), ...migracionesEntre("_molde_axs_valores", "_molde_axs_valores")];
+const POSTERIORES = [
+  ...migracionesEntre("_decants_valores", "_decants_valores"),
+  ...migracionesEntre("_molde_axs_valores", "_molde_axs_valores"),
+  // Las de comercios suman `comercios` al tipo del molde, que las de antes rearman: bajan primero y suben al final.
+  ...migracionesEntre("_comercios_valores", "_comercios_columnas"),
+];
 
 const PALETA = migracionDelTramo(migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"), "_paleta_oscura_de_sabrina");
 

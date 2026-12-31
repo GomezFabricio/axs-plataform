@@ -1,6 +1,7 @@
 import type { Ajustes, ClaveEstilo, ClavePaleta, ContenidoDeSitio, Seccion } from "@axs/cms-client";
 import {
   contenidoDeAcosta,
+  contenidoDeCostanera,
   contenidoDeRocio,
   seccionesDeMuestra,
   seccionesDeMuestraDePerfumes,
@@ -48,6 +49,12 @@ export const MUESTRARIO_POR_MOLDE: Readonly<Record<ClaveMoldeGenerico, { conteni
     },
     ajustes: contenidoDeAcosta.ajustes,
     slug: contenidoDeAcosta.slug,
+  },
+  // Sin secciones hasta que estén los fixtures de comercios (tarea 5 del molde de comercios): el muestrario de comercios da 404.
+  comercios: {
+    contenidos: { muestra: {}, minimo: {}, maximo: {}, sinFotos: {} },
+    ajustes: contenidoDeCostanera.ajustes,
+    slug: contenidoDeCostanera.slug,
   },
 };
 

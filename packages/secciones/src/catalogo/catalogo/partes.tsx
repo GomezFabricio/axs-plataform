@@ -32,10 +32,18 @@ export interface GrupoConOpciones {
   opciones: OpcionDeFiltro[];
 }
 
+/** Un texto libre del producto como valor de un filtro: su escritura sin espacios a los lados y la clave que lo compara. En blanco no es un valor. */
+function opcionDeTexto(texto: string): readonly OpcionDeFiltro[] {
+  const etiqueta = texto.trim();
+  const clave = claveDeComparacion(etiqueta);
+  return clave === "" ? [] : [{ clave, etiqueta }];
+}
+
 /**
  * Los valores de un producto en un grupo, con su etiqueta. El género y la familia son los del contrato (o ninguno: pueden ser
- * nulos); la casa es la escritura del producto sin espacios a los lados, con la clave que la compara sin mayúsculas ni tildes
- * (`claveDeComparacion`); el momento y la estación, los de «para cuándo». Una casa en blanco no es un valor.
+ * nulos); la casa y la categoría (comercios) son la escritura del producto sin espacios a los lados, con la clave que la compara sin
+ * mayúsculas ni tildes (`claveDeComparacion`); el momento y la estación, los de «para cuándo». Una casa o una categoría en blanco, o
+ * una categoría nula, no es un valor.
  */
 function opcionesDelProducto(producto: Producto, grupo: GrupoDeFiltro): readonly OpcionDeFiltro[] {
   switch (grupo) {
@@ -43,15 +51,14 @@ function opcionesDelProducto(producto: Producto, grupo: GrupoDeFiltro): readonly
       return producto.genero === null ? [] : [producto.genero];
     case "familia":
       return producto.familia === null ? [] : [producto.familia];
-    case "casa": {
-      const etiqueta = producto.casa.trim();
-      const clave = claveDeComparacion(etiqueta);
-      return clave === "" ? [] : [{ clave, etiqueta }];
-    }
+    case "casa":
+      return opcionDeTexto(producto.casa);
     case "momento":
       return producto.paraCuando.momentos;
     case "estacion":
       return producto.paraCuando.estaciones;
+    case "categoria":
+      return opcionDeTexto(producto.categoria ?? "");
   }
 }
 

@@ -11,6 +11,7 @@ import type { OpcionesDeLaVidriera } from "./contenido";
 export const RUTA_DE_RUBRO: Readonly<Record<ClaveMoldeGenerico, string>> = {
   marcaPersonal: "marca-personal",
   perfumes: "perfumerias",
+  comercios: "comercios",
 };
 
 /** La dirección de la página de un rubro. */

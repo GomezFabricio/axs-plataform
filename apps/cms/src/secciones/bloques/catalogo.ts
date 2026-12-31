@@ -12,6 +12,7 @@ import {
   PRESENTACIONES_SIN_PRECIO,
   TEXTOS_DE_LA_VITRINA_OPCIONALES,
   TEXTOS_DE_PARTIDA_DEL_CATALOGO,
+  vocabularioDeProducto,
   type Accion,
   type ClaveMoldeVigente,
   type GrupoDeFiltro,
@@ -76,9 +77,26 @@ function campoAyuda(): GroupField {
 const CONDICIONES_DE_LOS_TEXTOS = Object.fromEntries(TEXTOS_DE_LA_VITRINA.map((texto) => [texto, soloEnLaVitrina]));
 
 /**
+ * Los grupos que el panel ofrece en un catálogo: los del molde del sitio (`vocabularioDeProducto`: en perfumes y decants, los de
+ * siempre; en comercios, la categoría y la marca) y, además, los que el bloque ya tiene elegidos (F2 del preflight del molde de
+ * comercios). Payload aplica este filtro también al validar el guardado: sin los ya elegidos, pasar de molde un sitio con un catálogo
+ * (de perfumes a comercios con género y familia, o al revés con la categoría) fallaría con un «selección inválida» que no dice nada.
+ * Así un valor guardado sigue valiendo y el armado del contenido decide qué grupos manda.
+ */
+function gruposQueSeOfrecen({ data, options, siblingData }: { data: unknown; options: SelectField["options"]; siblingData: unknown }): SelectField["options"] {
+  const delMolde: readonly string[] = vocabularioDeProducto((data as { molde?: unknown } | undefined)?.molde).gruposDeFiltrosQueSeOfrecen;
+  const elegidos = (siblingData as { gruposDeFiltros?: unknown } | undefined)?.gruposDeFiltros;
+  const yaElegidos: readonly unknown[] = Array.isArray(elegidos) ? elegidos : [];
+  return options.filter((opcion) => {
+    const valor = typeof opcion === "string" ? opcion : opcion.value;
+    return delMolde.includes(valor) || yaElegidos.includes(valor);
+  });
+}
+
+/**
  * Los grupos por los que filtra el catálogo, de uno a tres y en el orden en que se ven (el del panel es el de la pantalla). Por
  * defecto, los de siempre: género y familia. No se repiten ni son más de tres: Payload no valida un borrador, así que lo hace
- * cumplir la regla de cada guardado (`reglas/cadaGuardado.ts`).
+ * cumplir la regla de cada guardado (`reglas/cadaGuardado.ts`). El panel ofrece los del molde (`gruposQueSeOfrecen`).
  */
 const CAMPO_GRUPOS_DE_FILTROS: SelectField = {
   name: "gruposDeFiltros",
@@ -90,6 +108,7 @@ const CAMPO_GRUPOS_DE_FILTROS: SelectField = {
   custom: { maximoDeOpciones: MAXIMO_DE_GRUPOS_DE_FILTROS },
   defaultValue: [...GRUPOS_DE_FILTROS_DE_PARTIDA],
   options: GRUPOS_DE_FILTROS.map((grupo) => ({ label: ETIQUETAS_DE_LOS_FILTROS[grupo], value: grupo })),
+  filterOptions: gruposQueSeOfrecen,
   admin: {
     isSortable: true,
     description: "De uno a tres, en el orden en que se ven. Un grupo con un solo valor distinto no se muestra.",

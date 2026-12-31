@@ -996,7 +996,7 @@ export const TEXTOS_DEL_PANEL = {
       },
       origenes: { sola: "La persona sola", axs: "Armada por Axs" },
       planes: { generico: "Genérico", aMedida: "A medida" },
-      rubros: { marcaPersonal: "Marca personal", perfumes: "Perfumería" },
+      rubros: { marcaPersonal: "Marca personal", perfumes: "Perfumería", comercios: "Comercio" },
       estado: "Estado",
       origen: "Origen",
       vence: "Vence",

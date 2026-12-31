@@ -95,7 +95,8 @@ describe("cada parámetro del alta nace con su valor inicial", () => {
     const parametros = await parametrosDeAltas(await peticionInterna());
 
     expect(parametros).toMatchObject({ altaSolaAbierta: true, ...INICIALES });
-    expect(parametros.rubrosAbiertos).toEqual(["marcaPersonal", "perfumes"]);
+    // En una base nueva, comercios nace abierto como los otros (diseño del molde de comercios, 5.5).
+    expect(parametros.rubrosAbiertos).toEqual(["marcaPersonal", "perfumes", "comercios"]);
   });
 
   it("las condiciones y cada correo nacen con el texto del código, y su versión es la del texto", async () => {

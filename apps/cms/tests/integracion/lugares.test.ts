@@ -180,6 +180,35 @@ describe("el parámetro lugaresPorMolde", () => {
     expect(await lugaresDeMolde(payload, "marcaPersonal")).toBe(5);
     await fijar(6);
   });
+
+  it("el parámetro de comercios nace en 6 y sus topes salen del molde", async () => {
+    const minimo = MOLDES.comercios.minimoDeVisibles;
+    const maximo = Object.keys(MOLDES.comercios.tipos).length;
+    // Los mismos tipos que perfumes (diseño del molde de comercios, 5.1).
+    expect([minimo, maximo]).toEqual([3, 14]);
+    const mensaje = `Un sitio de este molde necesita entre ${minimo} y ${maximo} lugares.`;
+    const administradora = await crearAdministradorAxs();
+    const fijar = (cantidad: number) =>
+      pedir("POST", "/api/globals/parametros", { como: administradora, json: { lugaresPorMolde: { comercios: cantidad } } });
+
+    expect(LUGARES_INICIALES.comercios).toBe(6);
+    expect(await lugaresDeMolde(payload, "comercios")).toBe(6);
+
+    for (const fuera of [minimo - 1, maximo + 1]) {
+      const respuesta = await fijar(fuera);
+      expect(respuesta.status, String(fuera)).toBe(400);
+      expect(await erroresDe(respuesta)).toEqual([expect.objectContaining({ path: "lugaresPorMolde.comercios", message: mensaje })]);
+    }
+    expect(await lugaresDeMolde(payload, "comercios")).toBe(6);
+
+    for (const dentro of [minimo, maximo]) {
+      expect((await fijar(dentro)).status, String(dentro)).toBe(200);
+      expect(await lugaresDeMolde(payload, "comercios")).toBe(dentro);
+    }
+    // Los de los otros moldes no se movieron.
+    expect([await lugaresDeMolde(payload, "marcaPersonal"), await lugaresDeMolde(payload, "perfumes")]).toEqual([5, 6]);
+    await fijar(6);
+  });
 });
 
 describe("la regla de los lugares al publicar", () => {

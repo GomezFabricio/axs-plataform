@@ -97,6 +97,8 @@ function demostracion(
     slug,
     nombre,
     casa,
+    // La categoría es de comercios: un perfume la trae nula (diseño del molde de comercios, 5.2).
+    categoria: null,
     descripcion,
     genero: { clave: genero, etiqueta: ETIQUETAS_DE_GENERO[genero] },
     familia: { clave: familia, etiqueta: ETIQUETAS_DE_FAMILIA_OLFATIVA[familia] },
@@ -529,6 +531,7 @@ function productoMaximo(id: number): Producto {
     id,
     nombre: NOMBRE_MAXIMO,
     casa: CASA_MAXIMA,
+    categoria: null,
     descripcion: aLargo("Frutal y ácido, con la flor del mburucuyá que trepa los alambrados del barrio", 200),
     genero: { clave: "femenino", etiqueta: ETIQUETAS_DE_GENERO.femenino },
     familia: { clave: "aromatica", etiqueta: ETIQUETAS_DE_FAMILIA_OLFATIVA.aromatica },

@@ -110,6 +110,7 @@ export const TEXTOS_DEL_SITIO = {
         ayuda: {
           marcaPersonal: "Para quien vende su trabajo o su nombre: una nutricionista, una fotógrafa, una profe de pilates.",
           perfumes: "Para quien vende perfumes: el catálogo, los precios y las promociones.",
+          comercios: "Para quien muestra productos o servicios con precio: una tienda de ropa, una zapatería, una barbería.",
         },
       },
       nombre: {
@@ -122,7 +123,7 @@ export const TEXTOS_DEL_SITIO = {
         nombre: "Tu marca",
         pregunta: "¿Cómo se llama tu marca?",
         etiqueta: "Nombre de la marca",
-        ejemplo: { marcaPersonal: "Lucía Benítez Nutrición", perfumes: "Aromas del Pilcomayo" },
+        ejemplo: { marcaPersonal: "Lucía Benítez Nutrición", perfumes: "Aromas del Pilcomayo", comercios: "Calzados del Puerto" },
         usarMiNombre: "Uso mi nombre",
       },
       colores: {

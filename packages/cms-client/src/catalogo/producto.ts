@@ -32,6 +32,11 @@ export const ProductoSchema = z.object({
   id: z.number().int().positive(),
   nombre: z.string(),
   casa: z.string(),
+  /**
+   * La categoría que el cliente le pone a un producto de comercios («Remeras», «Calzado»), con la que filtra el catálogo (diseño del
+   * molde de comercios, 5.2). Nula fuera de comercios y en un contenido armado antes de que existiera: por eso el valor por defecto.
+   */
+  categoria: z.string().nullable().default(null),
   descripcion: z.string().nullable(),
   genero: claveConEtiqueta(GENEROS).nullable(),
   familia: claveConEtiqueta(FAMILIAS_OLFATIVAS).nullable(),

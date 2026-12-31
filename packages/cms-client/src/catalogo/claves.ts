@@ -212,7 +212,7 @@ export type ClaveEstilo = (typeof CLAVES_DE_ESTILO)[number];
  * no se editan, así que el valor sigue en la base y en esta lista, aceptado para leer una fila vieja, pero no tiene molde en `MOLDES`,
  * el panel no lo ofrece y ningún sitio nuevo lo usa (`CLAVES_DE_MOLDE_QUITADAS`).
  */
-export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants", "axs"] as const;
+export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants", "axs", "comercios"] as const;
 export type ClaveMolde = (typeof CLAVES_DE_MOLDE)[number];
 
 /** Los valores de `CLAVES_DE_MOLDE` que quedaron en la base sin molde: aceptados y sin usar. */
@@ -234,8 +234,11 @@ export function esMoldeVigente(clave: unknown): clave is ClaveMoldeVigente {
  * Los moldes del plan genérico (`docs/modelo-de-negocio.md`, sección 2.1): los dibuja la aplicación genérica por su
  * subdominio y no pueden usar una exclusiva. Los demás son a medida. `armarMolde` exige que el `plan` de cada molde
  * coincida con esta lista.
+ *
+ * El orden es el de los tipos enumerados de la base (un molde nuevo va al final: `comercios`, DP9 del molde de comercios). El orden
+ * en que el alta los muestra es otro, `ORDEN_DE_LOS_RUBROS`.
  */
-export const CLAVES_DE_MOLDE_GENERICO = ["marcaPersonal", "perfumes"] as const satisfies readonly ClaveMoldeVigente[];
+export const CLAVES_DE_MOLDE_GENERICO = ["marcaPersonal", "perfumes", "comercios"] as const satisfies readonly ClaveMoldeVigente[];
 export type ClaveMoldeGenerico = (typeof CLAVES_DE_MOLDE_GENERICO)[number];
 
 /**

@@ -21,7 +21,7 @@ import { bloqueDe, campoFotoDeCatalogo, campoTexto } from "../comunes";
 import { aEjemplos, aSeo, campoEjemplos, campoSeo, listaDeAxs } from "./comunes";
 
 /** Cómo se llama cada rubro en el panel: el nombre del molde genérico. */
-const ETIQUETAS_DE_RUBRO = { marcaPersonal: "Marca personal", perfumes: "Perfumería" } as const satisfies Record<(typeof CLAVES_DE_MOLDE_GENERICO)[number], string>;
+const ETIQUETAS_DE_RUBRO = { marcaPersonal: "Marca personal", perfumes: "Perfumería", comercios: "Comercio" } as const satisfies Record<(typeof CLAVES_DE_MOLDE_GENERICO)[number], string>;
 
 /** Las paletas que ofrece algún molde genérico, sin repetir y en el orden de los moldes: lo que puede elegir una muestra. */
 const PALETAS_DE_LOS_RUBROS: readonly ClavePaleta[] = [...new Set(CLAVES_DE_MOLDE_GENERICO.flatMap((molde) => MOLDES[molde].paletas))];
@@ -95,6 +95,15 @@ export const BLOQUE_AXS_RUBROS: Block = bloqueDe("axsRubros", [
         label: "Rubro",
         required: true,
         options: CLAVES_DE_MOLDE_GENERICO.map((clave) => ({ label: ETIQUETAS_DE_RUBRO[clave], value: clave })),
+      },
+      {
+        // Otro rubro de la misma sección dentro de cuya página se muestra este (diseño del molde de comercios, 5.7). Oculto hasta que
+        // el panel, el contrato y el sitio de Axs lo usen (tarea 7).
+        name: "esUnCasoDe",
+        type: "select",
+        label: "Es un caso de",
+        options: CLAVES_DE_MOLDE_GENERICO.map((clave) => ({ label: ETIQUETAS_DE_RUBRO[clave], value: clave })),
+        admin: { hidden: true },
       },
       campoTexto("nombre", "Nombre", 40),
       campoTexto("frase", "Frase", 140),

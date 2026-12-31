@@ -238,6 +238,11 @@ describe("paletas", () => {
     for (const clave of MOLDES.perfumes.paletas) expect(PALETAS[clave], `${clave} no tiene valores`).toBeDefined();
   });
 
+  it("el molde de comercios ofrece las cuatro de marca personal, y las cuatro tienen valores", () => {
+    expect(MOLDES.comercios.paletas).toEqual(["lapacho", "banado", "laguna", "noche"]);
+    for (const clave of MOLDES.comercios.paletas) expect(PALETAS[clave], `${clave} no tiene valores`).toBeDefined();
+  });
+
   it("el contraste pasa AA en cada paleta de un molde genérico (y en las de decants): todo texto sobre todo fondo", () => {
     // WCAG 2.1 AA: 4,5:1 para texto de tamaño normal y 3:1 para el grande. El texto sobre el acento va aparte: el botón del
     // formulario de contacto va sobre el acento; `BotonDeAccion` y la bandera, sobre `acentoTexto`.
@@ -266,7 +271,7 @@ describe("paletas", () => {
     for (const clara of ["lapacho", "azahar", "sabrinaRosa", "sabrinaAlternativa", "decantsBotella", "axsDia"] as const) expect(esOscura(clara), clara).toBe(false);
 
     // Recorre todo molde del catálogo, genérico o a medida: uno que se sume después entra sin tocar el test (D86).
-    expect(CLAVES_DE_LOS_MOLDES).toEqual(expect.arrayContaining(["sabrina", "marcaPersonal", "perfumes", "decants", "axs"]));
+    expect(CLAVES_DE_LOS_MOLDES).toEqual(expect.arrayContaining(["sabrina", "marcaPersonal", "perfumes", "decants", "axs", "comercios"]));
     const sinOscura = CLAVES_DE_LOS_MOLDES.filter((molde) => !MOLDES[molde].paletas.some(esOscura));
     expect(sinOscura).toEqual([]);
   });

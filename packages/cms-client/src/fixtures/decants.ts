@@ -101,6 +101,8 @@ function perfume(
     slug,
     nombre,
     casa,
+    // La categoría es de comercios: un perfume la trae nula (diseño del molde de comercios, 5.2).
+    categoria: null,
     descripcion,
     genero: { clave: genero, etiqueta: ETIQUETAS_DE_GENERO[genero] },
     familia: { clave: familia, etiqueta: ETIQUETAS_DE_FAMILIA_OLFATIVA[familia] },

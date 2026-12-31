@@ -14,6 +14,7 @@ import {
   MAXIMO_DE_NOTAS_SIMPLES,
   MOMENTOS,
   claveDeComparacion,
+  elMoldeTieneDatosDePerfume,
   esNombreDeEjemplo,
   normalizarNumeroDeBotella,
 } from "@axs/cms-client";
@@ -63,6 +64,9 @@ const MENSAJE_CAMBIO_DE_BOTELLA = "Cambiaste el número de botella: subí la fot
 const MENSAJE_PRUEBA_ILUSTRATIVA = "La foto de prueba tiene que ser real. Esa está marcada como ilustrativa.";
 const MENSAJE_GENERO = "Elegí el género del perfume.";
 const MENSAJE_FAMILIA = "Elegí la familia olfativa del perfume.";
+const MENSAJE_CASA = "Escribí la casa del perfume.";
+const MENSAJE_ETIQUETA = "Escribí la etiqueta de la presentación.";
+const MENSAJE_OPCIONES_SIN_NOMBRE = "Con más de una opción, cada una lleva su nombre.";
 const MENSAJE_FRASE_CON_RAYA = "La frase no puede llevar raya larga. Usá un punto, una coma o dos puntos.";
 const DESCRIPCION_DE_LA_FOTO_DE_PRUEBA =
   "La foto del decant junto a la botella de la que sale.";
@@ -77,8 +81,8 @@ const DESCRIPCION_DE_LA_FOTO_DEL_DECANT =
 /** Cómo se cargan las tres capas de la pirámide: la ficha las muestra una por una (DP3 del rediseño de los sitios). */
 const DESCRIPCION_DE_LAS_NOTAS = "Separalas con comas, por ejemplo «Manzana, Canela, Bergamota». La ficha las muestra una por una.";
 
-/** Los topes de los textos (diseño, sección 3 y 6.1). */
-const LARGO = { nombre: 60, casa: 40, descripcion: 200, nota: 80, etiqueta: 20, notaSimple: 24, frase: 60, numeroDeBotella: 8 } as const;
+/** Los topes de los textos (diseño, sección 3 y 6.1; la categoría, diseño del molde de comercios, 5.2). */
+const LARGO = { nombre: 60, casa: 40, categoria: 30, descripcion: 200, nota: 80, etiqueta: 20, notaSimple: 24, frase: 60, numeroDeBotella: 8 } as const;
 
 function errorEnElCampo(req: PayloadRequest, mensaje: string, campo: string): ValidationError {
   return new ValidationError({ errors: [{ message: mensaje, path: campo }], req }, req.t);
@@ -258,6 +262,82 @@ export const generoYFamiliaSegunElMolde: CollectionBeforeChangeHook = async ({ d
   throw new ValidationError({ errors, req }, req.t);
 };
 
+/**
+ * El molde del sitio del cliente, leído de la base con la petición de la operación (misma transacción) y sin acceso: es una
+ * comprobación del dato. Un cliente sin sitio, o sin cliente, da `undefined`. Lo usan las reglas de la marca y de la etiqueta.
+ */
+async function moldeDelSitioDelCliente(req: PayloadRequest, clienta: number | undefined): Promise<unknown> {
+  if (clienta === undefined) return undefined;
+  const { docs } = await req.payload.find({
+    collection: "sitios",
+    where: { clienta: { equals: clienta } },
+    select: { molde: true },
+    depth: 0,
+    limit: 1,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  });
+  return docs[0]?.molde;
+}
+
+/**
+ * Lo que rechazaba `required: true` en un campo de texto (`text` de `payload/shared`): un valor que no hay, nulo o vacío. Los espacios
+ * solos pasaban, y siguen pasando: las reglas que reemplazan a `required` en perfumes y decants rechazan lo mismo (F11 del preflight
+ * del molde de comercios), ni más ni menos.
+ */
+function faltaComoObligatorio(valor: unknown): boolean {
+  return !valor;
+}
+
+/** Un nombre de opción que no dice nada: sin valor, nulo o de puros espacios (solo en comercios, donde la regla es nueva). */
+function sinTexto(valor: unknown): boolean {
+  return typeof valor !== "string" || valor.trim() === "";
+}
+
+/** Las presentaciones del producto resultante: las filas de la lista, o ninguna. */
+function presentacionesDe(producto: Record<string, unknown>): Array<{ etiqueta?: unknown }> {
+  const filas = producto["presentaciones"];
+  return Array.isArray(filas) ? filas.map((fila) => (typeof fila === "object" && fila !== null ? (fila as { etiqueta?: unknown }) : {})) : [];
+}
+
+/**
+ * La marca (el campo `casa`) ya no es obligatoria en la colección (diseño del molde de comercios, 5.2): en un sitio de comercios puede
+ * quedar vacía. En los demás moldes (perfumes y decants) y para un cliente sin sitio sigue siéndolo, con el mensaje
+ * «Escribí la casa del perfume.», y rechaza lo mismo que rechazaba `required` (`faltaComoObligatorio`). Se juzga sobre el producto
+ * resultante, en cada guardado y para todos (también con `overrideAccess` y para el actor de sistema): el molde sale del sitio del
+ * cliente del producto, leído de la base, nunca de lo que llega (`elMoldeTieneDatosDePerfume`). Con la marca puesta no consulta nada.
+ */
+export const marcaSegunElMolde: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const producto = productoResultante(data, originalDoc);
+  if (!faltaComoObligatorio(producto["casa"])) return data;
+  if (!elMoldeTieneDatosDePerfume(await moldeDelSitioDelCliente(req, idDeRelacion(producto["clienta"])))) return data;
+  throw errorEnElCampo(req, MENSAJE_CASA, "casa");
+};
+
+/**
+ * La etiqueta de cada presentación (el nombre de cada opción) ya no es obligatoria en la colección (diseño del molde de comercios,
+ * 5.2). En perfumes, decants y para un cliente sin sitio sigue siéndolo en cada fila, con «Escribí la etiqueta de la presentación.»
+ * en `presentaciones.<i>.etiqueta`, y rechaza lo mismo que `required`. En comercios, una sola opción puede no tener nombre; con más de
+ * una, cada una lleva el suyo («Con más de una opción, cada una lleva su nombre.»): sin él, la tarjeta no diría cuál es cuál. Se juzga
+ * como la marca: sobre el resultado, para todos y con el molde del sitio del cliente leído de la base. Con todas las etiquetas
+ * puestas no consulta nada.
+ */
+export const etiquetaSegunElMolde: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const producto = productoResultante(data, originalDoc);
+  const presentaciones = presentacionesDe(producto);
+  const sinEtiqueta = presentaciones.flatMap((fila, indice) => (faltaComoObligatorio(fila.etiqueta) ? [indice] : []));
+  const sinNombre = presentaciones.flatMap((fila, indice) => (sinTexto(fila.etiqueta) ? [indice] : []));
+  if (sinNombre.length === 0) return data;
+
+  const conDatosDePerfume = elMoldeTieneDatosDePerfume(await moldeDelSitioDelCliente(req, idDeRelacion(producto["clienta"])));
+  const [mensaje, filas] = conDatosDePerfume ? [MENSAJE_ETIQUETA, sinEtiqueta] : [MENSAJE_OPCIONES_SIN_NOMBRE, presentaciones.length > 1 ? sinNombre : []];
+  if (filas.length === 0) return data;
+  throw new ValidationError({ errors: filas.map((indice) => ({ message: mensaje, path: `presentaciones.${indice}.etiqueta` })), req }, req.t);
+};
+
 /** El tope de largo de Payload y, además, que la frase no lleve raya larga (—). */
 const validarLaFrase: TextFieldSingleValidation = (valor, opciones) => {
   const delTexto = text(valor, opciones);
@@ -357,6 +437,8 @@ export const Productos: CollectionConfig = {
       fotoDePruebaReal,
       cambiarDeBotellaPideOtraFoto,
       generoYFamiliaSegunElMolde,
+      marcaSegunElMolde,
+      etiquetaSegunElMolde,
       notasSimplesSinRepetir,
       dejarDeSerDeEjemplo,
       productoVisibleConFoto,
@@ -369,9 +451,17 @@ export const Productos: CollectionConfig = {
       name: "casa",
       type: "text",
       label: "Casa",
-      required: true,
+      // Obligatoria salvo en un molde sin datos de perfume (comercios): lo juzga `marcaSegunElMolde`, no la colección.
       maxLength: LARGO.casa,
       admin: { description: "La marca del perfume." },
+    },
+    {
+      name: "categoria",
+      type: "text",
+      label: "Categoría",
+      maxLength: LARGO.categoria,
+      // Solo de comercios (diseño del molde de comercios, 5.2). Oculta hasta que el panel la muestre según el molde (tarea 2).
+      admin: { hidden: true, description: "Por ejemplo, «Remeras», «Calzado» o «Cortes». Sirve para filtrar el catálogo." },
     },
     { name: "descripcion", type: "textarea", label: "Descripción", maxLength: LARGO.descripcion },
     {
@@ -448,7 +538,7 @@ export const Productos: CollectionConfig = {
           name: "etiqueta",
           type: "text",
           label: "Etiqueta",
-          required: true,
+          // Obligatoria salvo con una sola opción en un molde sin datos de perfume: lo juzga `etiquetaSegunElMolde`.
           maxLength: LARGO.etiqueta,
           admin: { description: "Por ejemplo, «100 ml» o «Decant 10 ml»." },
         },

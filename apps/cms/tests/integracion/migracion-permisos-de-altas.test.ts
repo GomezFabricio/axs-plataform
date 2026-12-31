@@ -48,18 +48,18 @@ async function valoresDe(tipo: string): Promise<string[]> {
 
 describe("la migración de los permisos de altas", () => {
   it("va después de las credenciales de Mercado Pago y antes de los parámetros del alta, de la colección de altas y de las cinco del rediseño de los sitios, que bajan antes", () => {
-    expect(migrations.at(-10)?.name.endsWith("_parametros_de_altas")).toBe(true);
-    expect(migrations.at(-9)?.name.endsWith("_coleccion_de_altas")).toBe(true);
-    expect(migrations.at(-8)?.name.endsWith("_rediseno_productos")).toBe(true);
-    expect(migrations.at(-7)?.name.endsWith("_rediseno_valores")).toBe(true);
-    expect(migrations.at(-6)?.name.endsWith("_rediseno_portada")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_rediseno_secciones")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_rediseno_contador")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_bloques_de_axs_1")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_bloques_de_axs_2")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_molde_axs_valores")).toBe(true);
-    expect(migrations.at(-11)?.name).toBe(ALTAS.name);
-    expect(migrations.at(-12)?.name).toBe(CREDENCIALES.name);
+    expect(migrations.at(-12)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-11)?.name.endsWith("_coleccion_de_altas")).toBe(true);
+    expect(migrations.at(-10)?.name.endsWith("_rediseno_productos")).toBe(true);
+    expect(migrations.at(-9)?.name.endsWith("_rediseno_valores")).toBe(true);
+    expect(migrations.at(-8)?.name.endsWith("_rediseno_portada")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_rediseno_secciones")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_rediseno_contador")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_bloques_de_axs_1")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_bloques_de_axs_2")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_molde_axs_valores")).toBe(true);
+    expect(migrations.at(-13)?.name).toBe(ALTAS.name);
+    expect(migrations.at(-14)?.name).toBe(CREDENCIALES.name);
     expect(ALTAS.name.endsWith("_permisos_de_altas_valores")).toBe(true);
     expect(ALTAS.name.endsWith("_altas")).toBe(false);
   });

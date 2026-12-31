@@ -21,6 +21,11 @@ describe("las rutas de los rubros", () => {
     expect(rutaDelRubro("perfumes")).toBe(`/rubros/${RUTA_DE_RUBRO.perfumes}`);
   });
 
+  it("la página de comercios es /rubros/comercios", () => {
+    expect(rutaDelRubro("comercios")).toBe("/rubros/comercios");
+    expect(rubroDeLaRuta("comercios")).toBe("comercios");
+  });
+
   it('rubroDeLaRuta("perfumes") es null (la clave interna no es una ruta)', () => {
     expect(rubroDeLaRuta("perfumes")).toBeNull();
     expect(rubroDeLaRuta("marcaPersonal")).toBeNull();
