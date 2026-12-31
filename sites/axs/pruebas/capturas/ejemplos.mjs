@@ -7,8 +7,8 @@
  *     [--decants http://localhost:3105] [--sabrina <dirección del sitio de Sabrina>] [--fuente <bricolage.woff2>]
  *
  * - `<molde>-<paleta>-1440.jpg` y `-390.jpg`: la primera pantalla de cada muestra de los rubros, desde el muestrario de la aplicación
- *   genérica (que corre con `MUESTRARIO=1`; el host sin slug): la portada de Rocío Villalba en sus cuatro paletas y el catálogo de
- *   Perfumería Acosta en sus tres.
+ *   genérica (que corre con `MUESTRARIO=1`; el host sin slug): la portada de Rocío Villalba en sus cuatro paletas, el catálogo de
+ *   Tienda Costanera en sus cuatro y el de Perfumería Acosta en sus tres.
  * - `portada-abanico.png`: las cinco tiras de celular abiertas en abanico (Rocío en Lapacho, Laguna y Noche; Acosta en Azahar y Oud), cada
  *   una con su rótulo debajo: el nombre del sitio, la paleta y sus dos colores, que se leen de la página capturada (`--acento` y
  *   `--fondo`, m22). `portada-celular.png`: la tira de Rocío en Lapacho sola y derecha. Las dos en PNG con fondo transparente, compuestas
@@ -50,13 +50,19 @@ const SALIDA_POR_OMISION = join(dirname(fileURLToPath(import.meta.url)), "salida
 
 /**
  * Las muestras de cada rubro: el molde, la sección que se muestra y todas las paletas del molde, en su orden (la primera es la que se ve
- * al entrar). Rocío muestra su portada; Acosta, su catálogo, que es lo que define el rubro (D63).
+ * al entrar). Rocío muestra su portada; Costanera y Acosta, su catálogo, que es lo que define el rubro (D63).
  */
 export const MUESTRAS = [
   {
     molde: "marcaPersonal",
     tipo: "portada",
     variante: "retratoAlCostado",
+    paletas: [{ clave: "lapacho" }, { clave: "banado" }, { clave: "laguna" }, { clave: "noche" }],
+  },
+  {
+    molde: "comercios",
+    tipo: "catalogo",
+    variante: "grilla",
     paletas: [{ clave: "lapacho" }, { clave: "banado" }, { clave: "laguna" }, { clave: "noche" }],
   },
   {

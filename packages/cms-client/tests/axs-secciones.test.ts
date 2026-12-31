@@ -42,7 +42,7 @@ const PORTADA = {
   tipo: "axsPortada",
   variante: "muestrario",
   titulo: "Elegís cómo se ve.",
-  texto: "Sitios para marcas personales y perfumerías de Formosa.",
+  texto: "Sitios para marcas personales y comercios de Formosa.",
   imagen: FOTO,
   imagenCelular: FOTO,
   leyenda: "Son sitios de muestra.",

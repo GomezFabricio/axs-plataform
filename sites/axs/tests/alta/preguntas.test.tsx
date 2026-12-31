@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { MENSAJES_DE_LOS_CAMPOS_DEL_ALTA, type PedidoDeAlta } from "@axs/cms-client";
+import { MENSAJES_DE_LOS_CAMPOS_DEL_ALTA, ORDEN_DE_LOS_RUBROS, type OpcionesDelAlta, type PedidoDeAlta } from "@axs/cms-client";
+import type { ClaveMoldeGenerico } from "@axs/cms-client/claves";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Preguntas } from "@/components/alta/Preguntas";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
@@ -52,12 +53,14 @@ async function llegarAlFinal(raiz: HTMLElement, { colores = ["rosa"], oscuro = f
   if (oscuro) await tocar(el(raiz, "input[name=prefiereOscuro]"));
 }
 
-async function conPreguntas(propiedades: { rubro?: "marcaPersonal" | "perfumes"; periodicidad?: "mensual" | "anual"; cupon?: string; d?: Dobles } = {}) {
+async function conPreguntas(
+  propiedades: { rubro?: ClaveMoldeGenerico; periodicidad?: "mensual" | "anual"; cupon?: string; d?: Dobles; opciones?: OpcionesDelAlta } = {},
+) {
   const d = propiedades.d ?? dobles();
   const { rubro, periodicidad, cupon } = propiedades;
   const raiz = await montar(
     <Preguntas
-      opciones={OPCIONES}
+      opciones={propiedades.opciones ?? OPCIONES}
       parametros={{ plan: "generico", ...(rubro ? { rubro } : {}), ...(periodicidad ? { periodicidad } : {}), ...(cupon ? { cupon } : {}) }}
       dependencias={d.dependencias}
     />,
@@ -82,6 +85,18 @@ describe("el arranque", () => {
     expect(opciones.map((opcion) => opcion.value)).toEqual(["marcaPersonal", "perfumes"]);
     expect(raiz.textContent).toContain("Marca personal");
     expect(raiz.textContent).toContain(T.pasos.rubro.ayuda.perfumes);
+  });
+
+  it("el alta ofrece Marca personal, Comercio y Perfumería, en ese orden", async () => {
+    // Las etiquetas son las que manda el CMS (`NOMBRES_DE_LOS_RUBROS`); el orden, el del alta, que la ruta de opciones respeta.
+    const etiquetas: Record<ClaveMoldeGenerico, string> = { marcaPersonal: "Marca personal", comercios: "Comercio", perfumes: "Perfumería" };
+    const opciones: OpcionesDelAlta = { ...OPCIONES, rubros: ORDEN_DE_LOS_RUBROS.map((clave) => ({ clave, etiqueta: etiquetas[clave] })) };
+    const { raiz } = await conPreguntas({ opciones });
+
+    const rotulos = [...raiz.querySelectorAll<HTMLInputElement>("input[name=rubro]")].map((opcion) => opcion.closest("label")?.querySelector("span > span")?.textContent);
+    expect(rotulos).toEqual(["Marca personal", "Comercio", "Perfumería"]);
+    expect([...raiz.querySelectorAll<HTMLInputElement>("input[name=rubro]")].map((opcion) => opcion.value)).toEqual(["marcaPersonal", "comercios", "perfumes"]);
+    expect(raiz.textContent).toContain(T.pasos.rubro.ayuda.comercios);
   });
 
   it("no le roba el foco a la página al cargar", async () => {
@@ -254,6 +269,16 @@ describe("la marca", () => {
     await paraSiguiente(raiz);
 
     expect([...raiz.querySelectorAll("button")].some((candidato) => candidato.textContent === T.pasos.marca.usarMiNombre)).toBe(false);
+  });
+
+  it("en comercios el paso de la marca no ofrece «Uso mi nombre»", async () => {
+    const { raiz } = await conPreguntas({ rubro: "comercios" });
+    await escribir(el<HTMLInputElement>(raiz, "input[name=nombre]"), "Lucía Benítez");
+    await paraSiguiente(raiz);
+
+    expect(tituloDelPaso(raiz)).toBe(T.pasos.marca.pregunta);
+    expect([...raiz.querySelectorAll("button")].some((candidato) => candidato.textContent === T.pasos.marca.usarMiNombre)).toBe(false);
+    expect(el<HTMLInputElement>(raiz, "input[name=marca]").placeholder).toBe(T.pasos.marca.ejemplo.comercios);
   });
 });
 

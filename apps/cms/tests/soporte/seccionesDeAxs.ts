@@ -13,7 +13,7 @@ export function portada(foto: number, extra: Seccion = {}): Seccion {
     variante: "muestrario",
     visible: true,
     titulo: "Elegís cómo se ve. Ya está diseñado.",
-    texto: "Sitios para marcas personales y perfumerías de Formosa.",
+    texto: "Sitios para marcas personales y comercios de Formosa.",
     imagen: foto,
     imagenCelular: foto,
     leyenda: "Rocío Villalba y Perfumería Acosta. Son sitios de muestra.",

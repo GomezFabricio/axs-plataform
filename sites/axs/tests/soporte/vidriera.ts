@@ -118,6 +118,7 @@ export function conPerfumeriasComoCasoDeComercios(contenido: ContenidoDeSitio): 
       const comercios = {
         ...perfumes,
         rubro: "comercios" as const,
+        esUnCasoDe: null,
         nombre: "Comercios",
         frase: "Para quien vende ropa, calzado o lo que sea: el catálogo, los precios y el pedido por WhatsApp.",
         lugares: 6,
@@ -126,6 +127,20 @@ export function conPerfumeriasComoCasoDeComercios(contenido: ContenidoDeSitio): 
         seo: { ...perfumes.seo, titulo: "Sitios para comercios", descripcion: "Un sitio con catálogo para tu comercio." },
       };
       return { ...seccion, rubros: [marcaPersonal, comercios, { ...perfumes, esUnCasoDe: "comercios" as const }] };
+    }),
+  };
+}
+
+/**
+ * El contenido publicado antes del molde de comercios: sin el rubro de comercios y sin «Es un caso de» en ningún rubro (un contenido de
+ * antes del campo lo lee nulo). Es lo que el sitio recibe de un CMS que todavía no cargó la plantilla nueva.
+ */
+export function comoElContenidoDeAntes(contenido: ContenidoDeSitio): ContenidoDeSitio {
+  return {
+    ...contenido,
+    secciones: contenido.secciones.map((seccion): Seccion => {
+      if (seccion.tipo !== "axsRubros") return seccion;
+      return { ...seccion, rubros: seccion.rubros.filter(({ rubro }) => rubro !== "comercios").map((rubro) => ({ ...rubro, esUnCasoDe: null })) };
     }),
   };
 }

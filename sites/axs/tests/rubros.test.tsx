@@ -387,7 +387,7 @@ describe("las rutas de los rubros", () => {
 
   it("si las opciones no llegan, valen los del contenido (D21)", async () => {
     responder({ opciones: { estado: 500, cuerpo: {} } });
-    await expect((await pagina()).generateStaticParams()).resolves.toEqual([{ rubro: "marca-personal" }, { rubro: "perfumerias" }]);
+    await expect((await pagina()).generateStaticParams()).resolves.toEqual([{ rubro: "marca-personal" }, { rubro: "comercios" }, { rubro: "perfumerias" }]);
 
     const documento = await dibujar(RUTA_DE_RUBRO.marcaPersonal, { opciones: { estado: 500, cuerpo: {} } });
     expect(documento.querySelector("h1")?.textContent).toBe(rubroDe(PUBLICADO, "marcaPersonal").nombre);
@@ -484,8 +484,11 @@ describe("la sección entera en el registro (la de la vista previa, tarea 13)", 
     const seccion = documento.getElementById(anclaDe("axsRubros"))!;
 
     expect(seccion).not.toBeNull();
-    expect([...seccion.querySelectorAll("[data-muestrario]")]).toHaveLength(2);
-    expect([...seccion.querySelectorAll("h1")].map((titulo) => titulo.textContent)).toEqual(RUBROS.rubros.map((rubro) => rubro.nombre));
+    // Perfumerías es un caso de Comercios: va como un renglón dentro del detalle de Comercios, no con su detalle aparte.
+    const sinLosCasos = RUBROS.rubros.filter((rubro) => rubro.esUnCasoDe === null);
+    expect([...seccion.querySelectorAll("[data-muestrario]")]).toHaveLength(sinLosCasos.length);
+    expect([...seccion.querySelectorAll("h1")].map((titulo) => titulo.textContent)).toEqual(sinLosCasos.map((rubro) => rubro.nombre));
+    expect(seccion.querySelector("[data-casos] h2")?.textContent).toBe(rubroDe(PUBLICADO, "perfumes").nombre);
   });
 
   it("con un rubro cerrado, solo los abiertos; con ninguno abierto, todos sin el botón del genérico (D45)", () => {
@@ -493,8 +496,9 @@ describe("la sección entera en el registro (la de la vista previa, tarea 13)", 
     expect([...uno.querySelectorAll("h1")].map((titulo) => titulo.textContent)).toEqual([rubroDe(PUBLICADO, "perfumes").nombre]);
 
     const ninguno = dibujarLaSeccion(PUBLICADO, { altaSolaAbierta: true, rubros: [] });
-    expect(ninguno.querySelectorAll("h1")).toHaveLength(2);
-    for (const clave of ["marcaPersonal", "perfumes"] as const) {
+    // Sin ninguno abierto, ningún rubro tiene página y el caso se queda aparte (D45): los tres, cada uno con su detalle.
+    expect(ninguno.querySelectorAll("h1")).toHaveLength(3);
+    for (const clave of ["marcaPersonal", "comercios", "perfumes"] as const) {
       expect(enlacesA(ninguno, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.porRubro[clave])), clave).toEqual([]);
     }
   });

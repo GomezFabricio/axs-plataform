@@ -2,7 +2,7 @@ import { CLAVES_DE_MOLDE_GENERICO, RUTA_DEL_ARREPENTIMIENTO } from "@axs/cms-cli
 import { describe, expect, it } from "vitest";
 import { RUTA_DE_DOCUMENTO, documentoDeLaRuta, rutaDelDocumento } from "@/lib/legales";
 import { RUTA_DE_RUBRO, casosDelRubro, rubroDeLaRuta, rubrosDelInicio, rubrosQueSeOfrecen, rutaDelRubro } from "@/lib/rubros";
-import { conPerfumeriasComoCasoDeComercios, contenidoDeLaVidriera, sinSecciones } from "./soporte/vidriera";
+import { comoElContenidoDeAntes, conPerfumeriasComoCasoDeComercios, contenidoDeLaVidriera, sinSecciones } from "./soporte/vidriera";
 
 /**
  * Las rutas de los rubros y de los documentos legales (diseño, sección 6): las arma el sitio, nunca el CMS. Una ruta que no es de la
@@ -43,8 +43,9 @@ describe("los rubros que se ofrecen", () => {
   const contenido = contenidoDeLaVidriera();
 
   it("con todos abiertos, los del contenido, cada uno con su página", () => {
-    expect(rubrosQueSeOfrecen(contenido, { altaSolaAbierta: true, rubros: ["perfumes", "marcaPersonal"] })).toEqual([
+    expect(rubrosQueSeOfrecen(contenido, { altaSolaAbierta: true, rubros: ["perfumes", "comercios", "marcaPersonal"] })).toEqual([
       { rubro: expect.objectContaining({ rubro: "marcaPersonal" }), conPagina: true },
+      { rubro: expect.objectContaining({ rubro: "comercios" }), conPagina: true },
       { rubro: expect.objectContaining({ rubro: "perfumes" }), conPagina: true },
     ]);
   });
@@ -60,6 +61,7 @@ describe("los rubros que se ofrecen", () => {
 
     expect(ofrecidos.map(({ rubro, conPagina }) => [rubro.rubro, conPagina])).toEqual([
       ["marcaPersonal", false],
+      ["comercios", false],
       ["perfumes", false],
     ]);
   });
@@ -67,6 +69,7 @@ describe("los rubros que se ofrecen", () => {
   it("con las opciones nulas, todos los del contenido, con su página", () => {
     expect(rubrosQueSeOfrecen(contenido, null).map(({ rubro, conPagina }) => [rubro.rubro, conPagina])).toEqual([
       ["marcaPersonal", true],
+      ["comercios", true],
       ["perfumes", true],
     ]);
   });
@@ -155,7 +158,7 @@ describe("los casos de un rubro (molde de comercios, 5.7)", () => {
   });
 
   it("un contenido de antes (sin «Es un caso de» en ningún rubro) muestra todos en el inicio, como siempre", () => {
-    const deAntes = contenidoDeLaVidriera();
+    const deAntes = comoElContenidoDeAntes(contenidoDeLaVidriera());
 
     expect(claves(rubrosDelInicio(deAntes, null))).toEqual(["marcaPersonal", "perfumes"]);
     expect(rubrosDelInicio(deAntes, null)).toEqual(rubrosQueSeOfrecen(deAntes, null));

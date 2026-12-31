@@ -37,7 +37,7 @@ export const PLANTILLA_AXS: Plantilla = {
     // publicaría como real. Axs está en Formosa.
     datosDeContacto: { whatsapp: reemplazar("5493704000000"), ubicacion: "Formosa", localidad: "Formosa", codigoDePais: "AR" },
     seo: {
-      titulo: "Axs · Sitios para marcas y perfumerías de Formosa",
+      titulo: "Axs · Sitios para marcas y comercios de Formosa",
       descripcion: "Elegís el rubro, mirás tu sitio antes de pagar y lo cambiás vos desde el panel. Pagás por mes, sin permanencia.",
       descripcionAlCompartir: null,
       imagen: null,
@@ -47,7 +47,7 @@ export const PLANTILLA_AXS: Plantilla = {
     cabecera: { boton: { texto: "Escribinos", accion: WHATSAPP }, logo: null },
     pie: {
       nombre: "{nombre}",
-      descripcion: "Sitios para marcas personales y perfumerías de Formosa.",
+      descripcion: "Sitios para marcas personales y comercios de Formosa.",
       enlaces: [],
       nota: "{nombre}, Formosa.",
     },
@@ -60,7 +60,7 @@ export const PLANTILLA_AXS: Plantilla = {
       variante: "muestrario",
       visible: true,
       titulo: "Elegís cómo se ve. Ya está diseñado.",
-      texto: "Sitios para marcas personales y perfumerías de Formosa. Lo cambiás vos desde el celular y pagás por mes.",
+      texto: "Sitios para marcas personales y comercios de Formosa. Lo cambiás vos desde el celular y pagás por mes.",
       imagen: null,
       imagenCelular: null,
       leyenda: "Rocío Villalba y Perfumería Acosta, en cinco de sus paletas. Son sitios de muestra: las dos son inventadas.",
@@ -98,7 +98,7 @@ export const PLANTILLA_AXS: Plantilla = {
       variante: "filas",
       visible: true,
       titulo: "Un molde para cada rubro",
-      texto: "Cada molde trae las secciones que ese negocio necesita, ya diseñadas, y sus paletas. Hoy hay dos.",
+      texto: "Cada molde trae las secciones que ese negocio necesita, ya diseñadas, y sus paletas. Hoy hay dos rubros: marca personal y comercios.",
       etiquetaDelMenu: "Rubros",
       textoDeLasPaletas: "Paletas",
       rubros: [
@@ -142,8 +142,41 @@ export const PLANTILLA_AXS: Plantilla = {
           },
         },
         {
-          rubro: "perfumes",
+          rubro: "comercios",
           esUnCasoDe: null,
+          nombre: "Comercios",
+          frase: "Para quien muestra productos o servicios con precio: una tienda de ropa, una zapatería, una barbería.",
+          // Las cuatro paletas del molde de comercios, que son las de marca personal (D4 del molde de comercios), en su orden.
+          muestras: [
+            { paleta: "lapacho", imagen: null, imagenCelular: null },
+            { paleta: "banado", imagen: null, imagenCelular: null },
+            { paleta: "laguna", imagen: null, imagenCelular: null },
+            { paleta: "noche", imagen: null, imagenCelular: null },
+          ],
+          textoDeLugares: "Hasta {lugares} secciones a la vez, y sumás más cuando quieras.",
+          loQueTrae: ["Catálogo con categorías y filtros", "Precios por talle, color u opción", "Pedidos por WhatsApp con el producto elegido"],
+          ejemplos: [
+            {
+              nombre: "Tienda Costanera",
+              imagen: null,
+              inventado: true,
+              aclaracion: "Sitio de muestra. Tienda Costanera es un negocio inventado.",
+              enlace: null,
+            },
+          ],
+          textoDelBoton: "Armá el tuyo",
+          textoDelBotonAMedida: "Quiero uno a medida",
+          textoDelEnlace: "Ver el rubro",
+          seo: {
+            titulo: "Sitio para comercios · Axs",
+            descripcion: "Un sitio para quien vende productos o servicios: catálogo con categorías, precios por opción, promociones y pedidos por WhatsApp.",
+            imagen: null,
+          },
+        },
+        {
+          rubro: "perfumes",
+          // Una perfumería es un comercio: su rubro se muestra dentro de la página de comercios y no en el inicio (molde de comercios, 5.7).
+          esUnCasoDe: "comercios",
           nombre: "Perfumerías",
           frase: "Para quien vende perfumes: el catálogo, los precios y las promociones.",
           muestras: [

@@ -4,7 +4,7 @@
  * escribe): los dos usan estos nombres y un test compara los del script con esta lista. Vive en un archivo sin importaciones para que
  * `sites/axs` pueda leerla sin cargar Payload; `sitioDeAxs.ts` la reexporta.
  *
- * `<clave>` es la clave del molde del rubro (`marcaPersonal`, `perfumes`), nunca la ruta de su página; `<paleta>`, la clave de una paleta
+ * `<clave>` es la clave del molde del rubro (`marcaPersonal`, `comercios`, `perfumes`), nunca la ruta de su página; `<paleta>`, la clave de una paleta
  * de ese molde (`lapacho`, `azahar`). Una paleta por muestra, a 1440 de ancho para el escritorio y a 390 para el celular. El video, el
  * póster y la captura del lujo no están acá: se suben desde el panel (tarea 11). Lo que falta en la carpeta, o todo sin carpeta, lo
  * cubre la foto de prueba de la aplicación genérica.
@@ -36,6 +36,16 @@ const MUESTRAS_DE_LOS_RUBROS = [
       { clave: "noche", etiqueta: "Noche" },
     ],
     descripcion: (etiqueta: string) => `La portada del sitio de Rocío Villalba con la paleta ${etiqueta}`,
+  },
+  {
+    clave: "comercios",
+    paletas: [
+      { clave: "lapacho", etiqueta: "Lapacho" },
+      { clave: "banado", etiqueta: "Bañado" },
+      { clave: "laguna", etiqueta: "Laguna" },
+      { clave: "noche", etiqueta: "Noche" },
+    ],
+    descripcion: (etiqueta: string) => `El catálogo de Tienda Costanera con la paleta ${etiqueta}`,
   },
   {
     clave: "perfumes",
