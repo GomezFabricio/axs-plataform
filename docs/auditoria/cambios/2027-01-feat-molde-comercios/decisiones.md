@@ -415,3 +415,11 @@ segunda revisión, limitada a esta tanda, y la aprobación de Fabricio.
 Presentación», el aviso de filas mínimas de la lista y la columna «Casa» en la lista de productos. No son palabras de perfume, pero se
 apartan del diseño 5.2 («Casa» se llama «Marca», «Presentaciones» se llama «Opciones»), y cambiarlos pide tocar componentes de Payload.
 Los demás menores de las revisiones siguen diferidos.
+
+## D26: la segunda revisión de la tanda de arreglos (2026-12-31)
+
+**Qué:** la revisión limitada a la tanda de D25 dio por resueltos los cuatro hallazgos de la revisión de la rama (el catálogo sumado
+desde el espacio de Axs, el mensaje del filtro que no ofrece el molde, el orden de «Nueva alta» y el cierre del expediente) y no
+encontró problemas nuevos graves ni importantes. **Por qué:** cierra la única tanda de arreglos que pide el plan. Queda diferido un
+detalle menor: un catálogo que solo existe en un borrador sin publicar se trata como nuevo al publicar, así que un texto de perfume
+dejado a propósito en ese borrador de un sitio de comercios se cambiaría por el de comercios.

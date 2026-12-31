@@ -666,8 +666,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
 ## Cierre
 
 - [x] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia (tarea 9).
-- [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda. *Sin tachar: la tanda está hecha (D25); falta la segunda
-  revisión, limitada a ella.*
+- [x] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda (D25 y D26).
 - [ ] Fabricio aprueba las capturas de las tareas 4, 6 y 8, la pareja tipográfica (DP7), el negocio de muestra (DP8) y los
   productos de ejemplo antes de fusionar. *Sin tachar: es de Fabricio (README, «A confirmar por Fabricio»).*
 - [x] `decisiones.md` con DP1 a DP9, las fuentes y licencias de las fotos, la comparación de la tarea 9 y lo que la ejecución cambió.

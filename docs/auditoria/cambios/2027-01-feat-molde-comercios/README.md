@@ -2,7 +2,7 @@
 
 **Tipo:** feat
 **Estado:** construido y verificado de punta a punta (2026-12-31, tareas 1 a 9), con la revisión de la rama completa hecha y su tanda
-de arreglos (D25); faltan la segunda revisión, limitada a esa tanda, y el visto bueno de Fabricio (el `## Cierre`). Diseño aprobado
+de arreglos (D25) y la segunda revisión, limitada a esa tanda (D26); falta el visto bueno de Fabricio (el `## Cierre`). Diseño aprobado
 por Fabricio (D11) y plan aprobado (D12)
 **Nivel de ceremonia:** Completo
 **Estructural:** true (suma un molde genérico y un rubro, con su migración de valores; el producto
@@ -81,7 +81,6 @@ merge los decide Fabricio.
 
 ### Lo no verificado
 
-- La segunda revisión, limitada a la tanda de arreglos de D25 (la despacha el controlador).
 - El HTML y las capturas de Sabrina antes y después: se comparó su contenido publicado, que es lo que dibuja, y no su sitio.
 - Rendimiento y accesibilidad medidos (Lighthouse) en el sitio de comercios: usa las mismas secciones que perfumes, no se midió aparte.
 
