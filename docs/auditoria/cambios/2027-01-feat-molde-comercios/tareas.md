@@ -244,7 +244,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
   algún rubro tiene `es_un_caso_de`, o el parámetro de comercios no es 6. Negativa exportada:
   `comprobarQueNadaUsaLasColumnasDeComercios(db)`.
 
-- [ ] **Step 1: Tests de la tarea, en rojo.** En `packages/cms-client/tests/catalogo.test.ts`: `el molde de comercios tiene las
+- [x] **Step 1: Tests de la tarea, en rojo.** En `packages/cms-client/tests/catalogo.test.ts`: `el molde de comercios tiene las
   secciones, el orden y las obligatorias del de perfumes`, `el molde de comercios ofrece Lapacho, Bañado, Laguna y Noche, y Noche es
   la oscura`, `solo comercios no tiene datos de perfume` (`elMoldeTieneDatosDePerfume("comercios") === false`; `"perfumes"`,
   `"decants"`, `"marcaPersonal"`, `undefined` y `"casaBenitez"` dan `true`), `el vocabulario de comercios dice Marca y producto`
@@ -256,7 +256,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
   marca` (`{ nombre: "Lucía Benítez", marca: "Calzados del Puerto" }` da `nombreDelSitio: "Calzados del Puerto"`). En
   `lugares.test.ts`: `el parámetro de comercios nace en 6 y sus topes salen del molde`. En `packages/secciones/tests/filtrosPorGrupo.test.tsx`:
   `la categoría filtra como la casa` (` Remeras ` y `remeras` son un valor; vacía no cuenta).
-- [ ] **Step 2: `marca-y-etiqueta-segun-el-molde.test.ts`, en rojo:** con `crearClienta`, `crearSitio` y `crearProducto`:
+- [x] **Step 2: `marca-y-etiqueta-segun-el-molde.test.ts`, en rojo:** con `crearClienta`, `crearSitio` y `crearProducto`:
   `en perfumes un producto sin casa se rechaza con «Escribí la casa del perfume.»`, `en decants también`, `un cliente sin sitio
   también`, `en perfumes una presentación sin etiqueta se rechaza con «Escribí la etiqueta de la presentación.» en
   presentaciones.0.etiqueta`, `en comercios un producto sin marca se guarda y se lee con la casa vacía`, `en comercios una sola opción
@@ -266,7 +266,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
   comercios nace cerrado y un alta de comercios se rechaza con rubroCerrado`, `sin nada guardado, los tres rubros nacen abiertos`,
   `las opciones del alta dicen Marca personal, Comercio y Perfumería, en ese orden`, `un alta de comercios abierta crea un sitio de
   molde comercios que se llama como la marca`.
-- [ ] **Step 3: Tests de migraciones, en rojo,** con la forma de `migracion-molde-axs-valores.test.ts` y su `-sin-la-tanda`:
+- [x] **Step 3: Tests de migraciones, en rojo,** con la forma de `migracion-molde-axs-valores.test.ts` y su `-sin-la-tanda`:
   `va después de la de los rubros, los planes y los legales de Axs`, `la comprobación mira cada columna que usa un valor nuevo`
   (compara `COLUMNAS_CON_VALORES_NUEVOS` con las columnas de la base), `sin filas que los usen, baja y vuelve a subir con el mismo
   esquema`, `revertir con un sitio de molde comercios se niega sin cambiar nada`, `revertir con un catálogo que filtra por categoría
@@ -274,19 +274,19 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
   nada`, `revertir con un rubro que es un caso de otro se niega`, `revertir con el parámetro de comercios en 7 se niega`, `sin nada
   que lo frene, baja y vuelve a subir igual`. Actualizar las afirmaciones de «la última registrada» en
   `migracion-bloques-de-axs-2.test.ts` y `migracion-tanda-de-los-moldes.test.ts` (excepción prevista).
-- [ ] **Step 4: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/cms-client exec vitest run tests/catalogo.test.ts
+- [x] **Step 4: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/cms-client exec vitest run tests/catalogo.test.ts
   tests/alta-claves.test.ts` y `pnpm --filter @axs/cms exec vitest run tests/integracion/marca-y-etiqueta-segun-el-molde.test.ts
   tests/integracion/migracion-comercios-valores.test.ts tests/integracion/rubro-comercios-en-el-alta.test.ts`. Expected: FAIL (no existe `comercios`, ni las funciones, ni las migraciones).
-- [ ] **Step 5: Implementar** el código de «Files». Las dos migraciones: `NODE_ENV=production DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_verif_comercios_t1 PAYLOAD_SECRET=verificacion pnpm --filter @axs/cms migrate:create comercios`,
+- [x] **Step 5: Implementar** el código de «Files». Las dos migraciones: `NODE_ENV=production DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_verif_comercios_t1 PAYLOAD_SECRET=verificacion pnpm --filter @axs/cms migrate:create comercios`,
   partida a mano en las dos (valores y columnas) con el `.json` de cada una; aplicar, revertir y aplicar sobre esa base; el `grep`
   de nombres largos sin resultados; las negativas en `comprobarQueLaTandaPuedeBajar` (primero la de columnas, después la de valores);
   `pnpm --filter @axs/cms exec payload generate:types`.
-- [ ] **Step 6: Verde.** Los mismos comandos del paso 4: PASS. Después `pnpm test`, `pnpm typecheck`, `pnpm lint`, y
+- [x] **Step 6: Verde.** Los mismos comandos del paso 4: PASS. Después `pnpm test`, `pnpm typecheck`, `pnpm lint`, y
   `pnpm --filter @axs/genericos build` (baja las fuentes de Google; sin red se anota y alcanza con `pnpm typecheck`).
-- [ ] **Step 7: Validar rompiendo** (uno por uno, sobre el código, y deshacer): `productoSinDatosDePerfume` en `MOLDE_PERFUMES` (falla
+- [x] **Step 7: Validar rompiendo** (uno por uno, sobre el código, y deshacer): `productoSinDatosDePerfume` en `MOLDE_PERFUMES` (falla
   la marca en perfumes); `marcaSegunElMolde` fuera de la lista de hooks; el `down()` de valores sin su comprobación; `comercios` en
   el medio de `CLAVES_DE_MOLDE_GENERICO` (falla el orden del alta o el de la migración).
-- [ ] **Step 8: Commit.**
+- [x] **Step 8: Commit.**
   `feat(comercios): molde de comercios, sus valores en la base y la marca y la etiqueta según el molde`
 
 ---
@@ -329,11 +329,11 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
   lados o nula, `casa` la guardada o `""`, y el ancla con la reserva `producto`. En otro molde, `categoria` nula y todo lo demás
   como hoy.
 
-- [ ] **Step 1: Test de caracterización, verde antes de tocar nada:** en `panel-del-producto.test.ts`, `el panel de un producto de
+- [x] **Step 1: Test de caracterización, verde antes de tocar nada:** en `panel-del-producto.test.ts`, `el panel de un producto de
   perfumes dice lo de siempre`: `textosDelPanel(Productos.fields, { moldeDelCliente: "perfumes" })` es igual a la lista escrita en el
   test, sacada del código de `1fbd254` (los rótulos y descripciones de hoy, en orden). Lo mismo con `"decants"` y con `undefined`.
   Correrlo: PASS. Va en el commit de la tarea y tiene que seguir en verde al terminarla.
-- [ ] **Step 2: Tests en rojo.** En `panel-del-producto.test.ts`: `el panel de un producto de comercios no dice ninguna palabra de
+- [x] **Step 2: Tests en rojo.** En `panel-del-producto.test.ts`: `el panel de un producto de comercios no dice ninguna palabra de
   perfume` (`PALABRAS_DE_PERFUME` sobre cada texto), `en comercios la casa se llama Marca y las presentaciones, Opciones`, `la
   categoría solo se ve en comercios`. En `productos-de-comercios.test.ts`: `en comercios un producto con notas nuevas se rechaza con
   «Este dato no se usa en el molde de este sitio. Dejalo vacío.» en notas`, uno igual por `genero`, `paraCuando.momentos` e
@@ -346,19 +346,19 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
   hoy`; `pasar de comercios a decants con un producto sin marca se frena` (Foco 3); `pasar de perfumes a comercios no pide nada`. En
   `producto-extendido-en-el-contrato.test.ts`: `en comercios el contrato no manda datos de perfume`, `en comercios manda la categoría`,
   `en perfumes la categoría llega nula`, `un producto de comercios sin nombre que deje ancla se ancla como producto`.
-- [ ] **Step 3: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/cms exec vitest run tests/unitarios/panel/panel-del-producto.test.ts
+- [x] **Step 3: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/cms exec vitest run tests/unitarios/panel/panel-del-producto.test.ts
   tests/integracion/productos-de-comercios.test.ts tests/integracion/producto-extendido-en-el-contrato.test.ts`. Expected: FAIL en
   los nuevos; PASS en la caracterización.
-- [ ] **Step 4: Implementar.** Condiciones del panel con `elMoldeTieneDatosDePerfume(data.moldeDelCliente)`; la marca y la etiqueta
+- [x] **Step 4: Implementar.** Condiciones del panel con `elMoldeTieneDatosDePerfume(data.moldeDelCliente)`; la marca y la etiqueta
   con `textoSegunElMolde` (`obligatorioConDatosDePerfume`), porque ya no son `required` (tarea 1); `categoria` pasa de `admin.hidden`
   a la condición. El servidor juzga sobre el producto resultante contra `originalDoc`, en cada guardado y para todos. El mensaje del
   cambio de molde por la marca y por la etiqueta, con su `count` sobre `productos` (la etiqueta con `"presentaciones.etiqueta"`
   `exists: false` o `equals: ""`), después del de género y familia.
-- [ ] **Step 5: Verde.** El comando del paso 3: PASS. `pnpm test`, `pnpm typecheck`, `pnpm lint`.
-- [ ] **Step 6: Validar rompiendo:** la condición de `notas` siempre visible (falla el de las palabras); `datosDePerfumeSegunElMolde`
+- [x] **Step 5: Verde.** El comando del paso 3: PASS. `pnpm test`, `pnpm typecheck`, `pnpm lint`.
+- [x] **Step 6: Validar rompiendo:** la condición de `notas` siempre visible (falla el de las palabras); `datosDePerfumeSegunElMolde`
   sin comparar con lo guardado (falla el de editar); el cambio de molde que mira solo `perfumes` (falla el de decants); `aProducto`
   sin vaciar `genero` en comercios.
-- [ ] **Step 7: Commit.** `feat(comercios): el producto de un comercio sin datos de perfume, en el panel, al guardar y en el contrato`
+- [x] **Step 7: Commit.** `feat(comercios): el producto de un comercio sin datos de perfume, en el panel, al guardar y en el contrato`
 
 ---
 
@@ -391,7 +391,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
 - Regla de dibujo: una marca que sin espacios queda vacía no dibuja su elemento (ni el `<p>` ni el espacio); una opción sin nombre
   no dibuja su rótulo y deja solo el precio; en `Lista.tsx` los productos sin marca van en un grupo sin título, al final.
 
-- [ ] **Step 1: Tests en rojo.** `contrato.test.ts`: `un catálogo sin etiquetas ni prefijo se lee con los de perfumes` (Foco 5), `un
+- [x] **Step 1: Tests en rojo.** `contrato.test.ts`: `un catálogo sin etiquetas ni prefijo se lee con los de perfumes` (Foco 5), `un
   catálogo de comercios con Categoría y Marca se lee igual`. `acciones.test.ts`: `«Hola, quiero consultar por {producto}
   ({presentacion}).» con la opción vacía da «Hola, quiero consultar por Remera Siesta Larga.»`, `{marca} se cambia por la marca`,
   `con presentación da lo de siempre`. `catalogoDeProductos.test.tsx`: `la tarjeta de un producto sin marca no dibuja la línea de la
@@ -402,16 +402,16 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
   tarjeta lleva a #producto/<ancla> y la ficha se abre con esa dirección`, `sin prefijo, #perfume/ como siempre`.
   `armarContenido.test.ts`: `el catálogo de comercios manda Categoría y Marca y el prefijo #producto/`, `en comercios los textos de
   perfume llegan vacíos`, `el catálogo de perfumes manda lo de hoy`.
-- [ ] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/secciones exec vitest run tests/catalogoDeProductos.test.tsx
+- [x] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/secciones exec vitest run tests/catalogoDeProductos.test.tsx
   tests/destacadosYPromociones.test.tsx tests/vitrina.test.tsx tests/acciones.test.ts` y
   `pnpm --filter @axs/cms-client exec vitest run tests/contrato.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde.** Los comandos del paso 2 y `pnpm --filter @axs/cms exec vitest run tests/unitarios/secciones/armarContenido.test.ts`:
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde.** Los comandos del paso 2 y `pnpm --filter @axs/cms exec vitest run tests/unitarios/secciones/armarContenido.test.ts`:
   PASS. `pnpm test`, `pnpm typecheck`, `pnpm lint`, y el build de los sitios que leen el contrato: `pnpm --filter @axs/genericos build`,
   `pnpm --filter @axs/decants build`, `pnpm --filter @axs/sitio-axs build`.
-- [ ] **Step 5: Validar rompiendo:** la tarjeta que dibuja la marca siempre; `mensajeDeConsultaPara` sin sacar los paréntesis; el
+- [x] **Step 5: Validar rompiendo:** la tarjeta que dibuja la marca siempre; `mensajeDeConsultaPara` sin sacar los paréntesis; el
   `default` del prefijo quitado (falla Foco 5).
-- [ ] **Step 6: Commit.** `feat(secciones): las etiquetas de los filtros y la ficha por molde, y la marca y la opción que pueden faltar`
+- [x] **Step 6: Commit.** `feat(secciones): las etiquetas de los filtros y la ficha por molde, y la marca y la opción que pueden faltar`
 
 ---
 
@@ -438,20 +438,20 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
   mostrás, un producto que no tiene ninguna opción con precio tampoco se ve.`; el marcador: `Tiene que incluir {n}, el lugar donde va
   la cantidad de productos. Por ejemplo: Se ven {n} productos`. En perfumes y decants, los de hoy.
 
-- [ ] **Step 1: Caracterización, verde antes de tocar nada:** `el panel de un sitio de perfumes dice lo de siempre` y el de decants:
+- [x] **Step 1: Caracterización, verde antes de tocar nada:** `el panel de un sitio de perfumes dice lo de siempre` y el de decants:
   `textosDelPanel` sobre los bloques de su molde con `{ molde }` es igual a la lista escrita en el test, sacada de `1fbd254`. PASS.
-- [ ] **Step 2: Tests en rojo:** `el panel de un sitio de comercios no dice ninguna palabra de perfume` (todos los bloques del molde,
+- [x] **Step 2: Tests en rojo:** `el panel de un sitio de comercios no dice ninguna palabra de perfume` (todos los bloques del molde,
   los ajustes y el producto, con `PALABRAS_DE_PERFUME`), `en comercios los filtros que se ofrecen son Categoría y Marca`, `un catálogo
   nuevo de comercios arranca con Categoría y Marca`, `un catálogo nuevo de perfumes arranca con Género y Familia olfativa`, `un
   catálogo nuevo de comercios arranca con «Se ven {n} productos»`, `en comercios «Para cuándo» y la prueba no se ven`.
-- [ ] **Step 3: Correrlo y verlo fallar.** Run: `pnpm --filter @axs/cms exec vitest run tests/unitarios/panel/panel-de-un-sitio-de-comercios.test.ts`.
+- [x] **Step 3: Correrlo y verlo fallar.** Run: `pnpm --filter @axs/cms exec vitest run tests/unitarios/panel/panel-de-un-sitio-de-comercios.test.ts`.
   Expected: FAIL en los nuevos.
-- [ ] **Step 4: Implementar.**
-- [ ] **Step 5: Verde,** el mismo comando; `pnpm test`, `pnpm typecheck`, `pnpm lint`. Mirar el panel en el navegador (CMS en 3101,
+- [x] **Step 4: Implementar.**
+- [x] **Step 5: Verde,** el mismo comando; `pnpm test`, `pnpm typecheck`, `pnpm lint`. Mirar el panel en el navegador (CMS en 3101,
   base `axs_verif_comercios_t4`): un sitio de comercios y uno de perfumes, el bloque de catálogo y un producto de cada uno. Capturas
   en `.superpowers/sdd/capturas/comercios/4/`.
-- [ ] **Step 6: Validar rompiendo:** quitar la condición de `piramide`; el `defaultValue` de los grupos fijo en Género y Familia.
-- [ ] **Step 7: Commit.** `feat(comercios): los textos del panel y los de partida según el molde`
+- [x] **Step 6: Validar rompiendo:** quitar la condición de `piramide`; el `defaultValue` de los grupos fijo en Género y Familia.
+- [x] **Step 7: Commit.** `feat(comercios): los textos del panel y los de partida según el molde`
 
 ---
 
@@ -498,7 +498,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
 - Fotos: reales, de licencia libre para uso comercial, WebP de 1200 px de lado mayor y hasta 150 KB, una por producto de
   demostración; sin personas reconocibles.
 
-- [ ] **Step 1: Tests en rojo.** `plantilla-de-comercios.test.ts` (cms-client): `la plantilla de comercios cumple su molde`, `muestra
+- [x] **Step 1: Tests en rojo.** `plantilla-de-comercios.test.ts` (cms-client): `la plantilla de comercios cumple su molde`, `muestra
   portada, destacados, catálogo, promociones, local y contacto, en ese orden`, `trae seis productos de ejemplo con categoría y
   opciones`, `ningún texto de la plantilla ni de sus productos dice perfume` (`PALABRAS_DE_PERFUME` sobre `JSON.stringify`), `ningún
   nombre de ejemplo de comercios es el de otra plantilla`, `sin em-dash`. `plantilla.test.ts`: `un producto sin marca no cuenta como
@@ -506,13 +506,13 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
   productos de ejemplo`, `la vista previa de un comercio recién creado no dice ninguna palabra de perfume` (el contenido armado, con
   `PALABRAS_DE_PERFUME`), `un producto de ejemplo de comercios con foto y nombre propio deja de ser de ejemplo`. `topes-de-los-fixtures`:
   los de comercios en su tope.
-- [ ] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/cms-client exec vitest run tests/plantilla-de-comercios.test.ts
+- [x] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/cms-client exec vitest run tests/plantilla-de-comercios.test.ts
   tests/plantilla.test.ts` y `pnpm --filter @axs/cms exec vitest run tests/integracion/plantilla-de-comercios.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implementar,** incluidas las fotos (anotar en `decisiones.md` la dirección, el autor y la licencia de cada una).
-- [ ] **Step 4: Verde,** los comandos del paso 2; `pnpm test`, `pnpm typecheck`, `pnpm lint`.
-- [ ] **Step 5: Validar rompiendo:** un texto de la plantilla con «perfume»; un producto de ejemplo con el nombre de uno de perfumes;
+- [x] **Step 3: Implementar,** incluidas las fotos (anotar en `decisiones.md` la dirección, el autor y la licencia de cada una).
+- [x] **Step 4: Verde,** los comandos del paso 2; `pnpm test`, `pnpm typecheck`, `pnpm lint`.
+- [x] **Step 5: Validar rompiendo:** un texto de la plantilla con «perfume»; un producto de ejemplo con el nombre de uno de perfumes;
   `textosDeLosEjemplos` sin `?? {}` (cae con un ejemplo sin notas).
-- [ ] **Step 6: Commit.** `feat(comercios): plantilla de comercios, sus productos de ejemplo y los fixtures de Tienda Costanera`
+- [x] **Step 6: Commit.** `feat(comercios): plantilla de comercios, sus productos de ejemplo y los fixtures de Tienda Costanera`
 
 ---
 
@@ -533,21 +533,21 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
   (tarea 1).
 - Produces: el sitio publicado `tienda-costanera` en la carga, visible en `http://tienda-costanera.localhost:3102/`.
 
-- [ ] **Step 1: Tests en rojo:** `sitio.test.tsx`: `el sitio de comercios de muestra no dice ninguna palabra de perfume` (el HTML
+- [x] **Step 1: Tests en rojo:** `sitio.test.tsx`: `el sitio de comercios de muestra no dice ninguna palabra de perfume` (el HTML
   dibujado y `JSON.stringify(contenidoDeCostanera)`, con la expresión de las Restricciones globales), `el sitio de comercios usa
   Archivo y Libre Franklin`; `metadatos.test.ts`: `un comercio se describe como Store`; `muestrario.test.tsx`: `el muestrario de
   comercios dibuja cada tipo con cada paleta`; el de la carga: `la carga publica Tienda Costanera con sus diez productos y sus fotos`.
-- [ ] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/genericos exec vitest run tests/sitio.test.tsx
+- [x] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/genericos exec vitest run tests/sitio.test.tsx
   tests/muestrario.test.tsx tests/metadatos.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde;** `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm --filter @axs/genericos build`.
-- [ ] **Step 5: Mirar el sitio** con la carga en `axs_verif_comercios_t6` (`NODE_ENV=production pnpm --filter @axs/cms cms:seed --
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde;** `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm --filter @axs/genericos build`.
+- [x] **Step 5: Mirar el sitio** con la carga en `axs_verif_comercios_t6` (`NODE_ENV=production pnpm --filter @axs/cms cms:seed --
   --forzar` con `DATABASE_URI` en la línea), el CMS en 3101 y la aplicación en 3102 con `CMS_URL=http://localhost:3101`: el filtro de
   categoría aparece (diez productos), la marca falta sin dejar hueco, la opción sin nombre muestra solo el precio y el WhatsApp abre
   con el mensaje sin paréntesis. Capturas del sitio y del muestrario a 1440 y a 390, en las cuatro paletas, en
   `.superpowers/sdd/capturas/comercios/6/`. Revisión con `.claude/skills/impeccable/SKILL.md` (la pareja tipográfica incluida).
-- [ ] **Step 6: Validar rompiendo:** un texto de los fixtures con «fragancia» (falla el del sitio); `Store` cambiado por `Person`.
-- [ ] **Step 7: Commit.** `feat(genericos): el sitio de comercios de muestra, su muestrario y sus capturas`
+- [x] **Step 6: Validar rompiendo:** un texto de los fixtures con «fragancia» (falla el del sitio); `Store` cambiado por `Person`.
+- [x] **Step 7: Commit.** `feat(genericos): el sitio de comercios de muestra, su muestrario y sus capturas`
 
 ---
 
@@ -579,18 +579,18 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
   `textoDelEnlace` a `rutaDelRubro(caso.rubro)`; sin textos nuevos. Respeta la grilla simétrica (D120 del sitio de Axs) y el sistema
   de `components/vidriera/clases.ts`.
 
-- [ ] **Step 1: Tests en rojo.** `axs.test.ts`: `un rubro sin «Es un caso de» se lee con el campo nulo` (Foco 5). `reglas-de-axs.test.ts`:
+- [x] **Step 1: Tests en rojo.** `axs.test.ts`: `un rubro sin «Es un caso de» se lee con el campo nulo` (Foco 5). `reglas-de-axs.test.ts`:
   uno por mensaje de la tabla. `bloques-de-axs.test.ts`: `el contrato manda esUnCasoDe`. `rubros.test.ts` (sitio de Axs): `un caso se
   muestra en la página de su rubro si ese rubro se ofrece`, `si su rubro no se ofrece, el caso vuelve al inicio`, `si el caso no se
   ofrece, no se muestra en ningún lado`, `un caso conserva su página`, `sin opciones del alta, el caso va en la página de su rubro`.
   `rubros.test.tsx`: `el inicio muestra Marca personal y Comercios`, `la página de Comercios lleva el bloque de Perfumerías con su
   enlace a /rubros/perfumerias`, `la página de Perfumerías sigue igual`.
-- [ ] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/sitio-axs exec vitest run tests/rubros.test.ts tests/rubros.test.tsx`
+- [x] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/sitio-axs exec vitest run tests/rubros.test.ts tests/rubros.test.tsx`
   y `pnpm --filter @axs/cms exec vitest run tests/unitarios/secciones/reglas-de-axs.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde;** `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm --filter @axs/sitio-axs build`.
-- [ ] **Step 5: Validar rompiendo:** la regla del caso de un caso quitada; `rubrosDelInicio` que no mira si el rubro elegido se ofrece.
-- [ ] **Step 6: Commit.** `feat(sitio-de-axs): un rubro puede ser un caso de otro, y perfumerías se muestra dentro de comercios`
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde;** `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm --filter @axs/sitio-axs build`.
+- [x] **Step 5: Validar rompiendo:** la regla del caso de un caso quitada; `rubrosDelInicio` que no mira si el rubro elegido se ofrece.
+- [x] **Step 6: Commit.** `feat(sitio-de-axs): un rubro puede ser un caso de otro, y perfumerías se muestra dentro de comercios`
 
 ---
 
@@ -615,19 +615,19 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
 - Test: `packages/cms-client/tests/plantilla-de-axs.test.ts`, `axs-secciones.test.ts`, `apps/cms/tests/integracion/carga-del-sitio-de-axs.test.ts`,
   `sites/axs/tests/capturas.test.tsx`, `sites/axs/tests/alta/` (el paso de la marca)
 
-- [ ] **Step 1: Tests en rojo:** `plantilla-de-axs.test.ts`: `el inicio de la plantilla nombra marcas y comercios, no perfumerías`
+- [x] **Step 1: Tests en rojo:** `plantilla-de-axs.test.ts`: `el inicio de la plantilla nombra marcas y comercios, no perfumerías`
   (los cuatro textos de arriba, exactos), `perfumerías es un caso de comercios`, `las muestras de comercios son sus cuatro paletas`;
   `carga-del-sitio-de-axs.test.ts`: `la carga sube las capturas de comercios`; en el alta del sitio de Axs: `en comercios el paso de
   la marca no ofrece «Uso mi nombre»` y `el alta ofrece Marca personal, Comercio y Perfumería, en ese orden`.
-- [ ] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/cms-client exec vitest run tests/plantilla-de-axs.test.ts`.
+- [x] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/cms-client exec vitest run tests/plantilla-de-axs.test.ts`.
   Expected: FAIL.
-- [ ] **Step 3: Implementar** y producir las capturas con `ejemplos.mjs` contra la aplicación genérica (3102) con la carga de la
+- [x] **Step 3: Implementar** y producir las capturas con `ejemplos.mjs` contra la aplicación genérica (3102) con la carga de la
   tarea 6; revisarlas contra la maqueta del sitio de Axs.
-- [ ] **Step 4: Verde;** `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm --filter @axs/sitio-axs build`.
-- [ ] **Step 5: Mirar el sitio de Axs** (3106 con el CMS en 3101, base `axs_verif_comercios_t8`): el inicio con dos rubros, la página
+- [x] **Step 4: Verde;** `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm --filter @axs/sitio-axs build`.
+- [x] **Step 5: Mirar el sitio de Axs** (3106 con el CMS en 3101, base `axs_verif_comercios_t8`): el inicio con dos rubros, la página
   `/rubros/comercios` con sus muestras, lo que trae, el ejemplo, el bloque de Perfumerías y su SEO; `/rubros/perfumerias` igual que
   antes; el alta con los tres rubros. Capturas a 1440 y a 390 en `.superpowers/sdd/capturas/comercios/8/`.
-- [ ] **Step 6: Commit.** `feat(sitio-de-axs): comercios como rubro del inicio, con su página, sus muestras y sus capturas`
+- [x] **Step 6: Commit.** `feat(sitio-de-axs): comercios como rubro del inicio, con su página, sus muestras y sus capturas`
 
 ---
 
@@ -640,7 +640,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
   las columnas nuevas, «Es un caso de», y el proyecto 9 en el roadmap), `docs/auditoria/cambios/2027-01-feat-molde-comercios/README.md`
   (`## Cierre`), `decisiones.md` (DP1 a DP9 y lo que la ejecución cambió), `CLAUDE.md` solo si la estructura cambia (no se espera)
 
-- [ ] **Step 1: Comparación de perfumes y decants antes y después** (diseño, 5.9), en una copia fuera del repo: `BASE=$(mktemp -d)` y
+- [x] **Step 1: Comparación de perfumes y decants antes y después** (diseño, 5.9), en una copia fuera del repo: `BASE=$(mktemp -d)` y
   `git worktree add "$BASE/base" 1fbd254`, con su `pnpm install --frozen-lockfile --offline`. Dos bases,
   `axs_verif_comercios_antes` y `axs_verif_comercios_despues`, cargadas con `cms:seed -- --forzar`; CMS de la base en 3121 y de la
   rama en 3101; aplicación genérica en 3122 y 3102; decants en 3125 y 3105. Comparar:
@@ -652,29 +652,30 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
   - el panel: el producto y el sitio de Acosta y de decants, lado a lado, sin diferencias (los tests de caracterización de las
     tareas 2 y 4 ya lo cubren; esto es la mirada a mano).
   Anotar los resultados en `decisiones.md`.
-- [ ] **Step 2: Romper las reglas a propósito** sobre una copia (`git worktree add "$BASE/rota" HEAD`), una por una, y ver que la
+- [x] **Step 2: Romper las reglas a propósito** sobre una copia (`git worktree add "$BASE/rota" HEAD`), una por una, y ver que la
   suite lo note: la marca obligatoria en perfumes, la etiqueta obligatoria en decants, los datos de perfume rechazados en comercios,
   los vacíos del panel que no cuentan, el cambio de molde por la marca, el contrato sin vaciar los datos de perfume, las palabras de
   perfume en el sitio de comercios y en su panel, el `down()` de cada migración sin su comprobación, la regla del caso de un caso.
   Anotar la tabla en `decisiones.md`.
-- [ ] **Step 3: Documentos** sin em-dash: overview, `decisiones.md`. Commit: `docs(comercios): overview y decisiones del molde de
+- [x] **Step 3: Documentos** sin em-dash: overview, `decisiones.md`. Commit: `docs(comercios): overview y decisiones del molde de
   comercios`.
-- [ ] **Step 4: Desmontar** procesos, bases `axs_verif_comercios_*` y worktrees; comprobar que el entorno quedó como estaba.
+- [x] **Step 4: Desmontar** procesos, bases `axs_verif_comercios_*` y worktrees; comprobar que el entorno quedó como estaba.
 
 ---
 
 ## Cierre
 
-- [ ] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia (tarea 9).
-- [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda.
+- [x] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia (tarea 9).
+- [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda. *Sin tachar: la tanda está hecha (D25); falta la segunda
+  revisión, limitada a ella.*
 - [ ] Fabricio aprueba las capturas de las tareas 4, 6 y 8, la pareja tipográfica (DP7), el negocio de muestra (DP8) y los
-  productos de ejemplo antes de fusionar.
-- [ ] `decisiones.md` con DP1 a DP9, las fuentes y licencias de las fotos, la comparación de la tarea 9 y lo que la ejecución cambió.
-- [ ] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido (carrito, pedidos, pago, stock, variantes,
+  productos de ejemplo antes de fusionar. *Sin tachar: es de Fabricio (README, «A confirmar por Fabricio»).*
+- [x] `decisiones.md` con DP1 a DP9, las fuentes y licencias de las fotos, la comparación de la tarea 9 y lo que la ejecución cambió.
+- [x] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido (carrito, pedidos, pago, stock, variantes,
   descuentos y turnos: proyectos 10 a 13), y los pasos para el entorno local (migraciones, la carga con `-- --forzar` si corre con
   `NODE_ENV=production`, y que el CMS sale antes que los sitios).
-- [ ] En el mismo `## Cierre`, **los pasos antes de publicar, a mano en el sitio de Axs cargado en el CMS** (contenido, no migración;
+- [x] En el mismo `## Cierre`, **los pasos antes de publicar, a mano en el sitio de Axs cargado en el CMS** (contenido, no migración;
   diseño, 5.7), en este orden: 1) abrir comercios en «Rubros abiertos» del alta (nace cerrado en la base que ya existe); 2) cargar el
   rubro Comercios en la sección de rubros, con sus muestras, lo que trae, el ejemplo y el SEO, y cambiar los textos que nombran
   perfumerías como rubro principal (los de la tarea 8); 3) recién después, marcar Perfumerías como caso de Comercios.
-- [ ] `docs/arquitectura/overview.md` puesto al día (tarea 9): el cambio toca el modelo de datos y el roadmap.
+- [x] `docs/arquitectura/overview.md` puesto al día (tarea 9): el cambio toca el modelo de datos y el roadmap.

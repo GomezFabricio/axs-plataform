@@ -367,3 +367,51 @@ la llamada propia quitada (R11), el test nuevo falla.
 roturas las notó la suite.
 
 **La suite del CMS** después de los dos arreglos: 310 archivos, 5742 tests, en verde; `typecheck` y `lint` del CMS, sin errores.
+
+## D25: la revisión de la rama y su tanda de arreglos; corrección de D19 (2026-12-31)
+
+La revisión de la rama completa (`6a85092..823f8f4`) dio «lista con arreglos»: ningún problema crítico, dos importantes y dos menores
+para arreglar antes de fusionar. Se arreglaron en una sola tanda; queda la segunda revisión, limitada a esa tanda.
+
+**Corrección de D19 (y del Ruling F4 del preflight), el catálogo que Axs suma desde su espacio.** D19 lo aceptó como un límite de
+presentación, y no lo era: el contador «Se ven {n} perfumes» llegaba al sitio publicado (el contrato no lo vacía, no es un texto de datos
+de perfume), y antes de eso el guardado se rechazaba con «El filtro «Familia olfativa» no se ofrece…», una palabra de perfume en el panel
+de un comercio. Los dos son antiobjetivos del diseño (sección 2). **Qué:** un hook de `sitios`, `catalogosNuevosConLaPartidaDelMolde`
+(`apps/cms/src/secciones/catalogosConLaPartidaDelMolde.ts`), justo antes de las reglas de cada guardado: en un sitio cuyo molde no tiene
+datos de perfume (comercios), cada catálogo nuevo (uno que lo guardado no tiene con ese id) que todavía trae los grupos de filtros de
+partida de siempre (género y familia, en ese orden) recibe los de su molde (categoría y marca), y cada texto que sigue igual a su texto
+de partida de siempre recibe el de su molde («Se ven {n} productos», «Se ve 1 producto», «Opción»). Sale de `vocabularioDeProducto`, la
+misma fuente de la plantilla, de los fixtures y del contrato. **Por qué así:**
+
+- Solo se cambia lo que sigue igual a la partida de perfumes: un texto o unos filtros que alguien cambió quedan como llegaron.
+- Solo en un catálogo nuevo: uno que ya estaba (el de un sitio que pasa de perfumes a comercios) conserva sus grupos, como pide el cambio
+  de molde (F2; lo fija `filtros-segun-el-molde.test.ts`).
+- Los textos que solo usan datos de perfume (`TEXTOS_DE_DATOS_DE_PERFUME`) no se tocan: el panel de un comercio no los muestra y el
+  contrato los manda vacíos. Vaciarlos al guardar haría que un sitio de comercios que pasa a perfumes no se pudiera publicar, porque allí
+  son obligatorios (lo vio la suite: «Línea de «para cuándo»» y «Leyenda de la foto de prueba» quedaban vacías).
+- En perfumes y decants el vocabulario es el de siempre y el hook no cambia nada.
+
+El otro límite de D19 que tocaba al catálogo no cambia: lo que Axs ve en el formulario antes de guardar sigue siendo lo de su espacio; el
+servidor lo corrige al guardar. **Comprobado:** `catalogo-sumado-desde-el-espacio-de-axs.test.ts` (Axs, desde su espacio, suma un
+catálogo por REST a un sitio de comercios recién creado con la plantilla: quedan los filtros y los textos de comercios y la vista previa
+no dice ninguna palabra de perfume; un texto y unos filtros cambiados se guardan como llegaron; en una perfumería queda lo de siempre).
+Los tres fallaban antes del arreglo con el rechazo de «Género» y «Familia olfativa», y cada uno falla al romper su regla a mano (cambiar
+aunque el valor se haya editado, usar el vocabulario de comercios en cualquier molde, quitar el hook); quitar la condición del catálogo
+nuevo rompe el test del cambio de molde.
+
+**El mensaje de un filtro que el molde no ofrece.** `reglaDeLosFiltrosDelMolde` nombraba el grupo con el rótulo de perfumes. **Qué:** lo
+nombra con el rótulo del molde del sitio; un grupo que el molde no nombra (en comercios, los de perfume) no se nombra: «Uno de los
+filtros elegidos no se ofrece en el molde Comercio. Sacalo de los filtros que se ofrecen.», una vez por catálogo. En perfumes el mensaje
+es el de siempre («El filtro «Categoría» no se ofrece en el molde Perfumería…»). Lo fijan los tests de `filtros-segun-el-molde.test.ts`;
+el del bloque nuevo sin id pasa a usar los mismos dos grupos en otro orden, porque con los de partida el hook de arriba ya los cambia.
+
+**«Nueva alta» en el panel** lista los rubros en el orden del alta (`ORDEN_DE_LOS_RUBROS`: Marca personal, Comercio, Perfumería; diseño
+5.5), como ya lo hacía la ruta de opciones del alta. Lo fija un test de `altas/panel.test.ts`.
+
+**El expediente:** las casillas de `tareas.md` se tacharon con la evidencia del registro de la ejecución; quedan dos sin tachar: la
+segunda revisión, limitada a esta tanda, y la aprobación de Fabricio.
+
+**Siguen diferidos, a confirmar por Fabricio:** los textos fijos de Payload en el panel de comercios que D19 anotó: el botón «Agregar
+Presentación», el aviso de filas mínimas de la lista y la columna «Casa» en la lista de productos. No son palabras de perfume, pero se
+apartan del diseño 5.2 («Casa» se llama «Marca», «Presentaciones» se llama «Opciones»), y cambiarlos pide tocar componentes de Payload.
+Los demás menores de las revisiones siguen diferidos.
