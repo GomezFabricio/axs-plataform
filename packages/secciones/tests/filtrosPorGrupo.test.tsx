@@ -375,4 +375,19 @@ describe("los grupos de filtros se nombran con los del catálogo", () => {
 
     expect(grupos(contenedor).map((grupo) => grupo.nombre)).toEqual(todos.map((grupo) => ETIQUETAS_DE_LOS_FILTROS[grupo]));
   });
+
+  it("con las etiquetas de la sección (un comercio: Categoría y Marca), cada grupo lleva la suya, también en la lista", async () => {
+    const categorias = ["Remeras", "Calzado", "Remeras", "Accesorios", "Calzado", "Remeras", "Calzado", "Remeras", "Accesorios", "Calzado"];
+    const productos = PERFUMES.map((producto, i) => ({ ...producto, categoria: categorias[i]! }));
+    const cambios: Partial<SeccionDeCatalogo> = { productos, gruposDeFiltros: ["categoria", "casa"], etiquetasDeLosFiltros: { categoria: "Categoría", casa: "Marca" } };
+
+    for (const variante of ["grilla", "lista"] as const) {
+      const contenedor = await hidratar(cambios, variante);
+      expect(grupos(contenedor).map((grupo) => grupo.nombre), variante).toEqual(["Categoría", "Marca"]);
+      // Filtra igual que siempre: el nombre del grupo no cambia lo que hace.
+      await tocar(filtro(contenedor, "Accesorios"));
+      expect(nombresVisibles(contenedor), variante).toEqual(["Perfume 4", "Perfume 9"]);
+      contenedor.remove();
+    }
+  });
 });

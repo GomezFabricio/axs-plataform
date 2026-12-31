@@ -1,4 +1,4 @@
-import type { Accion, Ajustes, SeccionDeCatalogo } from "@axs/cms-client";
+import type { Accion, Ajustes, Producto, SeccionDeCatalogo } from "@axs/cms-client";
 import type { CSSProperties, ReactNode } from "react";
 import { Icono } from "../../basicos/Icono";
 import { Reveal } from "../../basicos/Reveal";
@@ -68,13 +68,33 @@ export function Encabezado({
 }
 
 /**
+ * Si un producto tiene marca (la casa, en perfumes): en un comercio puede quedar vacía (diseño del molde de comercios, 5.2), y entonces
+ * ninguna sección dibuja su línea, ni el espacio que ocupaba. En blanco es lo mismo que vacía.
+ */
+export function tieneMarca(producto: Pick<Producto, "casa">): boolean {
+  return producto.casa.trim() !== "";
+}
+
+/**
+ * Si una presentación tiene nombre: la única opción de un producto de un comercio puede no tenerlo (diseño 5.2), y entonces no se
+ * dibuja su rótulo y queda solo el precio. En blanco es lo mismo que vacío.
+ */
+export function tieneNombre(etiqueta: string): boolean {
+  return etiqueta.trim() !== "";
+}
+
+/**
  * La consulta de una presentación como enlace con el ícono de la acción (el de WhatsApp, casi siempre): su nombre se arma con el
- * texto `consultar` de la sección, el producto y la presentación, sin ningún texto del componente (D50). La usan la lista del
- * catálogo y las promociones.
+ * texto `consultar` de la sección, el producto y la presentación, sin ningún texto del componente (D50). Una opción sin nombre no
+ * deja una coma suelta. La usan la lista del catálogo y las promociones.
  */
 export function EnlaceDeConsulta({ accion, ajustes, consultar, producto, presentacion }: { accion: Accion; ajustes: Ajustes; consultar: string; producto: string; presentacion: string }): ReactNode {
   return (
-    <a {...atributosDeAccion(accion, ajustes)} className="catalogo-consulta" aria-label={`${consultar}: ${producto}, ${presentacion}`}>
+    <a
+      {...atributosDeAccion(accion, ajustes)}
+      className="catalogo-consulta"
+      aria-label={tieneNombre(presentacion) ? `${consultar}: ${producto}, ${presentacion}` : `${consultar}: ${producto}`}
+    >
       <Icono nombre={iconoDeAccion(accion)} peso="regular" size={20} color="currentColor" />
     </a>
   );

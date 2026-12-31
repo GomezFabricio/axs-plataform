@@ -7,7 +7,7 @@ import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/Leyenda
 import { Precio } from "../../basicos/Precio";
 import { accionDeConsulta } from "../../enlaces";
 import { PresentacionesConConsulta, presentacionesEnPromocion } from "../catalogo/DatosDelProducto";
-import { ANCHO, Encabezado, EnlaceDeConsulta, EstiloDelCatalogo, SECCION } from "../catalogo/piezas";
+import { ANCHO, Encabezado, EnlaceDeConsulta, EstiloDelCatalogo, SECCION, tieneMarca, tieneNombre } from "../catalogo/piezas";
 
 /**
  * Las promociones en vitrina (diseño del molde de perfumerías, sección 6.3, familia `galeria`): la primera promoción con su foto
@@ -36,8 +36,9 @@ export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeProm
               <ImagenOSilueta medio={grande.imagen} forma="retrato" motivo="producto" recorte tono="acento" />
             </div>
             {hayLeyendaIlustrativa(grande, ajustes.textosDeFotos) ? <LeyendaIlustrativa textos={ajustes.textosDeFotos} /> : null}
-            <p style={{ margin: "24px 0 0", fontSize: 15, color: "var(--texto-secundario)" }}>{grande.casa}</p>
-            <h3 data-nombre="" style={NOMBRE_DE_LA_GRANDE}>
+            {tieneMarca(grande) ? <p style={{ margin: "24px 0 0", fontSize: 15, color: "var(--texto-secundario)" }}>{grande.casa}</p> : null}
+            {/* Sin la línea de la casa, el nombre toma su lugar debajo de la foto. */}
+            <h3 data-nombre="" style={tieneMarca(grande) ? NOMBRE_DE_LA_GRANDE : { ...NOMBRE_DE_LA_GRANDE, margin: "24px 0 0" }}>
               {grande.nombre}
             </h3>
             <PresentacionesConConsulta producto={grande} seccion={seccion} ajustes={ajustes} soloEnPromocion separacion={20} />
@@ -57,7 +58,10 @@ export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeProm
   );
 }
 
-/** Una promoción chica: su foto 4:5, la casa, el nombre y, debajo, cada presentación en promoción con su precio y su consulta. */
+/**
+ * Una promoción chica: su foto 4:5, la casa, el nombre y, debajo, cada presentación en promoción con su precio y su consulta. Sin
+ * marca (un comercio), el nombre toma el lugar de la casa; una opción sin nombre deja solo el precio.
+ */
 function PromocionChica({ producto, seccion, ajustes, tono }: { producto: Producto; seccion: SeccionDePromociones; ajustes: Ajustes; tono: "acento" | "superficie" }): ReactNode {
   return (
     <>
@@ -65,8 +69,8 @@ function PromocionChica({ producto, seccion, ajustes, tono }: { producto: Produc
         <ImagenOSilueta medio={producto.imagen} forma="retrato" motivo="producto" recorte carga="lazy" tono={tono} />
       </div>
       {hayLeyendaIlustrativa(producto, ajustes.textosDeFotos) ? <LeyendaIlustrativa textos={ajustes.textosDeFotos} /> : null}
-      <p style={{ margin: "14px 0 0", fontSize: 13, lineHeight: 1.4, color: "var(--texto-secundario)" }}>{producto.casa}</p>
-      <p data-nombre="" style={{ margin: "4px 0 0", fontFamily: "var(--fuente-titulos)", fontSize: "clamp(18px,1.6vw,21px)", lineHeight: 1.15, color: "var(--texto)" }}>
+      {tieneMarca(producto) ? <p style={{ margin: "14px 0 0", fontSize: 13, lineHeight: 1.4, color: "var(--texto-secundario)" }}>{producto.casa}</p> : null}
+      <p data-nombre="" style={{ margin: tieneMarca(producto) ? "4px 0 0" : "14px 0 0", fontFamily: "var(--fuente-titulos)", fontSize: "clamp(18px,1.6vw,21px)", lineHeight: 1.15, color: "var(--texto)" }}>
         {producto.nombre}
       </p>
       <ul style={{ margin: "10px 0 0", padding: 0, listStyle: "none" }}>
@@ -74,7 +78,7 @@ function PromocionChica({ producto, seccion, ajustes, tono }: { producto: Produc
           // El contrato no pide etiquetas distintas: la posición es la clave.
           <li key={posicion} style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginTop: posicion === 0 ? 0 : 10 }}>
             <span style={{ display: "flex", flexDirection: "column", gap: 2, fontVariantNumeric: "tabular-nums" }}>
-              <span style={{ fontSize: 13, color: "var(--texto-tenue)" }}>{etiqueta}</span>
+              {tieneNombre(etiqueta) ? <span style={{ fontSize: 13, color: "var(--texto-tenue)" }}>{etiqueta}</span> : null}
               <span style={{ fontSize: 15 }}>
                 <Precio precio={precio} textos={ajustes.textosDePrecios} />
               </span>

@@ -39,7 +39,7 @@ export function atributosDeAccion(accion: Accion, ajustes: Pick<Ajustes, "datosD
   return atributosDeEnlace(enlaceDeAccion(accion, ajustes));
 }
 
-/** Lo que dice un mensaje de consulta sobre lo que se consulta: el producto, su casa y la presentación. */
+/** Lo que dice un mensaje de consulta sobre lo que se consulta: el producto, su casa (la marca, en un comercio) y la presentación. */
 export interface ValoresDeLaConsulta {
   producto: string;
   casa: string;
@@ -51,9 +51,18 @@ export interface ValoresDeLaConsulta {
  * (`mensajeDeConsulta`), con `{producto}`, `{casa}` y `{presentacion}` cambiados por el nombre del producto, su casa y la
  * etiqueta de la presentación, todas las veces que aparezcan. Un mensaje sin `{casa}` da el mismo texto que antes de que
  * existiera el marcador.
+ *
+ * Con lo que suma el molde de comercios (diseño, 5.2 y 5.3): `{marca}` dice lo mismo que `{casa}`, y una opción sin nombre (la única de
+ * un producto) se va del mensaje con lo que la rodea: primero ` ({presentacion})`, después ` {presentacion}` y, si quedó alguno
+ * suelto, el marcador solo. Así «… por {producto} ({presentacion}).» da «… por Remera Siesta Larga.», sin paréntesis vacíos.
  */
 export function mensajeDeConsultaPara(plantilla: string, valores: ValoresDeLaConsulta): string {
-  return plantilla.replaceAll("{producto}", valores.producto).replaceAll("{casa}", valores.casa).replaceAll("{presentacion}", valores.presentacion);
+  const sinOpcion = valores.presentacion.trim() === "" ? plantilla.replaceAll(" ({presentacion})", "").replaceAll(" {presentacion}", "") : plantilla;
+  return sinOpcion
+    .replaceAll("{producto}", valores.producto)
+    .replaceAll("{casa}", valores.casa)
+    .replaceAll("{marca}", valores.casa)
+    .replaceAll("{presentacion}", valores.presentacion.trim() === "" ? "" : valores.presentacion);
 }
 
 /**

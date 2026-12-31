@@ -1,9 +1,11 @@
 import type { Condition, Field, GroupField, RelationshipField, TextField, Where } from "payload";
 import {
   MARCADOR_DE_LA_CANTIDAD,
+  TEXTOS_DE_DATOS_DE_PERFUME as TEXTOS_DE_DATOS_DE_PERFUME_DEL_CATALOGO,
   TEXTOS_DE_LA_VITRINA_OPCIONALES,
   TEXTOS_DE_PARTIDA_DE_LA_PASARELA,
   TEXTOS_DE_PARTIDA_DEL_CATALOGO,
+  elMoldeTieneDatosDePerfume,
 } from "@axs/cms-client";
 import { idDeRelacion } from "../../permisos/persona";
 import { campoAccion, campoTexto } from "./comunes";
@@ -93,6 +95,13 @@ export const TEXTOS_DE_LA_VITRINA = [
   "contadorDeUno",
 ] as const satisfies readonly TextoDeProductos[];
 
+/**
+ * Los textos que solo usan los datos de perfume de un producto (DP3 del molde de comercios), los del catálogo (`@axs/cms-client`):
+ * las capas de la ficha, «Para cuándo», la botella, la prueba y los de la pirámide y la etiqueta de la vitrina. En un molde sin datos
+ * de perfume el contrato los manda vacíos (`aTextos`): nada los dibuja sin esos datos.
+ */
+export const TEXTOS_DE_DATOS_DE_PERFUME = TEXTOS_DE_DATOS_DE_PERFUME_DEL_CATALOGO satisfies readonly TextoDeProductos[];
+
 /** Los textos de la pasarela de giros: pausar, seguir, ver el giro, abrir la ficha y el nombre del índice. */
 export const TEXTOS_DE_LOS_GIROS = ["pausar", "seguir", "verElGiro", "verLaFicha", "indice"] as const satisfies readonly TextoDeProductos[];
 
@@ -168,9 +177,15 @@ export function campoTextos(nombres: readonly TextoDeProductos[], condiciones: P
   };
 }
 
-/** Los textos guardados, en la forma del contrato. Uno que falta queda ausente y lo rechaza el contrato. */
-export function aTextos<T extends TextoDeProductos>(guardados: Partial<Record<T, string | null>> | null | undefined, nombres: readonly T[]): Record<T, string> {
-  return Object.fromEntries(nombres.map((nombre) => [nombre, guardados?.[nombre]])) as Record<T, string>;
+/**
+ * Los textos guardados, en la forma del contrato. Uno que falta queda ausente y lo rechaza el contrato. Con el molde del sitio, en
+ * uno sin datos de perfume (comercios) los de `TEXTOS_DE_DATOS_DE_PERFUME` salen vacíos, guardados o no (DP3); sin molde, o en uno
+ * con datos de perfume, salen los guardados, como siempre.
+ */
+export function aTextos<T extends TextoDeProductos>(guardados: Partial<Record<T, string | null>> | null | undefined, nombres: readonly T[], molde?: unknown): Record<T, string> {
+  const vaciar = molde !== undefined && !elMoldeTieneDatosDePerfume(molde);
+  const dePerfume = new Set<string>(TEXTOS_DE_DATOS_DE_PERFUME);
+  return Object.fromEntries(nombres.map((nombre) => [nombre, vaciar && dePerfume.has(nombre) ? "" : guardados?.[nombre]])) as Record<T, string>;
 }
 
 /** El largo del mensaje de consulta: viaja dentro de la dirección de WhatsApp. */

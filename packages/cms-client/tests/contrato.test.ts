@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   AjustesSchema,
   ContenidoDeSitioSchema,
+  ETIQUETAS_DE_LOS_FILTROS,
   ICONOS,
   PrecioSchema,
   ProductoSchema,
+  SeccionDeCatalogoSchema,
   SeccionDePortadaSchema,
   SeccionSchema,
   TEXTOS_DE_PARTIDA_DE_LA_PASARELA,
@@ -1050,5 +1052,51 @@ describe("las tres exclusivas del sitio de decants (sección 8 del diseño)", ()
     const textos = textosDe([COLECCIONES, PRODUCTOS_DE_DECANTS, contenidoDeDecants]);
     expect(textos.length).toBeGreaterThan(100);
     for (const texto of textos) expect(texto.includes(RAYA_LARGA), texto).toBe(false);
+  });
+});
+
+describe("el catálogo con las etiquetas de sus filtros y la dirección de su ficha (molde de comercios, diseño 5.2)", () => {
+  /** Un catálogo como lo guardaba la caché antes del molde de comercios: sin las etiquetas, sin el prefijo y sin la categoría de los productos. */
+  function deAntesDelCambio(seccion: unknown): unknown {
+    const { etiquetasDeLosFiltros: _etiquetas, prefijoDeLaFicha: _prefijo, productos, ...resto } = structuredClone(seccion) as Record<string, unknown> & { productos: Array<Record<string, unknown>> };
+    return { ...resto, productos: productos.map(({ categoria: _categoria, ...producto }) => producto) };
+  }
+
+  /** El contenido entero como lo guardaba la caché: cada catálogo de antes del cambio. */
+  function contenidoDeAntesDelCambio(contenido: ContenidoDeSitio): unknown {
+    return { ...structuredClone(contenido), secciones: contenido.secciones.map((seccion) => (seccion.tipo === "catalogo" ? deAntesDelCambio(seccion) : seccion)) };
+  }
+
+  it("un catálogo sin etiquetas ni prefijo se lee con los de perfumes", () => {
+    const leido = SeccionDeCatalogoSchema.parse(deAntesDelCambio(seccionesDeMuestraDePerfumes.catalogo));
+
+    expect(leido.etiquetasDeLosFiltros).toEqual(ETIQUETAS_DE_LOS_FILTROS);
+    expect(leido.prefijoDeLaFicha).toBe("#perfume/");
+    expect(leido.productos.map((producto) => producto.categoria)).toEqual(leido.productos.map(() => null));
+    // Lo demás, tal cual: el catálogo de antes y el de hoy se leen igual.
+    expect(leido).toEqual(SeccionDeCatalogoSchema.parse(seccionesDeMuestraDePerfumes.catalogo));
+    // El contenido entero de una perfumería y del sitio de decants en caché, también.
+    for (const contenido of [contenidoDeAcosta, contenidoDeDecants]) {
+      expect(contenido.secciones.some((seccion) => seccion.tipo === "catalogo"), contenido.slug).toBe(true);
+      expect(ContenidoDeSitioSchema.parse(contenidoDeAntesDelCambio(contenido)), contenido.slug).toEqual(ContenidoDeSitioSchema.parse(contenido));
+    }
+  });
+
+  it("un catálogo de comercios con Categoría y Marca se lee igual", () => {
+    const comercios = {
+      ...structuredClone(seccionesDeMuestraDePerfumes.catalogo),
+      gruposDeFiltros: ["categoria", "casa"],
+      etiquetasDeLosFiltros: { categoria: "Categoría", casa: "Marca" },
+      prefijoDeLaFicha: "#producto/",
+    };
+
+    const leido = SeccionDeCatalogoSchema.parse(comercios);
+    expect(leido.gruposDeFiltros).toEqual(["categoria", "casa"]);
+    expect(leido.etiquetasDeLosFiltros).toEqual({ categoria: "Categoría", casa: "Marca" });
+    expect(leido.prefijoDeLaFicha).toBe("#producto/");
+    // Otro prefijo, una etiqueta que no es un texto o la de un grupo que no existe no pasan.
+    expect(SeccionSchema.safeParse({ ...comercios, prefijoDeLaFicha: "#articulo/" }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...comercios, etiquetasDeLosFiltros: { casa: 3 } }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...comercios, etiquetasDeLosFiltros: { color: "Color" } }).success).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { ETIQUETAS_DE_LOS_FILTROS } from "@axs/cms-client/claves";
-import type { Ajustes, Producto, SeccionDeCatalogo } from "@axs/cms-client";
+import { SeccionDeCatalogoSchema, type Ajustes, type Producto, type SeccionDeCatalogo } from "@axs/cms-client";
 import { contenidoDeDecants } from "@axs/cms-client/fixtures";
 import { act } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
@@ -279,6 +279,86 @@ function sinLosBloques(hoja: string, inicio: string): string {
   }
   return resto;
 }
+
+describe("la dirección de la ficha y los filtros según la sección (molde de comercios, diseño 5.2)", () => {
+  afterEach(() => {
+    history.replaceState(null, "", "/");
+  });
+
+  /** Lo que nombra una dirección en el HTML: los `href` y los `id`. */
+  function direcciones(documento: ParentNode): string[] {
+    return [...documento.querySelectorAll("[href], [id]")].flatMap((elemento) => [elemento.getAttribute("href"), elemento.getAttribute("id")]).filter((valor): valor is string => valor !== null);
+  }
+
+  it("con el prefijo #producto/ la tarjeta lleva a #producto/<ancla> y la ficha se abre con esa dirección", async () => {
+    const seccion = vitrina({ prefijoDeLaFicha: "#producto/" });
+    const documento = servidor(seccion);
+
+    seccion.productos.forEach((producto) => {
+      expect(documento.querySelector(`[data-producto="${producto.id}"] a`)?.getAttribute("href"), producto.nombre).toBe(`#producto/${producto.ancla}`);
+      // La ficha sin JavaScript lleva la misma dirección como id, así `:target` la muestra.
+      expect(documento.getElementById(`producto/${producto.ancla}`)?.hasAttribute("data-ficha-sin-js"), producto.nombre).toBe(true);
+    });
+    expect(direcciones(documento).filter((valor) => valor.includes("perfume/"))).toEqual([]);
+
+    // Con JavaScript, la dirección abre la ficha al entrar, y tocar otra tarjeta la escribe con el mismo prefijo.
+    const [primero, segundo] = seccion.productos;
+    history.replaceState(null, "", `/#producto/${primero!.ancla}`);
+    const contenedor = await hidratar(seccion);
+    const dialogo = document.querySelector<HTMLDialogElement>("dialog[open]");
+    expect(dialogo).not.toBeNull();
+    expect(document.getElementById(dialogo!.getAttribute("aria-labelledby") ?? "")?.textContent).toBe(primero!.nombre);
+    await tocar(dialogo!.querySelector("button[data-cerrar]")!);
+    expect(location.hash).toBe("");
+    await tocar(contenedor.querySelector(`[data-producto="${segundo!.id}"] a`)!);
+    expect(location.hash).toBe(`#producto/${segundo!.ancla}`);
+    // Una dirección de perfume no es la de ninguna ficha de esta sección: no abre nada y no se toca.
+    await tocar(document.querySelector("dialog[open] button[data-cerrar]")!);
+    await act(async () => {
+      history.pushState(null, "", `#perfume/${primero!.ancla}`);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(document.querySelector("dialog[open]")).toBeNull();
+    expect(location.hash).toBe(`#perfume/${primero!.ancla}`);
+  });
+
+  it("sin prefijo, #perfume/ como siempre", async () => {
+    const { prefijoDeLaFicha: _prefijo, ...deAntes } = vitrina();
+    const seccion = SeccionDeCatalogoSchema.parse(deAntes);
+    const documento = servidor(seccion);
+
+    for (const producto of seccion.productos) {
+      expect(documento.querySelector(`[data-producto="${producto.id}"] a`)?.getAttribute("href"), producto.nombre).toBe(`#perfume/${producto.ancla}`);
+      expect(documento.getElementById(`perfume/${producto.ancla}`)?.hasAttribute("data-ficha-sin-js"), producto.nombre).toBe(true);
+    }
+    const producto = seccion.productos[1]!;
+    history.replaceState(null, "", `/#perfume/${producto.ancla}`);
+    await hidratar(seccion);
+    expect(document.getElementById(document.querySelector("dialog[open]")?.getAttribute("aria-labelledby") ?? "")?.textContent).toBe(producto.nombre);
+  });
+
+  it("los grupos de filtros se llaman como dice la sección", () => {
+    const productos = vitrina().productos.map((producto, i) => ({ ...producto, categoria: ["Remeras", "Calzado", "Accesorios"][i % 3]!, casa: i % 2 === 0 ? "Costanera" : "Norte" }));
+    const documento = servidor(vitrina({ productos, gruposDeFiltros: ["categoria", "casa"], etiquetasDeLosFiltros: { categoria: "Categoría", casa: "Marca" } }));
+
+    const grupos = [...documento.querySelectorAll('[data-filtros] [role="group"]')];
+    expect(grupos.map((grupo) => documento.getElementById(grupo.getAttribute("aria-labelledby") ?? "")?.textContent)).toEqual(["Categoría", "Marca"]);
+  });
+
+  it("una tarjeta y una ficha de un producto sin marca y con una sola opción sin nombre no dejan nada vacío", () => {
+    const [base] = vitrina().productos;
+    const remera = { ...base!, casa: "", notasSimples: [], presentaciones: [{ etiqueta: "", precio: { monto: 18500, desde: false, promocional: null, promocionHasta: null } }] };
+    const documento = servidor(vitrina({ productos: [remera], mensajeDeConsulta: "Hola, quiero consultar por {producto} ({presentacion})." }));
+
+    const vacios = [...documento.querySelectorAll("p, span, h2, h3, label")].filter((elemento) => elemento.children.length === 0 && (elemento.textContent ?? "").trim() === "");
+    expect(vacios.map((elemento) => elemento.outerHTML)).toEqual([]);
+    const enlace = documento.querySelector("[data-producto] a")!;
+    expect((enlace.getAttribute("aria-labelledby") ?? "").split(" ").map((id) => documento.getElementById(id)?.textContent)).toEqual([remera.nombre]);
+    expect(documento.querySelector(".vitrina-tarjeta-presentacion")).toBeNull();
+    expect(documento.querySelector("[data-precio]")).not.toBeNull();
+    expect(documento.querySelector("[data-mensaje]")?.textContent).toContain(`«Hola, quiero consultar por ${remera.nombre}.»`);
+  });
+});
 
 describe("la tarjeta y la ficha no comparten clases (tarea 17)", () => {
   /** Las clases que tiene el HTML de un elemento y de todo lo que lleva adentro. */

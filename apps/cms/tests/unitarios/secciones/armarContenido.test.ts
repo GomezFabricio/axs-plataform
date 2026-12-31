@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ContenidoDeSitioSchema, type ContenidoDeSitio } from "@axs/cms-client";
+import { ContenidoDeSitioSchema, SeccionDeCatalogoSchema, TEXTOS_DE_DATOS_DE_PERFUME, type ContenidoDeSitio } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import type { Clienta, Producto, Sitio } from "@/payload-types";
 import { armarContenidoDeSitio, direccionPublicaDelSitio, urlDelSitioDe, urlDelSitioDeLaClienta } from "@/secciones/contrato/armarContenido";
 import { aAccion, aBotonOpcional, aMedioDePrueba, aMedioDto, aMedioOpcional, aVideoDto } from "@/secciones/contrato/comunes";
 import { aContratoCatalogo } from "@/secciones/bloques/catalogo";
+import { aContratoDestacados } from "@/secciones/bloques/destacados";
 import { aProducto, productosDelContexto, productosElegidos, productosEnPromocion } from "@/secciones/contrato/productos";
 import { documentoDeSabrinaPoblado } from "../../soporte/documentoDeSabrina";
 
@@ -721,6 +722,32 @@ describe("el catálogo extendido del armado (tarea 5 del sitio de decants)", () 
   }
 
   const TEXTOS = { todos: "Todos", verMas: "Ver más", sinResultados: "Nada.", consultar: "Consultar", salida: "Salida", corazon: "Corazón", fondo: "Fondo", cerrar: "Cerrar", paraCuando: "Para cuándo", botella: "Botella {numero}", prueba: "El decant junto a la botella." };
+  /** Los de la vitrina como los guarda un catálogo (cada uno distinto del de partida, así se ve que llega el guardado). */
+  const TEXTOS_DE_LA_VITRINA_GUARDADOS = {
+    verLaFicha: "Ver la ficha",
+    presentacion: "Opción",
+    piramide: "La pirámide",
+    botellaEnUso: "La botella",
+    salidaCuando: "al principio",
+    corazonCuando: "después",
+    fondoCuando: "al final",
+    fuenteDeLaPiramide: "Según la casa.",
+    botellaAyuda: "El número de la etiqueta.",
+    mensajeQueSeAbre: "Se abre WhatsApp con este mensaje:",
+    etiquetaLeyenda: "Así va el número.",
+    contador: "Se ven {n} productos",
+    contadorDeUno: "Se ve 1 producto",
+  };
+  const BLOQUE_DE_DESTACADOS = {
+    id: "d1",
+    blockType: "destacados",
+    variante: "protagonista",
+    titulo: "Elegidos",
+    accion: { tipo: "whatsapp", mensaje: null },
+    mensajeDeConsulta: "Hola, quiero {producto}.",
+    productos: [],
+    textos: { consultar: "Consultar", salida: "Salida", corazon: "Corazón", fondo: "Fondo", cerrar: "Cerrar" },
+  } as unknown as Parameters<typeof aContratoDestacados>[0];
 
   function bloque(cambio: Record<string, unknown> = {}) {
     return {
@@ -782,5 +809,49 @@ describe("el catálogo extendido del armado (tarea 5 del sitio de decants)", () 
     const { paraCuando, botella, prueba } = aContratoCatalogo(bloque(), CONTEXTO_DE_ARMADO).textos;
 
     expect({ paraCuando, botella, prueba }).toEqual({ paraCuando: "Para cuándo", botella: "Botella {numero}", prueba: "El decant junto a la botella." });
+  });
+
+  describe("según el molde (molde de comercios, diseño 5.2 y DP3)", () => {
+    it("el catálogo de comercios manda Categoría y Marca y el prefijo #producto/", () => {
+      const comercios = { ...CONTEXTO_DE_ARMADO, molde: "comercios" as const, productos };
+      const seccion = aContratoCatalogo(bloque({ gruposDeFiltros: ["categoria", "casa"] }), comercios);
+
+      expect(seccion.etiquetasDeLosFiltros).toEqual({ categoria: "Categoría", casa: "Marca" });
+      expect(seccion.prefijoDeLaFicha).toBe("#producto/");
+      // Solo las de los grupos de la sección, en su orden: un grupo guardado de cuando el sitio era de perfumes no trae su rótulo.
+      expect(aContratoCatalogo(bloque({ gruposDeFiltros: ["casa"] }), comercios).etiquetasDeLosFiltros).toEqual({ casa: "Marca" });
+      expect(aContratoCatalogo(bloque({ gruposDeFiltros: ["genero", "casa"] }), comercios).etiquetasDeLosFiltros).toEqual({ casa: "Marca" });
+      expect(SeccionDeCatalogoSchema.safeParse(seccion).success).toBe(true);
+    });
+
+    it("en comercios los textos de perfume llegan vacíos", () => {
+      const comercios = { ...CONTEXTO_DE_ARMADO, molde: "comercios" as const };
+      const { textos } = aContratoCatalogo(bloque({ textos: { ...TEXTOS, ...TEXTOS_DE_LA_VITRINA_GUARDADOS } }), comercios);
+
+      for (const clave of TEXTOS_DE_DATOS_DE_PERFUME) expect(textos[clave], clave).toBe("");
+      // Los demás, los guardados.
+      expect({ todos: textos.todos, consultar: textos.consultar, cerrar: textos.cerrar, verLaFicha: textos.verLaFicha, contador: textos.contador }).toEqual({
+        todos: "Todos",
+        consultar: "Consultar",
+        cerrar: "Cerrar",
+        verLaFicha: "Ver la ficha",
+        contador: "Se ven {n} productos",
+      });
+      // Los destacados abren la misma ficha: sus capas también llegan vacías.
+      const destacados = aContratoDestacados(BLOQUE_DE_DESTACADOS, comercios);
+      expect(destacados.textos).toEqual({ consultar: "Consultar", salida: "", corazon: "", fondo: "", cerrar: "Cerrar" });
+    });
+
+    it("el catálogo de perfumes manda lo de hoy", () => {
+      for (const molde of ["perfumes", "decants", undefined] as const) {
+        const contexto = { ...CONTEXTO_DE_ARMADO, molde, productos };
+        const seccion = aContratoCatalogo(bloque({ gruposDeFiltros: ["genero", "familia", "casa"], textos: { ...TEXTOS, ...TEXTOS_DE_LA_VITRINA_GUARDADOS } }), contexto);
+
+        expect(seccion.etiquetasDeLosFiltros, String(molde)).toEqual({ genero: "Género", familia: "Familia olfativa", casa: "Casa" });
+        expect(seccion.prefijoDeLaFicha, String(molde)).toBe("#perfume/");
+        expect(seccion.textos, String(molde)).toEqual({ ...TEXTOS, ...TEXTOS_DE_LA_VITRINA_GUARDADOS });
+        expect(aContratoDestacados(BLOQUE_DE_DESTACADOS, contexto).textos, String(molde)).toEqual({ consultar: "Consultar", salida: "Salida", corazon: "Corazón", fondo: "Fondo", cerrar: "Cerrar" });
+      }
+    });
   });
 });

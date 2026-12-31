@@ -2,17 +2,21 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** El comienzo de la dirección de una ficha: `#perfume/<ancla>` (DP9 del rediseño de los sitios). */
+/**
+ * El comienzo de la dirección de una ficha de perfume: `#perfume/<ancla>` (DP9 del rediseño de los sitios). La vitrina usa el que trae
+ * la sección (`prefijoDeLaFicha`: `#producto/` en un comercio, diseño del molde de comercios 5.2); esta constante queda para la
+ * pasarela de giros, que es de lujo y solo de decants.
+ */
 export const PREFIJO_DE_LA_FICHA = "#perfume/";
 
 /**
- * El ancla que nombra una dirección (`location.hash`), o nulo si no es la de una ficha. Una dirección mal escrita («%E0%A4%A», que
- * `decodeURIComponent` no lee) no es de ninguna ficha: no lanza.
+ * El ancla que nombra una dirección (`location.hash`), o nulo si no es la de una ficha con ese prefijo. Una dirección mal escrita
+ * («%E0%A4%A», que `decodeURIComponent` no lee) no es de ninguna ficha: no lanza.
  */
-function anclaDeLaDireccion(hash: string): string | null {
-  if (!hash.startsWith(PREFIJO_DE_LA_FICHA)) return null;
+function anclaDeLaDireccion(hash: string, prefijo: string): string | null {
+  if (!hash.startsWith(prefijo)) return null;
   try {
-    return decodeURIComponent(hash.slice(PREFIJO_DE_LA_FICHA.length));
+    return decodeURIComponent(hash.slice(prefijo.length));
   } catch {
     return "";
   }
@@ -25,8 +29,8 @@ function idDelAncla(anclas: ReadonlyMap<number, string>, ancla: string): number 
 }
 
 /** La dirección sin la ficha: la misma página, sin sumar una entrada al historial. */
-function limpiarLaDireccion(): void {
-  if (location.hash.startsWith(PREFIJO_DE_LA_FICHA)) history.replaceState(history.state, "", `${location.pathname}${location.search}`);
+function limpiarLaDireccion(prefijo: string): void {
+  if (location.hash.startsWith(prefijo)) history.replaceState(history.state, "", `${location.pathname}${location.search}`);
 }
 
 /**
@@ -35,23 +39,24 @@ function limpiarLaDireccion(): void {
  * no enfoca un enlace al tocarlo); y si tampoco, la tarjeta de ese perfume en la vitrina, si se está viendo (al entrar por la dirección
  * no hay nada enfocado).
  */
-function origenDeLaFicha(id: number, ancla: string, tocado: HTMLAnchorElement | null): HTMLElement | null {
+function origenDeLaFicha(id: number, ancla: string, tocado: HTMLAnchorElement | null, prefijo: string): HTMLElement | null {
   const enfocado = document.activeElement;
   if (enfocado instanceof HTMLElement && enfocado !== document.body && !enfocado.closest("dialog")) return enfocado;
-  if (tocado?.isConnected && tocado.getAttribute("href") === `${PREFIJO_DE_LA_FICHA}${ancla}`) return tocado;
+  if (tocado?.isConnected && tocado.getAttribute("href") === `${prefijo}${ancla}`) return tocado;
   return document.querySelector<HTMLElement>(`[data-vitrina] a[data-abre-la-ficha="${id}"]`);
 }
 
 /** El enlace a una ficha que recibió el clic (o Enter, que también es un clic), o nulo. */
-function enlaceAUnaFicha(objetivo: EventTarget | null): HTMLAnchorElement | null {
+function enlaceAUnaFicha(objetivo: EventTarget | null, prefijo: string): HTMLAnchorElement | null {
   if (!(objetivo instanceof Element)) return null;
-  const enlace = objetivo.closest(`a[href^="${PREFIJO_DE_LA_FICHA}"]`);
+  const enlace = objetivo.closest(`a[href^="${prefijo}"]`);
   return enlace instanceof HTMLAnchorElement ? enlace : null;
 }
 
 /**
  * La ficha abierta de la vitrina y su dirección (DP9 y L3 del rediseño de los sitios): qué perfume está abierto, y abrirla y cerrarla
- * escribiendo y limpiando `#perfume/<ancla>`. `anclas` son las de los perfumes de la sección, por id, tal como las manda el CMS
+ * escribiendo y limpiando `<prefijo><ancla>` (`#perfume/<ancla>` en perfumes y decants, `#producto/<ancla>` en un comercio: el
+ * `prefijoDeLaFicha` de la sección). `anclas` son las de los perfumes de la sección, por id, tal como las manda el CMS
  * (`producto.ancla`, G4): ninguna se calcula acá.
  *
  * - **Abrir** (`abrir`, la tarjeta) escribe la dirección con `history.replaceState`: no suma una entrada al historial, así «atrás» no
@@ -69,7 +74,7 @@ function enlaceAUnaFicha(objetivo: EventTarget | null): HTMLAnchorElement | null
  *   pasarela), o a la tarjeta de ese perfume (`origenDeLaFicha`), sin mover la página (`preventScroll`). Se devuelve cuando la ficha ya está cerrada (el efecto corre después del de quien cierra el `<dialog>`):
  *   mientras está abierta como modal, el resto de la página no puede recibir el foco.
  */
-export function usarFichaPorDireccion(anclas: ReadonlyMap<number, string>): { abierta: number | null; abrir(id: number): void; cerrar(): void } {
+export function usarFichaPorDireccion(anclas: ReadonlyMap<number, string>, prefijo: string): { abierta: number | null; abrir(id: number): void; cerrar(): void } {
   const [abierta, setAbierta] = useState<number | null>(null);
   const origen = useRef<HTMLElement | null>(null);
   const tocado = useRef<HTMLAnchorElement | null>(null);
@@ -82,13 +87,15 @@ export function usarFichaPorDireccion(anclas: ReadonlyMap<number, string>): { ab
   // Lo que leen los oyentes de la dirección, que se suscriben una sola vez: las anclas y la ficha abierta de este dibujo.
   const lasAnclas = useRef(anclas);
   lasAnclas.current = anclas;
+  const elPrefijo = useRef(prefijo);
+  elPrefijo.current = prefijo;
   const abiertaAhora = useRef(abierta);
   abiertaAhora.current = abierta;
 
   useEffect(() => {
     function desdeLaDireccion(alCambiar: boolean) {
       yendoAtras.current = false;
-      const ancla = anclaDeLaDireccion(location.hash);
+      const ancla = anclaDeLaDireccion(location.hash, elPrefijo.current);
       if (ancla === null) {
         conEntradaPropia.current = false;
         setAbierta(null);
@@ -97,12 +104,12 @@ export function usarFichaPorDireccion(anclas: ReadonlyMap<number, string>): { ab
       const id = idDelAncla(lasAnclas.current, ancla);
       if (id === null) {
         conEntradaPropia.current = false;
-        limpiarLaDireccion();
+        limpiarLaDireccion(elPrefijo.current);
         setAbierta(null);
         return;
       }
       if (abiertaAhora.current === null) {
-        origen.current = origenDeLaFicha(id, ancla, tocado.current);
+        origen.current = origenDeLaFicha(id, ancla, tocado.current, elPrefijo.current);
         // Al entrar por un enlace compartido no hay a dónde volver dentro del sitio: atrás saldría de él.
         conEntradaPropia.current = alCambiar;
       }
@@ -110,7 +117,7 @@ export function usarFichaPorDireccion(anclas: ReadonlyMap<number, string>): { ab
     }
     const alCambiarLaDireccion = () => desdeLaDireccion(true);
     function alTocar(evento: MouseEvent) {
-      tocado.current = enlaceAUnaFicha(evento.target);
+      tocado.current = enlaceAUnaFicha(evento.target, elPrefijo.current);
     }
     desdeLaDireccion(false);
     window.addEventListener("hashchange", alCambiarLaDireccion);
@@ -138,23 +145,23 @@ export function usarFichaPorDireccion(anclas: ReadonlyMap<number, string>): { ab
       const ancla = anclas.get(id);
       if (ancla === undefined) return;
       if (abierta === null) {
-        origen.current = origenDeLaFicha(id, ancla, tocado.current);
+        origen.current = origenDeLaFicha(id, ancla, tocado.current, prefijo);
         conEntradaPropia.current = false;
       }
       setAbierta(id);
-      history.replaceState(history.state, "", `${PREFIJO_DE_LA_FICHA}${ancla}`);
+      history.replaceState(history.state, "", `${prefijo}${ancla}`);
     },
     cerrar() {
       // Quien cierra el `<dialog>` puede avisar dos veces (su camino y el evento `close`): se vuelve atrás una sola vez, y solo si la
       // dirección todavía es la de la ficha (con «atrás» del navegador ya no lo es).
-      const volverAtras = conEntradaPropia.current && location.hash.startsWith(PREFIJO_DE_LA_FICHA);
+      const volverAtras = conEntradaPropia.current && location.hash.startsWith(prefijo);
       conEntradaPropia.current = false;
       setAbierta(null);
       if (yendoAtras.current) return;
       if (volverAtras) {
         yendoAtras.current = true;
         history.back();
-      } else limpiarLaDireccion();
+      } else limpiarLaDireccion(prefijo);
     },
   };
 }

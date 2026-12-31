@@ -172,16 +172,26 @@ function minimoParaFiltrosDe(contexto: ContextoDeArmado): number {
 /**
  * Los textos guardados. Los de la vitrina que faltan salen con el de partida (un catálogo que nunca los tuvo se arma igual) y la
  * fuente de la pirámide y la leyenda de la etiqueta, que pueden quedar vacías, salen vacías si no hay nada. El de la botella, que ya
- * no se usa, sale con el de partida si no hay.
+ * no se usa, sale con el de partida si no hay. En un molde sin datos de perfume, los que solo los usan salen vacíos (`aTextos`).
  */
-function textosDelCatalogo(bloque: Catalogo): SeccionDeCatalogo["textos"] {
-  const guardados = aTextos(bloque.textos, TEXTOS);
+function textosDelCatalogo(bloque: Catalogo, molde: ContextoDeArmado["molde"]): SeccionDeCatalogo["textos"] {
+  const guardados = aTextos(bloque.textos, TEXTOS, molde);
   const opcionales = new Set<string>(TEXTOS_DE_LA_VITRINA_OPCIONALES);
   const completos = Object.fromEntries(
     TEXTOS_DE_LA_VITRINA.map((nombre) => [nombre, guardados[nombre] ?? (opcionales.has(nombre) ? "" : TEXTOS_DE_PARTIDA_DEL_CATALOGO[nombre])]),
   );
   // `botella` ya no se muestra ni se valida (D29): un nulo que llegue por la API no rompe el contrato.
   return { ...guardados, botella: guardados.botella ?? TEXTOS_DE_PARTIDA_DEL_CATALOGO.botella, ...completos };
+}
+
+/**
+ * Cómo se llama cada grupo de filtros de la sección, en el vocabulario del molde (diseño 5.2): solo los de sus grupos, así el contenido
+ * de un comercio no dice «Familia olfativa». Un grupo que el molde no nombra (uno guardado de cuando el sitio tenía otro molde) no lleva
+ * etiqueta: sin datos de ese grupo, no se ofrece.
+ */
+function etiquetasDeLosFiltrosDe(grupos: readonly GrupoDeFiltro[], molde: ContextoDeArmado["molde"]): SeccionDeCatalogo["etiquetasDeLosFiltros"] {
+  const delMolde = vocabularioDeProducto(molde).etiquetasDeLosFiltros;
+  return Object.fromEntries(grupos.flatMap((grupo) => (delMolde[grupo] === undefined ? [] : [[grupo, delMolde[grupo]]])));
 }
 
 /** La ayuda con sus tres textos; con alguno vacío es nula, y el sitio no la dibuja. */
@@ -195,10 +205,12 @@ function ayudaDe(ayuda: Catalogo["ayuda"]): SeccionDeCatalogo["ayuda"] {
 /**
  * El catálogo guardado, con los productos del contexto. Sin acción completa la sección no cumple el contrato. Con «no mostrar
  * la presentación sin precio», la que no tiene monto no llega y el producto sin ninguna con monto tampoco; la opción misma no
- * viaja: la aplica el CMS.
+ * viaja: la aplica el CMS. Las etiquetas de los filtros y el prefijo de la ficha salen del molde del sitio (`vocabularioDeProducto`):
+ * la sección no lo conoce.
  */
 export function aContratoCatalogo(bloque: Catalogo, contexto: ContextoDeArmado): SeccionDeCatalogo {
   const productos = productosDelContexto(contexto);
+  const gruposDeFiltros = gruposDe(bloque.gruposDeFiltros);
   return {
     id: bloque.id ?? bloque.blockType,
     tipo: "catalogo",
@@ -206,11 +218,13 @@ export function aContratoCatalogo(bloque: Catalogo, contexto: ContextoDeArmado):
     titulo: bloque.titulo,
     bajada: bloque.bajada || null,
     mostrarFiltros: bloque.mostrarFiltros !== false,
-    gruposDeFiltros: gruposDe(bloque.gruposDeFiltros),
+    gruposDeFiltros,
+    etiquetasDeLosFiltros: etiquetasDeLosFiltrosDe(gruposDeFiltros, contexto.molde),
+    prefijoDeLaFicha: vocabularioDeProducto(contexto.molde).prefijoDeLaFicha,
     minimoParaFiltros: minimoParaFiltrosDe(contexto),
     accion: aAccion(bloque.accion) as Accion,
     mensajeDeConsulta: bloque.mensajeDeConsulta,
-    textos: textosDelCatalogo(bloque),
+    textos: textosDelCatalogo(bloque, contexto.molde),
     ayuda: bloque.variante === VARIANTE_VITRINA ? ayudaDe(bloque.ayuda) : null,
     productos: bloque.presentacionesSinPrecio === "ocultar" ? soloLoQueTienePrecio(productos) : productos,
   };

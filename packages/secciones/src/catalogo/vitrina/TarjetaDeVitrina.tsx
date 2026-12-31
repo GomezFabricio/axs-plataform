@@ -8,13 +8,15 @@ import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
 import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/LeyendaIlustrativa";
 import { Precio } from "../../basicos/Precio";
 import { unirLista } from "../../basicos/unirLista";
+import { tieneMarca, tieneNombre } from "../catalogo/piezas";
 
 /**
  * Un perfume en la vitrina (tarea 10 del rediseño de los sitios, la tarjeta de «Los perfumes» en `direccion-a-v5.html`): la foto 1 en
  * su pozo de 3:4, la casa, el nombre, las notas simples unidas como las diría una persona (`unirLista`), el precio de la primera
  * presentación con su etiqueta, como en `TarjetaDeProducto`, y «Ver la ficha» con la flecha. Sin borde ni sombra de tarjeta.
  *
- * Es un solo enlace por perfume (DP9): el nombre lleva a `#perfume/<ancla>`, con el ancla del contrato (G4), y se estira sobre toda la
+ * Es un solo enlace por perfume (DP9): el nombre lleva a `<prefijoDeLaFicha><ancla>` (`#perfume/` en perfumes y decants, `#producto/`
+ * en un comercio), con el ancla del contrato (G4), y se estira sobre toda la
  * tarjeta, así tocar la foto o el precio también abre la ficha. Su nombre para el lector lo arman la casa y el nombre; «Ver la ficha»
  * se ve pero no es otro enlace ni se lee dos veces. Sin JavaScript, el enlace lleva a la ficha que el servidor dejó en la página
  * (`:target`); con JavaScript, el clic llama a `alAbrir` en lugar de seguir el enlace: la ficha, su estado y a quién vuelve el foco al
@@ -31,11 +33,15 @@ import { unirLista } from "../../basicos/unirLista";
  * La foto 1 carga siempre en diferido (`loading="lazy"`, I1 de la revisión de la tarea 10): la vitrina nunca abre la página (en decants
  * va debajo de la portada y de la pasarela de giros), y sus fotos no tienen que competir con el cuadro de la portada.
  *
+ * Un producto sin marca (un comercio, diseño del molde de comercios 5.2) no dibuja la línea de la casa y el enlace se nombra solo con el
+ * nombre; una presentación sin nombre deja solo el precio, sin el punto que la separa.
+ *
  * Es el contenido de un `<li>`: quien la usa pone el elemento y su `data-producto`. `prefijo` hace únicos los ids de la casa y el nombre.
  */
 export function TarjetaDeVitrina({
   producto,
   prefijo,
+  prefijoDeLaFicha,
   verLaFicha,
   textosDePrecios,
   textosDeFotos,
@@ -43,6 +49,8 @@ export function TarjetaDeVitrina({
 }: {
   producto: Producto;
   prefijo: string;
+  /** El comienzo de la dirección de la ficha, el de la sección (`#perfume/` o `#producto/`). */
+  prefijoDeLaFicha: string;
   verLaFicha: string;
   textosDePrecios: Ajustes["textosDePrecios"];
   textosDeFotos: Ajustes["textosDeFotos"];
@@ -55,6 +63,7 @@ export function TarjetaDeVitrina({
   const decant = producto.imagenDelDecant !== null && hayArchivo(producto.imagenDelDecant) ? producto.imagenDelDecant : null;
   const primera = producto.presentaciones[0];
   const notas = unirLista(producto.notasSimples);
+  const conMarca = tieneMarca(producto);
 
   function alTocarElEnlace(evento: MouseEvent<HTMLAnchorElement>) {
     if (alAbrir === undefined || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
@@ -83,15 +92,17 @@ export function TarjetaDeVitrina({
         ) : null}
       </span>
       {hayLeyendaIlustrativa(producto, textosDeFotos) ? <LeyendaIlustrativa textos={textosDeFotos} /> : null}
-      <p id={casa} className="vitrina-casa">
-        {producto.casa}
-      </p>
+      {conMarca ? (
+        <p id={casa} className="vitrina-casa">
+          {producto.casa}
+        </p>
+      ) : null}
       <h3 className="vitrina-nombre" style={{ fontFamily: "var(--fuente-texto)" }}>
         <a
           id={nombre}
           className="vitrina-enlace"
-          href={`#perfume/${producto.ancla}`}
-          aria-labelledby={`${casa} ${nombre}`}
+          href={`${prefijoDeLaFicha}${producto.ancla}`}
+          aria-labelledby={conMarca ? `${casa} ${nombre}` : nombre}
           data-abre-la-ficha={producto.id}
           onClick={alTocarElEnlace}
         >
@@ -108,7 +119,7 @@ export function TarjetaDeVitrina({
           <span data-cifra="">
             <Precio precio={primera.precio} textos={textosDePrecios} />
           </span>
-          <span className="vitrina-tarjeta-presentacion">· {primera.etiqueta}</span>
+          {tieneNombre(primera.etiqueta) ? <span className="vitrina-tarjeta-presentacion">· {primera.etiqueta}</span> : null}
         </p>
       )}
       <p className="vitrina-ver" data-ver-la-ficha="" aria-hidden="true">

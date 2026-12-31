@@ -1,6 +1,7 @@
 import {
   ETIQUETAS_DE_FAMILIA_OLFATIVA,
   ETIQUETAS_DE_GENERO,
+  ETIQUETAS_DE_LOS_FILTROS,
   GRUPOS_DE_FILTROS_DE_PARTIDA,
   MINIMO_PARA_FILTROS,
   TEXTOS_DE_LAS_FOTOS_DE_PARTIDA,
@@ -202,6 +203,9 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
     bajada: "Árabes, de autor y nacionales, en frasco o en decant.",
     mostrarFiltros: true,
     gruposDeFiltros: [...GRUPOS_DE_FILTROS_DE_PARTIDA],
+    // Los de siempre de un molde con datos de perfume (los que el CMS manda en perfumes y decants).
+    etiquetasDeLosFiltros: ETIQUETAS_DE_LOS_FILTROS,
+    prefijoDeLaFicha: "#perfume/",
     minimoParaFiltros: MINIMO_PARA_FILTROS,
     accion: WHATSAPP,
     mensajeDeConsulta: MENSAJE_DE_CONSULTA,
@@ -380,6 +384,9 @@ export const seccionesMinimasDePerfumes: SeccionesDePerfumes = {
     bajada: null,
     mostrarFiltros: false,
     gruposDeFiltros: ["genero"],
+    // Los de siempre de un molde con datos de perfume (los que el CMS manda en perfumes y decants).
+    etiquetasDeLosFiltros: ETIQUETAS_DE_LOS_FILTROS,
+    prefijoDeLaFicha: "#perfume/",
     minimoParaFiltros: 2,
     accion: WHATSAPP,
     mensajeDeConsulta: "Hola, quiero {producto}.",
@@ -568,6 +575,9 @@ export const seccionesMaximasDePerfumes: SeccionesDePerfumes = {
     bajada: aLargo("Árabes, de autor y nacionales, en frasco o en decant, con envío a toda la provincia", 140),
     mostrarFiltros: true,
     gruposDeFiltros: ["familia", "genero", "casa"],
+    // Los de siempre de un molde con datos de perfume (los que el CMS manda en perfumes y decants).
+    etiquetasDeLosFiltros: ETIQUETAS_DE_LOS_FILTROS,
+    prefijoDeLaFicha: "#perfume/",
     minimoParaFiltros: MINIMO_PARA_FILTROS,
     accion: WHATSAPP,
     mensajeDeConsulta: aLargo("Hola, ¿tienen {producto} en {presentacion}? Lo quiero retirar por el local", 160),

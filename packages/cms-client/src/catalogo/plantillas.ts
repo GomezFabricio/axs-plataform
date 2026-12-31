@@ -53,16 +53,20 @@ export type AjustesDeLaPlantilla = Pick<
 type TipoDePlantilla = TipoDeCatalogo | TipoDeDecants | TipoDeAxs;
 
 /**
- * Lo que una plantilla escribe de una sección, sin su `id`. Al catálogo le cambia dos cosas, y las dos son del molde y no de la
+ * Lo que una plantilla escribe de una sección, sin su `id`. Al catálogo le cambia tres cosas, y las tres son del molde y no de la
  * plantilla: el mínimo de los filtros lo decide el molde (`Molde.minimoParaFiltros`) y lo arma el endpoint, así que la plantilla
- * no lo repite (Payload lo descartaría: no es un campo guardado), y `presentacionesSinPrecio` es un campo del bloque que el
+ * no lo repite (Payload lo descartaría: no es un campo guardado); las etiquetas de los filtros y el prefijo de la ficha también
+ * los arma el endpoint según el molde (`vocabularioDeProducto`); y `presentacionesSinPrecio` es un campo del bloque que el
  * contrato no entrega (lo aplica el CMS).
  *
  * A las de Axs, otras dos: cada rubro no trae sus `lugares` (los pone el armado con el parámetro de su molde, sección 11 del diseño del
  * sitio de Axs) y el lujo no trae su `video` (se sube desde el panel y la sección nace oculta, sin él).
  */
 type DeLaPlantilla<T extends TipoDePlantilla> = T extends "catalogo"
-  ? Omit<SeccionDe<T>, "id" | "minimoParaFiltros"> & { minimoParaFiltros?: number; presentacionesSinPrecio?: PresentacionSinPrecio }
+  ? Omit<SeccionDe<T>, "id" | "minimoParaFiltros" | "etiquetasDeLosFiltros" | "prefijoDeLaFicha"> & {
+      minimoParaFiltros?: number;
+      presentacionesSinPrecio?: PresentacionSinPrecio;
+    }
   : T extends "axsRubros"
     ? Omit<SeccionDe<T>, "id" | "rubros"> & { rubros: Array<Omit<RubroDeAxs, "lugares">> }
     : T extends "axsLujo"
