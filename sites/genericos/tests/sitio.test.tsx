@@ -2,11 +2,12 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ErrorCms } from "@axs/cms-client";
 import { anclaDe } from "@axs/cms-client/claves";
-import { contenidoDeRocio, contenidoDeSabrina } from "@axs/cms-client/fixtures";
+import { contenidoDeCostanera, contenidoDeRocio, contenidoDeSabrina, PRODUCTOS_DE_DEMOSTRACION_DE_COMERCIOS } from "@axs/cms-client/fixtures";
 import { PALETA_AZAHAR, PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TEXTOS_DE_LA_APLICACION } from "@/lib/textosDeLaAplicacion";
 import { PALETA_SIN_VALORES, conLaPaletaSinValores } from "./soporte/paletaSinValores";
+import { PALABRAS_DE_PERFUME, palabrasDePerfumeEn, textosDe } from "./soporte/palabrasDePerfume";
 
 /**
  * Lo que la aplicación genérica sirve por cada slug (diseño, sección 10): el layout raíz del sitio pide lo publicado y solo
@@ -103,6 +104,16 @@ describe("el layout del sitio", () => {
     for (const [variable, valor] of Object.entries(variablesDePaleta(PALETA_AZAHAR))) expect(html).toContain(`${variable}:${valor}`);
   });
 
+  it("el sitio de comercios usa Archivo y Libre Franklin", async () => {
+    cms.obtenerSitio.mockResolvedValue(contenidoDeCostanera);
+
+    const html = renderToStaticMarkup(await layout("tienda-costanera"));
+
+    // Las clases de `TIPOGRAFIAS.comercios`, que el mock de `next/font/google` nombra por su familia (DP7).
+    expect(html).toMatch(/^<html lang="es" class="fuente-de-titulos-de-comercios fuente-de-texto-de-comercios"/);
+    for (const [variable, valor] of Object.entries(variablesDePaleta(PALETA_LAPACHO))) expect(html).toContain(`${variable}:${valor}`);
+  });
+
   it("un sitio que el CMS no tiene da 404, con el 404 de la aplicación", async () => {
     cms.obtenerSitio.mockRejectedValue(new ErrorCms(404, "No se pudo obtener el sitio"));
 
@@ -148,6 +159,47 @@ describe("la página del sitio", () => {
     expect(html).toContain(ROCIO.ajustes.nombre);
     expect(html).toContain(ROCIO.ajustes.pie.descripcion);
     for (const seccion of ROCIO.secciones) expect(html).toContain(`id="${anclaDe(seccion.tipo)}"`);
+  });
+});
+
+describe("el sitio de comercios de muestra", () => {
+  it("el sitio de comercios de muestra no dice ninguna palabra de perfume", async () => {
+    cms.obtenerSitio.mockResolvedValue(contenidoDeCostanera);
+
+    const html = renderToStaticMarkup(await layout("tienda-costanera")) + renderToStaticMarkup(await pagina("tienda-costanera"));
+
+    // Lo dibujado: sus seis secciones y los diez productos del catálogo, con el filtro de la categoría.
+    for (const seccion of contenidoDeCostanera.secciones) expect(html).toContain(`id="${anclaDe(seccion.tipo)}"`);
+    for (const producto of PRODUCTOS_DE_DEMOSTRACION_DE_COMERCIOS) expect(html, producto.nombre).toContain(producto.nombre);
+    expect(html).toContain('aria-label="Categoría"');
+    expect(palabrasDePerfumeEn(html)).toEqual([]);
+    // Y el contenido que lo arma, con sus valores y no sus claves (el contrato de un producto trae `imagenDelDecant`, nula).
+    expect(textosDe(contenidoDeCostanera).filter((texto) => PALABRAS_DE_PERFUME.test(texto))).toEqual([]);
+  });
+});
+
+describe("la consulta por WhatsApp del sitio de comercios de muestra", () => {
+  it("la consulta por una opción sin nombre se lee entera, sin un hueco donde iría la opción", async () => {
+    // El sombrero tiene una sola opción, sin nombre. Cada sección con consulta, dibujada como destacado con ese producto, la arma en el
+    // servidor (el catálogo la arma al abrir la ficha, con el mismo mensaje).
+    const catalogo = contenidoDeCostanera.secciones.find((seccion) => seccion.tipo === "catalogo");
+    const destacados = contenidoDeCostanera.secciones.find((seccion) => seccion.tipo === "destacados");
+    if (catalogo?.tipo !== "catalogo" || destacados?.tipo !== "destacados") throw new Error("Tienda Costanera no tiene catálogo ni destacados.");
+    const sombrero = catalogo.productos.find((producto) => producto.nombre === "Sombrero de Paja")!;
+    expect(sombrero.presentaciones.map(({ etiqueta }) => etiqueta)).toEqual([""]);
+    const mensajes = contenidoDeCostanera.secciones.flatMap((seccion) => ("mensajeDeConsulta" in seccion ? [seccion.mensajeDeConsulta] : []));
+    expect(mensajes.length).toBeGreaterThan(0);
+
+    for (const mensajeDeConsulta of mensajes) {
+      cms.obtenerSitio.mockResolvedValue({ ...contenidoDeCostanera, secciones: [{ ...destacados, productos: [sombrero], mensajeDeConsulta }] });
+      const html = renderToStaticMarkup(await pagina("tienda-costanera"));
+      const consultas = [...html.matchAll(/href="https:\/\/wa\.me\/\d+\?text=([^"]+)"/g)].map((encontrado) => decodeURIComponent(encontrado[1]!.replaceAll("&amp;", "&")));
+      expect(consultas.length, mensajeDeConsulta).toBeGreaterThan(0);
+      for (const consulta of consultas) {
+        expect(consulta, mensajeDeConsulta).toMatch(/Sombrero de Paja[?.!]/);
+        expect(consulta, mensajeDeConsulta).not.toMatch(/\(\s*\)|\s[?.,!]|\b(?:en|de|por|con)[?.!]/);
+      }
+    }
   });
 });
 

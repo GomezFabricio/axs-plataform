@@ -155,7 +155,7 @@ const TODOS = PRODUCTOS_DE_DEMOSTRACION_DE_COMERCIOS.map(armado);
 const EN_PROMOCION = PRODUCTOS_DE_DEMOSTRACION_DE_COMERCIOS.filter((producto) => producto.presentaciones.some(({ precio: valor }) => valor.promocional !== null)).map(armado);
 
 const WHATSAPP = { tipo: "whatsapp", mensaje: null } as const;
-const MENSAJE_DE_CONSULTA = "Hola, ¿tienen {producto} en {presentacion}?";
+const MENSAJE_DE_CONSULTA = "Hola, ¿tienen {producto} ({presentacion})?";
 const MAPA = "https://www.google.com/maps/search/?api=1&query=Plaza+San+Martin+Formosa";
 
 /** Lo que el catálogo de un molde sin datos de perfume dice con las palabras del molde: sus filtros, su ficha y sus textos de partida. */
@@ -540,7 +540,7 @@ export const seccionesMaximasDeComercios: SeccionesDeComercios = {
     prefijoDeLaFicha: VOCABULARIO.prefijoDeLaFicha,
     minimoParaFiltros: MINIMO_PARA_FILTROS,
     accion: WHATSAPP,
-    mensajeDeConsulta: aLargo("Hola, ¿tienen {producto} en {presentacion}? Lo quiero retirar por la tienda", 160),
+    mensajeDeConsulta: aLargo("Hola, ¿tienen {producto} ({presentacion})? Lo quiero retirar por la tienda", 160),
     textos: {
       todos: aLargo("Todos los productos", 24),
       verMas: aLargo("Ver más productos", 24),
@@ -568,7 +568,7 @@ export const seccionesMaximasDeComercios: SeccionesDeComercios = {
     titulo: aLargo("Lo más pedido del verano para toda la familia", 60),
     bajada: aLargo("Los cuatro que más se llevaron en las fiestas de fin de año, con el talle que queda", 140),
     accion: WHATSAPP,
-    mensajeDeConsulta: aLargo("Hola, ¿tienen {producto} en {presentacion}? Lo quiero retirar por la tienda", 160),
+    mensajeDeConsulta: aLargo("Hola, ¿tienen {producto} ({presentacion})? Lo quiero retirar por la tienda", 160),
     textos: TEXTOS_DE_LA_FICHA_MAXIMOS,
     productos: varios(MAXIMO_DE_DESTACADOS, (n) => productoMaximo(100 + n)),
   },
@@ -579,7 +579,7 @@ export const seccionesMaximasDeComercios: SeccionesDeComercios = {
     titulo: aLargo("En promoción este mes, hasta agotar el stock", 60),
     bajada: aLargo("Precios de contado, hasta agotar el stock de cada talle, en la tienda y por WhatsApp", 140),
     accion: WHATSAPP,
-    mensajeDeConsulta: aLargo("Hola, ¿tienen {producto} en {presentacion}? Lo quiero retirar por la tienda", 160),
+    mensajeDeConsulta: aLargo("Hola, ¿tienen {producto} ({presentacion})? Lo quiero retirar por la tienda", 160),
     textos: { consultar: aLargo("Consultar por WhatsApp", 24) },
     productos: varios(MAXIMO_DE_PROMOCIONES, (n) => productoMaximo(100 + n)),
   },

@@ -1,5 +1,5 @@
 import type { Ajustes } from "@axs/cms-client";
-import { contenidoDeAcosta, contenidoDeRocio } from "@axs/cms-client/fixtures";
+import { contenidoDeAcosta, contenidoDeCostanera, contenidoDeRocio } from "@axs/cms-client/fixtures";
 import { PALETAS, PALETA_LAPACHO } from "@axs/secciones/paletas";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -90,6 +90,20 @@ describe("el tipo de los datos estructurados sale del molde", () => {
     expect(datosEstructuradosDe(AJUSTES)["@type"]).toBe("Person");
     // Y la página lo escribe así.
     const html = renderToStaticMarkup(createElement(PaginaGenerica, { sitio: { ...contenidoDeAcosta, secciones: [] } }));
+    expect(html).toContain('"@type":"Store"');
+  });
+});
+
+describe("el tipo de los datos estructurados de un comercio", () => {
+  it("un comercio se describe como Store", () => {
+    expect(datosEstructuradosDe(contenidoDeCostanera.ajustes)).toEqual({
+      "@context": "https://schema.org",
+      "@type": "Store",
+      name: "Tienda Costanera",
+      description: contenidoDeCostanera.ajustes.pie.descripcion,
+      sameAs: [],
+    });
+    const html = renderToStaticMarkup(createElement(PaginaGenerica, { sitio: { ...contenidoDeCostanera, secciones: [] } }));
     expect(html).toContain('"@type":"Store"');
   });
 });

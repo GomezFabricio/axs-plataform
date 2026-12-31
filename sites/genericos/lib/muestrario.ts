@@ -4,12 +4,16 @@ import {
   contenidoDeCostanera,
   contenidoDeRocio,
   seccionesDeMuestra,
+  seccionesDeMuestraDeComercios,
   seccionesDeMuestraDePerfumes,
   seccionesMaximas,
+  seccionesMaximasDeComercios,
   seccionesMaximasDePerfumes,
   seccionesMinimas,
+  seccionesMinimasDeComercios,
   seccionesMinimasDePerfumes,
   seccionesSinFotos,
+  seccionesSinFotosDeComercios,
   seccionesSinFotosDePerfumes,
 } from "@axs/cms-client/fixtures";
 import { MOLDES, esMoldeGenerico, type ClaveMoldeGenerico } from "@axs/cms-client/moldes";
@@ -50,9 +54,13 @@ export const MUESTRARIO_POR_MOLDE: Readonly<Record<ClaveMoldeGenerico, { conteni
     ajustes: contenidoDeAcosta.ajustes,
     slug: contenidoDeAcosta.slug,
   },
-  // Sin secciones hasta que estén los fixtures de comercios (tarea 5 del molde de comercios): el muestrario de comercios da 404.
   comercios: {
-    contenidos: { muestra: {}, minimo: {}, maximo: {}, sinFotos: {} },
+    contenidos: {
+      muestra: seccionesDeMuestraDeComercios,
+      minimo: seccionesMinimasDeComercios,
+      maximo: seccionesMaximasDeComercios,
+      sinFotos: seccionesSinFotosDeComercios,
+    },
     ajustes: contenidoDeCostanera.ajustes,
     slug: contenidoDeCostanera.slug,
   },
