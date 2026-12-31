@@ -199,3 +199,146 @@ paso se corrigió el texto alternativo de la galería, que todavía decía «Cin
 
 La remera gris queda como una foto del tejido plegado, sin la forma completa de la prenda: es lo que deja un recorte limpio. Si
 Fabricio prefiere una foto entera de una remera sin marca, hay que buscar otra.
+
+## D18: las decisiones del plan, DP1 a DP9, y lo que la ejecución les cambió (2026-12-31)
+
+Fabricio aprobó el plan con sus decisiones (D12). Se anotan acá como quedaron en el código, tarea por tarea:
+
+- **DP1, la bandera.** `Molde.productoSinDatosDePerfume?: true` y `elMoldeTieneDatosDePerfume(clave)` en
+  `packages/cms-client/src/catalogo/moldes.ts`, como pedía el plan. Solo comercios la declara; un molde desconocido, `undefined` o
+  un cliente sin sitio dan `true`, lo de antes.
+- **DP2, el vocabulario.** `vocabularioDeProducto(clave)` vive en `catalogo/moldes.ts` y no en `catalogo/productos.ts`: desde
+  `productos.ts` importaba `moldes.ts`, que ya importa `productos.ts`, y el ciclo rompía la carga. Las dos tablas del plan
+  (`VOCABULARIO_CON_DATOS_DE_PERFUME` y `VOCABULARIO_SIN_DATOS_DE_PERFUME`) sí están en `productos.ts`. Los valores son los del plan.
+- **DP3, los textos que solo usan datos de perfume.** `TEXTOS_DE_DATOS_DE_PERFUME`, con los catorce del plan; el armado del contrato
+  los manda vacíos en comercios (`aTextos`, en `secciones/bloques/deProductos.ts`) y el panel no los muestra.
+- **DP4, el molde en el panel del producto.** El campo virtual `moldeDelCliente`, como pedía el plan. La ejecución le sumó
+  `MOLDE_AL_GUARDAR` (tarea 2): antes de validar, el servidor reemplaza el valor que manda el pedido por uno propio, porque Payload
+  no valida un campo cuya condición del panel da falso, y así valida todos los campos al guardar. El servidor sigue sin leerlo para
+  ninguna regla.
+- **DP5, rótulos según el molde.** `TextoSegunElMolde` con `textoSegunElMolde` y `elegirTexto`, como pedía el plan. La tarea 4 sumó
+  `SelectSegunElMolde` (`apps/cms/src/panel/campos/SelectSegunElMolde.tsx`) para los grupos de filtros del catálogo: Payload toma los
+  rótulos de un select de sus `options`, y `filterOptions` solo filtra, así que el panel de comercios seguía diciendo «Casa».
+- **DP6, el molde del espacio.** `moldeDelSitioDelEspacio(req)` en `apps/cms/src/panel/filtroDelEspacio.ts`. Solo alimenta valores
+  por defecto. Ver D19 por su límite.
+- **DP7, la tipografía de comercios** [a confirmar por Fabricio]. Archivo para los títulos y Libre Franklin para el texto, en
+  `sites/genericos/lib/tipografias.ts`.
+- **DP8, el negocio de muestra** [a confirmar por Fabricio]. Tienda Costanera, `tienda-costanera`, con seis productos de ejemplo sin
+  foto en la plantilla y diez de demostración con fotos reales en el sitio de muestra (D13, D16 y D17).
+- **DP9, el orden de los rubros.** `comercios` va al final de `CLAVES_DE_MOLDE_GENERICO` y `ORDEN_DE_LOS_RUBROS` es marca personal,
+  comercios y perfumes; las opciones del alta (`/api/altas/opciones`) ordenan los rubros con esa lista.
+
+Lo que la ejecución cambió de las reglas del plan:
+
+- **Los filtros que ofrece el molde también los exige el servidor** (tarea 1, enmienda a la regla F2 del preflight). Al guardar, una
+  regla de cada guardado (`reglaDeLosFiltrosDelMolde`, en `secciones/reglas/cadaGuardado.ts`) rechaza un grupo de filtros que el molde
+  del sitio no ofrece, salvo los que el mismo bloque ya tenía guardados. El panel ofrece los del molde más los guardados. **Por qué:**
+  sin la regla, un catálogo de perfumes aceptaba `categoria` por la API; con la excepción, cambiar el molde de un sitio con catálogo
+  no falla.
+- **El mensaje del cambio de molde por la etiqueta** [a confirmar por Fabricio]. El plan pedía «Este molde pide la etiqueta de cada
+  presentación, y {quienes} una sin etiqueta.», con `{quienes}` igual al del mensaje de la casa («1 producto del cliente no tiene»).
+  Con ese `{quienes}` la frase dice «no tiene una sin etiqueta». Quedó «1 producto del cliente tiene una sin etiqueta» y «<n> productos
+  del cliente tienen una sin etiqueta».
+
+## D19: lo que Axs ve desde su propio espacio en un sitio de comercios (2026-12-31)
+
+**Qué:** el panel sabe el molde por el espacio en el que se trabaja (DP6). Desde el espacio de Axs no hay cliente elegido y el panel
+muestra lo de siempre, que es lo de perfumes. Eso deja tres límites conocidos, que se aceptan:
+
+- Un catálogo que Axs suma desde su propio espacio a un sitio de comercios arranca con los textos de partida de perfumes (por ejemplo,
+  «Se ven {n} perfumes»), porque el valor por defecto sale del molde del espacio y no del sitio. Se corrigen a mano en el sitio, o se
+  suma el catálogo desde el espacio del cliente. La plantilla de comercios no tiene este problema: escribe sus propios textos y grupos
+  de filtros (tarea 5).
+- Un producto que Axs crea desde su espacio no ve el campo de la categoría al crearlo (el panel no sabe todavía de qué cliente es). Al
+  guardarlo y volver a abrirlo, el panel ya sabe el molde del sitio del cliente y la muestra.
+- En el panel de un sitio de comercios quedan textos fijos de Payload que no dependen del molde: el botón «Agregar Presentación», el
+  aviso de mínimo de la lista y la columna «Casa» de la lista de productos. Ninguno es una palabra de perfume.
+
+**Por qué:** el servidor nunca usa el molde del espacio para una regla (sale siempre de la base), así que estos límites son de
+presentación, no de datos: guardar sin marca, rechazar un dato de perfume y vaciar los textos de perfume en el contrato valen igual
+desde cualquier espacio (lo prueban los tests de la tarea 2).
+
+## D20: las elecciones de la tarea 6, el sitio de muestra de comercios (2026-12-31)
+
+- **Tienda Costanera se carga aparte de los otros sitios de muestra**, con `cargarElSitioDeCostanera`, que `seed/index.ts` llama
+  después de `cargarSitiosDeMuestra`. **Por qué:** cargarla dentro de `cargarSitiosDeMuestra` rompía seis tests de
+  `acosta-sin-cambios.test.ts`, que vuelven a llamar esa función después de bajar las migraciones del catálogo (el tipo de los grupos de
+  filtros, sin `categoria`). Así ese test, y todo el que llame a `cargarSitiosDeMuestra`, sigue igual sin tocar un test de perfumes.
+- **Las fotos de los productos de comercios no se marcan como ilustrativas** (`FOTOS_ILUSTRATIVAS_DEL_MUESTRARIO`, en `seed/muestra.ts`).
+  **Por qué:** son fotos reales de dominio público o CC0 (D16 y D17), no generadas con IA; las de perfumes siguen marcadas como antes.
+- **El mensaje de consulta del fixture de comercios pasó a «Hola, ¿tienen {producto} ({presentacion})?»** (antes «… {producto} en
+  {presentacion}?»). **Por qué:** con una sola opción sin nombre, el armado saca « ({presentacion})» pero no «en», y el sombrero de paja
+  abría WhatsApp con «Hola, ¿tienen Sombrero de Paja en?». Ahora dice «Hola, ¿tienen Sombrero de Paja?» y, con una opción con nombre,
+  «Hola, ¿tienen Remera Gris Claro (M)?». La plantilla de comercios ya usaba la forma con paréntesis («Hola, quiero consultar por
+  {producto} ({presentacion}).»).
+
+## D21: las elecciones de la tarea 8, comercios en el sitio de Axs (2026-12-31)
+
+- **La descripción del pie** pasó a «Sitios para marcas personales y comercios de Formosa.». La descripción del SEO no nombraba
+  perfumerías y quedó igual.
+- **El orden de las muestras**: en `MUESTRAS_DE_LOS_RUBROS` (la carga) y en `ejemplos.mjs` (el script de las capturas), comercios va
+  entre marca personal y perfumes, el orden de la plantilla. El plan decía «suma» sin fijar el lugar.
+- **El arreglo de `vidriera.ts`** (soporte de los tests del sitio de Axs): `conPerfumeriasComoCasoDeComercios` armaba Comercios
+  copiando Perfumerías, que ahora ya trae `esUnCasoDe: "comercios"`, y Comercios quedaba como caso de sí mismo. La copia lleva
+  `esUnCasoDe: null`.
+
+## D22: perfumes, decants y marca personal antes y después del molde de comercios (tarea 9, 2026-12-31)
+
+Verificación del diseño (5.9) en dos copias fuera del repositorio: la base del cambio (`1fbd254`) y la rama (`4e60914`), cada una
+con `pnpm install --frozen-lockfile --offline`, su base (`axs_verif_comercios_antes` y `axs_verif_comercios_despues`) migrada y cargada
+con `cms:seed -- --forzar` (`NODE_ENV=production`), y su CMS, su aplicación genérica y su sitio de decants construidos y en
+`next start`: la base en 3131, 3122 y 3125, la rama en 3101, 3102 y 3105. El CMS de la base fue en 3131 y no en 3121, que estaba
+ocupado. Decants corrió con su material de lujo, el mismo en los dos lados (40 archivos, con `lujo:traer`).
+
+- **El contenido publicado** (`/api/sitios/<slug>/contenido`, con `jq -S`). Perfumería Acosta y decants dan lo mismo después de
+  quitar solo `prefijoDeLaFicha`, `etiquetasDeLosFiltros`, `categoria` y `esUnCasoDe`, y de igualar los identificadores, que cambian
+  entre dos cargas cualesquiera: los de cada bloque y cada fila, y en decants los de sus productos y sus fotos, que se corren diez
+  porque la carga crea los diez productos de Costanera antes que los de decants. Los cuatro campos llegan con los valores de hoy:
+  `prefijoDeLaFicha` es `#perfume/`, `etiquetasDeLosFiltros` trae solo los grupos de cada catálogo con las etiquetas de siempre
+  (Acosta «Género» y «Familia olfativa»; decants «Casa», «Momento» y «Estación»), `categoria` es nula en cada producto y `esUnCasoDe`
+  no aparece (estos sitios no tienen sección de rubros). Sabrina y Rocío Villalba, que no tienen catálogo, dan lo mismo sin quitar
+  nada.
+- **El HTML de la portada.** El marcado (sin los `<script>`) de Acosta y de Rocío Villalba es igual byte a byte, salvo los nombres de
+  los archivos del build y el puerto del CMS en la dirección de las fotos. El de decants también, una vez igualados los mismos
+  identificadores de producto. Lo que sí cambia está dentro de los `<script>`: el contenido serializado para React lleva los campos
+  nuevos del contrato (`categoria: null`, `etiquetasDeLosFiltros`, `prefijoDeLaFicha`); sacándolos, junto con los identificadores y el
+  del build, es igual. No se dibuja nada distinto.
+- **Las capturas** de las dos portadas a 1440 y a 390, dos de cada lado alternadas, con `compararCapturas.mjs --veredicto`: las cuatro
+  «Pasa.», con ruido cero y las dos de la rama idénticas a la de la base. `capturar.mjs` se colgaba en decants, porque espera que cada
+  imagen termine de decodificarse y las de las fichas ocultas no cargan nunca; para decants se usó una copia que espera cada imagen
+  hasta 8 segundos, en los dos lados.
+- **El panel**, en el navegador a 1440, con un usuario dueño de cada base. El sitio de Acosta y el de decants, con todas las secciones
+  abiertas, se ven y dicen lo mismo. El producto de Acosta y el de decants dicen lo mismo, salvo un campo oculto nuevo
+  (`moldeDelCliente`, que no se ve), pero **se ven distinto en un lugar**: el título de la lista «Presentaciones». Antes era el título
+  grande de la lista de Payload, con el asterisco negro al lado («Presentaciones*»); ahora es un rótulo chico de campo, con el
+  asterisco rojo, y lo de abajo baja un píxel. Lo causa el rótulo según el molde de esa lista (`segunElMolde("rotulo",
+  "Presentaciones", "Opciones")`, en `collections/Productos.ts`), que reemplaza el título de la lista por `TextoSegunElMolde`. Los
+  tests de caracterización del panel comparan textos y no lo ven. No se corrigió en esta tarea: queda para la revisión de la rama.
+
+## D23: las reglas del molde de comercios, rotas a propósito (tarea 9, 2026-12-31)
+
+En una copia aparte de la rama (`4e60914`), cada regla se rompió sola, se corrieron los tests que la cubren y se restauró. Sin romper
+nada, esos tests pasan (CMS 196 en 9 archivos, la aplicación genérica 16). Al final la copia quedó sin cambios.
+
+| # | Regla | Cómo se rompió | Lo notó |
+|---|---|---|---|
+| R1 | La marca obligatoria en perfumes | `marcaSegunElMolde` no rechaza | 4 tests de `marca-y-etiqueta-segun-el-molde` |
+| R2 | La etiqueta obligatoria en decants | `etiquetaSegunElMolde` no marca ninguna fila en un molde con datos de perfume | 3 tests de `marca-y-etiqueta-segun-el-molde` |
+| R3 | Los datos de perfume rechazados en comercios | `datosDePerfumeSegunElMolde` deja pasar todo | 8 tests de `productos-de-comercios` |
+| R4 | Los vacíos del panel no cuentan | `""` deja de contar como vacío en `datosDePerfume.ts` | 3 tests de `productos-de-comercios` |
+| R5 | El cambio de molde frenado por la marca | el mensaje de la casa sale siempre | 4 tests de `productos-de-comercios` |
+| R6 | El contrato vacía los datos de perfume del producto | el armado manda en comercios lo que el producto conserva | 1 test de `producto-extendido-en-el-contrato` (no lo ven `productos-de-comercios` ni `armarContenido`) |
+| R7 | El contrato vacía los textos de perfume (DP3) | `aTextos` no vacía nunca | 1 test de `armarContenido` |
+| R8 | Ninguna palabra de perfume en el sitio de comercios: la ficha | la tarjeta de la vitrina lleva a `#perfume/` fijo | 1 test de `vitrina` (`@axs/secciones`) |
+| R8b | Lo mismo: los textos del molde | el contador de comercios dice «Se ven {n} perfumes» | el test del sitio de muestra de comercios (`sitio.test.tsx`, la aplicación genérica) |
+| R9 | Ninguna palabra de perfume en el panel de comercios | la ayuda de la marca dice «La marca del perfume.» | 1 test de `panel-de-un-sitio-de-comercios` |
+| R10 | El `down()` de `comercios_valores` con su comprobación | se quita la llamada | 1 test de `migracion-comercios-valores-sin-la-tanda` |
+| R11 | El `down()` de `comercios_columnas` con su comprobación | se quita la llamada | **ninguno** (ver abajo) |
+| R11b | Lo mismo, y su negativa en la tanda | se quita también su entrada de `NEGATIVAS` | 5 tests de `migracion-comercios-columnas` y 1 de `migracion-tanda-de-los-moldes` |
+| R12 | Un rubro no es caso de otro caso | se quita esa comprobación | 1 test de `reglas-de-axs` |
+
+R8 no lo nota el test del sitio de muestra de comercios, porque Costanera usa el catálogo en grilla y la vitrina no se dibuja; lo
+nota el de la vitrina. **R11 no lo nota la suite:** el `down()` de las columnas empieza por `comprobarQueLaTandaPuedeBajar`, que corre
+la misma comprobación como primera negativa de la tanda, así que sin su propia llamada sigue negándose igual. La llamada propia solo
+cuenta si la tanda no corre, y para esta migración no hay un test que lo pruebe, como sí lo hay para la de los valores
+(`migracion-comercios-valores-sin-la-tanda.test.ts`). Queda para la revisión de la rama.

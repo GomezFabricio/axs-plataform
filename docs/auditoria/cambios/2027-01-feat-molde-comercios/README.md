@@ -1,7 +1,8 @@
 # Molde de comercios
 
 **Tipo:** feat
-**Estado:** diseño aprobado por Fabricio (2026-12-31, D11); plan aprobado (D12), en ejecución
+**Estado:** construido y verificado de punta a punta (2026-12-31, tareas 1 a 9); falta la revisión de la rama completa y el visto
+bueno de Fabricio (el `## Cierre`). Diseño aprobado por Fabricio (D11) y plan aprobado (D12)
 **Nivel de ceremonia:** Completo
 **Estructural:** true (suma un molde genérico y un rubro, con su migración de valores; el producto
 deja de exigir datos de perfume en los sitios de comercios)
@@ -42,3 +43,100 @@ No entra: carrito, pago, stock, variantes, códigos de descuento y turnos (proye
 secciones nuevas; paletas nuevas; secciones de lujo. Perfumerías no cambia.
 
 Diseño: `diseño.md`. Decisiones: `decisiones.md`.
+
+---
+
+## Cierre
+
+Las nueve tareas del plan están hechas, en la rama `feat/molde-comercios` (de `23c9e0c` a `4e60914`, más el commit de los
+documentos de la tarea 9). Sin subir: push, PR y merge los decide Fabricio.
+
+### Lo verificado
+
+- **La suite entera** (`pnpm test`) sobre el código final, el de la tarea 8, corrida justo antes de su commit: `cms-client` 500,
+  `secciones` 977, el CMS 5736 en 308 archivos, el sitio de Axs 815 (5 saltados, los que piden un build), la aplicación genérica 253,
+  Sabrina 177 y decants 283, todos en verde. La tarea 9 solo cambia documentos.
+- **Perfumes, decants y marca personal no cambian** (D22): el contenido publicado de Perfumería Acosta, decants, Sabrina y Rocío
+  Villalba es el mismo antes y después, salvo los cuatro campos nuevos con los valores de hoy; el HTML de las portadas de Acosta,
+  decants y Rocío es el mismo; las capturas de Acosta y de decants a 1440 y a 390 dan «Pasa.» con ruido cero; el panel del sitio de
+  Acosta y el de decants se ve igual. Una diferencia en el panel del producto, abajo en «Lo que queda abierto».
+- **Las reglas rotas a propósito** (D23): catorce roturas, una por una; la suite notó trece. La que no, abajo.
+- **El panel de comercios en el navegador** (tarea 4), **el sitio de muestra de comercios** a 1440 y a 390 en sus cuatro paletas, con
+  el WhatsApp de un producto con una sola opción (tarea 6) y **el sitio de Axs** con comercios, en el inicio, la página del rubro y el
+  bloque de casos a 1440, 1080 y 390 (tarea 8). El bloque de casos se miró también con la paleta oscura (`axsNoche`) a 1440 y a 390
+  (tarea 9): se lee bien sobre el fondo base, debajo de los ejemplos sobre el fondo alterno.
+- **El inicio del sitio de Axs con los tres rubros ofrecidos** muestra Marca personal y Comercios, y no Perfumerías aparte
+  (`sites/axs/tests/rubros.test.tsx`, «el inicio muestra Marca personal y Comercios, y no Perfumerías aparte», con las opciones del
+  alta que abren los tres).
+- **Las migraciones** se aplicaron, revirtieron y volvieron a aplicar sobre una base `axs_verif_comercios_*` (tarea 1), y una base
+  nueva se migró y se cargó con `cms:seed -- --forzar` (tarea 9).
+
+### Lo no verificado
+
+- La revisión de la rama completa, con su tanda de arreglos (la hace el controlador después de esta tarea).
+- El HTML y las capturas de Sabrina antes y después: se comparó su contenido publicado, que es lo que dibuja, y no su sitio.
+- Rendimiento y accesibilidad medidos (Lighthouse) en el sitio de comercios: usa las mismas secciones que perfumes, no se midió aparte.
+
+### Lo que queda abierto
+
+- **El título de «Presentaciones» en el panel del producto de perfumes y decants cambió de aspecto** (D22): era el título grande de la
+  lista, con el asterisco negro, y ahora es un rótulo chico de campo con el asterisco rojo. Lo causa el rótulo según el molde de esa
+  lista en `collections/Productos.ts`. Los textos son los mismos; los tests de caracterización comparan textos y no lo ven. Va a la
+  revisión de la rama.
+- **La comprobación propia del `down()` de `comercios_columnas` no tiene un test** (D23, R11): hoy la tanda corre la misma
+  comprobación antes, así que quitarla no cambia nada visible, pero no hay un test «sin la tanda» como el de la migración de los
+  valores.
+- Los límites conocidos de D19 (desde el espacio de Axs, el catálogo nuevo de un comercio arranca con textos de perfume y la categoría
+  no se ve al crear un producto; textos fijos de Payload en el panel de comercios).
+
+### Lo diferido
+
+- **La tienda, proyectos 10 a 13** de `docs/modelo-de-negocio.md`: carrito y pedido por WhatsApp, formas de entrega y bandeja de
+  pedidos (10); códigos promocionales y descuentos (11); pago en el sitio con el Mercado Pago del negocio, y arrepentimiento (12); stock
+  y variantes (13). Los turnos de un negocio de servicios (una barbería) tampoco entran.
+- Los menores que dejaron las revisiones de cada tarea (están en el registro de la ejecución): dos hooks de producto que tiran uno tras
+  otro (un producto sin marca y sin etiqueta ve un solo error), consultas de sitios repetidas por guardado y por lectura, el mensaje de
+  la regla de los filtros con la etiqueta de perfumes, separadores del mensaje de consulta que dejan puntuación colgando, ayudas de
+  test copiadas entre archivos y comentarios largos. Ninguno cambia lo que ve un cliente.
+
+### El entorno local
+
+- Migrar antes de usar: `pnpm --filter @axs/cms migrate`, con `DATABASE_URI` y `PAYLOAD_SECRET` en la línea del comando. Suben
+  `20261231_060619_comercios_valores` y `20261231_060620_comercios_columnas`.
+- La carga inicial: `pnpm --filter @axs/cms cms:seed`; con `NODE_ENV=production` se niega salvo que se le pida
+  `pnpm --filter @axs/cms cms:seed -- --forzar`. Carga Tienda Costanera después de los otros sitios de muestra.
+- El CMS sale antes que los sitios: la aplicación genérica, decants y el sitio de Axs leen el contenido del CMS al construir y al
+  servir.
+
+### Antes de publicar, a mano en el sitio de Axs cargado en el CMS
+
+Es contenido, no migración (diseño, 5.7). En este orden:
+
+1. **Abrir comercios** en «Rubros abiertos» de los parámetros del alta. En una base que ya existe, la migración suma el valor pero el
+   rubro nace cerrado.
+2. **Cargar el rubro Comercios** en la sección de rubros del sitio de Axs: su frase, sus cuatro muestras, lo que trae, el ejemplo de
+   Tienda Costanera y su SEO, como en la plantilla (`packages/cms-client/src/catalogo/axs/plantilla.ts`). Las muestras son las ocho
+   capturas de comercios de la tarea 8, guardadas fuera de git en `.superpowers/sdd/capturas/comercios/8/muestras/`
+   (`comercios-<paleta>-1440.jpg` y `-390.jpg`, de las paletas lapacho, bañado, laguna y noche): se suben a la biblioteca y se eligen
+   en cada muestra. En el mismo paso se cambian los textos que nombran perfumerías como rubro principal, a los de la plantilla: el
+   título del SEO («Axs · Sitios para marcas y comercios de Formosa»), la descripción del pie («Sitios para marcas personales y
+   comercios de Formosa.»), el texto de la portada («Sitios para marcas personales y comercios de Formosa. Lo cambiás vos desde el
+   celular y pagás por mes.») y el texto de los rubros («… Hoy hay dos rubros: marca personal y comercios.»).
+3. **Recién después, marcar Perfumerías como caso de Comercios** («Es un caso de» en la fila de Perfumerías). Antes del paso 2 la
+   regla lo rechaza: Comercios todavía no está en la sección.
+
+### A confirmar por Fabricio
+
+- Las capturas de las tareas 4 (el panel de comercios), 6 (el sitio de muestra y su muestrario), 8 (el sitio de Axs con comercios) y
+  9 (el bloque de casos con la paleta oscura), en `.superpowers/sdd/capturas/comercios/`.
+- **DP7**, la pareja tipográfica de comercios: Archivo y Libre Franklin.
+- **DP8**, el negocio de muestra (Tienda Costanera) y los productos de ejemplo de la plantilla (D13).
+- **El gusto de las fotos** de los productos de demostración (D16 y D17): tres son recortes de una misma foto de ropa doblada; la
+  remera gris quedó como un primer plano de la tela, sin la prenda entera; la remera azul lleva una estampa de un barrio de Génova
+  («BRE GÖI» en primer plano en las ocho muestras del sitio de Axs); la sandalia está sobre una alfombra.
+- **La portada y las fotos del local de Tienda Costanera** son todavía los degradés de prueba del fixture.
+- **D14**, el molde del sitio que nace en `req.context` mientras se crean sus productos de ejemplo.
+- El mensaje del cambio de molde por la etiqueta, con «tiene/tienen» en lugar del `{quienes}` del plan (D18).
+- Las decisiones de diseño marcadas así: D4 (las paletas de marca personal), D5 (la categoría opcional), D6 (perfumerías como caso
+  de comercios), D7 (tres rubros en el alta) y D8 (una tienda de ropa como ejemplo).
+- **Que los proyectos 9 a 13 vayan antes de la publicación (8)** (`docs/modelo-de-negocio.md`, sección 9).
