@@ -11,6 +11,7 @@ import { puede } from "../permisos/motor";
 import { idDeRelacion, resolverPersona } from "../permisos/persona";
 import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
 import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
+import { catalogosNuevosConLaPartidaDelMolde } from "../secciones/catalogosConLaPartidaDelMolde";
 import { tiposDelMolde } from "../secciones/bloques/comunes";
 import { elMoldePermiteProductosSinGenero } from "../secciones/generoYFamilia";
 import { llenarConLaPlantilla } from "../secciones/plantilla";
@@ -401,7 +402,8 @@ export const Sitios: CollectionConfig = {
     // en un borrador, el error de los archivos en lugar del suyo.
     //
     // Un sitio nuevo sin secciones se llena con la plantilla de su molde (`llenarConLaPlantilla`, solo al crearlo) antes de
-    // las reglas de cada guardado, así lo que juzgan es el sitio ya lleno.
+    // las reglas de cada guardado, así lo que juzgan es el sitio ya lleno. Lo mismo un catálogo nuevo en un molde sin datos de perfume, que
+    // toma lo de partida de su molde donde todavía tiene la de siempre (`catalogosNuevosConLaPartidaDelMolde`, D25).
     //
     // `reglasDePublicacion` va justo después de las que protegen el dato: es una función pura y el hook de
     // archivos lee la base. Solo corre cuando la operación publica. La de los productos (los destacados son del cliente del
@@ -416,6 +418,7 @@ export const Sitios: CollectionConfig = {
       productosSinGeneroSegunElMolde,
       productosSinMarcaNiEtiquetaSegunElMolde,
       llenarConLaPlantilla,
+      catalogosNuevosConLaPartidaDelMolde,
       reglasDeCadaGuardado,
       reglasDePublicacion,
       archivosDeLaClientaDelSitio,

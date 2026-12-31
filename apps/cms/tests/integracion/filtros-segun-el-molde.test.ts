@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { Clienta, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { contenidoMinimoDeMarcaPersonal, crearClienta, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
+import { PALABRAS_DE_PERFUME } from "../soporte/palabrasDePerfume";
 
 /**
  * Los filtros que se ofrecen en un catálogo, según el molde del sitio (tarea 1 del molde de comercios, diseño 5.2; F2 del preflight y su
@@ -21,6 +22,17 @@ beforeAll(async () => {
 function mensaje(grupo: string, molde: string): string {
   return `El filtro «${grupo}» no se ofrece en el molde ${molde}. Sacalo de los filtros que se ofrecen.`;
 }
+
+/**
+ * El mensaje cuando el molde no le pone nombre al grupo (en comercios, los de perfume): no lo nombra, así el panel de un comercio no dice
+ * «Género» ni «Familia olfativa» (revisión final del molde de comercios, Minor del mensaje; D25). Uno por catálogo.
+ */
+function mensajeSinNombre(molde: string): string {
+  return `Uno de los filtros elegidos no se ofrece en el molde ${molde}. Sacalo de los filtros que se ofrecen.`;
+}
+
+/** Los rótulos de los grupos de perfume, que el panel de un comercio no muestra. */
+const ROTULOS_DE_PERFUME = /Género|Familia|olfativa|Momento|Estación/;
 
 /** Los mensajes de un rechazo de la API local y la ruta de cada uno. */
 async function rechazo(promesa: Promise<unknown>): Promise<Array<{ message: string; path: string }>> {
@@ -103,14 +115,14 @@ describe("los filtros que se ofrecen según el molde", () => {
 
   it("un catálogo de comercios que guarda el género como valor nuevo se rechaza", async () => {
     const clienta = await crearClienta();
-    expect(await rechazo(sitioCon(clienta, "comercios", ["genero"]))).toEqual([{ message: mensaje("Género", "Comercio"), path: `secciones.${CATALOGO}.gruposDeFiltros` }]);
+    expect(await rechazo(sitioCon(clienta, "comercios", ["genero"]))).toEqual([{ message: mensajeSinNombre("Comercio"), path: `secciones.${CATALOGO}.gruposDeFiltros` }]);
 
     // Y sumárselo a uno que ya existe, también: el bloque guardado no lo tenía.
     const sitio = await sitioCon(clienta, "comercios", ["categoria", "casa"]);
     const secciones = structuredClone((await leido(sitio)).secciones ?? []) as unknown as Array<Record<string, unknown>>;
     secciones[CATALOGO]!["gruposDeFiltros"] = ["categoria", "genero"];
     expect(await rechazo(payload.update({ collection: "sitios", id: sitio.id, data: { secciones } as never, draft: true, overrideAccess: true }))).toEqual([
-      { message: mensaje("Género", "Comercio"), path: `secciones.${CATALOGO}.gruposDeFiltros` },
+      { message: mensajeSinNombre("Comercio"), path: `secciones.${CATALOGO}.gruposDeFiltros` },
     ]);
     expect(gruposDe(await leido(sitio))).toEqual(["categoria", "casa"]);
   });
@@ -128,7 +140,7 @@ describe("los filtros que se ofrecen según el molde", () => {
     await payload.update({ collection: "sitios", id: dePerfumes.id, data: { secciones } as never, draft: true, overrideAccess: true });
     secciones[CATALOGO]!["gruposDeFiltros"] = ["genero", "momento"];
     expect(await rechazo(payload.update({ collection: "sitios", id: dePerfumes.id, data: { secciones } as never, draft: true, overrideAccess: true }))).toEqual([
-      { message: mensaje("Momento", "Comercio"), path: `secciones.${CATALOGO}.gruposDeFiltros` },
+      { message: mensajeSinNombre("Comercio"), path: `secciones.${CATALOGO}.gruposDeFiltros` },
     ]);
 
     // Y al revés: de comercios a perfumes con la categoría guardada.
@@ -140,12 +152,18 @@ describe("los filtros que se ofrecen según el molde", () => {
   it("el mismo grupo en un bloque nuevo no cuenta como guardado: se compara con el mismo bloque, por su id", async () => {
     const sitio = await sitioCon(await crearClienta(), "perfumes", ["genero", "familia"], true);
     const guardado = structuredClone((await leido(sitio)).secciones ?? []) as unknown as Array<Record<string, unknown>>;
-    // Otro catálogo, sin id, con el género: en comercios es un valor nuevo.
-    const conOtro = [...guardado.slice(0, CATALOGO), { ...guardado[CATALOGO]!, id: undefined }];
+    // Otro catálogo, sin id, con los mismos dos grupos en otro orden (no los de partida, que el guardado cambia por los del molde,
+    // `catalogo-sumado-desde-el-espacio-de-axs.test.ts`): en comercios son valores nuevos.
+    const conOtro = [...guardado.slice(0, CATALOGO), { ...guardado[CATALOGO]!, id: undefined, gruposDeFiltros: ["familia", "genero"] }];
 
-    expect(await rechazo(cambiarElMolde(sitio, "comercios", conOtro))).toEqual([
-      { message: mensaje("Género", "Comercio"), path: `secciones.${CATALOGO}.gruposDeFiltros` },
-      { message: mensaje("Familia olfativa", "Comercio"), path: `secciones.${CATALOGO}.gruposDeFiltros` },
-    ]);
+    expect(await rechazo(cambiarElMolde(sitio, "comercios", conOtro))).toEqual([{ message: mensajeSinNombre("Comercio"), path: `secciones.${CATALOGO}.gruposDeFiltros` }]);
+  });
+
+  it("en comercios el rechazo de un filtro de perfume no nombra ningún dato de perfume, y sale una vez por catálogo", async () => {
+    const errores = await rechazo(sitioCon(await crearClienta(), "comercios", ["familia", "momento", "estacion"]));
+
+    expect(errores).toEqual([{ message: mensajeSinNombre("Comercio"), path: `secciones.${CATALOGO}.gruposDeFiltros` }]);
+    expect(errores[0]!.message).not.toMatch(ROTULOS_DE_PERFUME);
+    expect(errores[0]!.message).not.toMatch(PALABRAS_DE_PERFUME);
   });
 });

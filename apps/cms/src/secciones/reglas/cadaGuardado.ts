@@ -1,6 +1,5 @@
 import type { Block, Field } from "payload";
 import {
-  ETIQUETAS_DE_LOS_FILTROS,
   ETIQUETAS_DE_TIPO,
   GRUPOS_DE_FILTROS,
   MENSAJE_ENLACE_INVALIDO,
@@ -162,12 +161,13 @@ function gruposDelBloque(seccion: Record<string, unknown>): GrupoDeFiltro[] {
  * tenía guardados (`original`, el documento de antes, buscando el bloque por su id). Así un sitio con un catálogo cambia de molde sin
  * un error que no dice nada, y un valor nuevo de otro molde no entra (F2 del preflight, corregido tras la revisión de la tarea 1). El
  * `filterOptions` del campo solo decide qué ofrece el panel: Payload no valida un borrador, y al guardar ve lo que llega, no lo guardado.
- * Sin un molde que exista no se juzga: la regla 1 ya rechaza toda sección.
+ * Sin un molde que exista no se juzga: la regla 1 ya rechaza toda sección. El mensaje nombra el grupo con el rótulo que le da el molde;
+ * uno que el molde no nombra (en comercios, los de perfume) no se nombra, así el panel de un comercio no dice «Familia olfativa» (D25).
  */
 export function reglaDeLosFiltrosDelMolde(datos: Record<string, unknown>, original: Record<string, unknown> | undefined): Incumplimiento[] {
   const clave = datos["molde"];
   if (!moldeDe(clave)) return [];
-  const delMolde = vocabularioDeProducto(clave).gruposDeFiltrosQueSeOfrecen;
+  const { gruposDeFiltrosQueSeOfrecen: delMolde, etiquetasDeLosFiltros } = vocabularioDeProducto(clave);
   const nombreDelMolde = ETIQUETAS_DE_MOLDE[clave as ClaveMolde];
   const guardadas = Array.isArray(original?.["secciones"]) ? (original["secciones"] as unknown[]).filter(esRegistro) : [];
   const incumplimientos: Incumplimiento[] = [];
@@ -177,13 +177,16 @@ export function reglaDeLosFiltrosDelMolde(datos: Record<string, unknown>, origin
     const id = seccion["id"];
     const mismoBloque = typeof id === "string" && id !== "" ? guardadas.find((guardada) => guardada["id"] === id && guardada["blockType"] === "catalogo") : undefined;
     const yaTenia = mismoBloque ? gruposDelBloque(mismoBloque) : [];
+    const ruta = `secciones.${indice}.gruposDeFiltros`;
     for (const grupo of gruposDelBloque(seccion)) {
       if (delMolde.includes(grupo) || yaTenia.includes(grupo)) continue;
-      incumplimientos.push({
-        ruta: `secciones.${indice}.gruposDeFiltros`,
-        mensaje: `El filtro «${ETIQUETAS_DE_LOS_FILTROS[grupo]}» no se ofrece en el molde ${nombreDelMolde}. Sacalo de los filtros que se ofrecen.`,
-        regla: "molde",
-      });
+      // Con el nombre que le da el molde del sitio; uno que el molde no nombra (en comercios, los de perfume) no se nombra, y sale una vez.
+      const etiqueta = etiquetasDeLosFiltros[grupo];
+      const mensaje =
+        etiqueta === undefined
+          ? `Uno de los filtros elegidos no se ofrece en el molde ${nombreDelMolde}. Sacalo de los filtros que se ofrecen.`
+          : `El filtro «${etiqueta}» no se ofrece en el molde ${nombreDelMolde}. Sacalo de los filtros que se ofrecen.`;
+      if (!incumplimientos.some((incumplimiento) => incumplimiento.ruta === ruta && incumplimiento.mensaje === mensaje)) incumplimientos.push({ ruta, mensaje, regla: "molde" });
     }
   });
   return incumplimientos;
