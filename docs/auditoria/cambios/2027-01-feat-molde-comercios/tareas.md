@@ -177,7 +177,7 @@ Se anotan en `decisiones.md` como D12 en adelante al ejecutar la tarea que las u
 
 ---
 
-### Tarea 1: Las claves, el molde, las migraciones y las reglas de marca y etiqueta · **riesgo alto** (migraciones; contrato; guardas)
+### Task 1: Las claves, el molde, las migraciones y las reglas de marca y etiqueta · **riesgo alto** (migraciones; contrato; guardas)
 
 **Juicio:** integración. Va junta porque la clave en `CLAVES_DE_MOLDE_GENERICO` obliga a cada `Record` y al molde, la migración de
 usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede quedar sin su reemplazo en el servidor en ningún commit.
@@ -291,7 +291,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
 
 ---
 
-### Tarea 2: El producto de comercios en el CMS · **riesgo alto** (guardas; lo que entrega el contrato)
+### Task 2: El producto de comercios en el CMS · **riesgo alto** (guardas; lo que entrega el contrato)
 
 **Juicio:** integración.
 
@@ -362,7 +362,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
 
 ---
 
-### Tarea 3: El contrato de las secciones y las secciones que dibujan la marca · **riesgo alto** (contrato que leen todos los sitios)
+### Task 3: El contrato de las secciones y las secciones que dibujan la marca · **riesgo alto** (contrato que leen todos los sitios)
 
 **Juicio:** integración.
 
@@ -415,7 +415,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
 
 ---
 
-### Tarea 4: Los textos del panel y los de partida según el molde
+### Task 4: Los textos del panel y los de partida según el molde
 
 **Juicio:** integración.
 
@@ -455,7 +455,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
 
 ---
 
-### Tarea 5: La plantilla de comercios, sus productos de ejemplo y los fixtures
+### Task 5: La plantilla de comercios, sus productos de ejemplo y los fixtures
 
 **Juicio:** diseño (los textos) e integración.
 
@@ -516,7 +516,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
 
 ---
 
-### Tarea 6: El sitio de comercios en la aplicación genérica y el sitio de muestra
+### Task 6: El sitio de comercios en la aplicación genérica y el sitio de muestra
 
 **Juicio:** diseño. Va después de la 5.
 
@@ -551,7 +551,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
 
 ---
 
-### Tarea 7: «Es un caso de» en el CMS, el contrato y el sitio de Axs
+### Task 7: «Es un caso de» en el CMS, el contrato y el sitio de Axs
 
 **Juicio:** integración. Toca el contrato del sitio de Axs con un campo opcional y una regla de cada guardado.
 
@@ -594,7 +594,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
 
 ---
 
-### Tarea 8: Comercios en la plantilla del sitio de Axs, su muestra y sus capturas
+### Task 8: Comercios en la plantilla del sitio de Axs, su muestra y sus capturas
 
 **Juicio:** diseño (los textos y las capturas).
 
@@ -631,7 +631,7 @@ usos saca el `NOT NULL` de la marca y de la etiqueta, y esa regla no puede queda
 
 ---
 
-### Tarea 9: Verificación de punta a punta y documentos
+### Task 9: Verificación de punta a punta y documentos
 
 **Juicio:** integración.
 
