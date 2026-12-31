@@ -56,3 +56,36 @@ export function opcionesDelComponente(componente: unknown): OpcionesDelTexto | u
   const { path, clientProps } = componente as { path?: unknown; clientProps?: { opciones?: OpcionesDelTexto } };
   return path === COMPONENTE_DEL_TEXTO ? clientProps?.opciones : undefined;
 }
+
+/**
+ * Los rótulos de las opciones de un `select` que dependen del molde (los grupos de filtros del catálogo: «Casa» en perfumes y decants, «Marca»
+ * en comercios). Payload dibuja los rótulos de las `options` fijas del campo y usa el resultado de `filterOptions` solo para elegir cuáles se
+ * ofrecen, por su valor: por eso el cambio de rótulo lo hace un componente propio (`campos/SelectSegunElMolde.tsx`). Una opción que el mapa del
+ * molde no nombra conserva su rótulo fijo.
+ */
+export interface OpcionesDeLosRotulos {
+  campoDelMolde: "molde" | "moldeDelCliente";
+  conDatosDePerfume: Readonly<Record<string, string | undefined>>;
+  sinDatosDePerfume: Readonly<Record<string, string | undefined>>;
+}
+
+/** Los rótulos que se ven con ese molde: los de siempre salvo en uno que declara que su producto no tiene datos de perfume. */
+export function rotulosSegunElMolde(opciones: OpcionesDeLosRotulos, molde: unknown): Readonly<Record<string, string | undefined>> {
+  return elMoldeTieneDatosDePerfume(molde) ? opciones.conDatosDePerfume : opciones.sinDatosDePerfume;
+}
+
+export const COMPONENTE_DE_LOS_ROTULOS = "/src/panel/campos/SelectSegunElMolde#SelectSegunElMolde";
+
+export type ComponenteDeLosRotulos = { path: typeof COMPONENTE_DE_LOS_ROTULOS; clientProps: { rotulos: OpcionesDeLosRotulos } };
+
+/** El `admin.components` de un `select` que rotula sus opciones según el molde. */
+export function rotulosDeOpcionesSegunElMolde(rotulos: OpcionesDeLosRotulos): { Field: ComponenteDeLosRotulos } {
+  return { Field: { path: COMPONENTE_DE_LOS_ROTULOS, clientProps: { rotulos } } };
+}
+
+/** Los rótulos de un componente de `admin.components` si es el de `rotulosDeOpcionesSegunElMolde`; si no, `undefined`. Lo usan los tests del panel. */
+export function rotulosDelComponente(componente: unknown): OpcionesDeLosRotulos | undefined {
+  if (typeof componente !== "object" || componente === null) return undefined;
+  const { path, clientProps } = componente as { path?: unknown; clientProps?: { rotulos?: OpcionesDeLosRotulos } };
+  return path === COMPONENTE_DE_LOS_ROTULOS ? clientProps?.rotulos : undefined;
+}

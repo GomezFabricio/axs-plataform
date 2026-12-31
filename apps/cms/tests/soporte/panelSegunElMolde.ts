@@ -1,7 +1,7 @@
 import type { Field, Option } from "payload";
 import { VARIANTES } from "@axs/cms-client";
 import { Productos } from "@/collections/Productos";
-import { elegirTexto, llevaMarcaDeObligatorio, opcionesDelComponente } from "@/panel/textoSegunElMolde";
+import { elegirTexto, llevaMarcaDeObligatorio, opcionesDelComponente, rotulosDelComponente, rotulosSegunElMolde } from "@/panel/textoSegunElMolde";
 import { CAMPOS_DE_AJUSTES } from "@/secciones/ajustes";
 import { BLOQUES } from "@/secciones/bloques";
 import { tiposDelMolde } from "@/secciones/bloques/comunes";
@@ -52,11 +52,24 @@ function seVe(campo: Field, datos: Datos, hermanos: Datos, bloque?: Datos): bool
   return admin?.condition === undefined || Boolean(admin.condition(datos, hermanos, { blockData: bloque, operation: "update", path: [], user: null }));
 }
 
+/**
+ * Las opciones de un `select` o un `radio` como las dibuja Payload 3.93: el rótulo sale de las `options` fijas del campo, y el resultado de
+ * `filterOptions` solo dice cuáles se ofrecen, por su valor (`@payloadcms/ui/dist/fields/Select/index.js`, `filterOption`). Los rótulos que
+ * cambia `filterOptions` no se ven nunca: un campo que los quiere distintos según el molde lo hace con su propio componente
+ * (`rotulosDeOpcionesSegunElMolde`), y entonces el rótulo es el que ese componente elige con el molde de los datos.
+ */
 function opcionesQueSeOfrecen(campo: Field, datos: Datos, hermanos: Datos): string[] {
   if (campo.type !== "select" && campo.type !== "radio") return [];
   const filtro = (campo as { filterOptions?: (argumentos: Datos) => Option[] }).filterOptions;
-  const opciones: Option[] = filtro ? filtro({ data: datos, siblingData: hermanos, options: campo.options, req: {} }) : campo.options;
-  return opciones.flatMap((opcion) => (typeof opcion === "string" ? [opcion] : textoFijo(opcion.label, "el rótulo de una opción")));
+  const ofrecidas: Option[] = filtro ? filtro({ data: datos, siblingData: hermanos, options: campo.options, req: {} }) : campo.options;
+  const valorDe = (opcion: Option) => (typeof opcion === "string" ? opcion : opcion.value);
+  const seOfrecen = new Set(ofrecidas.map(valorDe));
+  // El componente propio que rotula las opciones según el molde (`SelectSegunElMolde`), con el molde que traen los datos en su campo.
+  const delComponente = rotulosDelComponente(componentesDe(campo)["Field"]);
+  const delMolde = delComponente ? rotulosSegunElMolde(delComponente, datos[delComponente.campoDelMolde]) : {};
+  return campo.options
+    .filter((opcion) => seOfrecen.has(valorDe(opcion)))
+    .flatMap((opcion) => (typeof opcion === "string" ? [opcion] : textoFijo(delMolde[opcion.value] ?? opcion.label, "el rótulo de una opción")));
 }
 
 /** `bloque` es la fila de la sección donde están los campos (lo que Payload da a una condición como `blockData`); fuera de una, nada. */

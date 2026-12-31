@@ -19,7 +19,7 @@ import {
   type SeccionDeCatalogo,
 } from "@axs/cms-client";
 import type { Catalogo } from "../../payload-types";
-import { textoSegunElMolde } from "../../panel/textoSegunElMolde";
+import { rotulosDeOpcionesSegunElMolde, textoSegunElMolde } from "../../panel/textoSegunElMolde";
 import { aAccion, type ContextoDeArmado } from "../contrato/comunes";
 import { productosDelContexto, soloLoQueTienePrecio } from "../contrato/productos";
 import { bloqueDe, campoTexto } from "./comunes";
@@ -82,21 +82,17 @@ const CONDICIONES_DE_LOS_TEXTOS = Object.fromEntries(TEXTOS_DE_LA_VITRINA.map((t
  * siempre; en comercios, la categoría y la marca) y, además, los que el bloque ya tiene elegidos (F2 del preflight del molde de
  * comercios). Payload aplica este filtro también al validar el guardado: sin los ya elegidos, pasar de molde un sitio con un catálogo
  * (de perfumes a comercios con género y familia, o al revés con la categoría) fallaría con un «selección inválida» que no dice nada.
- * Así un valor guardado sigue valiendo y el armado del contenido decide qué grupos manda. Cada grupo lleva el nombre que le da el molde
- * («Marca» donde perfumes dice «Casa»); uno que el molde no nombra, el de siempre.
+ * Así un valor guardado sigue valiendo y el armado del contenido decide qué grupos manda. Los nombres según el molde («Marca» donde perfumes
+ * dice «Casa») no salen de acá: Payload dibuja los de las `options` fijas, y los cambia `SelectSegunElMolde` (ver `CAMPO_GRUPOS_DE_FILTROS`).
  */
 function gruposQueSeOfrecen({ data, options, siblingData }: { data: unknown; options: SelectField["options"]; siblingData: unknown }): SelectField["options"] {
-  const vocabulario = vocabularioDeProducto((data as { molde?: unknown } | undefined)?.molde);
-  const delMolde: readonly string[] = vocabulario.gruposDeFiltrosQueSeOfrecen;
+  const delMolde: readonly string[] = vocabularioDeProducto((data as { molde?: unknown } | undefined)?.molde).gruposDeFiltrosQueSeOfrecen;
   const elegidos = (siblingData as { gruposDeFiltros?: unknown } | undefined)?.gruposDeFiltros;
   const yaElegidos: readonly unknown[] = Array.isArray(elegidos) ? elegidos : [];
-  const etiquetas: Readonly<Record<string, string | undefined>> = vocabulario.etiquetasDeLosFiltros;
-  return options
-    .filter((opcion) => {
-      const valor = typeof opcion === "string" ? opcion : opcion.value;
-      return delMolde.includes(valor) || yaElegidos.includes(valor);
-    })
-    .map((opcion) => (typeof opcion === "string" || etiquetas[opcion.value] === undefined ? opcion : { ...opcion, label: etiquetas[opcion.value]! }));
+  return options.filter((opcion) => {
+    const valor = typeof opcion === "string" ? opcion : opcion.value;
+    return delMolde.includes(valor) || yaElegidos.includes(valor);
+  });
 }
 
 /**
@@ -119,6 +115,11 @@ const CAMPO_GRUPOS_DE_FILTROS: SelectField = {
   filterOptions: gruposQueSeOfrecen,
   admin: {
     isSortable: true,
+    components: rotulosDeOpcionesSegunElMolde({
+      campoDelMolde: "molde",
+      conDatosDePerfume: vocabularioDeProducto(undefined).etiquetasDeLosFiltros,
+      sinDatosDePerfume: vocabularioDeProducto("comercios").etiquetasDeLosFiltros,
+    }),
     description: "De uno a tres, en el orden en que se ven. Un grupo con un solo valor distinto no se muestra.",
   },
 };
