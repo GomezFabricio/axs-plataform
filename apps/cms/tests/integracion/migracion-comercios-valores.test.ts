@@ -66,13 +66,19 @@ function mensaje(tabla: string, valor: string, columna: string): string {
   return `No se puede revertir «${NOMBRE}»: la tabla «${tabla}» usa el valor «${valor}» en «${columna}». Cambiá esas filas a mano antes de revertir: la migración no borra nada.`;
 }
 
-/** Un borrador de perfumes con un catálogo que filtra por esos grupos: el panel deja guardar un grupo que ya estaba elegido (F2). */
+/**
+ * Un borrador de comercios con un catálogo que filtra por esos grupos, pasado a mano a perfumes (en el sitio y en sus versiones): así
+ * la única fila con un valor nuevo es la del grupo, y el molde `comercios` no habla antes.
+ */
 async function sitioConCatalogo(grupos: readonly string[]) {
   const clienta = await crearClienta();
   const base = await contenidoMinimoDeMarcaPersonal(clienta);
   const [portada] = base["secciones"] as unknown[];
   const catalogo = { blockType: "catalogo", variante: "grilla", visible: false, titulo: "Lo que hay", gruposDeFiltros: grupos };
-  return crearSitio(clienta, { publicado: false, datos: { ...base, molde: "perfumes", paleta: "azahar", secciones: [portada, catalogo] } });
+  const sitio = await crearSitio(clienta, { publicado: false, datos: { ...base, molde: "comercios", paleta: "lapacho", secciones: [portada, catalogo] } });
+  await payload.db.drizzle.execute(sql`UPDATE sitios SET molde = 'perfumes' WHERE id = ${sitio.id}`);
+  await payload.db.drizzle.execute(sql`UPDATE _sitios_v SET version_molde = 'perfumes' WHERE parent_id = ${sitio.id}`);
+  return sitio;
 }
 
 describe("la migración de los valores del molde de comercios", () => {
@@ -141,7 +147,7 @@ describe("la migración de los valores del molde de comercios", () => {
   });
 
   it("revertir con un catálogo que filtra por categoría se niega sin cambiar nada", async () => {
-    const sitio = await sitioConCatalogo(["genero", "categoria"]);
+    const sitio = await sitioConCatalogo(["categoria", "casa"]);
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 

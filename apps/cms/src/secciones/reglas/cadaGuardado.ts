@@ -1,5 +1,16 @@
 import type { Block, Field } from "payload";
-import { ETIQUETAS_DE_TIPO, MENSAJE_ENLACE_INVALIDO, MOLDES, type Molde, type TipoDeSeccion } from "@axs/cms-client";
+import {
+  ETIQUETAS_DE_LOS_FILTROS,
+  ETIQUETAS_DE_TIPO,
+  GRUPOS_DE_FILTROS,
+  MENSAJE_ENLACE_INVALIDO,
+  MOLDES,
+  vocabularioDeProducto,
+  type ClaveMolde,
+  type GrupoDeFiltro,
+  type Molde,
+  type TipoDeSeccion,
+} from "@axs/cms-client";
 import { ENUM_DE_ICONO, PARTE_DEL_CAMPO, PARTE_DEL_CAMPO_EN_LA_VARIANTE, validarEnlace } from "../bloques/comunes";
 import { reglasDeAxsAlGuardar } from "./axs";
 import { reglaDelMaterial } from "./lujo";
@@ -77,6 +88,17 @@ export function moldeDe(clave: unknown): Molde | undefined {
   return typeof clave === "string" && Object.hasOwn(MOLDES, clave) ? MOLDES[clave as keyof typeof MOLDES] : undefined;
 }
 
+/** Cómo se llama cada molde en el panel (el campo `molde` de `sitios`) y en los mensajes de las reglas. */
+export const ETIQUETAS_DE_MOLDE: Readonly<Record<ClaveMolde, string>> = {
+  sabrina: "Sabrina",
+  marcaPersonal: "Marca personal",
+  perfumes: "Perfumería",
+  casaBenitez: "Casa Benítez",
+  decants: "Decants",
+  axs: "Axs",
+  comercios: "Comercio",
+};
+
 /** La etiqueta del tipo en el panel; un tipo que no está en el catálogo se nombra tal cual. */
 export function etiquetaDe(tipo: unknown): string {
   return typeof tipo === "string" && Object.hasOwn(ETIQUETAS_DE_TIPO, tipo)
@@ -122,6 +144,45 @@ export function reglaDelMolde(datos: Record<string, unknown>): Incumplimiento[] 
   if (estaElegido(estilo) && !molde?.estilos.includes(estilo as never)) {
     incumplimientos.push({ ruta: "estiloDeAnimacion", mensaje: "Ese estilo de animación no está disponible para este sitio.", regla: "molde" });
   }
+  return incumplimientos;
+}
+
+/** Los grupos de filtros de un catálogo guardado, sin lo que no es un grupo. */
+function gruposDelBloque(seccion: Record<string, unknown>): GrupoDeFiltro[] {
+  const grupos = seccion["gruposDeFiltros"];
+  return Array.isArray(grupos) ? grupos.filter((grupo): grupo is GrupoDeFiltro => (GRUPOS_DE_FILTROS as readonly unknown[]).includes(grupo)) : [];
+}
+
+/**
+ * Los grupos de filtros de cada catálogo tienen que ser de los que ofrece el molde del sitio (`vocabularioDeProducto`: en perfumes y
+ * decants, los de siempre; en comercios, la categoría y la marca; diseño del molde de comercios, 5.2), salvo los que ese mismo bloque ya
+ * tenía guardados (`original`, el documento de antes, buscando el bloque por su id). Así un sitio con un catálogo cambia de molde sin
+ * un error que no dice nada, y un valor nuevo de otro molde no entra (F2 del preflight, corregido tras la revisión de la tarea 1). El
+ * `filterOptions` del campo solo decide qué ofrece el panel: Payload no valida un borrador, y al guardar ve lo que llega, no lo guardado.
+ * Sin un molde que exista no se juzga: la regla 1 ya rechaza toda sección.
+ */
+export function reglaDeLosFiltrosDelMolde(datos: Record<string, unknown>, original: Record<string, unknown> | undefined): Incumplimiento[] {
+  const clave = datos["molde"];
+  if (!moldeDe(clave)) return [];
+  const delMolde = vocabularioDeProducto(clave).gruposDeFiltrosQueSeOfrecen;
+  const nombreDelMolde = ETIQUETAS_DE_MOLDE[clave as ClaveMolde];
+  const guardadas = Array.isArray(original?.["secciones"]) ? (original["secciones"] as unknown[]).filter(esRegistro) : [];
+  const incumplimientos: Incumplimiento[] = [];
+  const secciones = Array.isArray(datos["secciones"]) ? datos["secciones"] : [];
+  secciones.forEach((seccion, indice) => {
+    if (!esRegistro(seccion) || seccion["blockType"] !== "catalogo") return;
+    const id = seccion["id"];
+    const mismoBloque = typeof id === "string" && id !== "" ? guardadas.find((guardada) => guardada["id"] === id && guardada["blockType"] === "catalogo") : undefined;
+    const yaTenia = mismoBloque ? gruposDelBloque(mismoBloque) : [];
+    for (const grupo of gruposDelBloque(seccion)) {
+      if (delMolde.includes(grupo) || yaTenia.includes(grupo)) continue;
+      incumplimientos.push({
+        ruta: `secciones.${indice}.gruposDeFiltros`,
+        mensaje: `El filtro «${ETIQUETAS_DE_LOS_FILTROS[grupo]}» no se ofrece en el molde ${nombreDelMolde}. Sacalo de los filtros que se ofrecen.`,
+        regla: "molde",
+      });
+    }
+  });
   return incumplimientos;
 }
 
@@ -251,14 +312,16 @@ function reglasDeLosCampos(datos: Record<string, unknown>, campos: Field[], bloq
 /**
  * Los incumplimientos de un documento. `datos` es el documento entero (lo guardado con el cambio
  * encima), no solo lo que cambia: una regla que mirara solo el cambio no vería, por ejemplo, el molde
- * de un `PATCH` que solo trae las secciones. `campos` y `bloques` son los de la colección.
+ * de un `PATCH` que solo trae las secciones. `campos` y `bloques` son los de la colección. `original` es lo
+ * guardado antes (nada al crear): los grupos de filtros que un catálogo ya tenía siguen valiendo con otro molde.
  */
 export function incumplimientosDeCadaGuardado(
   datos: Record<string, unknown>,
   campos: Field[],
   bloques: Block[],
+  original?: Record<string, unknown>,
 ): Incumplimiento[] {
-  const delMolde = reglaDelMolde(datos);
+  const delMolde = [...reglaDelMolde(datos), ...reglaDeLosFiltrosDelMolde(datos, original)];
   const deLasPromociones = incumplimientosDeLasPromociones(datos, campos, bloques);
   // La variante, la paleta y el estilo también son `select`: si el molde ya los rechazó, con su mensaje, no
   // se repite el error del mismo campo.

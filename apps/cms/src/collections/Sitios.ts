@@ -16,6 +16,7 @@ import { elMoldePermiteProductosSinGenero } from "../secciones/generoYFamilia";
 import { llenarConLaPlantilla } from "../secciones/plantilla";
 import { anotarEfecto, exigirPermisoDePublicar, rechazarDespublicarSinPedirlo } from "../secciones/publicacion";
 import { conservarElLujoAlRestaurar, soloAxsSumaOQuitaElLujo } from "../secciones/reglas/lujo";
+import { ETIQUETAS_DE_MOLDE } from "../secciones/reglas/cadaGuardado";
 import { restaurarVersionDelSitio } from "../secciones/restaurarVersion";
 import { direccionDeLaVistaEnVivo, direccionDeLaVistaPrevia } from "../secciones/vistaPrevia/direccion";
 import {
@@ -47,15 +48,6 @@ import {
  * La etiqueta de cada molde de la base. `casaBenitez` conserva la suya aunque ya no tenga molde (D4 del rediseño de los sitios): el
  * valor sigue en el tipo enumerado, y el campo no lo ofrece (`filterOptions`).
  */
-const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = {
-  sabrina: "Sabrina",
-  marcaPersonal: "Marca personal",
-  perfumes: "Perfumería",
-  casaBenitez: "Casa Benítez",
-  decants: "Decants",
-  axs: "Axs",
-  comercios: "Comercio",
-};
 
 const MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE = "Solo Axs cambia el molde o el cliente de un sitio.";
 
