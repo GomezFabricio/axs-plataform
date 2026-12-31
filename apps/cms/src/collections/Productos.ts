@@ -634,7 +634,7 @@ export const Productos: CollectionConfig = {
       minRows: 1,
       maxRows: 6,
       // En comercios, «Opciones», con sus filas «Opción 01», «Opción 02».
-      admin: { components: { ...segunElMolde("rotulo", "Presentaciones", "Opciones"), ...segunElMolde("fila", "Presentación", "Opción") } },
+      admin: { components: { ...segunElMolde("titulo", "Presentaciones", "Opciones"), ...segunElMolde("fila", "Presentación", "Opción") } },
       fields: [
         {
           name: "etiqueta",

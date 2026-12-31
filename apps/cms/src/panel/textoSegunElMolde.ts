@@ -12,7 +12,11 @@ import { elMoldeTieneDatosDePerfume } from "@axs/cms-client/moldes";
 
 export interface OpcionesDelTexto {
   campoDelMolde: "molde" | "moldeDelCliente";
-  como: "rotulo" | "descripcion" | "fila";
+  /**
+   * Qué texto: el rótulo de un campo, su descripción, el nombre de cada fila de una lista o el título de una lista, que Payload dibuja
+   * dentro de su `h3` con el rótulo como `span` (grande y con el asterisco negro, no como el rótulo de un campo).
+   */
+  como: "rotulo" | "descripcion" | "fila" | "titulo";
   conDatosDePerfume: string;
   sinDatosDePerfume: string;
   /** Marca de obligatorio solo con datos de perfume (la marca y la etiqueta de la presentación). */
@@ -34,16 +38,16 @@ export function textoDeLaFila(texto: string, indice: number): string {
   return `${texto} ${String(indice + 1).padStart(2, "0")}`;
 }
 
-/** El componente que dibuja los tres: el rótulo, la descripción o el nombre de cada fila de una lista. */
+/** El componente que dibuja los cuatro: el rótulo, la descripción, el nombre de cada fila de una lista o el título de una lista. */
 export const COMPONENTE_DEL_TEXTO = "/src/panel/campos/TextoSegunElMolde#TextoSegunElMolde";
 
 /** Dónde va cada uno en `admin.components` de Payload. */
-const LUGAR = { rotulo: "Label", descripcion: "Description", fila: "RowLabel" } as const;
+const LUGAR = { rotulo: "Label", descripcion: "Description", fila: "RowLabel", titulo: "Label" } as const;
 
 export type ComponenteDelTexto = { path: typeof COMPONENTE_DEL_TEXTO; clientProps: { opciones: OpcionesDelTexto } };
 
 /**
- * La entrada de `admin.components` que dibuja ese texto según el molde: `Label`, `Description` o `RowLabel`. Se suman con `...` en
+ * La entrada de `admin.components` que dibuja ese texto según el molde: `Label` (el rótulo o el título), `Description` o `RowLabel`. Se suman con `...` en
  * el mismo objeto cuando un campo cambia más de una cosa.
  */
 export function textoSegunElMolde(opciones: OpcionesDelTexto): Partial<Record<(typeof LUGAR)[keyof typeof LUGAR], ComponenteDelTexto>> {

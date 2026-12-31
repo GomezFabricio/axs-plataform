@@ -5,7 +5,7 @@ import React from "react";
 import { elegirTexto, llevaMarcaDeObligatorio, textoDeLaFila, type OpcionesDelTexto } from "../textoSegunElMolde";
 
 /**
- * Un rótulo, una descripción o el nombre de cada fila de una lista que dice una cosa u otra según el molde (DP5 del molde de comercios):
+ * Un rótulo, una descripción, el nombre de cada fila de una lista o el título de una lista que dice una cosa u otra según el molde (DP5):
  * lee del formulario el campo del molde (`molde` en `sitios`, `moldeDelCliente` en `productos`) y escribe el texto que elige
  * `elegirTexto`, con la marca de obligatorio si la pide (`llevaMarcaDeObligatorio`). Lo arma `textoSegunElMolde`, que le pasa las
  * opciones por `clientProps`. Es presentación: lo que se guarda lo juzga el servidor con el molde leído de la base.
@@ -26,6 +26,9 @@ export function TextoSegunElMolde({
   switch (opciones.como) {
     case "rotulo":
       return <FieldLabel label={texto} path={path} required={field?.required === true || llevaMarcaDeObligatorio(opciones, molde)} />;
+    case "titulo":
+      // Como el título de Payload para una lista: el rótulo como `span` dentro de su `h3` (`@payloadcms/ui`, `fields/Array`).
+      return <FieldLabel as="span" label={texto} path={path} required={field?.required === true || llevaMarcaDeObligatorio(opciones, molde)} />;
     case "descripcion":
       return <FieldDescription description={texto} path={path ?? ""} />;
     case "fila":
