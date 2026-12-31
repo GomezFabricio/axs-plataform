@@ -603,6 +603,7 @@ export interface Portada {
 export interface Producto {
   id: number;
   _order?: string | null;
+  moldeDelCliente?: string | null;
   nombre: string;
   /**
    * La marca del perfume.
@@ -4301,6 +4302,7 @@ export interface SitiosSelect<T extends boolean = true> {
  */
 export interface ProductosSelect<T extends boolean = true> {
   _order?: T;
+  moldeDelCliente?: T;
   nombre?: T;
   casa?: T;
   categoria?: T;

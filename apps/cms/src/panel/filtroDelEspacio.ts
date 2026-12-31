@@ -1,4 +1,5 @@
 import type { BaseFilter, PayloadRequest, Where } from "payload";
+import type { ClaveMolde } from "@axs/cms-client/claves";
 import { espacioDeLaPeticion } from "./espacio";
 
 /**
@@ -23,6 +24,27 @@ export const clientaDelEspacio = async ({ req }: { req: PayloadRequest }): Promi
   const espacio = await espacioDeLaPeticion(req);
   return espacio?.tipo === "clienta" ? espacio.clienta : undefined;
 };
+
+/**
+ * El molde del sitio de la clienta del espacio en que está quien pide (DP6 del molde de comercios), o `undefined` en el espacio Axs, sin
+ * espacio o si la clienta no tiene sitio. Es presentación: alimenta valores por defecto del panel (el molde de un producto nuevo,
+ * `moldeDelCliente`), nunca una regla. Lee el sitio sin acceso: quien llega acá ya está en el espacio de esa clienta.
+ */
+export async function moldeDelSitioDelEspacio(req: PayloadRequest): Promise<ClaveMolde | undefined> {
+  const clienta = await clientaDelEspacio({ req });
+  if (clienta === undefined) return undefined;
+  const { docs } = await req.payload.find({
+    collection: "sitios",
+    where: { clienta: { equals: clienta } },
+    select: { molde: true },
+    depth: 0,
+    limit: 1,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  });
+  return docs[0]?.molde ?? undefined;
+}
 
 /**
  * El `where` del espacio para ese campo: `{ [campo]: { equals: <id> } }` en el espacio de una

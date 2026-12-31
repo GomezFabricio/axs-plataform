@@ -505,3 +505,112 @@ describe("el molde de un sitio no deja pasar productos sin género ni familia a 
     expect(guardado.molde).toBe("marcaPersonal");
   });
 });
+
+describe("el producto de un comercio en el contrato (molde de comercios, tarea 2)", () => {
+  /** Pasa el sitio a otro molde como lo hace Axs: publicando, con la paleta del molde. */
+  function cambiarElMolde(sitio: Sitio, molde: "perfumes" | "comercios") {
+    return payload.update({
+      collection: "sitios",
+      id: sitio.id,
+      data: { molde, paleta: molde === "perfumes" ? "azahar" : "lapacho", _status: "published" } as never,
+      depth: 0,
+      overrideAccess: true,
+      user: ACTOR_DE_SISTEMA,
+    });
+  }
+
+  /** Un cliente con un producto con todos los datos de perfume, en un sitio de perfumes publicado que después pasa a comercios. */
+  async function comercioQueFuePerfumeria(): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest; producto: Producto }> {
+    const { clienta, sitio, titular } = await clienteConSitioDePerfumes();
+    const producto = await crearProducto(clienta, {
+      nombre: "Con todos los datos",
+      notasSimples: [{ nota: "ciruela" }],
+      notas: { salida: "Bergamota", corazon: "Jazmín", fondo: "Ámbar" },
+      paraCuando: { momentos: ["noche"], estaciones: ["invierno"], frase: "Noche · salir" },
+      numeroDeBotella: "B07",
+      imagenDePrueba: (await foto(clienta)).id,
+      imagenDelDecant: (await subirMedio(clienta, "Decant generado", { esIlustrativa: true })).id,
+    });
+    await cambiarElMolde(sitio, "comercios");
+    return { clienta, sitio, titular, producto };
+  }
+
+  it("en comercios el contrato no manda datos de perfume, en lo publicado, la vista previa y la vista al costado", async () => {
+    const { clienta, sitio, titular, producto } = await comercioQueFuePerfumeria();
+
+    for (const contenido of [await publicado(clienta), await vistaPrevia(clienta, sitio, titular), await vistaEnVivo(clienta, sitio, titular)]) {
+      const enElContrato = productoNombrado(contenido, producto.nombre);
+      expect([enElContrato.genero, enElContrato.familia]).toEqual([null, null]);
+      expect(enElContrato.notasSimples).toEqual([]);
+      expect(enElContrato.notas).toEqual({ salida: null, corazon: null, fondo: null });
+      expect(enElContrato.paraCuando).toEqual({ momentos: [], estaciones: [], frase: null });
+      expect(enElContrato.numeroDeBotella).toBeNull();
+      expect(enElContrato.imagenDePrueba).toBeNull();
+      expect(enElContrato.imagenDelDecant).toBeNull();
+      expect(enElContrato.imagenDelDecantIlustrativa).toBe(false);
+      // Lo demás llega como siempre.
+      expect(enElContrato.casa).toBe("Casa de prueba");
+      expect(enElContrato.presentaciones).toHaveLength(1);
+    }
+  });
+
+  it("al volver a perfumes los datos reaparecen en el contrato", async () => {
+    const { clienta, sitio, producto } = await comercioQueFuePerfumeria();
+
+    await cambiarElMolde(sitio, "perfumes");
+
+    const enElContrato = productoNombrado(await publicado(clienta), producto.nombre);
+    expect(enElContrato.genero).toEqual({ clave: "unisex", etiqueta: "Unisex" });
+    expect(enElContrato.notasSimples).toEqual(["ciruela"]);
+    expect(enElContrato.notas).toEqual({ salida: "Bergamota", corazon: "Jazmín", fondo: "Ámbar" });
+    expect(enElContrato.paraCuando.frase).toBe("Noche · salir");
+    expect(enElContrato.imagenDePrueba).not.toBeNull();
+    expect(enElContrato.imagenDelDecant).not.toBeNull();
+    expect(enElContrato.imagenDelDecantIlustrativa).toBe(true);
+  });
+
+  it("en comercios manda la categoría, sin espacios a los lados, y nula si no hay; la marca vacía llega vacía", async () => {
+    const { clienta } = await comercioQueFuePerfumeria();
+    const sinGenero = { genero: null, familia: null } as const;
+    const remera = await crearProducto(clienta, { ...sinGenero, nombre: "Remera", categoria: "  Remeras  ", casa: "" });
+    const sinCategoria = await crearProducto(clienta, { ...sinGenero, nombre: "Sin categoría", categoria: null });
+    const enBlanco = await crearProducto(clienta, { ...sinGenero, nombre: "En blanco", categoria: "   " });
+
+    const contenido = await publicado(clienta);
+
+    expect(productoNombrado(contenido, remera.nombre).categoria).toBe("Remeras");
+    expect(productoNombrado(contenido, remera.nombre).casa).toBe("");
+    expect(productoNombrado(contenido, sinCategoria.nombre).categoria).toBeNull();
+    expect(productoNombrado(contenido, enBlanco.nombre).categoria).toBeNull();
+  });
+
+  it("en perfumes la categoría llega nula", async () => {
+    const { clienta } = await clienteConSitioDePerfumes();
+    const conCategoria = await crearProducto(clienta, { nombre: "Con categoría", categoria: "Remeras" });
+
+    expect(productoNombrado(await publicado(clienta), conCategoria.nombre).categoria).toBeNull();
+  });
+
+  it("un producto de comercios sin nombre que deje ancla se ancla como producto; en perfumes, como perfume", async () => {
+    const { clienta, sitio } = await comercioQueFuePerfumeria();
+    const sinGenero = { genero: null, familia: null } as const;
+    const primero = await crearProducto(clienta, { ...sinGenero, nombre: "***", casa: "" });
+    const segundo = await crearProducto(clienta, { ...sinGenero, nombre: "¿?", casa: null });
+
+    const enComercios = await publicado(clienta);
+    expect(productosDe(enComercios).filter((producto) => [primero.id, segundo.id].includes(producto.id)).map((producto) => producto.ancla)).toEqual([
+      "producto",
+      `producto-${segundo.id}`,
+    ]);
+
+    // En perfumes los dos piden la casa y el género (en comercios no se cargan): se arman en la base, y su ancla es la de siempre.
+    for (const producto of [primero, segundo]) {
+      await payload.db.drizzle.execute(sql`UPDATE productos SET casa = '***', genero = 'unisex', familia = 'floral' WHERE id = ${producto.id}`);
+    }
+    await cambiarElMolde(sitio, "perfumes");
+    expect(productosDe(await publicado(clienta)).filter((producto) => [primero.id, segundo.id].includes(producto.id)).map((producto) => producto.ancla)).toEqual([
+      "perfume",
+      `perfume-${segundo.id}`,
+    ]);
+  });
+});

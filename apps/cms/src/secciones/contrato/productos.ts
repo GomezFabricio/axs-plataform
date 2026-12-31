@@ -8,7 +8,9 @@ import {
   MOMENTOS,
   ProductoSchema,
   anclaDeProducto,
+  elMoldeTieneDatosDePerfume,
   textosDeEjemploDelProducto,
+  vocabularioDeProducto,
   type ClaveMoldeVigente,
   type FamiliaOlfativa,
   type Genero,
@@ -64,6 +66,11 @@ function enElOrdenDelVocabulario<T extends string>(elegidas: readonly string[] |
  * ella el producto tampoco). En la vista previa, sin foto sale con la foto nula (silueta). Cada precio pasa por `aPrecio` con el
  * instante del armado, así una promoción vencida no llega. Lo que el contrato no acepta (un dato guardado saltando las reglas)
  * tampoco sale: un producto roto no puede tirar abajo el sitio entero.
+ *
+ * Según el molde del sitio (diseño del molde de comercios, 5.2): en uno sin datos de perfume (comercios) los datos de perfume que el
+ * producto conserva de cuando el sitio era de perfumes no se mandan (llegan nulos o vacíos, con la forma de siempre), la categoría sí
+ * (sin espacios a los lados, o nula) y un nombre que no deja ancla se ancla como `producto`. En los demás, la categoría llega nula y
+ * todo lo demás como siempre. Nada se borra: si el sitio vuelve a su molde, los datos reaparecen.
  */
 export function aProducto(producto: Producto, contexto: ContextoDeArmado): ProductoDelContrato | null {
   if (idDeRelacion(producto.clienta) !== contexto.clientaId) return null;
@@ -71,6 +78,33 @@ export function aProducto(producto: Producto, contexto: ContextoDeArmado): Produ
   const imagen = aMedioOpcional(producto.imagen, contexto.clientaId);
   if (!contexto.vistaPrevia && (producto.deEjemplo === true || imagen === null || textosDeEjemploDelProducto(producto).length > 0)) return null;
   const armado = ProductoSchema.safeParse({
+    ...enElContrato(producto, contexto, imagen),
+    ...(elMoldeTieneDatosDePerfume(contexto.molde) ? { categoria: null } : sinDatosDePerfume(producto)),
+    ancla: contexto.anclas?.get(producto.id) ?? anclaDeProducto(producto.casa ?? "", producto.nombre, vocabularioDeProducto(contexto.molde).reservaDelAncla),
+  });
+  return armado.success ? armado.data : null;
+}
+
+/** Lo que llega en lugar de los datos de perfume en un molde que no los tiene, y la categoría guardada. */
+function sinDatosDePerfume(producto: Producto) {
+  const categoria = producto.categoria?.trim() ?? "";
+  return {
+    categoria: categoria === "" ? null : categoria,
+    genero: null,
+    familia: null,
+    notasSimples: [],
+    notas: { salida: null, corazon: null, fondo: null },
+    paraCuando: { momentos: [], estaciones: [], frase: null },
+    numeroDeBotella: null,
+    imagenDePrueba: null,
+    imagenDelDecant: null,
+    imagenDelDecantIlustrativa: false,
+  };
+}
+
+/** El producto en la forma del contrato, con los datos de perfume como están guardados y sin la categoría ni el ancla. */
+function enElContrato(producto: Producto, contexto: ContextoDeArmado, imagen: ReturnType<typeof aMedioOpcional>) {
+  return {
     id: producto.id,
     nombre: producto.nombre,
     // La marca y el nombre de una opción ya no son obligatorios en la colección (molde de comercios): vacíos llegan como texto vacío.
@@ -97,9 +131,7 @@ export function aProducto(producto: Producto, contexto: ContextoDeArmado): Produ
     // de la de prueba. Nunca silueta: nula si falta, si no está poblada o si es de otro cliente, también en la vista previa.
     imagenDelDecant: aMedioOpcional(producto.imagenDelDecant, contexto.clientaId),
     imagenDelDecantIlustrativa: esFotoIlustrativa(producto.imagenDelDecant, contexto.clientaId),
-    ancla: contexto.anclas?.get(producto.id) ?? anclaDeProducto(producto.casa ?? "", producto.nombre),
-  });
-  return armado.success ? armado.data : null;
+  };
 }
 
 /**
