@@ -97,13 +97,13 @@ export const BLOQUE_AXS_RUBROS: Block = bloqueDe("axsRubros", [
         options: CLAVES_DE_MOLDE_GENERICO.map((clave) => ({ label: ETIQUETAS_DE_RUBRO[clave], value: clave })),
       },
       {
-        // Otro rubro de la misma sección dentro de cuya página se muestra este (diseño del molde de comercios, 5.7). Oculto hasta que
-        // el panel, el contrato y el sitio de Axs lo usen (tarea 7).
+        // Otro rubro de la misma sección dentro de cuya página se muestra este (diseño del molde de comercios, 5.7). Que sea de la sección,
+        // que no sea el mismo y que no sea un caso de un caso lo juzga la regla de cada guardado (`reglas/axs.ts`).
         name: "esUnCasoDe",
         type: "select",
         label: "Es un caso de",
         options: CLAVES_DE_MOLDE_GENERICO.map((clave) => ({ label: ETIQUETAS_DE_RUBRO[clave], value: clave })),
-        admin: { hidden: true },
+        admin: { description: "Si es un caso de otro rubro, se muestra dentro de su página y no en el inicio. Vacío, es un rubro más." },
       },
       campoTexto("nombre", "Nombre", 40),
       campoTexto("frase", "Frase", 140),
@@ -156,6 +156,7 @@ export function aContratoAxsRubros(bloque: AxsRubros, contexto: ContextoDeArmado
     textoDeLasPaletas: bloque.textoDeLasPaletas,
     rubros: (bloque.rubros ?? []).map((rubro) => ({
       rubro: rubro.rubro,
+      esUnCasoDe: rubro.esUnCasoDe ?? null,
       nombre: rubro.nombre,
       frase: rubro.frase,
       muestras: (rubro.muestras ?? []).map((muestra) => ({

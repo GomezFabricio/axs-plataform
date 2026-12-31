@@ -173,7 +173,7 @@ describe("la migración de las columnas del molde de comercios", () => {
   });
 
   it("revertir con un rubro que es un caso de otro se niega", async () => {
-    const seccion = { blockType: "axsRubros", variante: "filas", visible: false, rubros: [{ rubro: "perfumes", esUnCasoDe: "comercios" }] };
+    const seccion = { blockType: "axsRubros", variante: "filas", visible: false, rubros: [{ rubro: "comercios" }, { rubro: "perfumes", esUnCasoDe: "comercios" }] };
     const sitio = await crearSitio(await crearClienta(), { publicado: false, datos: { molde: "axs", paleta: "axsDia", secciones: [seccion] } });
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();

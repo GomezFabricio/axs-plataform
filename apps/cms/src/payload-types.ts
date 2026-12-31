@@ -2304,6 +2304,9 @@ export interface AxsRubros {
    */
   rubros: {
     rubro: 'marcaPersonal' | 'perfumes' | 'comercios';
+    /**
+     * Si es un caso de otro rubro, se muestra dentro de su página y no en el inicio. Vacío, es un rubro más.
+     */
     esUnCasoDe?: ('marcaPersonal' | 'perfumes' | 'comercios') | null;
     nombre: string;
     frase: string;

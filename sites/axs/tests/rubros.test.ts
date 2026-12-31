@@ -1,8 +1,8 @@
 import { CLAVES_DE_MOLDE_GENERICO, RUTA_DEL_ARREPENTIMIENTO } from "@axs/cms-client/claves";
 import { describe, expect, it } from "vitest";
 import { RUTA_DE_DOCUMENTO, documentoDeLaRuta, rutaDelDocumento } from "@/lib/legales";
-import { RUTA_DE_RUBRO, rubroDeLaRuta, rubrosQueSeOfrecen, rutaDelRubro } from "@/lib/rubros";
-import { contenidoDeLaVidriera, sinSecciones } from "./soporte/vidriera";
+import { RUTA_DE_RUBRO, casosDelRubro, rubroDeLaRuta, rubrosDelInicio, rubrosQueSeOfrecen, rutaDelRubro } from "@/lib/rubros";
+import { conPerfumeriasComoCasoDeComercios, contenidoDeLaVidriera, sinSecciones } from "./soporte/vidriera";
 
 /**
  * Las rutas de los rubros y de los documentos legales (diseño, sección 6): las arma el sitio, nunca el CMS. Una ruta que no es de la
@@ -73,6 +73,93 @@ describe("los rubros que se ofrecen", () => {
 
   it("sin la sección de rubros, ninguno", () => {
     expect(rubrosQueSeOfrecen(contenidoDeLaVidriera({ secciones: sinSecciones("axsRubros") }), null)).toEqual([]);
+  });
+});
+
+describe("los casos de un rubro (molde de comercios, 5.7)", () => {
+  /** Marca personal, comercios y perfumerías, con perfumerías como un caso de comercios: lo arma el test, sin la plantilla ni el CMS. */
+  const contenido = conPerfumeriasComoCasoDeComercios(contenidoDeLaVidriera());
+  const claves = (rubros: Array<{ rubro: { rubro: string } }>) => rubros.map(({ rubro }) => rubro.rubro);
+  const todosAbiertos = { altaSolaAbierta: true, rubros: ["marcaPersonal", "comercios", "perfumes"] } as const;
+
+  it("un caso se muestra en la página de su rubro si ese rubro se ofrece", () => {
+    expect(casosDelRubro(contenido, todosAbiertos, "comercios").map(({ rubro }) => rubro)).toEqual(["perfumes"]);
+    expect(claves(rubrosDelInicio(contenido, todosAbiertos))).toEqual(["marcaPersonal", "comercios"]);
+    // Los demás rubros no tienen casos.
+    expect(casosDelRubro(contenido, todosAbiertos, "marcaPersonal")).toEqual([]);
+    expect(casosDelRubro(contenido, todosAbiertos, "perfumes")).toEqual([]);
+  });
+
+  it("si su rubro no se ofrece, el caso vuelve al inicio", () => {
+    const sinComercios = { altaSolaAbierta: true, rubros: ["marcaPersonal", "perfumes"] } as const;
+
+    expect(claves(rubrosDelInicio(contenido, sinComercios))).toEqual(["marcaPersonal", "perfumes"]);
+    expect(casosDelRubro(contenido, sinComercios, "comercios")).toEqual([]);
+  });
+
+  it("si el caso no se ofrece, no se muestra en ningún lado", () => {
+    const sinPerfumes = { altaSolaAbierta: true, rubros: ["marcaPersonal", "comercios"] } as const;
+
+    expect(claves(rubrosDelInicio(contenido, sinPerfumes))).toEqual(["marcaPersonal", "comercios"]);
+    expect(casosDelRubro(contenido, sinPerfumes, "comercios")).toEqual([]);
+  });
+
+  it("un caso conserva su página: rubrosQueSeOfrecen lo ofrece con ella, y lo único que cambia es dónde se lo muestra", () => {
+    const ofrecidos = rubrosQueSeOfrecen(contenido, todosAbiertos);
+
+    expect(ofrecidos.map(({ rubro, conPagina }) => [rubro.rubro, conPagina])).toEqual([
+      ["marcaPersonal", true],
+      ["comercios", true],
+      ["perfumes", true],
+    ]);
+    expect(rubrosDelInicio(contenido, todosAbiertos).map(({ conPagina }) => conPagina)).toEqual([true, true]);
+  });
+
+  it("sin opciones del alta, el caso va en la página de su rubro", () => {
+    expect(claves(rubrosDelInicio(contenido, null))).toEqual(["marcaPersonal", "comercios"]);
+    expect(casosDelRubro(contenido, null, "comercios").map(({ rubro }) => rubro)).toEqual(["perfumes"]);
+  });
+
+  it("con ningún rubro abierto, ninguno tiene página y el caso se queda en el inicio (D45)", () => {
+    const ninguno = { altaSolaAbierta: true, rubros: [] } as const;
+
+    expect(rubrosDelInicio(contenido, ninguno).map(({ rubro, conPagina }) => [rubro.rubro, conPagina])).toEqual([
+      ["marcaPersonal", false],
+      ["comercios", false],
+      ["perfumes", false],
+    ]);
+    expect(casosDelRubro(contenido, ninguno, "comercios")).toEqual([]);
+  });
+
+  it("un caso de un rubro que no está en el contenido vuelve al inicio", () => {
+    const sinComercios = {
+      ...contenido,
+      secciones: contenido.secciones.map((seccion) => (seccion.tipo === "axsRubros" ? { ...seccion, rubros: seccion.rubros.filter(({ rubro }) => rubro !== "comercios") } : seccion)),
+    };
+
+    expect(claves(rubrosDelInicio(sinComercios, null))).toEqual(["marcaPersonal", "perfumes"]);
+  });
+
+  it("los casos de un rubro van en el orden del documento", () => {
+    const dosCasos = {
+      ...contenido,
+      secciones: contenido.secciones.map((seccion) =>
+        seccion.tipo === "axsRubros"
+          ? { ...seccion, rubros: [{ ...seccion.rubros[2]!, esUnCasoDe: "comercios" as const }, seccion.rubros[1]!, { ...seccion.rubros[0]!, esUnCasoDe: "comercios" as const }] }
+          : seccion,
+      ),
+    };
+
+    expect(casosDelRubro(dosCasos, null, "comercios").map(({ rubro }) => rubro)).toEqual(["perfumes", "marcaPersonal"]);
+    expect(claves(rubrosDelInicio(dosCasos, null))).toEqual(["comercios"]);
+  });
+
+  it("un contenido de antes (sin «Es un caso de» en ningún rubro) muestra todos en el inicio, como siempre", () => {
+    const deAntes = contenidoDeLaVidriera();
+
+    expect(claves(rubrosDelInicio(deAntes, null))).toEqual(["marcaPersonal", "perfumes"]);
+    expect(rubrosDelInicio(deAntes, null)).toEqual(rubrosQueSeOfrecen(deAntes, null));
+    expect(casosDelRubro(deAntes, null, "perfumes")).toEqual([]);
   });
 });
 

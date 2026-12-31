@@ -12,6 +12,7 @@ import {
   MARCAS_DE_LOS_DOCUMENTOS_LEGALES,
   MOLDE_AXS,
   MOLDES,
+  RubroDeAxsSchema,
   TIPOS_DE_AXS,
   TIPOS_DE_LUJO,
   TIPOS_DE_SECCION,
@@ -201,5 +202,34 @@ describe("el molde axs", () => {
     for (const [tipo, variantes] of Object.entries(MOLDE_AXS.tipos)) {
       for (const variante of variantes as readonly string[]) expect(esVarianteDe(tipo as TipoDeSeccion, variante), `${tipo}.${variante}`).toBe(true);
     }
+  });
+});
+
+describe("«Es un caso de» de un rubro", () => {
+  const FOTO = { url: "https://cms.axs.test/media/foto.jpg", textoAlternativo: "Un sitio de muestra", ancho: 1440, alto: 900 };
+  /** Un rubro como lo guardaba el CMS antes del molde de comercios: sin el campo. */
+  const RUBRO_ANTIGUO = {
+    rubro: "perfumes",
+    nombre: "Perfumería",
+    frase: "Tu catálogo, tus precios y tu WhatsApp, sin vueltas.",
+    muestras: [{ paleta: "azahar", imagen: FOTO, imagenCelular: FOTO }],
+    lugares: 6,
+    textoDeLugares: "Hasta {lugares} secciones a la vez.",
+    loQueTrae: ["Catálogo con fichas", "Promociones por fecha", "Pedido por WhatsApp"],
+    ejemplos: [],
+    textoDelBoton: "Armá tu perfumería",
+    textoDelBotonAMedida: "Quiero uno a medida",
+    textoDelEnlace: "Ver perfumerías",
+    seo: { titulo: "Sitios para perfumerías", descripcion: "Un sitio con catálogo.", imagen: null },
+  };
+
+  it("un rubro sin «Es un caso de» se lee con el campo nulo", () => {
+    expect(RubroDeAxsSchema.parse(RUBRO_ANTIGUO).esUnCasoDe).toBeNull();
+  });
+
+  it("un rubro que es un caso de otro lo trae con la clave de ese rubro, y una clave que no es de un molde genérico falla", () => {
+    expect(RubroDeAxsSchema.parse({ ...RUBRO_ANTIGUO, esUnCasoDe: "comercios" }).esUnCasoDe).toBe("comercios");
+    for (const clave of CLAVES_DE_MOLDE_GENERICO) expect(RubroDeAxsSchema.safeParse({ ...RUBRO_ANTIGUO, esUnCasoDe: clave }).success, clave).toBe(true);
+    for (const clave of ["decants", "axs", "Comercios", ""]) expect(RubroDeAxsSchema.safeParse({ ...RUBRO_ANTIGUO, esUnCasoDe: clave }).success, clave).toBe(false);
   });
 });

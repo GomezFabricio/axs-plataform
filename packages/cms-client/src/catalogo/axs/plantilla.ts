@@ -104,6 +104,7 @@ export const PLANTILLA_AXS: Plantilla = {
       rubros: [
         {
           rubro: "marcaPersonal",
+          esUnCasoDe: null,
           nombre: "Marca personal",
           frase: "Para quien vende su trabajo o su nombre: una nutricionista, una fotógrafa, una profe de pilates.",
           // La primera es la de la maqueta (D63); cada una es de las paletas del molde del rubro y ninguna se repite (D79).
@@ -142,6 +143,7 @@ export const PLANTILLA_AXS: Plantilla = {
         },
         {
           rubro: "perfumes",
+          esUnCasoDe: null,
           nombre: "Perfumerías",
           frase: "Para quien vende perfumes: el catálogo, los precios y las promociones.",
           muestras: [

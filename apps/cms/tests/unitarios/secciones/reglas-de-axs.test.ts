@@ -5,7 +5,7 @@ import { BLOQUES } from "@/secciones/bloques";
 import { incumplimientosDeCadaGuardado } from "@/secciones/reglas/cadaGuardado";
 import type { ContextoDePublicacion } from "@/secciones/reglas/contexto";
 import { incumplimientosDePublicacion } from "@/secciones/reglas/publicacion";
-import { reglasDeAxsAlGuardar } from "@/secciones/reglas/axs";
+import { incumplimientosDeLosCasos, reglasDeAxsAlGuardar } from "@/secciones/reglas/axs";
 import { avisosDeVistaPrevia } from "@/secciones/vistaPrevia/avisos";
 import { documentoDeSabrina } from "../../soporte/documentoDeSabrina";
 import { FAQ, PROPOSITO, aMedida, cierre, legales, lujo, panel, planes, portada, rubros } from "../../soporte/seccionesDeAxs";
@@ -199,6 +199,103 @@ describe("las paletas de las muestras de un rubro, en cada guardado", () => {
     muestrasDe(datos, 1)[0]!["paleta"] = "inventada";
 
     expect(alGuardar(datos)).toEqual([]);
+  });
+});
+
+describe("«Es un caso de» de un rubro, en cada guardado", () => {
+  /** Un documento con tres rubros: marca personal, comercios y perfumes, en ese orden (la fila 0, la 1 y la 2). */
+  function conTresRubros(): Documento {
+    const datos = documento();
+    const filas = lista(laSeccion(datos, "axsRubros"), "rubros");
+    filas.splice(1, 0, { ...structuredClone(filas[1]!), rubro: "comercios", muestras: [] });
+    return datos;
+  }
+  const esUnCasoDe = (datos: Documento, fila: number, de: string | null | undefined) => {
+    lista(laSeccion(datos, "axsRubros"), "rubros")[fila]!["esUnCasoDe"] = de;
+  };
+  const enLaFila = (datos: Documento, fila: number) => `secciones.${lugarDe(datos, "axsRubros")}.rubros.${fila}.esUnCasoDe`;
+
+  it("un rubro que es un caso de otro de la misma sección se guarda", () => {
+    const datos = conTresRubros();
+    esUnCasoDe(datos, 2, "comercios");
+
+    expect(alGuardar(datos)).toEqual([]);
+  });
+
+  it("sin «Es un caso de», nulo o vacío, no se juzga nada", () => {
+    const datos = conTresRubros();
+    esUnCasoDe(datos, 0, undefined);
+    esUnCasoDe(datos, 1, null);
+    esUnCasoDe(datos, 2, "");
+
+    expect(alGuardar(datos)).toEqual([]);
+  });
+
+  it("un rubro caso de sí mismo se rechaza", () => {
+    const datos = conTresRubros();
+    esUnCasoDe(datos, 2, "perfumes");
+
+    expect(alGuardar(datos)).toEqual([{ ruta: enLaFila(datos, 2), mensaje: "Un rubro no puede ser un caso de sí mismo." }]);
+  });
+
+  it("un rubro caso de otro que ya es un caso se rechaza, en la fila del que lo pide", () => {
+    const datos = conTresRubros();
+    esUnCasoDe(datos, 1, "marcaPersonal");
+    esUnCasoDe(datos, 2, "comercios");
+
+    expect(alGuardar(datos)).toEqual([
+      { ruta: enLaFila(datos, 1), mensaje: "Este rubro tiene casos: no puede ser un caso de otro." },
+      { ruta: enLaFila(datos, 2), mensaje: "Ese rubro ya es un caso de otro. Elegí uno que no lo sea." },
+    ]);
+  });
+
+  it("un rubro con casos que pasa a ser caso de otro se rechaza, en su propia fila", () => {
+    const datos = conTresRubros();
+    esUnCasoDe(datos, 2, "comercios");
+    esUnCasoDe(datos, 1, "marcaPersonal");
+
+    expect(alGuardar(datos).filter(({ ruta }) => ruta === enLaFila(datos, 1))).toEqual([
+      { ruta: enLaFila(datos, 1), mensaje: "Este rubro tiene casos: no puede ser un caso de otro." },
+    ]);
+  });
+
+  it("un caso de un rubro que no está en la sección se rechaza", () => {
+    const datos = documento();
+    esUnCasoDe(datos, 1, "comercios");
+
+    expect(alGuardar(datos)).toEqual([{ ruta: enLaFila(datos, 1), mensaje: "Ese rubro no está en esta sección." }]);
+  });
+
+  it("dos casos del mismo rubro se guardan", () => {
+    const datos = conTresRubros();
+    esUnCasoDe(datos, 0, "comercios");
+    esUnCasoDe(datos, 2, "comercios");
+
+    expect(alGuardar(datos)).toEqual([]);
+  });
+
+  it("una fila con varios problemas lleva un solo mensaje: el rubro que es caso de sí mismo y a la vez tiene casos", () => {
+    const datos = conTresRubros();
+    esUnCasoDe(datos, 0, "comercios");
+    esUnCasoDe(datos, 1, "comercios");
+
+    expect(alGuardar(datos).filter(({ ruta }) => ruta === enLaFila(datos, 1))).toEqual([{ ruta: enLaFila(datos, 1), mensaje: "Un rubro no puede ser un caso de sí mismo." }]);
+  });
+
+  it("es parte de cada guardado y rige también en una sección oculta: un borrador no puede guardar un caso roto", () => {
+    const datos = conTresRubros();
+    laSeccion(datos, "axsRubros")["visible"] = false;
+    esUnCasoDe(datos, 2, "perfumes");
+
+    expect(enCadaGuardado(datos)).toEqual([{ ruta: enLaFila(datos, 2), mensaje: "Un rubro no puede ser un caso de sí mismo." }]);
+    expect(incumplimientosDeCadaGuardado(datos, Sitios.fields, BLOQUES).map(({ regla }) => regla)).toEqual(["casoDeUnRubro"]);
+  });
+
+  it("la función pura devuelve el lugar de la fila y el mensaje, y no mira filas que no son registros", () => {
+    expect(
+      incumplimientosDeLosCasos([{ rubro: "perfumes", esUnCasoDe: "perfumes" }, { rubro: "comercios" }, "no es una fila", null] as never),
+    ).toEqual([{ indice: 0, mensaje: "Un rubro no puede ser un caso de sí mismo." }]);
+    expect(incumplimientosDeLosCasos([])).toEqual([]);
   });
 });
 

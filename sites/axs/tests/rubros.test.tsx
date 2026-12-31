@@ -13,7 +13,20 @@ import { PEDIDOS_DE_LA_VIDRIERA } from "@/lib/paginas";
 import { crearRegistroDeLaVidriera, datosDelRegistroDe } from "@/lib/registro";
 import { RUTA_DE_RUBRO, rutaDelRubro } from "@/lib/rubros";
 import { Renderizador } from "@axs/secciones";
-import { OPCIONES_DEL_ALTA, ORIGEN_DEL_CMS, PRECIOS, cmsDeMentira, conFotos, contenidoDeLaVidriera, documentoDe, enlacesA, fotoDelCms } from "./soporte/vidriera";
+import { AIRE_DE_SECCION, COLUMNA_ANCHA_A_LA_DERECHA, COLUMNA_ANGOSTA_A_LA_IZQUIERDA, COLUMNAS_DE_LA_GRILLA, CONTENEDOR } from "@/components/vidriera/clases";
+import {
+  OPCIONES_CON_COMERCIOS,
+  OPCIONES_DEL_ALTA,
+  ORIGEN_DEL_CMS,
+  PRECIOS,
+  cmsDeMentira,
+  conFotos,
+  conPerfumeriasComoCasoDeComercios,
+  contenidoDeLaVidriera,
+  documentoDe,
+  enlacesA,
+  fotoDelCms,
+} from "./soporte/vidriera";
 
 /**
  * Las páginas de los rubros (tarea 10, secciones 6 y 8.2 del diseño, la maqueta aprobada de D63): `/rubros/marca-personal` y
@@ -484,5 +497,113 @@ describe("la sección entera en el registro (la de la vista previa, tarea 13)", 
     for (const clave of ["marcaPersonal", "perfumes"] as const) {
       expect(enlacesA(ninguno, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.porRubro[clave])), clave).toEqual([]);
     }
+  });
+});
+
+describe("los casos de un rubro: Perfumerías dentro de Comercios (molde de comercios, 5.7)", () => {
+  // El contenido lo arma el test: marca personal, comercios y perfumerías, con perfumerías como un caso de comercios.
+  const CON_CASOS = conFotos(conPerfumeriasComoCasoDeComercios(contenidoDeLaVidriera()));
+  const PERFUMERIAS = rubroDe(CON_CASOS, "perfumes");
+  const COMERCIOS = rubroDe(CON_CASOS, "comercios");
+  const conTodosAbiertos = { contenido: CON_CASOS, opciones: { estado: 200, cuerpo: OPCIONES_CON_COMERCIOS } };
+  const abiertosSolo = (...rubros: ClaveMoldeGenerico[]): Respuesta => ({
+    estado: 200,
+    cuerpo: { ...OPCIONES_CON_COMERCIOS, rubros: OPCIONES_CON_COMERCIOS.rubros.filter(({ clave }) => rubros.includes(clave)) },
+  });
+
+  /** El inicio, con lo que responde el CMS de mentira. */
+  async function dibujarElInicio(respuestas: { contenido?: unknown; opciones?: Respuesta } = conTodosAbiertos): Promise<Document> {
+    responder(respuestas);
+    const modulo = (await import("@/app/(vidriera)/page")) as { default: () => Promise<ReactElement | null> };
+    const arbol = await modulo.default();
+    if (arbol === null) throw new Error("El inicio no dibujó nada.");
+    return documentoDe(arbol);
+  }
+
+  it("el inicio muestra Marca personal y Comercios, y no Perfumerías aparte", async () => {
+    const documento = await dibujarElInicio();
+    const rubros = documento.getElementById(anclaDe("axsRubros"))!;
+
+    expect([...rubros.querySelectorAll("article h3")].map((titulo) => titulo.textContent)).toEqual([rubroDe(CON_CASOS, "marcaPersonal").nombre, COMERCIOS.nombre]);
+    expect(rubros.textContent).not.toContain(PERFUMERIAS.nombre);
+  });
+
+  it("si Comercios no se ofrece, Perfumerías vuelve al inicio", async () => {
+    const documento = await dibujarElInicio({ contenido: CON_CASOS, opciones: abiertosSolo("marcaPersonal", "perfumes") });
+
+    expect([...documento.getElementById(anclaDe("axsRubros"))!.querySelectorAll("article h3")].map((titulo) => titulo.textContent)).toEqual([rubroDe(CON_CASOS, "marcaPersonal").nombre, PERFUMERIAS.nombre]);
+  });
+
+  it("la página de Comercios lleva el bloque de Perfumerías con su enlace a /rubros/perfumerias", async () => {
+    const documento = await dibujar(RUTA_DE_RUBRO.comercios, conTodosAbiertos);
+    const bloque = documento.querySelector("[data-casos]")!;
+
+    expect(bloque).not.toBeNull();
+    expect(documento.querySelector("h1")?.textContent).toBe(COMERCIOS.nombre);
+    expect(documento.querySelectorAll("h1")).toHaveLength(1);
+    // El caso se resume en su nombre y su frase, con el enlace a su propia página: no se dibuja entero dentro de la de Comercios.
+    expect(bloque.querySelector("h2")?.textContent).toBe(PERFUMERIAS.nombre);
+    expect(bloque.textContent).toContain(PERFUMERIAS.frase);
+    const enlace = bloque.querySelector("a")!;
+    expect(enlace.getAttribute("href")).toBe("/rubros/perfumerias");
+    expect(enlace.textContent?.trim()).toBe(PERFUMERIAS.textoDelEnlace);
+    expect(rutaDelRubro("perfumes")).toBe("/rubros/perfumerias");
+    expect(documento.querySelectorAll("[data-muestrario]")).toHaveLength(1);
+    expect(documento.querySelectorAll("[data-boton-al-alta]")).toHaveLength(2);
+    // Debajo de los ejemplos: el bloque viene después de ellos en el documento.
+    expect(documento.querySelector("[data-ejemplos]")!.compareDocumentPosition(bloque) & 4).toBe(4);
+  });
+
+  it("la página de Perfumerías sigue igual: su detalle entero, sin bloque de casos", async () => {
+    const documento = await dibujar(RUTA_DE_RUBRO.perfumes, conTodosAbiertos);
+
+    expect(documento.querySelector("h1")?.textContent).toBe(PERFUMERIAS.nombre);
+    expect(documento.querySelector("[data-casos]")).toBeNull();
+    expect(documento.querySelectorAll("[data-muestrario]")).toHaveLength(1);
+    expect(documento.querySelectorAll("[data-boton-al-alta]")).toHaveLength(2);
+    const trae = [...documento.querySelectorAll("ul li")].map((item) => item.textContent?.trim());
+    for (const cosa of PERFUMERIAS.loQueTrae) expect(trae, cosa).toContain(cosa);
+  });
+
+  it("un caso conserva su página: se arma al construir, con las de los demás", async () => {
+    responder(conTodosAbiertos);
+
+    await expect((await pagina()).generateStaticParams()).resolves.toEqual([{ rubro: "marca-personal" }, { rubro: "comercios" }, { rubro: "perfumerias" }]);
+  });
+
+  it("la página de Comercios sin Perfumerías abierta, o sin que Perfumerías sea un caso, no lleva el bloque", async () => {
+    const sinPerfumerias = await dibujar(RUTA_DE_RUBRO.comercios, { contenido: CON_CASOS, opciones: abiertosSolo("marcaPersonal", "comercios") });
+    expect(sinPerfumerias.querySelector("[data-casos]")).toBeNull();
+
+    const sinCaso = conRubros((rubros) => rubros.map((rubro) => ({ ...rubro, esUnCasoDe: null })), CON_CASOS);
+    const sinElCaso = await dibujar(RUTA_DE_RUBRO.comercios, { contenido: sinCaso, opciones: { estado: 200, cuerpo: OPCIONES_CON_COMERCIOS } });
+    expect(sinElCaso.querySelector("[data-casos]")).toBeNull();
+  });
+
+  it("sin las opciones del alta, el caso va en la página de su rubro (D21)", async () => {
+    const documento = await dibujar(RUTA_DE_RUBRO.comercios, { contenido: CON_CASOS, opciones: { estado: 500, cuerpo: {} } });
+
+    expect(documento.querySelector("[data-casos] h2")?.textContent).toBe(PERFUMERIAS.nombre);
+  });
+
+  it("el bloque respeta la grilla simétrica: una fila por caso, el nombre en la angosta y lo demás en la ancha, con los mismos filetes y el aire de siempre", async () => {
+    // Comercios con dos casos: perfumerías y, después, marca personal.
+    const dosCasos = conRubros((rubros) => [rubros[1]!, rubros[2]!, { ...rubros[0]!, esUnCasoDe: "comercios" }], CON_CASOS);
+    const documento = await dibujar(RUTA_DE_RUBRO.comercios, { contenido: dosCasos, opciones: { estado: 200, cuerpo: OPCIONES_CON_COMERCIOS } });
+    const bloque = documento.querySelector("[data-casos]")!;
+    const filas = [...bloque.querySelectorAll("[data-caso]")];
+    const lleva = (elemento: Element | null | undefined, clases: string) => clases.split(/\s+/).every((clase) => elemento?.classList.contains(clase));
+
+    expect(filas).toHaveLength(2);
+    expect(filas.map((fila) => fila.querySelector("h2")?.textContent)).toEqual([PERFUMERIAS.nombre, rubroDe(CON_CASOS, "marcaPersonal").nombre]);
+    for (const fila of filas) {
+      expect(lleva(fila, COLUMNAS_DE_LA_GRILLA), fila.className).toBe(true);
+      expect(lleva(fila.children[0], COLUMNA_ANGOSTA_A_LA_IZQUIERDA)).toBe(true);
+      expect(lleva(fila.children[1], COLUMNA_ANCHA_A_LA_DERECHA)).toBe(true);
+      expect(fila.children).toHaveLength(2);
+      expect(fila.className).toBe(filas[0]!.className);
+    }
+    expect(lleva(bloque.closest("[data-fondo]"), AIRE_DE_SECCION)).toBe(true);
+    expect(lleva(bloque.firstElementChild, CONTENEDOR)).toBe(true);
   });
 });

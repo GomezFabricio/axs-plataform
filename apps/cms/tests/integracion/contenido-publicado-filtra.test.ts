@@ -52,8 +52,8 @@ describe("leerContenidoPublicado", () => {
     expect(JSON.stringify(lectura.contenido)).not.toContain("no sale");
     const rubros = lectura.contenido.secciones.find((seccion) => seccion.tipo === "axsRubros");
     expect(rubros?.tipo === "axsRubros" ? rubros.rubros.map((rubro) => Object.keys(rubro).sort()) : []).toEqual([
-      ["ejemplos", "frase", "loQueTrae", "lugares", "muestras", "nombre", "rubro", "seo", "textoDeLugares", "textoDelBoton", "textoDelBotonAMedida", "textoDelEnlace"],
-      ["ejemplos", "frase", "loQueTrae", "lugares", "muestras", "nombre", "rubro", "seo", "textoDeLugares", "textoDelBoton", "textoDelBotonAMedida", "textoDelEnlace"],
+      ["ejemplos", "esUnCasoDe", "frase", "loQueTrae", "lugares", "muestras", "nombre", "rubro", "seo", "textoDeLugares", "textoDelBoton", "textoDelBotonAMedida", "textoDelEnlace"],
+      ["ejemplos", "esUnCasoDe", "frase", "loQueTrae", "lugares", "muestras", "nombre", "rubro", "seo", "textoDeLugares", "textoDelBoton", "textoDelBotonAMedida", "textoDelEnlace"],
     ]);
   });
 });

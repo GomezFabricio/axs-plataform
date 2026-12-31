@@ -104,6 +104,32 @@ export function conFotos(contenido: ContenidoDeSitio, origen: string = ORIGEN_DE
   return { ...contenido, secciones };
 }
 
+/**
+ * El contenido con tres rubros, en este orden: marca personal, comercios y perfumerías, con perfumerías como un caso de comercios
+ * (molde de comercios, 5.7). Se arma acá con los rubros del contenido de partida, sin depender de la plantilla ni de ningún CMS: el rubro
+ * de comercios es una copia del de perfumerías con su propio nombre, su frase y su enlace.
+ */
+export function conPerfumeriasComoCasoDeComercios(contenido: ContenidoDeSitio): ContenidoDeSitio {
+  return {
+    ...contenido,
+    secciones: contenido.secciones.map((seccion): Seccion => {
+      if (seccion.tipo !== "axsRubros") return seccion;
+      const [marcaPersonal, perfumes] = [seccion.rubros.find(({ rubro }) => rubro === "marcaPersonal")!, seccion.rubros.find(({ rubro }) => rubro === "perfumes")!];
+      const comercios = {
+        ...perfumes,
+        rubro: "comercios" as const,
+        nombre: "Comercios",
+        frase: "Para quien vende ropa, calzado o lo que sea: el catálogo, los precios y el pedido por WhatsApp.",
+        lugares: 6,
+        textoDelBoton: "Armá tu comercio",
+        textoDelEnlace: "Ver comercios",
+        seo: { ...perfumes.seo, titulo: "Sitios para comercios", descripcion: "Un sitio con catálogo para tu comercio." },
+      };
+      return { ...seccion, rubros: [marcaPersonal, comercios, { ...perfumes, esUnCasoDe: "comercios" as const }] };
+    }),
+  };
+}
+
 /** El contenido sin las secciones de esos tipos (una sección oculta no llega en lo publicado). */
 export function sinSecciones(...tipos: TipoDeSeccion[]): (secciones: Seccion[]) => Seccion[] {
   return (secciones) => secciones.filter((seccion) => !tipos.includes(seccion.tipo));
@@ -130,6 +156,12 @@ export const OPCIONES_DEL_ALTA: OpcionesDelAlta = {
   colores: [],
   transferenciaDisponible: true,
   condiciones: { version: "v1", texto: "Condiciones." },
+};
+
+/** Las opciones del alta con los tres rubros abiertos. */
+export const OPCIONES_CON_COMERCIOS: OpcionesDelAlta = {
+  ...OPCIONES_DEL_ALTA,
+  rubros: [...OPCIONES_DEL_ALTA.rubros, { clave: "comercios", etiqueta: "Comercio" }],
 };
 
 type Respuesta = { estado: number; cuerpo: unknown } | "falla";

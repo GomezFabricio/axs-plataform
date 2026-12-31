@@ -36,7 +36,9 @@ export type ReglaDeCadaGuardado =
   // Las del sitio de Axs (`reglas/axs.ts`): una marca que el texto no admite, lo que va una sola vez y las paletas de las muestras de un rubro.
   | "marca"
   | "unaSolaVez"
-  | "paletaDeLasMuestras";
+  | "paletaDeLasMuestras"
+  // Y la de los casos de los rubros (molde de comercios): «Es un caso de» no apunta a sí mismo, ni a un caso, ni a un rubro ausente.
+  | "casoDeUnRubro";
 
 /**
  * Las reglas de publicación, una por cada función de `publicacion.ts`: lo que impide publicar. «Primeros pasos» agrupa los

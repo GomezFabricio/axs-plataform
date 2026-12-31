@@ -17,7 +17,7 @@ import type { Seccion } from "./publicacion";
  * publica en otro molde. Son puras, como las demás reglas, y trabajan sobre el documento tal como lo guarda Payload.
  *
  * - `reglasDeAxsAlGuardar`: valen en cada guardado, también en un borrador (Payload no valida los campos de un borrador): las marcas de cada
- *   texto, lo que va una sola vez (un rubro, un plan, un documento, una paleta en las muestras de un rubro).
+ *   texto, lo que va una sola vez (un rubro, un plan, un documento, una paleta en las muestras de un rubro) y los casos de los rubros.
  * - `reglasDeAxsAlPublicar`: valen solo cuando el resultado queda publicado y miran las secciones visibles: los dos planes, los dos
  *   documentos, la aclaración de un ejemplo inventado, las familias del inicio, el lujo sin «A medida» y el enlace a la demo de ejemplo.
  */
@@ -154,6 +154,47 @@ function reglaDeLasPaletasDeLasMuestras(secciones: ReturnType<typeof seccionesDe
     );
 }
 
+/** El rubro que dice una fila, o `null` si no eligió ninguno (vacío o sin escribir: un borrador puede quedar a mitad de camino). */
+function claveElegida(valor: unknown): string | null {
+  return typeof valor === "string" && valor !== "" ? valor : null;
+}
+
+/**
+ * Los casos de los rubros (diseño del molde de comercios, 5.7): un rubro puede ser «un caso de» otro de la misma sección y se muestra
+ * dentro de su página. Cada fila lleva a lo sumo un mensaje, el primero que corresponde:
+ * - no puede ser un caso de sí mismo;
+ * - el rubro del que es caso tiene que estar en la sección;
+ * - ese rubro no puede ser, a su vez, un caso de otro (un caso no tiene casos);
+ * - y un rubro que tiene casos no puede pasar a ser caso.
+ * `indice` es el lugar de la fila en la lista. Una fila que no es un registro, o sin «Es un caso de», no se juzga.
+ */
+export function incumplimientosDeLosCasos(rubros: ReadonlyArray<{ rubro?: unknown; esUnCasoDe?: unknown }>): Array<{ indice: number; mensaje: string }> {
+  const filas = rubros.map((fila) => (esRegistro(fila) ? { rubro: claveElegida(fila["rubro"]), de: claveElegida(fila["esUnCasoDe"]) } : { rubro: null, de: null }));
+  const estanEnLaSeccion = new Set(filas.flatMap(({ rubro }) => (rubro === null ? [] : [rubro])));
+  const sonCasos = new Set(filas.flatMap(({ rubro, de }) => (rubro === null || de === null ? [] : [rubro])));
+  const tienenCasos = new Set(filas.flatMap(({ de }) => (de === null ? [] : [de])));
+  return filas.flatMap(({ rubro, de }, indice): Array<{ indice: number; mensaje: string }> => {
+    if (de === null) return [];
+    if (de === rubro) return [{ indice, mensaje: "Un rubro no puede ser un caso de sí mismo." }];
+    if (!estanEnLaSeccion.has(de)) return [{ indice, mensaje: "Ese rubro no está en esta sección." }];
+    if (sonCasos.has(de)) return [{ indice, mensaje: "Ese rubro ya es un caso de otro. Elegí uno que no lo sea." }];
+    if (rubro !== null && tienenCasos.has(rubro)) return [{ indice, mensaje: "Este rubro tiene casos: no puede ser un caso de otro." }];
+    return [];
+  });
+}
+
+/** Los casos de los rubros: un mensaje por fila, en el campo «Es un caso de» de esa fila. Se juzgan todas las secciones, también las ocultas. */
+function reglaDeLosCasos(secciones: ReturnType<typeof seccionesDeAxs>): Incumplimiento[] {
+  return secciones
+    .filter(({ tipo }) => tipo === "axsRubros")
+    .flatMap(({ indice, datos }) => {
+      const filas = Array.isArray(datos["rubros"]) ? datos["rubros"] : [];
+      return incumplimientosDeLosCasos(filas).map(
+        ({ indice: numero, mensaje }): Incumplimiento => ({ ruta: `secciones.${indice}.rubros.${numero}.esUnCasoDe`, mensaje, regla: "casoDeUnRubro" }),
+      );
+    });
+}
+
 /** Las reglas de Axs de cada guardado: `datos` es el documento entero (lo guardado con el cambio encima). */
 export function reglasDeAxsAlGuardar(datos: Registro): Incumplimiento[] {
   const secciones = seccionesDeAxs(datos);
@@ -162,6 +203,7 @@ export function reglasDeAxsAlGuardar(datos: Registro): Incumplimiento[] {
     ...reglaDeLasMarcasDeLosDocumentos(secciones),
     ...reglaDeLoQueVaUnaSolaVez(secciones),
     ...reglaDeLasPaletasDeLasMuestras(secciones),
+    ...reglaDeLosCasos(secciones),
   ];
 }
 

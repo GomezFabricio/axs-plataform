@@ -539,6 +539,46 @@ describe("los rubros (sección 8.2, D63)", () => {
     }
   });
 
+  it("el contrato manda esUnCasoDe: el rubro que es un caso trae el de su rubro, y los demás, null", async () => {
+    const { clienta, sitio, titular, foto } = await sitioDeAxs();
+    const secciones = await conSecciones(sitio, [conRubros(foto, (lista) => (lista[1]!["esUnCasoDe"] = "marcaPersonal"))]);
+
+    const respuesta = await publicar(titular, sitio, { secciones });
+    expect(respuesta.status, await respuesta.clone().text()).toBe(200);
+
+    expect(seccion(await publicado(clienta), "axsRubros").rubros.map((rubro) => [rubro.rubro, rubro.esUnCasoDe])).toEqual([
+      ["marcaPersonal", null],
+      ["perfumes", "marcaPersonal"],
+    ]);
+  });
+
+  it("un rubro guardado sin «Es un caso de» sale con el campo nulo, y se puede volver a dejar vacío", async () => {
+    const { clienta, sitio, titular, foto } = await sitioDeAxs();
+    expect(seccion(await publicado(clienta), "axsRubros").rubros.map((rubro) => rubro.esUnCasoDe)).toEqual([null, null]);
+
+    const conCaso = await conSecciones(sitio, [conRubros(foto, (lista) => (lista[1]!["esUnCasoDe"] = "marcaPersonal"))]);
+    expect((await publicar(titular, sitio, { secciones: conCaso })).status).toBe(200);
+    const vacio = await conSecciones(sitio, [conRubros(foto, (lista) => (lista[1]!["esUnCasoDe"] = null))]);
+    expect((await publicar(titular, sitio, { secciones: vacio })).status).toBe(200);
+
+    expect(seccion(await publicado(clienta), "axsRubros").rubros.map((rubro) => rubro.esUnCasoDe)).toEqual([null, null]);
+  });
+
+  it("«Es un caso de» se juzga en cada guardado, también en un borrador, con el mensaje del campo", async () => {
+    const { sitio, titular, foto } = await sitioDeAxs();
+    const ruta = (secciones: Seccion[], fila: number) => `secciones.${lugarDe(secciones, "axsRubros")}.rubros.${fila}.esUnCasoDe`;
+
+    const deSiMismo = await conSecciones(sitio, [conRubros(foto, (lista) => (lista[1]!["esUnCasoDe"] = "perfumes"))]);
+    const respuesta = await guardarBorrador(titular, sitio, { secciones: deSiMismo });
+    expect(respuesta.status).toBe(400);
+    expect(await erroresDe(respuesta)).toEqual([expect.objectContaining({ path: ruta(deSiMismo, 1), message: "Un rubro no puede ser un caso de sí mismo." })]);
+
+    const deUnoAusente = await conSecciones(sitio, [conRubros(foto, (lista) => (lista[1]!["esUnCasoDe"] = "comercios"))]);
+    const ausente = await guardarBorrador(titular, sitio, { secciones: deUnoAusente });
+    expect(ausente.status).toBe(400);
+    expect(await erroresDe(ausente)).toEqual([expect.objectContaining({ path: ruta(deUnoAusente, 1), message: "Ese rubro no está en esta sección." })]);
+  });
+
   it("una muestra con una paleta de otro molde se rechaza al publicar, con la lista de las de su rubro", async () => {
     const { sitio, titular, foto } = await sitioDeAxs();
     // «Azahar» es de perfumerías: en un rubro de marca personal no vale.
