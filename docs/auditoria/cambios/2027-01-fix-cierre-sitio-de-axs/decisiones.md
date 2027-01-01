@@ -92,3 +92,18 @@ fotos se ven y cargan.
 
 **Si está mal:** si Fabricio quiere que la vidriera muestre la portada o el local de Costanera, hace falta una captura nueva en `MUESTRAS`
 y en `CAPTURAS_DE_LOS_EJEMPLOS` de la semilla, con su texto en la plantilla; no es parte de este cierre.
+
+## D7. Las fotos descargadas de Rocío Villalba y Perfumería Acosta pasan a la muestra (2027-01-01)
+
+**Qué:** las 10 fotos de Rocío y las 26 de Acosta que eligió el rediseño (D2 y D3 de `2027-01-feat-rediseno-de-sitios`, con su fuente en
+`.superpowers/sdd/rediseno/fotos/fuentes.md` y su lugar en `slots.json`) reemplazan los degradés de prueba en los datos de partida de los
+dos sitios de muestra, como las de Tienda Costanera (D27 y D28 de comercios). Van a git, en `sites/genericos/public/muestrario/`, con un
+archivo de fuentes al lado. Después se sacan de nuevo las capturas de las muestras.
+
+**Por qué:** la tarea 6 encontró que las capturas de marca personal y perfumes que muestra la vidriera de Axs siguen con degradés, que D58 y
+D59 del sitio de Axs no dejan mostrar. Las fotos existen desde el rediseño pero nunca se conectaron a la muestra. Son todas de Unsplash,
+cuya licencia deja usarlas y publicarlas, y sin marcas legibles (las botellas con marca de decants son otras y no entran). Fabricio pidió
+«Usa imagenes reales descargadas de intenert para los sitios».
+
+**Si está mal:** volver a `foto(n)` en los datos de partida y borrar la carpeta; las fotos propias de cada clienta las reemplazan igual
+desde el panel.
