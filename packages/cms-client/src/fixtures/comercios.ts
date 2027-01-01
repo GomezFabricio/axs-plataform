@@ -173,6 +173,11 @@ function foto(numero: number, textoAlternativo: string): Medio {
   return { url: `/muestrario/foto-${numero}.png`, textoAlternativo };
 }
 
+/** Una foto real de una sección de la muestra de comercios, de licencia libre (D27): `/muestrario/comercios/secciones/<nombre>.webp`. */
+function fotoDeSeccion(nombre: string, textoAlternativo: string): Medio {
+  return { url: `/muestrario/comercios/secciones/${nombre}.webp`, textoAlternativo };
+}
+
 const FRASE_DE_TIENDA = "Probate todo lo que quieras en el probador y, si no está tu talle, te lo pedimos y te avisamos por WhatsApp";
 
 /** Los textos de la ficha con las tres capas de la pirámide vacías, como los manda el contrato en este molde. */
@@ -244,7 +249,7 @@ export const seccionesDeMuestraDeComercios: SeccionesDeComercios = {
     bajada: "Mirá los talles y los precios, y escribinos para reservar el tuyo antes de pasar por la tienda.",
     botonPrincipal: { texto: "Consultanos", accion: WHATSAPP },
     botonSecundario: { texto: "Ver el catálogo", accion: { tipo: "seccion", destino: "catalogo" } },
-    imagen: foto(2, "Percheros con remeras y camisas en la tienda, con luz de tarde por la vidriera"),
+    imagen: fotoDeSeccion("perchero-de-la-tienda", "Perchero con sweaters y camisas en tonos crudos y marrones, detrás de la vidriera de la tienda"),
     enfasis: null,
     giro: null,
     textos: { pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro" },

@@ -423,3 +423,19 @@ desde el espacio de Axs, el mensaje del filtro que no ofrece el molde, el orden 
 encontró problemas nuevos graves ni importantes. **Por qué:** cierra la única tanda de arreglos que pide el plan. Queda diferido un
 detalle menor: un catálogo que solo existe en un borrador sin publicar se trata como nuevo al publicar, así que un texto de perfume
 dejado a propósito en ese borrador de un sitio de comercios se cambiaría por el de comercios.
+
+## D27: la portada de Tienda Costanera lleva una foto real (2026-12-31)
+
+**Qué:** la portada del sitio de muestra de comercios deja la foto de prueba del muestrario (`/muestrario/foto-2.png`, un degradé
+liso) y pasa a una foto real de licencia libre, en `sites/genericos/public/muestrario/comercios/secciones/perchero-de-la-tienda.webp`.
+**Por qué:** Fabricio pidió «Que el hero no sea ese color solido». Las seis fotos de prueba del muestrario las comparten todos los sitios
+de muestra, así que se cambia solo la de Costanera y no el archivo compartido: perfumes no cambia. La carpeta `secciones/` queda aparte
+de las fotos de los productos, que la carga busca por `slug`. Mismas reglas que D16: solo CC0 o dominio público de Wikimedia Commons,
+sin personas ni marcas; WebP de 2000 px de ancho (la portada ocupa todo el ancho) y 185 KB.
+
+| Sección | Archivo de Commons | Autoría | Licencia |
+|---|---|---|---|
+| Portada (`perchero-de-la-tienda`) | [Women's clothes store (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Women%27s_clothes_store_(Unsplash).jpg) | Hannah Morgan | CC0 |
+
+**Sigue igual:** la foto del local («Vení a probártelo») y las de la tienda y la galería siguen con las fotos de prueba del muestrario,
+a confirmar por Fabricio. Las 8 capturas de comercios para el sitio de Axs (tarea 8) muestran la portada vieja y hay que rehacerlas.
