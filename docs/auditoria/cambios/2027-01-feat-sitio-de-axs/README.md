@@ -299,11 +299,13 @@ abiertas todas las decisiones que llevan la marca «a confirmar» en `decisiones
 - **El permiso de los dueños de decants** para el nombre real del negocio y sus fotos propias (hoy, nombre provisorio y datos de prueba).
 - **Las fotos reales de Rocío Villalba y de Perfumería Acosta** (D59 a): las capturas de los dos rubros y el abanico de la portada se sacan
   de nuevo con ellas, con `sites/axs/pruebas/capturas/ejemplos.mjs`, y la tarea 8 (paso 4) y la 14 (paso 3) se cierran.
+  **Cerrado para las muestras** por la rama `feat/cierre-sitio-de-axs`: fotos de licencia libre en lugar de los degradés (commit `0ade40c`, D7, D9), con las capturas sacadas de nuevo; ver `docs/auditoria/cambios/2027-01-fix-cierre-sitio-de-axs/`. Siguen pendientes las fotos propias de cada clienta.
 - **El material real del lujo subido al CMS** (el MP4, el póster y la captura de la sección, desde el panel; ya no WebM, D107) y **la
   dirección real de decants** para el enlace «Ver la sección en Decants»: `axsLujo` nace oculta hasta entonces (D63, duda 7).
 - **El correo y el WhatsApp reales de Axs** en `lib/textos.ts` (`formularioDeArrepentimiento.correoDeAxs` y `whatsappDeAxs`, hoy los de
   ejemplo): una guarda del build impide publicar con los de ejemplo (D112). Lo mismo el WhatsApp del CMS (D84).
 - **Los campos del CMS pendientes para los textos de la maqueta** (D87 a, D92 g, D114 k): cada uno pide un campo, su bloque y su migración.
+  **Cerrado** por `feat/cierre-sitio-de-axs` (commit `2a0f61a`, D3, D5 y D10 del expediente `2027-01-fix-cierre-sitio-de-axs`): la garantía, la nota de los extras y los cierres de `/planes` y `/a-medida` llegan del CMS, con su migración.
 
 **El proyecto 8 (dominio y despliegue):**
 
@@ -316,6 +318,7 @@ abiertas todas las decisiones que llevan la marca «a confirmar» en `decisiones
 - **El paso 4 de la 12b contra el CMS real** sobre una base `axs_verif_*` y el CORS con el origen real de `URL_DEL_SITIO_DE_AXS`.
 - **Probar en Linux** la ruta del rubro en mayúsculas y si el ISR guarda el 404 de los parámetros inventados (tarea 10).
 - **Un `tsconfig.build.json` que excluya `tests/`** en lugar de copiar `capturasDelSitioDeAxs.ts` en el `Dockerfile` (tarea 12).
+  **Cerrado** por `feat/cierre-sitio-de-axs` (commit `71eab40`, expediente `2027-01-fix-cierre-sitio-de-axs`, tarea 5): la imagen compila sin ese `COPY`.
 - **Nada impide publicar la vidriera con las fotos de respaldo**, y las capturas viejas con el mismo nombre no se actualizan en una base
   que dura (D86): es parte de la lista de publicación.
 - **La medición de visitas** (D13): sin medir en el lanzamiento; la conversión se mira en las altas.
@@ -330,6 +333,7 @@ abiertas todas las decisiones que llevan la marca «a confirmar» en `decisiones
   sin probar en Sabrina, decants y los genéricos; las capturas no elegidas del muestrario en el árbol de accesibilidad; un parámetro
   inventado de `/rubros/[rubro]` y `/legales/[documento]` guardado como 404 de ISR; volver a correr `cms:seed` pisa el borrador de la
   vidriera.
+  **Cerrados** por `feat/cierre-sitio-de-axs` (expediente `2027-01-fix-cierre-sitio-de-axs`): M1 (`4938fd1` y, por tramo, `3588b35`), M2 (`4938fd1`), M3 (comprobado, `e479601`, D8), M4 (ya resuelto en D114 e; `35f0ddf`, D4) y M6 (`1406251`). M5 no se toca (D2 de ese expediente: pasa al proyecto 8).
 - **Los Minor que cada revisión de tarea dejó anotados**, uno por uno en `task-N-review.md` y en el «Triage del ledger» de `review-final.md`
   (por ejemplo, el `sizes` por defecto de `Ejemplos`, los títulos de test desactualizados de la tarea 5 y la cabecera de la migración de la
   tarea 3). Esos archivos están en `.superpowers/sdd/tareas-2027-01-feat-sitio-de-axs/`, **una carpeta local que git ignora**: no viajan con

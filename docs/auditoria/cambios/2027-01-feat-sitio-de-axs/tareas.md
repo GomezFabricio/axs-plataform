@@ -725,6 +725,7 @@ D58).
     recortes del panel a mano. La captura del inicio para Fabricio (`axsDia` y `axsNoche`, a 1440 y a 390) se sacó en `next start`
     con un CMS de prueba que sirve las imágenes de la maqueta aprobada, sin degradés; su respuesta está pendiente.
   - Sin tachar (tarea 16): sigue abierto hasta las fotos reales de Rocío Villalba y Acosta, las de decants y de Sabrina, y los recortes del panel; ver el `## Cierre` del `README.md`, «Diferido».
+    - Cerrado para las muestras de Rocío Villalba y Acosta por `feat/cierre-sitio-de-axs` (commit `0ade40c`; expediente `2027-01-fix-cierre-sitio-de-axs`, D7): ya tienen fotos de licencia libre y sus capturas salieron de nuevo. Lo demás sigue abierto.
 - [x] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): el inicio`
 
 ---

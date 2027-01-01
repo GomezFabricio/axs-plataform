@@ -172,3 +172,30 @@ agua» y «Un camino de tierra entre palmares» (commit `7691f0e`, con un test q
 **Por qué:** revisión de la tarea 6b. Una leyenda que nombra un lugar que la foto no es se lee como falsa en una muestra que se vende.
 
 **Si está mal:** son cuatro textos de los datos de partida; la clienta los cambia desde el panel.
+
+## D10. La ola final de la revisión: el llamado de `/a-medida`, los espacios, el marco por tramo y lo que la vista previa no dibuja (2027-01-01)
+
+**Qué:**
+
+- **El llamado de D108 se omite solo si el cierre dibuja su botón.** En `/a-medida`, un cierre con título pero sin texto de botón es una
+  combinación que el panel deja armar (los cuatro campos son opcionales): con el lujo a la vista, la página terminaba sin ningún botón al
+  alta, en el enlace a la demo. Ahora el llamado va después del lujo y el cierre después del llamado. Sin el lujo no hay llamado: el
+  botón del precio es el único. Commit `29970d8`.
+- **Botón doble.** Con el cierre, «Pedí tu sitio a medida» sale dos veces: el del precio y el del cierre. Es lo que muestra la maqueta
+  (`maquetas/axs/index.html`, líneas 474 y 507) y ahora lo fija un test también sin el lujo. Corrige lo que D5 decía sin aclarar esto.
+- **Un texto de solo espacios cuenta como vacío** en el mapeo al contrato (garantía, enlace de la garantía, nota de los extras y los cuatro
+  textos de los cierres), igual que lo cuenta la negativa de la migración con `btrim`. Antes, un título de solo espacios dibujaba un `h2`
+  en blanco. Lo que tiene texto sale recortado. Mismo commit.
+- **El marco por tramo, no por prefijo.** La regla de `headers()` pasó de `/((?!alta|vista-previa).*)` a `/((?!(?:alta|vista-previa)(?:/|$)).*)`:
+  `/altair` y `/vista-previa-x` también llevan `frame-ancestors 'none'`. Next 16 acepta la expresión y se comprobó con `curl -sI` contra
+  `next dev` (3106): `/altair` y `/vista-previa-x` con una política (la de la regla); `/alta` y `/vista-previa?token=x`, con una sola, la del
+  proxy. Commit `3588b35`.
+- **Ninguna vista previa dibuja los cierres.** No salen en la vista al costado del panel (D5) ni en la pestaña de la vista previa
+  (`app/(vista-previa)/vista-previa/borrador`), que dibuja solo secciones: Axs edita el cierre en el panel y lo ve recién publicado. La
+  garantía y la nota sí se ven, porque están dentro de la sección. El «Si está mal» de D5 describe el camino si se quiere verlos.
+
+**Por qué:** la revisión final de la rama los dejó como Important y Minor; los dos primeros deshacían D108 o dejaban un `h2` vacío, y el
+tercero un borde de seguridad que hoy da 404.
+
+**Si está mal:** el llamado vuelve a depender solo de que haya cierre con una condición; el recorte es quitar `textoOpcional`; la regla del
+marco vuelve a la expresión anterior.

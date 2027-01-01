@@ -36,13 +36,13 @@ D115) y `.superpowers/sdd/tareas-2027-01-feat-sitio-de-axs/review-final.md` (M1 
 
 **Files:** `sites/axs/next.config.ts`, `sites/axs/tests/configuracion.test.ts`. **Risk:** item 2 (una guarda de seguridad).
 
-- [ ] Test: toda ruta que no sea `/alta…` ni `/vista-previa…` responde `Content-Security-Policy: frame-ancestors 'none'` (una regla de
-  `headers()` con `source: "/((?!alta|vista-previa).*)"`); `/alta` y `/vista-previa` siguen con la que pone `proxy.ts`. Verlo fallar.
-- [ ] Test: `logging.incomingRequests.ignore` también calla `/vista-previa?token=` y `/vista-previa/en-vivo?token=` (la expresión
-  `/^\/vista-previa(\/en-vivo)?\?/`). Verlo fallar.
-- [ ] Implementar y comprobar con `next build` + `next start` en 3122 y `curl -sI`: la cabecera en `/`, `/planes` y
-  `/legales/arrepentimiento`, y ninguna duplicada en `/alta` ni en `/vista-previa`.
-- [ ] Verde, typecheck, lint, commit `fix(sitio-de-axs): ninguna página de la vidriera se deja enmarcar y el token no sale en el registro`.
+- [x] Test: toda ruta que no sea `/alta…` ni `/vista-previa…` responde `Content-Security-Policy: frame-ancestors 'none'` (una regla de
+  `headers()` con `source: "/((?!alta|vista-previa).*)"`); `/alta` y `/vista-previa` siguen con la que pone `proxy.ts`. Verlo fallar. (Commit `4938fd1`. La ola final la pasó a negación por tramo, `(?!(?:alta|vista-previa)(?:/|$))`, commit `3588b35`: `/altair` también lleva la cabecera, D10.)
+- [x] Test: `logging.incomingRequests.ignore` también calla `/vista-previa?token=` y `/vista-previa/en-vivo?token=` (la expresión
+  `/^\/vista-previa(\/en-vivo)?\?/`). Verlo fallar. (`4938fd1`.)
+- [x] Implementar y comprobar con `next build` + `next start` en 3122 y `curl -sI`: la cabecera en `/`, `/planes` y
+  `/legales/arrepentimiento`, y ninguna duplicada en `/alta` ni en `/vista-previa`. (`next start` en 3122 comprobado en la tarea 5, una sola política por ruta; la regla por tramo, con `next dev` en 3106, D10.)
+- [x] Verde, typecheck, lint, commit `fix(sitio-de-axs): ninguna página de la vidriera se deja enmarcar y el token no sale en el registro`. (`4938fd1`.)
 
 ### Task 2: el muestrario sin capturas ocultas para el lector de pantalla (M4)
 
@@ -57,10 +57,10 @@ D115) y `.superpowers/sdd/tareas-2027-01-feat-sitio-de-axs/review-final.md` (M1 
 
 **Files:** `apps/cms/src/seed/sitioDeAxs.ts`, `apps/cms/src/seed/index.ts`, un test de integración en `apps/cms/tests/`. **Risk:** item 1.
 
-- [ ] Test: con una vidriera que ya tiene una versión publicada, `cargarSitioDeAxs` no cambia sus secciones ni su borrador y lo dice en el
-  registro; sin versión publicada sigue cargando la plantilla como hoy. Verlo fallar.
-- [ ] Implementar, decirlo en el JSDoc de `cargarSitioDeAxs` y en `seed/index.ts`, verde, typecheck, lint, commit
-  `fix(cms): volver a cargar la semilla no pisa la vidriera de Axs ya publicada`.
+- [x] Test: con una vidriera que ya tiene una versión publicada, `cargarSitioDeAxs` no cambia sus secciones ni su borrador y lo dice en el
+  registro; sin versión publicada sigue cargando la plantilla como hoy. Verlo fallar. (`1406251`.)
+- [x] Implementar, decirlo en el JSDoc de `cargarSitioDeAxs` y en `seed/index.ts`, verde, typecheck, lint, commit
+  `fix(cms): volver a cargar la semilla no pisa la vidriera de Axs ya publicada`. (`1406251`.)
 
 ### Task 4: los textos de la maqueta que no tenían campo (D3)
 
@@ -80,27 +80,27 @@ Textos de la plantilla, tal cual la maqueta aprobada (`.superpowers/sdd/rediseno
 - cierre de `/a-medida`: «Contanos qué vendés.» / «Te respondemos con una propuesta y el precio del diseño para tu caso.» / botón «Pedí tu
   sitio a medida» (a `/alta?plan=aMedida`) / secundario «Escribinos primero» (a `/contacto`).
 
-- [ ] Tests (verlos fallar): los esquemas aceptan los campos nuevos y también su ausencia; la regla de guardado rechaza en la garantía una
+- [x] Tests (verlos fallar): los esquemas aceptan los campos nuevos y también su ausencia; la regla de guardado rechaza en la garantía una
   marca que no sea `{plazo}`; el inicio dibuja la garantía con el plazo del CMS y, sin el dato, con «al menos 10 días corridos», y no la
   dibuja si está vacía (invertir `inicio.test.tsx:513-518`); `/planes` dibuja «una sola vez» en cada extra y su cierre; `/a-medida` dibuja
   su cierre; sin los campos, las tres páginas quedan como hoy; la migración sube y baja; `sinPreciosEscritos` y `textos.test.ts` siguen
-  verdes.
-- [ ] Implementar con la marca y el estilo de la maqueta (la garantía como una línea chica con el enlace; el cierre con la misma
-  composición que el cierre del inicio).
-- [ ] Verde (`pnpm test` de los cuatro paquetes tocados), typecheck, lint, commit
-  `feat(sitio-de-axs): la garantía, la nota de los extras y los cierres de planes y a medida llegan del CMS`.
+  verdes. (`2a0f61a`.)
+- [x] Implementar con la marca y el estilo de la maqueta (la garantía como una línea chica con el enlace; el cierre con la misma
+  composición que el cierre del inicio). (`2a0f61a`.)
+- [x] Verde (`pnpm test` de los cuatro paquetes tocados), typecheck, lint, commit
+  `feat(sitio-de-axs): la garantía, la nota de los extras y los cierres de planes y a medida llegan del CMS`. (`2a0f61a`; D5.)
 
 ### Task 5: el `Dockerfile` sin copiar la lista de capturas
 
 **Files:** `sites/axs/tsconfig.build.json` (nuevo), `sites/axs/next.config.ts` (`typescript.tsconfigPath`), `sites/axs/Dockerfile`,
 `sites/axs/tests/dockerfile.test.ts`. **Risk:** item 5 (el build de la imagen).
 
-- [ ] Test: el `Dockerfile` ya no copia `apps/cms/src/seed/capturasDelSitioDeAxs.ts` y `next.config.ts` apunta a un tsconfig que excluye
+- [x] Test: el `Dockerfile` ya no copia `apps/cms/src/seed/capturasDelSitioDeAxs.ts` y `next.config.ts` apunta a un tsconfig que excluye
   `tests/` y `pruebas/`; el test que pedía un `COPY` por cada import de afuera pasa a pedirlo solo para los archivos que no son de tests.
-  Verlo fallar.
-- [ ] Implementar y comprobar que `pnpm --filter @axs/sitio-axs build` pasa y que `pnpm typecheck` sigue revisando `tests/`. Si Docker
-  está disponible, `docker build` de la imagen del sitio con la etiqueta `axs-sitio-cierre:prueba` y borrarla al terminar.
-- [ ] Verde, lint, commit `build(sitio-de-axs): la imagen no copia archivos de la semilla para compilar`.
+  Verlo fallar. (`71eab40`.)
+- [x] Implementar y comprobar que `pnpm --filter @axs/sitio-axs build` pasa y que `pnpm typecheck` sigue revisando `tests/`. Si Docker
+  está disponible, `docker build` de la imagen del sitio con la etiqueta `axs-sitio-cierre:prueba` y borrarla al terminar. (`71eab40`: `build` y `docker build` pasan, imagen borrada.)
+- [x] Verde, lint, commit `build(sitio-de-axs): la imagen no copia archivos de la semilla para compilar`. (`71eab40`.)
 
 ### Task 6: la foto de «Vení a probártelo» y las capturas de las muestras
 
@@ -148,5 +148,7 @@ página y licencia de cada una, tests como `apps/cms/tests/unitarios/seed/portad
 
 ### Cierre
 
-- [ ] `pnpm test` desde la raíz, verde. Revisión final de toda la rama. `## Cierre` del README con lo verificado y lo diferido, y la
+- [x] `pnpm test` desde la raíz, verde. Revisión final de toda la rama. `## Cierre` del README con lo verificado y lo diferido, y la
   casilla correspondiente del expediente del sitio de Axs marcada con el commit que la cierra.
+  Hecho en la ola final: suite completa verde (exit 0, sin «Errors» ni «Unhandled»), `## Cierre` del README y los punteros en el expediente del sitio
+  de Axs (commit de este cierre).
