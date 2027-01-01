@@ -59,8 +59,9 @@ const nextConfig: NextConfig = {
   logging: {
     // La clave del alta viaja en la dirección de `/alta/<clave>`, `/alta/abrir/<clave>` y `/alta/listo/<referencia>`: el servidor de
     // desarrollo no las escribe en la terminal (D54). `/alta` sola, con sus parámetros, no lleva ningún secreto y se sigue
-    // registrando. `next start` no registra pedidos; el proxy inverso del despliegue es cosa del proyecto 8.
-    incomingRequests: { ignore: [/^\/alta\/[^?#]/] },
+    // registrando. La vista previa lleva su token en la query (`/vista-previa?token=`, `/vista-previa/en-vivo?token=`): tampoco se escribe.
+    // `next start` no registra pedidos; el proxy inverso del despliegue es cosa del proyecto 8.
+    incomingRequests: { ignore: [/^\/alta\/[^?#]/, /^\/vista-previa(\/en-vivo)?\?/] },
   },
   experimental: {
     // Sin layout común (cada grupo de rutas tiene su layout raíz), el 404 propio va en `app/global-not-found.tsx` (D61).
@@ -81,6 +82,13 @@ const nextConfig: NextConfig = {
       {
         source: "/alta/:path+",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      // Ninguna otra página se deja enmarcar (la vidriera y `/legales/arrepentimiento`, la de una obligación legal). Queda afuera lo que ya
+      // tiene su política en `proxy.ts`: `/alta` ('none') y `/vista-previa` (el origen del panel). Dos `Content-Security-Policy` se combinan
+      // y gana la más estricta, así que una regla de más acá taparía la vista previa en el panel. No depende del despliegue: puede ir al construir.
+      {
+        source: "/((?!alta|vista-previa).*)",
+        headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" }],
       },
     ];
   },

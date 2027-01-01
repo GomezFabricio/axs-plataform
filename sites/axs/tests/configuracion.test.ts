@@ -31,10 +31,43 @@ describe("las cabeceras de /alta/**", () => {
     expect((await cabecerasDe("/alta/:path*"))["X-Robots-Tag"]).toBeUndefined();
   });
 
-  it("ninguna otra regla toca el resto del sitio", async () => {
+  it("ninguna otra regla toca el resto del sitio, salvo la del marco", async () => {
     const reglas = (await nextConfig.headers?.()) ?? [];
 
-    expect(reglas.map(({ source }) => source)).toEqual(["/alta/:path*", "/alta/:path+"]);
+    expect(reglas.map(({ source }) => source)).toEqual(["/alta/:path*", "/alta/:path+", FUENTE_DEL_MARCO]);
+  });
+});
+
+/** La regla estática del marco: todo menos `/alta…` y `/vista-previa…`, que ponen su propia política desde `proxy.ts`. */
+const FUENTE_DEL_MARCO = "/((?!alta|vista-previa).*)";
+
+describe("el marco de las páginas de la vidriera (M1)", () => {
+  async function reglaDelMarco() {
+    const reglas = (await nextConfig.headers?.()) ?? [];
+    return reglas.find((regla) => regla.source === FUENTE_DEL_MARCO);
+  }
+
+  /** Lo que Next hace con `source`: la expresión anclada a la ruta entera. */
+  function alcanza(direccion: string): boolean {
+    return new RegExp(`^${FUENTE_DEL_MARCO}$`).test(direccion);
+  }
+
+  it("ninguna página de la vidriera se deja enmarcar: frame-ancestors 'none'", async () => {
+    const regla = await reglaDelMarco();
+
+    expect(regla, "una regla para el resto del sitio").toBeDefined();
+    expect(Object.fromEntries(regla!.headers.map(({ key, value }) => [key, value]))).toEqual({
+      "Content-Security-Policy": "frame-ancestors 'none'",
+    });
+    for (const direccion of ["/", "/planes", "/a-medida", "/contacto", "/legales/arrepentimiento", "/rubros/perfumes"]) {
+      expect(alcanza(direccion), direccion).toBe(true);
+    }
+  });
+
+  it("no alcanza a /alta ni a /vista-previa: dos políticas se combinarían y la más estricta taparía la vista previa del panel", () => {
+    for (const direccion of ["/alta", "/alta/AAAA", "/alta/listo/abc", "/vista-previa", "/vista-previa/en-vivo"]) {
+      expect(alcanza(direccion), direccion).toBe(false);
+    }
   });
 });
 
@@ -52,11 +85,18 @@ describe("el registro de pedidos del servidor de desarrollo", () => {
     expect(ignora("/alta/listo/abcdefghijklmnopqrstuvwx")).toBe(true);
   });
 
+  it("tampoco escribe /vista-previa?token= ni /vista-previa/en-vivo?token= (M2, el mismo criterio que D54)", () => {
+    expect(ignora("/vista-previa?token=eyJhbGciOiJIUzI1NiJ9.abc")).toBe(true);
+    expect(ignora("/vista-previa/en-vivo?token=eyJhbGciOiJIUzI1NiJ9.abc")).toBe(true);
+  });
+
   it("el resto de los pedidos sigue registrándose, /alta incluida", () => {
     expect(ignora("/")).toBe(false);
     expect(ignora("/alta")).toBe(false);
     expect(ignora("/alta?plan=generico&rubro=perfumes")).toBe(false);
     expect(ignora("/legales/arrepentimiento")).toBe(false);
+    // Sin query string no hay token que esconder.
+    expect(ignora("/vista-previa")).toBe(false);
   });
 });
 
