@@ -33,7 +33,8 @@ revisión final ofrecía las dos salidas.
 - `axsPlanes` suma un grupo `cierre` (título, texto, texto del botón y del secundario) que dibuja solo `/planes`: «Miralo antes de pagar.»
 - `axsAMedida` suma el mismo grupo `cierre`, que dibuja solo `/a-medida`: «Contanos qué vendés.»
 - Son opcionales: si el título del cierre o la garantía están vacíos, no se dibujan. La plantilla de partida los trae con los textos de la
-  maqueta aprobada; una vidriera ya cargada los recibe vacíos hasta que Axs los escriba en el panel o se vuelva a cargar la semilla.
+  maqueta aprobada; una vidriera ya cargada los recibe vacíos hasta que Axs los escriba en el panel. Volver a cargar la semilla los trae
+  solo si la vidriera nunca se publicó: desde la tarea 3, la semilla no toca una vidriera con una versión publicada.
 - El plazo sale de `plazoDeArrepentimiento()`, el mismo que usan los documentos legales, así que nunca se escribe «10 días» en el texto.
 
 **Por qué:** la maqueta que Fabricio aprobó los tiene (D87 a, D92 g, D114 k del sitio de Axs) y la regla del proyecto no deja escribir
@@ -54,3 +55,25 @@ muestrario quede fuera del bloque `prefers-reduced-motion: no-preference`.
 no lleva estilos, y no sobre la hoja.
 
 **Si está mal:** el test se saca sin tocar el código.
+
+## D5. Cómo entran los textos de D3 al contrato y a las páginas (2027-01-01)
+
+**Qué:**
+
+- Los tres textos nuevos van en `axsPlanes.textos`, como dice D3: `garantia`, `textoDelEnlaceDeLaGarantia` y `notaDeLosExtras`. En el
+  contrato son `string | null` con valor por defecto `null` (como `esUnCasoDe`), así un CMS de antes sigue pasando el esquema. El único
+  consumidor de `TextosDePreciosDeAxsSchema` es el sitio de Axs (el registro de D39 le pasa el objeto entero a `/a-medida` y al lujo, que
+  leen solo los suyos), así que sumar al mismo objeto no rompe a nadie. La garantía admite solo `{plazo}` (`MARCAS_DE_AXS`).
+- El cierre de cada página es un grupo `cierre` con los campos y topes del cierre del inicio, todos opcionales. El contrato lo entrega
+  nulo si el título está vacío; con el título, lo que falta sale vacío y el sitio no dibuja esa pieza.
+- Los cierres los dibuja la página (`/planes` después de las preguntas, `/a-medida` después del lujo), con la composición del cierre del
+  inicio, que pasa a ser un componente compartido (`Llamado`). No salen en la vista al costado del panel, igual que `LlamadoDelEncargo`.
+- En `/a-medida`, con el cierre, el llamado de D108 no se dibuja: el cierre ya termina con el botón al alta del a medida y la página no
+  termina en el enlace a la demo. Sin el cierre, sigue como D108.
+- El secundario de los dos cierres lleva a `/contacto` solo si la vidriera tiene la sección de contacto; sin ella, la página daría 404.
+- La garantía se dibuja también sin precios: es un derecho, no un precio, y sin el dato dice «al menos 10 días corridos».
+
+**Por qué:** lo pide D3 sin hardcodear ningún texto, y cada decisión deja una vidriera cargada antes de la migración igual que hoy.
+
+**Si está mal:** la garantía sin precios se esconde con una condición en `AxsPlanesResumen`; el cierre en la vista al costado es pasarlo
+al componente de la sección, con el orden de `/planes` resuelto de otra forma.

@@ -128,6 +128,7 @@ describe("la migración del catálogo extendido", () => {
       "bloques_de_axs_2",
       "comercios_valores",
       "comercios_columnas",
+      "axs_garantia_y_cierres",
     ]);
   });
 

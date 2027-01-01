@@ -10,7 +10,7 @@ import {
 import type { AxsPlanes } from "../../../payload-types";
 import type { ContextoDeArmado } from "../../contrato/comunes";
 import { bloqueDe, campoTexto } from "../comunes";
-import { aSeo, campoSeo, listaDeAxs } from "./comunes";
+import { aCierreDePagina, aSeo, campoCierreDePagina, campoSeo, listaDeAxs } from "./comunes";
 
 /** Cómo se llama cada plan en el panel. El nombre que ve el visitante viene de la lista de precios, no de acá. */
 const ETIQUETAS_DE_PLAN = { generico: "Genérico", aMedida: "A medida" } as const satisfies Record<ClaveDePlan, string>;
@@ -19,7 +19,8 @@ const ETIQUETAS_DE_PLAN = { generico: "Genérico", aMedida: "A medida" } as cons
  * Los planes (sección 8.4 del diseño del sitio de Axs): lo que incluye cada uno, el texto de su botón, los extras y los textos que la
  * vidriera escribe junto a un precio. Los montos, el nombre y la descripción de cada plan y de cada extra no se escriben acá: salen de la
  * lista de precios. Los textos de precio (`textos`) son la fuente de todo lo que dice un precio en la vidriera (D39), y cada uno admite
- * solo las marcas de `MARCAS_DE_AXS`. Es dueña de la página `/planes`, con su `seo`. Las listas se piden solo si la sección se ve (D64).
+ * solo las marcas de `MARCAS_DE_AXS`; la garantía, su enlace y la nota de los extras son opcionales (D3 del cierre). Es dueña de la página
+ * `/planes`, con su `seo` y su cierre (opcional, D3 del cierre). Las listas se piden solo si la sección se ve (D64).
  */
 export const BLOQUE_AXS_PLANES: Block = bloqueDe("axsPlanes", [
   campoTexto("titulo", "Título", 60),
@@ -76,9 +77,19 @@ export const BLOQUE_AXS_PLANES: Block = bloqueDe("axsPlanes", [
       campoTexto("sinPagoInicial", "Sin pago inicial", 60),
       campoTexto("cambioDePrecios", "Aviso de cambio de precios", 120, { descripcion: "Se puede usar {fecha}. Se ve solo si hay una lista de precios próxima." }),
       campoTexto("sinPrecios", "Cuando los precios no llegan", 160, { descripcion: "Se ve si la lista de precios no se puede leer." }),
+      campoTexto("garantia", "Garantía", 160, {
+        obligatorio: false,
+        descripcion: "Va debajo de los planes del inicio. Se puede usar {plazo}, los días para arrepentirse. Vacía, no se ve.",
+      }),
+      campoTexto("textoDelEnlaceDeLaGarantia", "Texto del enlace de la garantía", 40, {
+        obligatorio: false,
+        descripcion: "Lleva a la página del botón de arrepentimiento. Vacío, la garantía va sin enlace.",
+      }),
+      campoTexto("notaDeLosExtras", "Nota de cada extra", 30, { obligatorio: false, descripcion: "Va debajo del precio de cada extra, por ejemplo «una sola vez». Vacía, no se ve." }),
     ],
   },
   campoTexto("textoDelEnlace", "Texto del enlace del resumen", 40, { descripcion: "El enlace del resumen del inicio a la página de los planes." }),
+  campoCierreDePagina("Lleva al alta con el plan genérico."),
   campoSeo(),
 ]);
 
@@ -108,7 +119,11 @@ export function aContratoAxsPlanes(bloque: AxsPlanes, contexto: ContextoDeArmado
       sinPagoInicial: bloque.textos.sinPagoInicial,
       cambioDePrecios: bloque.textos.cambioDePrecios,
       sinPrecios: bloque.textos.sinPrecios,
+      garantia: bloque.textos.garantia || null,
+      textoDelEnlaceDeLaGarantia: bloque.textos.textoDelEnlaceDeLaGarantia || null,
+      notaDeLosExtras: bloque.textos.notaDeLosExtras || null,
     },
     textoDelEnlace: bloque.textoDelEnlace,
+    cierre: aCierreDePagina(bloque.cierre),
   };
 }

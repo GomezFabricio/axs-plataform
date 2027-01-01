@@ -110,6 +110,14 @@ const CIERRE = {
   textoDelSecundario: "Hablemos del a medida",
 };
 
+/** El cierre de una página (D3): el de `/planes` o el de `/a-medida`. */
+const CIERRE_DE_PAGINA = {
+  titulo: "Miralo antes de pagar.",
+  texto: "El alta te muestra tu sitio con tu nombre.",
+  textoDelBoton: "Armá tu sitio",
+  textoDelSecundario: "Prefiero hablar con alguien",
+};
+
 const SECCIONES = { axsPortada: PORTADA, axsPanel: PANEL, axsAMedida: A_MEDIDA, axsLujo: LUJO, axsCierre: CIERRE } as const;
 
 describe("las cinco exclusivas de Axs de la tarea 3 en el contrato", () => {
@@ -184,6 +192,16 @@ describe("las cinco exclusivas de Axs de la tarea 3 en el contrato", () => {
     const { seo: _seo, ...sinSeo } = A_MEDIDA;
     expect(SeccionSchema.safeParse(sinSeo).success).toBe(false);
     expect(SeccionSchema.safeParse({ ...A_MEDIDA, seo: { ...SEO, imagen: FOTO } }).success).toBe(true);
+  });
+
+  it("a medida puede traer el cierre de su página (D3): sin él se lee nulo, y con él lleva sus cuatro textos", () => {
+    expect(SeccionDeAxsAMedidaSchema.parse(A_MEDIDA).cierre).toBeNull();
+    expect(SeccionDeAxsAMedidaSchema.parse({ ...A_MEDIDA, cierre: null }).cierre).toBeNull();
+    expect(SeccionDeAxsAMedidaSchema.parse({ ...A_MEDIDA, cierre: CIERRE_DE_PAGINA }).cierre).toEqual(CIERRE_DE_PAGINA);
+    for (const campo of Object.keys(CIERRE_DE_PAGINA)) {
+      const { [campo]: _quitado, ...sin } = CIERRE_DE_PAGINA as Record<string, string>;
+      expect(SeccionSchema.safeParse({ ...A_MEDIDA, cierre: sin }).success, campo).toBe(false);
+    }
   });
 
   it("el lujo lleva el video, el póster y los textos del botón; el enlace a la demo y la captura son opcionales", () => {
@@ -329,7 +347,7 @@ describe("rubros, planes y legales en el contrato (tarea 4)", () => {
     expect(SeccionSchema.safeParse({ ...LEGALES, documentos: [...LEGALES.documentos, LEGALES.documentos[0]] }).success).toBe(false);
   });
 
-  it("cada plan es de CLAVES_DE_PLAN, incluye hasta seis cosas y los textos de precio son los nueve", () => {
+  it("cada plan es de CLAVES_DE_PLAN, incluye hasta seis cosas y los nueve textos de precio son obligatorios", () => {
     for (const plan of CLAVES_DE_PLAN) expect(SeccionSchema.safeParse({ ...PLANES, planes: [{ ...PLANES.planes[0], plan }] }).success, plan).toBe(true);
     expect(SeccionSchema.safeParse({ ...PLANES, planes: [{ ...PLANES.planes[0], plan: "gratis" }] }).success).toBe(false);
     expect(SeccionSchema.safeParse({ ...PLANES, planes: [{ ...PLANES.planes[0], incluye: Array(6).fill("Algo") }] }).success).toBe(true);
@@ -341,6 +359,23 @@ describe("rubros, planes y legales en el contrato (tarea 4)", () => {
     }
     const { extras: _extras, ...sinExtras } = PLANES;
     expect(SeccionSchema.safeParse(sinExtras).success).toBe(false);
+  });
+
+  it("la garantía, su enlace y la nota de los extras son textos opcionales (D3): sin ellos se leen nulos, y con ellos llegan tal cual", () => {
+    const sin = SeccionDeAxsPlanesSchema.parse(PLANES);
+    expect(sin.textos).toMatchObject({ garantia: null, textoDelEnlaceDeLaGarantia: null, notaDeLosExtras: null });
+    const nuevos = { garantia: "Tenés {plazo} para arrepentirte.", textoDelEnlaceDeLaGarantia: "Cómo arrepentirte", notaDeLosExtras: "una sola vez" };
+    expect(SeccionDeAxsPlanesSchema.parse({ ...PLANES, textos: { ...PLANES.textos, ...nuevos } }).textos).toMatchObject(nuevos);
+    expect(SeccionDeAxsPlanesSchema.parse({ ...PLANES, textos: { ...PLANES.textos, garantia: null, textoDelEnlaceDeLaGarantia: null, notaDeLosExtras: null } }).textos.garantia).toBeNull();
+  });
+
+  it("los planes pueden traer el cierre de /planes (D3): sin él se lee nulo, y con él lleva sus cuatro textos", () => {
+    expect(SeccionDeAxsPlanesSchema.parse(PLANES).cierre).toBeNull();
+    expect(SeccionDeAxsPlanesSchema.parse({ ...PLANES, cierre: CIERRE_DE_PAGINA }).cierre).toEqual(CIERRE_DE_PAGINA);
+    for (const campo of Object.keys(CIERRE_DE_PAGINA)) {
+      const { [campo]: _quitado, ...sin } = CIERRE_DE_PAGINA as Record<string, string>;
+      expect(SeccionSchema.safeParse({ ...PLANES, cierre: sin }).success, campo).toBe(false);
+    }
   });
 
   it("cada documento legal es de CLAVES_DE_DOCUMENTO_LEGAL, trae su fecha como AAAA-MM-DD y hasta 30 apartados con el título opcional", () => {
@@ -382,6 +417,15 @@ interface FormaDeZod {
   shape?: Record<string, ZodType>;
 }
 
+/** El esquema sin sus envoltorios de nulo, opcional o valor por defecto: un texto opcional sigue siendo un texto. */
+function sinEnvoltorios(esquema: ZodType): ZodType {
+  let actual = esquema;
+  for (let forma = actual as unknown as FormaDeZod; ["nullable", "optional", "default"].includes(forma.def.type) && forma.def.innerType; forma = actual as unknown as FormaDeZod) {
+    actual = forma.def.innerType;
+  }
+  return actual;
+}
+
 /** El esquema que está en `segmentos` dentro de una sección, entrando a listas y a valores nulos; `undefined` si el camino no existe. */
 function esquemaDel(seccion: ZodType, segmentos: readonly string[]): ZodType | undefined {
   let actual: ZodType | undefined = seccion;
@@ -391,7 +435,7 @@ function esquemaDel(seccion: ZodType, segmentos: readonly string[]): ZodType | u
     for (let i = 0; i < 4 && sinEnvolver !== undefined; i++) {
       const forma: FormaDeZod = sinEnvolver as unknown as FormaDeZod;
       if (forma.def.type === "array") sinEnvolver = forma.def.element;
-      else if (forma.def.type === "nullable" || forma.def.type === "optional") sinEnvolver = forma.def.innerType;
+      else if (forma.def.type === "nullable" || forma.def.type === "optional" || forma.def.type === "default") sinEnvolver = forma.def.innerType;
       else break;
     }
     const campos: Record<string, ZodType> | undefined = (sinEnvolver as unknown as FormaDeZod | undefined)?.shape;
@@ -404,7 +448,7 @@ function esquemaDel(seccion: ZodType, segmentos: readonly string[]): ZodType | u
 describe("las marcas de DP5 (m6 del preflight)", () => {
   it("cada camino de MARCAS_DE_AXS existe en el esquema de su sección y es un texto", () => {
     const caminos = Object.keys(MARCAS_DE_AXS);
-    expect(caminos).toHaveLength(6);
+    expect(caminos).toHaveLength(7);
     for (const camino of caminos) {
       const [tipo, ...campo] = camino.split(".") as [string, ...string[]];
       expect((TIPOS_DE_AXS as readonly string[]).includes(tipo), camino).toBe(true);
@@ -412,7 +456,7 @@ describe("las marcas de DP5 (m6 del preflight)", () => {
       expect(opcion, `${tipo} no está en SeccionSchema`).toBeDefined();
       const hoja = esquemaDel(opcion!, campo);
       expect(hoja, `${camino} no existe en el esquema de ${tipo}`).toBeDefined();
-      expect((hoja as unknown as { def: { type: string } }).def.type, camino).toBe("string");
+      expect((sinEnvoltorios(hoja!) as unknown as { def: { type: string } }).def.type, camino).toBe("string");
     }
   });
 

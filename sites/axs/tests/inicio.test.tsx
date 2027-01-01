@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ETIQUETAS_DE_PALETA, VAN_AL_INICIO, anclaDe } from "@axs/cms-client/claves";
+import { ETIQUETAS_DE_PALETA, RUTA_DEL_ARREPENTIMIENTO, VAN_AL_INICIO, anclaDe } from "@axs/cms-client/claves";
 import type { ContenidoDeSitio, SeccionDe } from "@axs/cms-client";
 import { MAXIMO_DE_MUESTRAS_DE_UN_RUBRO } from "@axs/cms-client";
 import { PALETAS } from "@axs/secciones/paletas";
@@ -21,6 +21,7 @@ import {
   PRECIOS,
   RAIZ_DEL_SITIO,
   cmsDeMentira,
+  comoAntesDeLosTextosDeLaMaqueta,
   conFotos,
   contenidoDeLaVidriera,
   documentoDe,
@@ -58,6 +59,11 @@ const PLANES = seccionDe(PUBLICADO, "axsPlanes");
 const A_MEDIDA = seccionDe(PUBLICADO, "axsAMedida");
 const CIERRE = seccionDe(PUBLICADO, "axsCierre");
 const PANEL = seccionDe(PUBLICADO, "axsPanel");
+
+/** El contenido publicado con `axsPlanes` cambiada. */
+function conPlanes(cambios: Partial<SeccionDe<"axsPlanes">>): ContenidoDeSitio {
+  return { ...PUBLICADO, secciones: PUBLICADO.secciones.map((una) => (una.tipo === "axsPlanes" ? { ...una, ...cambios } : una)) };
+}
 
 /** Dibuja el inicio con lo que responde el CMS de mentira. */
 async function dibujar(
@@ -501,6 +507,8 @@ describe("el resumen de los planes", () => {
       olvidarLosPrecios();
 
       expect(planes.textContent, JSON.stringify(precios)).toContain(PLANES.textos.sinPrecios);
+      // Ningún número fuera de la garantía, que dice el plazo de la ley aunque no lleguen los precios (D3 del cierre).
+      planes.querySelector("[data-garantia]")?.remove();
       expect(planes.textContent).not.toMatch(/\d/);
       // Los botones al alta siguen: el alta cotiza con la lista vigente.
       expect(enlacesA(planes, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.generico))).toHaveLength(1);
@@ -526,19 +534,53 @@ describe("el resumen de los planes", () => {
     const lista = { ...PRECIOS, descuentoAnual: 0, planes: PRECIOS.planes.map((plan) => ({ ...plan, cuotasDelPagoInicial: 1 })) };
     const planes = seccion(await dibujar({ precios: { estado: 200, cuerpo: lista } }), "axsPlanes");
 
-    expect(planes.textContent).not.toContain("menos");
+    // En las cajas de los planes: la garantía de debajo dice «al menos» el plazo de la ley.
+    for (const articulo of planes.querySelectorAll("article")) expect(articulo.textContent).not.toContain("menos");
     expect(planes.textContent).toContain(`Y el diseño, ${enPesos(300000)}, de contado.`);
     expect(planes.textContent).not.toContain("1 cuotas");
   });
 
-  it("el resumen no escribe ningún texto del código: el plazo de arrepentimiento de la maqueta espera un campo del CMS (D115)", async () => {
+  it("la garantía va debajo de los planes con el plazo de cobros en {plazo} y su enlace al botón de arrepentimiento (D3 del cierre)", async () => {
+    const planes = seccion(await dibujar({ precios: { estado: 200, cuerpo: { ...PRECIOS, diasDeArrepentimiento: 15 } } }), "axsPlanes");
+    const garantia = planes.querySelector("[data-garantia]");
+
+    expect(garantia?.textContent).toBe(`Tenés 15 días corridos desde tu primer pago para arrepentirte, sin explicar nada.${PLANES.textos.textoDelEnlaceDeLaGarantia}`);
+    expect(enlacesA(planes, RUTA_DEL_ARREPENTIMIENTO).map((enlace) => enlace.textContent)).toEqual([PLANES.textos.textoDelEnlaceDeLaGarantia]);
+    // Debajo de los dos planes, no dentro de uno.
+    for (const articulo of planes.querySelectorAll("article")) expect(articulo.contains(garantia)).toBe(false);
+    expect(planes.textContent).not.toContain("{plazo}");
+  });
+
+  it("sin el plazo en los precios, la garantía dice el mínimo de la ley, y también sin precios: nunca un número inventado ni la marca", async () => {
+    for (const precios of [{ estado: 200, cuerpo: PRECIOS }, { estado: 500, cuerpo: {} }]) {
+      const planes = seccion(await dibujar({ precios }), "axsPlanes");
+      olvidarLosPrecios();
+
+      expect(planes.querySelector("[data-garantia]")?.textContent, String(precios.estado)).toContain(
+        `Tenés ${TEXTOS_DEL_SITIO.formularioDeArrepentimiento.plazoSinDato} desde tu primer pago`,
+      );
+      expect(planes.textContent).not.toContain("{plazo}");
+    }
+  });
+
+  it("sin el texto de su enlace, la garantía va sola; vacía, no se dibuja: una vidriera cargada antes del campo queda como antes", async () => {
+    const sinEnlace = conPlanes({ textos: { ...PLANES.textos, textoDelEnlaceDeLaGarantia: null } });
+    const planes = seccion(await dibujar({ contenido: sinEnlace }), "axsPlanes");
+    expect(planes.querySelector("[data-garantia]")?.textContent).toContain("para arrepentirte");
+    expect(enlacesA(planes, RUTA_DEL_ARREPENTIMIENTO)).toEqual([]);
+
+    const deAntes = seccion(await dibujar({ contenido: comoAntesDeLosTextosDeLaMaqueta(PUBLICADO) }), "axsPlanes");
+    expect(deAntes.querySelector("[data-garantia]")).toBeNull();
+    expect(enlacesA(deAntes, RUTA_DEL_ARREPENTIMIENTO)).toEqual([]);
+    expect(deAntes.textContent).not.toContain("arrepentirte");
+  });
+
+  it("el resumen no escribe ningún texto del código: la garantía es la del CMS, no la del formulario de arrepentimiento", async () => {
     const T = TEXTOS_DEL_SITIO.formularioDeArrepentimiento;
     const planes = seccion(await dibujar({ precios: { estado: 200, cuerpo: { ...PRECIOS, diasDeArrepentimiento: 15 } } }), "axsPlanes");
-    const delCodigo = T.plazo.split("{plazo}")[0]!;
 
     expect(planes.querySelector("[data-aviso-del-arrepentimiento]")).toBeNull();
-    expect(planes.textContent).not.toContain(delCodigo);
-    expect(planes.textContent).not.toContain("15 días");
+    expect(planes.textContent).not.toContain(T.plazo.split("{plazo}")[1]!);
   });
 
   it("un plan que la lista no trae se dibuja con sinPrecios, y el otro con su mensual", async () => {

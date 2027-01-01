@@ -57,11 +57,11 @@ async function borrarProductos(ids: readonly number[]): Promise<void> {
 }
 
 describe("la migración de la foto del decant", () => {
-  it("va después de la de la colección de altas (la última de cobros y del alta, nota a D12 del rediseño) y antes de la de las variantes, la de la portada, la de las secciones y la del contador y la del molde de Axs y las de los bloques de Axs y las dos del molde de comercios, la última registrada y la primera que baja", () => {
+  it("va después de la de la colección de altas (la última de cobros y del alta, nota a D12 del rediseño) y antes de la de las variantes, la de la portada, la de las secciones y la del contador y la del molde de Axs y las de los bloques de Axs, las dos del molde de comercios y la de los textos de la maqueta de Axs, la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-11)).toEqual(["coleccion_de_altas", "rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador", "molde_axs_valores", "bloques_de_axs_1", "bloques_de_axs_2", "comercios_valores", "comercios_columnas"]);
-    expect(migrations.at(-10)?.name).toBe(NOMBRE);
+    expect(nombres.slice(-12)).toEqual(["coleccion_de_altas", "rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador", "molde_axs_valores", "bloques_de_axs_1", "bloques_de_axs_2", "comercios_valores", "comercios_columnas", "axs_garantia_y_cierres"]);
+    expect(migrations.at(-11)?.name).toBe(NOMBRE);
   });
 
   it("la columna es un entero que admite nulo y no tiene valor por defecto: los productos que ya estaban no cambian", async () => {

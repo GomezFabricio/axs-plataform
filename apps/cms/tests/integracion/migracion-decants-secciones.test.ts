@@ -28,9 +28,9 @@ const SECCIONES_DEL_REDISENO = migracionDelTramo(migracionesEntre("_rediseno_sec
 /**
  * Los bloques de Axs (tareas 3 y 4 del sitio de Axs) suman ocho destinos que la de valores de decants suelta al rearmar el tipo: bajan
  * antes (la más nueva primero) y suben después. Las dos de comercios, que les suman un rubro y una columna a las tablas de los rubros de
- * Axs, bajan antes que ellas y suben después.
+ * Axs, y la de los textos de la maqueta de Axs, que les suma columnas a los planes y a «A medida», bajan antes que ellas y suben después.
  */
-const BLOQUES_DE_AXS = migracionesEntre("_bloques_de_axs_1", "_comercios_columnas");
+const BLOQUES_DE_AXS = migracionesEntre("_bloques_de_axs_1", "_axs_garantia_y_cierres");
 
 const DESTINOS_NUEVOS = ["decantsQueEs", "decantsComoPedir", "decantsCombos"];
 /** Los que suman los bloques de Axs: van antes de la pasarela, después de los de decants, en el orden de `TIPOS_DE_AXS`. */
@@ -72,7 +72,7 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
   it("son las dos que anteceden a las veinticinco últimas registradas (la del molde, la de la nota de la pasarela, la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas, la de los datos del pagador, la del link de los cobros, la de la resolución de las transferencias, la de los avisos que no salieron, la de los intentos de cancelar, las que siguen de cobros y del alta, y las cinco del rediseño), la de valores antes que la de bloques", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-32)).toEqual([
+    expect(nombres.slice(-33)).toEqual([
       "decants_secciones_valores",
       "decants_secciones_bloques",
       "decants_valores",
@@ -105,8 +105,9 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
       "bloques_de_axs_2",
       "comercios_valores",
       "comercios_columnas",
+      "axs_garantia_y_cierres",
     ]);
-    expect(migrations.at(-31)?.name).toBe(BLOQUES.name);
+    expect(migrations.at(-32)?.name).toBe(BLOQUES.name);
   });
 
   it("la comprobación mira cada columna que usa el destino de una acción, también las de los tres bloques nuevos", async () => {
@@ -226,7 +227,7 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
       "No se puede revertir la colección de productos: la tabla «productos» tiene 1 producto. Pasalo a mano a otro lado o borralo antes de revertir: la migración no borra productos.";
 
     try {
-      await expect(migrations.at(-5)!.down(argumentos)).rejects.toThrow(MENSAJE);
+      await expect(migrations.at(-6)!.down(argumentos)).rejects.toThrow(MENSAJE);
       // Y si quedaron en lotes distintos, la de bloques y la de valores, que bajan después, también se niegan.
       await expect(BLOQUES.down(argumentos)).rejects.toThrow(MENSAJE);
       await expect(VALORES.down(argumentos)).rejects.toThrow(MENSAJE);

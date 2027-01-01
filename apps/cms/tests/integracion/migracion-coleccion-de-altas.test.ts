@@ -6,7 +6,7 @@ import { comprobarQueLaTandaPuedeBajar } from "@/lib/tandaDeMigraciones";
 import { migrations } from "@/migrations";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { crearClienta, crearFilaDeAlta, crearProducto, obtenerPayloadDeTest } from "../soporte/fabricas";
-import { argumentosDeMigracion, bajarLasDeComercios, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre, subirLasDeComercios } from "../soporte/migraciones";
+import { argumentosDeMigracion, bajarLasUltimas, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre, subirLasUltimas } from "../soporte/migraciones";
 
 /**
  * La migración de la colección de altas (tarea 5 del proyecto del alta con vista previa, sección 6 del diseño, D71): la tabla `altas`
@@ -65,10 +65,10 @@ const TABLAS_DE_ALTAS = ["altas", "altas_colores", "altas_historial"] as const;
 
 describe("la migración de la colección de altas", () => {
   it("va después de la de los parámetros del alta y antes de las cinco del rediseño de los sitios, que bajan antes", () => {
-    expect(migrations.at(-11)?.name).toBe(COLECCION_DE_ALTAS.name);
-    expect(migrations.at(-10)?.name.endsWith("_rediseno_productos")).toBe(true);
-    expect(migrations.at(-12)?.name.endsWith("_parametros_de_altas")).toBe(true);
-    expect(COLECCION_DE_ALTAS.name > migrations.at(-12)!.name).toBe(true);
+    expect(migrations.at(-12)?.name).toBe(COLECCION_DE_ALTAS.name);
+    expect(migrations.at(-11)?.name.endsWith("_rediseno_productos")).toBe(true);
+    expect(migrations.at(-13)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(COLECCION_DE_ALTAS.name > migrations.at(-13)!.name).toBe(true);
     // `migracionesEntre` busca por final del nombre: ninguna se llama `_altas` a secas (D71).
     expect(COLECCION_DE_ALTAS.name.endsWith("_coleccion_de_altas")).toBe(true);
     expect(COLECCION_DE_ALTAS.name.endsWith("_parametros_altas")).toBe(false);
@@ -100,14 +100,14 @@ describe("la migración de la colección de altas", () => {
     const antes = await esquema();
 
     // Las de comercios bajan antes y suben después: suman un valor al tipo del rubro de un alta, que esta suelta y vuelve a crear.
-    await bajarLasDeComercios(argumentos);
+    await bajarLasUltimas(argumentos);
     await COLECCION_DE_ALTAS.down(argumentos);
     let sinNada: [boolean[], boolean];
     try {
       sinNada = [await Promise.all(TABLAS_DE_ALTAS.map(existeLaTabla)), await existeLaColumna("clientas", "en_alta")];
     } finally {
       await COLECCION_DE_ALTAS.up(argumentos);
-      await subirLasDeComercios(argumentos);
+      await subirLasUltimas(argumentos);
     }
 
     expect(sinNada).toEqual([[false, false, false], false]);
@@ -155,10 +155,10 @@ describe("la migración de la colección de altas", () => {
     await payload.update({ collection: "clientas", id: clienta.id, data: { enAlta: false }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
     const argumentos = await argumentosDeMigracion(payload);
 
-    await bajarLasDeComercios(argumentos);
+    await bajarLasUltimas(argumentos);
     await COLECCION_DE_ALTAS.down(argumentos);
     await COLECCION_DE_ALTAS.up(argumentos);
-    await subirLasDeComercios(argumentos);
+    await subirLasUltimas(argumentos);
     expect(await existeLaTabla("altas")).toBe(true);
   });
 

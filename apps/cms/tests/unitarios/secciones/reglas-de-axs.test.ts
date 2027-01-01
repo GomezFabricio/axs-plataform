@@ -73,6 +73,27 @@ describe("las marcas de cada texto, en cada guardado", () => {
     ]);
   });
 
+  it("la garantía de los planes admite solo {plazo}: otra marca se rechaza con su mensaje (D3 del cierre)", () => {
+    const datos = documento();
+    const textos = laSeccion(datos, "axsPlanes")["textos"] as Seccion;
+    textos["garantia"] = "Tenés {plazo} para arrepentirte.";
+    expect(alGuardar(datos)).toEqual([]);
+
+    textos["garantia"] = "Tenés {dias} para arrepentirte, por {monto}.";
+    expect(alGuardar(datos)).toEqual([
+      { ruta: `secciones.${lugarDe(datos, "axsPlanes")}.textos.garantia`, mensaje: "La marca {dias} no existe en este texto. Se puede usar {plazo}." },
+      { ruta: `secciones.${lugarDe(datos, "axsPlanes")}.textos.garantia`, mensaje: "La marca {monto} no existe en este texto. Se puede usar {plazo}." },
+    ]);
+  });
+
+  it("{plazo} es solo de la garantía: en otro texto con marcas se rechaza", () => {
+    const datos = documento();
+    (laSeccion(datos, "axsPlanes")["textos"] as Seccion)["conPagoInicial"] = "{monto} en {cuotas} cuotas, con {plazo}.";
+    expect(alGuardar(datos)).toEqual([
+      { ruta: `secciones.${lugarDe(datos, "axsPlanes")}.textos.conPagoInicial`, mensaje: "La marca {plazo} no existe en este texto. Se puede usar {monto} y {cuotas}." },
+    ]);
+  });
+
   it("cada marca mala va con su mensaje y las buenas pasan", () => {
     const datos = documento();
     (laSeccion(datos, "axsPlanes")["textos"] as Seccion)["ahorroAnual"] = "Ahorrás {porcentaje} % ({monto} y {fecha}).";

@@ -118,6 +118,7 @@ describe("las claves del sitio de Axs", () => {
       "axsPlanes.textos.conPagoInicial": ["{monto}", "{cuotas}"],
       "axsPlanes.textos.pagoInicialDeContado": ["{monto}"],
       "axsPlanes.textos.cambioDePrecios": ["{fecha}"],
+      "axsPlanes.textos.garantia": ["{plazo}"],
       "axsLujo.textoDelPrecio": ["{monto}"],
     });
     for (const [campo, marcas] of Object.entries(MARCAS_DE_AXS)) {

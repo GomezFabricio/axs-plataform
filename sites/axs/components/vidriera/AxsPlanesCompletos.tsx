@@ -17,7 +17,9 @@ import { PrecioDelPlan } from "./PrecioDelPlan";
  *
  * Sin precios (el CMS no respondió o la lista no tiene la forma del contrato): `textos.sinPrecios` una vez, ningún número, sin la lista
  * de extras; lo que incluye cada plan es del CMS y sigue, con su botón (el alta cotiza con la lista vigente, D7). Un plan que la lista no
- * trae dice `sinPrecios` en lugar de su nombre y su precio (D47). Con `proximaLista`, el aviso del cambio debajo de los planes.
+ * trae dice `sinPrecios` en lugar de su nombre y su precio (D47). Con `proximaLista`, el aviso del cambio debajo de los planes. Debajo del
+ * monto de cada extra, la nota de `textos.notaDeLosExtras` («una sola vez», D3 del cierre), si el CMS la trae. El cierre de la página lo
+ * dibuja la página, después de las preguntas.
  */
 export function AxsPlanesCompletos({
   seccion,
@@ -72,6 +74,9 @@ export function AxsPlanesCompletos({
                       <p className="col-start-1 m-0 max-w-[62ch] text-base text-pretty text-[var(--texto-secundario)]">{extra.descripcion}</p>
                       <p className="col-start-2 row-span-2 row-start-1 m-0 text-right text-lg font-semibold whitespace-nowrap text-[var(--texto)] tabular-nums max-[640px]:col-start-1 max-[640px]:row-span-1 max-[640px]:row-start-auto max-[640px]:text-left">
                         {montoDelExtra(extra, seccion.textos)}
+                        {seccion.textos.notaDeLosExtras ? (
+                          <small className="block text-sm font-normal text-[var(--texto-tenue)]">{seccion.textos.notaDeLosExtras}</small>
+                        ) : null}
                       </p>
                     </li>
                   ))}

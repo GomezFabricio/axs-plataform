@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
-import { anclaDe } from "@axs/cms-client/claves";
+import Link from "next/link";
+import { RUTA_DEL_ARREPENTIMIENTO, anclaDe } from "@axs/cms-client/claves";
 import type { PlanDeAxs, PreciosPublicos, SeccionDeAxsPlanes } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Reveal } from "@axs/secciones/basicos";
+import { plazoDeArrepentimiento } from "@/lib/arrepentimiento";
+import { completarMarcas, sinMarcasSueltas } from "@/lib/marcas";
 import { PEDIDOS_DE_LA_VIDRIERA, RUTAS, type TextoDelGenerico } from "@/lib/paginas";
 import { textosDePrecioDelPlan, type PlanDeLaLista } from "@/lib/textosDePrecio";
 import { BotonAlAlta } from "./BotonAlAlta";
@@ -20,8 +23,10 @@ import { PrecioDelPlan } from "./PrecioDelPlan";
  * Sin precios (el CMS no respondió o la lista no tiene la forma del contrato) se lee `textos.sinPrecios` y ningún número: ni un monto de
  * respaldo ni uno viejo (D7). Un plan que la lista no trae, igual. Los botones al alta siguen: el alta cotiza con la lista vigente.
  *
- * La línea del plazo para arrepentirse que la maqueta pone debajo de los planes no se dibuja: sería un texto escrito en el código dentro de
- * una sección del CMS, y espera un campo de `axsPlanes` (D115). El botón de arrepentimiento sigue en la cabecera y el pie.
+ * Debajo de los dos planes, la garantía de `textos.garantia` (D3 del cierre, la línea chica de la maqueta): `{plazo}` es el de los documentos
+ * legales (`plazoDeArrepentimiento`, con los días de los precios o, sin ellos, el mínimo de la ley), así que nunca dice un número que el
+ * CMS no mandó; va también sin precios, porque es un derecho y no un precio. Con `textoDelEnlaceDeLaGarantia`, el enlace a la página del
+ * botón de arrepentimiento. Vacía (una vidriera cargada antes del campo), no se dibuja.
  */
 export function AxsPlanesResumen({
   seccion,
@@ -64,8 +69,30 @@ export function AxsPlanesResumen({
             ))}
           </div>
         )}
+        <Garantia textos={seccion.textos} diasDeArrepentimiento={precios?.diasDeArrepentimiento} />
       </div>
     </section>
+  );
+}
+
+/** Lo que dice un enlace de texto de la vidriera dentro de una frase: el acento, con el subrayado suave de `EnlaceConFlecha`. */
+const ENLACE_EN_LA_FRASE =
+  "font-semibold text-[var(--acento-texto)] underline decoration-[color-mix(in_srgb,var(--acento-texto)_40%,transparent)] underline-offset-[5px] hover:decoration-current";
+
+/** La garantía de debajo de los planes, o nada si el CMS no la trae. */
+function Garantia({ textos, diasDeArrepentimiento }: { textos: SeccionDeAxsPlanes["textos"]; diasDeArrepentimiento: number | undefined }) {
+  if (!textos.garantia) return null;
+  const garantia = sinMarcasSueltas(completarMarcas(textos.garantia, { plazo: plazoDeArrepentimiento(diasDeArrepentimiento) }));
+  return (
+    <p data-garantia="" className="mt-9 mb-0 flex flex-wrap items-baseline gap-x-7 gap-y-1.5 text-[0.9375rem] text-pretty text-[var(--texto-secundario)]">
+      <span>{garantia}</span>
+      {/* El botón de arrepentimiento es del marco, otro layout raíz: sin prefetch, como el alta. */}
+      {textos.textoDelEnlaceDeLaGarantia ? (
+        <Link href={RUTA_DEL_ARREPENTIMIENTO} prefetch={false} className={ENLACE_EN_LA_FRASE}>
+          {textos.textoDelEnlaceDeLaGarantia}
+        </Link>
+      ) : null}
+    </p>
   );
 }
 

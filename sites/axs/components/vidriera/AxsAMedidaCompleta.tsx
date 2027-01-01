@@ -39,8 +39,10 @@ const TEXTO_DEL_PUNTO = "m-0 max-w-[48ch] text-pretty text-[var(--texto-secundar
  *
  * Todo va sobre la grilla de 12 columnas (D102) y cada fila se arma según la cantidad que deja el panel (D107): dos ejemplos a la misma
  * altura, el grande en la ancha y el chico en la angosta, y uno solo al ancho entero; de 1 a 4 puntos en columnas parejas y con 5, filas
- * completas; el precio en la ancha y el botón contra el borde derecho. Ninguna fila deja una columna vacía entre dos cosas (D120). La maqueta cierra la página con «Contanos qué vendés.», que no tiene campo (D87 a): no se dibuja, y la página termina con
- * el botón del precio (D107) o, con el lujo a la vista, con `LlamadoDelEncargo` (D108, D115).
+ * completas; el precio en la ancha y el botón contra el borde derecho. Ninguna fila deja una columna vacía entre dos cosas (D120). El cierre
+ * de la maqueta («Contanos qué vendés.») es `seccion.cierre` (D3 del cierre) y lo dibuja la página, después del lujo si se ve. Sin él (una
+ * vidriera cargada antes del campo), la página termina con el botón del precio (D107) o, con el lujo a la vista, con `LlamadoDelEncargo`
+ * (D108, D115).
  */
 export function AxsAMedidaCompleta({
   seccion,
@@ -90,9 +92,10 @@ export function AxsAMedidaCompleta({
  * botón quedaba a mitad de página. Sin el lujo no se dibuja: el botón del precio ya es lo último de la página y no se repite dos veces
  * seguidas.
  *
- * El cierre de la maqueta («Contanos qué vendés.») no tiene campo (D87 a), y un botón solo en su propia franja se leía como algo que se cayó
- * (D114). Va al pie del lujo, como su continuación (D115): sobre el mismo fondo alterno, debajo del enlace a la demo; `vidriera.css` le
- * saca al lujo su aire de abajo cuando lo sigue el llamado, así entre el enlace y el botón no queda una franja vacía. Va en el mismo lugar
+ * Solo sin el cierre de la página (`seccion.cierre`, D3 del cierre), que ya termina con ese botón: una vidriera cargada antes del campo. Un
+ * botón solo en su propia franja se leía como algo que se cayó (D114). Va al pie del lujo, como su continuación (D115): sobre el mismo
+ * fondo alterno, debajo del enlace a la demo; `vidriera.css` le saca al lujo su aire de abajo cuando lo sigue el llamado, así entre el
+ * enlace y el botón no queda una franja vacía. Va en el mismo lugar
  * que el botón del precio (`LUGAR_DEL_BOTON`, D121): en la angosta, contra el borde derecho, como los botones del cierre de la maqueta van
  * en su columna de la derecha. Ningún texto más que el del botón: el plazo ya está en el bloque del precio.
  */

@@ -68,12 +68,12 @@ async function borrarProducto(id: number): Promise<void> {
 }
 
 describe("la migración de las columnas del molde de comercios", () => {
-  it("va después de la de los valores de comercios, y es la última registrada y la primera que baja", () => {
+  it("va después de la de los valores de comercios y antes de la de los textos de la maqueta de Axs, la última registrada", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-2)).toEqual(["comercios_valores", "comercios_columnas"]);
-    expect(migrations.at(-1)?.name).toBe(NOMBRE);
-    expect(NOMBRE > migrations.at(-2)!.name).toBe(true);
+    expect(nombres.slice(-3)).toEqual(["comercios_valores", "comercios_columnas", "axs_garantia_y_cierres"]);
+    expect(migrations.at(-2)?.name).toBe(NOMBRE);
+    expect(NOMBRE > migrations.at(-3)!.name).toBe(true);
   });
 
   it("sube con la categoría, el parámetro y «Es un caso de», y la marca y el nombre de la opción admiten nulos", async () => {

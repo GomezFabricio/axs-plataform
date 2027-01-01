@@ -85,9 +85,9 @@ describe("la migración de los valores del molde de comercios", () => {
   it("va después de la de los rubros, los planes y los legales de Axs", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-3)).toEqual(["bloques_de_axs_2", "comercios_valores", "comercios_columnas"]);
-    expect(migrations.at(-2)?.name).toBe(NOMBRE);
-    expect(NOMBRE > migrations.at(-3)!.name).toBe(true);
+    expect(nombres.slice(-4)).toEqual(["bloques_de_axs_2", "comercios_valores", "comercios_columnas", "axs_garantia_y_cierres"]);
+    expect(migrations.at(-3)?.name).toBe(NOMBRE);
+    expect(NOMBRE > migrations.at(-4)!.name).toBe(true);
   });
 
   it("la comprobación mira cada columna que usa un valor nuevo", async () => {

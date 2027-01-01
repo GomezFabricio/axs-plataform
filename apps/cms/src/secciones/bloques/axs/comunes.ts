@@ -1,6 +1,6 @@
 import type { ArrayField, Field, GroupField, UploadField } from "payload";
 import { array, upload, type ArrayFieldValidation, type UploadFieldValidation } from "payload/shared";
-import type { Ejemplo, EnlaceDeAxs, SeoDePagina } from "@axs/cms-client";
+import type { CierreDePaginaDeAxs, Ejemplo, EnlaceDeAxs, SeoDePagina } from "@axs/cms-client";
 import { aMedioOSilueta, aMedioOpcional, type ContextoDeArmado } from "../../contrato/comunes";
 import { SOLO_SI_LA_SECCION_SE_VE, campoEnlace, campoFotoDeCatalogo, campoImagen, campoTexto, campoVideo } from "../comunes";
 
@@ -163,4 +163,32 @@ export function aEjemplos(
 /** El `seo` de la página guardado, en la forma del contrato. La imagen para compartir es nula si falta o es de otro cliente. */
 export function aSeo(seo: { titulo?: string | null; descripcion?: string | null; imagen?: unknown } | null | undefined, contexto: ContextoDeArmado): SeoDePagina {
   return { titulo: seo?.titulo ?? "", descripcion: seo?.descripcion ?? "", imagen: aMedioOpcional(seo?.imagen, contexto.clientaId) };
+}
+
+/**
+ * El cierre de una página de la vidriera (D3 del cierre del sitio de Axs): el llamado del final de `/planes` o de `/a-medida`, con los
+ * mismos campos y topes que la sección del cierre del inicio. Los cuatro son opcionales: con el título vacío la página no lo dibuja, así
+ * que una vidriera cargada antes del campo termina como antes. Las direcciones de los botones las arma el sitio.
+ */
+export function campoCierreDePagina(destinoDelBoton: string): GroupField {
+  return {
+    name: "cierre",
+    type: "group",
+    label: "Cierre de la página",
+    admin: { description: "El llamado del final de la página. Con el título vacío no se ve." },
+    fields: [
+      campoTexto("titulo", "Título", 80, { obligatorio: false }),
+      campoTexto("texto", "Texto", 160, { obligatorio: false }),
+      campoTexto("textoDelBoton", "Texto del botón", 30, { obligatorio: false, descripcion: destinoDelBoton }),
+      campoTexto("textoDelSecundario", "Texto del enlace secundario", 40, { obligatorio: false, descripcion: "Lleva a la página de contacto." }),
+    ],
+  };
+}
+
+/** El cierre de una página guardado, en la forma del contrato: nulo sin título (el de un bloque guardado antes del campo, o vaciado). */
+export function aCierreDePagina(
+  cierre: { titulo?: string | null; texto?: string | null; textoDelBoton?: string | null; textoDelSecundario?: string | null } | null | undefined,
+): CierreDePaginaDeAxs | null {
+  if (!cierre?.titulo) return null;
+  return { titulo: cierre.titulo, texto: cierre.texto ?? "", textoDelBoton: cierre.textoDelBoton ?? "", textoDelSecundario: cierre.textoDelSecundario ?? "" };
 }

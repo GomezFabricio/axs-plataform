@@ -5,7 +5,7 @@ import { COLUMNAS_CON_VALORES_NUEVOS } from "@/migrations/20261219_202150_produc
 import { puede } from "@/permisos/motor";
 import { resolverPersona } from "@/permisos/persona";
 import { crearClienta, crearDuena, crearProducto, obtenerPayloadDeTest, perfilEditora, peticionDe } from "../soporte/fabricas";
-import { argumentosDeMigracion, bajarLasDeComercios, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre, subirLasDeComercios } from "../soporte/migraciones";
+import { argumentosDeMigracion, bajarLasUltimas, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre, subirLasUltimas } from "../soporte/migraciones";
 
 /**
  * Las tres migraciones de la colección de productos (tarea 2 del proyecto 4b, D39): la de valores suma `productos.ver` y
@@ -291,7 +291,7 @@ describe("las migraciones de la colección de productos", () => {
     const permisos = await permisosGuardados();
 
     // Las de comercios, las últimas registradas, bajan primero y suben al final: suman columnas a los productos, que esta tanda suelta.
-    await bajarLasDeComercios(argumentos);
+    await bajarLasUltimas(argumentos);
     await CONTADOR_DE_LA_VITRINA.down(argumentos);
     await SECCIONES_DEL_REDISENO.down(argumentos);
     await PORTADA_CON_GIRO.down(argumentos);
@@ -335,7 +335,7 @@ describe("las migraciones de la colección de productos", () => {
     await PORTADA_CON_GIRO.up(argumentos);
     await SECCIONES_DEL_REDISENO.up(argumentos);
     await CONTADOR_DE_LA_VITRINA.up(argumentos);
-    await subirLasDeComercios(argumentos);
+    await subirLasUltimas(argumentos);
 
     expect(revertido.tabla).toBe(false);
     expect(revertido.presentaciones).toBe(false);

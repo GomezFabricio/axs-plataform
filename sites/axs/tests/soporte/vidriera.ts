@@ -145,6 +145,23 @@ export function comoElContenidoDeAntes(contenido: ContenidoDeSitio): ContenidoDe
   };
 }
 
+/**
+ * El contenido publicado antes de los textos de la maqueta que no tenían campo (D3 del cierre): sin la garantía, su enlace, la nota de los
+ * extras ni los cierres de `/planes` y `/a-medida` (un contenido de antes de los campos los lee nulos). Es lo que el sitio recibe de una
+ * vidriera cargada antes de la migración.
+ */
+export function comoAntesDeLosTextosDeLaMaqueta(contenido: ContenidoDeSitio): ContenidoDeSitio {
+  return {
+    ...contenido,
+    secciones: contenido.secciones.map((seccion): Seccion => {
+      if (seccion.tipo === "axsPlanes") {
+        return { ...seccion, textos: { ...seccion.textos, garantia: null, textoDelEnlaceDeLaGarantia: null, notaDeLosExtras: null }, cierre: null };
+      }
+      return seccion.tipo === "axsAMedida" ? { ...seccion, cierre: null } : seccion;
+    }),
+  };
+}
+
 /** El contenido sin las secciones de esos tipos (una sección oculta no llega en lo publicado). */
 export function sinSecciones(...tipos: TipoDeSeccion[]): (secciones: Seccion[]) => Seccion[] {
   return (secciones) => secciones.filter((seccion) => !tipos.includes(seccion.tipo));
