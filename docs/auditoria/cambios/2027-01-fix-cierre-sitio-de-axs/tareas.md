@@ -139,11 +139,12 @@ página y licencia de cada una, tests como `apps/cms/tests/unitarios/seed/portad
 
 **Files:** ninguno de código, salvo que la comprobación encuentre un error; una entrada en `decisiones.md` de este expediente.
 
-- [ ] Con `next build` + `next start` (puertos 3124 a 3126) de Sabrina, decants y `sites/genericos`, mandar con `curl` un POST
+- [x] Con `next build` + `next start` (puertos 3124 a 3126) de Sabrina, decants y `sites/genericos`, mandar con `curl` un POST
   `application/x-www-form-urlencoded` a la página que tiene el formulario de contacto del catálogo, como lo haría el navegador sin
   JavaScript, y anotar qué responde cada uno (código, a dónde lleva, si Next lo toma como acción de servidor). Sin servicios reales: el
   CMS que haga falta es uno de prueba sobre una base `axs_verif_cierre_*`, o un CMS de mentira.
-- [ ] Si alguno falla, el arreglo va con su test en su propio commit. Anotar el resultado como decisión nueva.
+- [x] Si alguno falla, el arreglo va con su test en su propio commit. Anotar el resultado como decisión nueva.
+  Resultado en D8: los tres responden bien, sin arreglo ni commit de código.
 
 ### Cierre
 

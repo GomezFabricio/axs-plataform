@@ -126,3 +126,38 @@ diciembre» a «Los estantes del local», para que diga lo que se ve.
 Leídas sin abrir ninguna pantalla: las de marca personal muestran el retrato de Rocío con la cámara en sus cuatro paletas; las de perfumes, el
 catálogo con las fotos reales de Ámbar Zarqa, Midad Noir, Ward Saffron y Oud Sahili en sus tres paletas; el abanico (`portada-abanico.png`) lleva
 el retrato de Rocío y la portada de Acosta (estantes verdes). Ninguna muestra un degradé. Las de comercios no cambiaron (D6).
+
+## D8. El `method="post"` del contacto sin JavaScript en Sabrina, decants y los genéricos (2027-01-01)
+
+**Qué:** comprobado el M3 de la revisión final, que pedía repetir lo de D110 en los otros tres sitios. Con `next build` y `next start`
+(Next 16.4.6, puertos 3124 a 3126) y un CMS de mentira en 3127 que sirve los fixtures de `@axs/cms-client` (sin base ni servicios reales),
+`curl -L -X POST` con `Content-Type: application/x-www-form-urlencoded` a la página que dibuja el sitio, una vez con los tres campos que manda
+el navegador (`nombre`, `contacto`, `mensaje`, los `name` del HTML servido, con espacios, `@`, `&` y tildes) y otra sin ningún campo.
+
+| Sitio | Página | Con campos | Sin campos | A dónde termina | Acción de servidor |
+|---|---|---|---|---|---|
+| Sabrina | `/` (prerenderizada, `revalidate` de 1 minuto) | 200 | 200 | `/`, sin redirecciones ni dirección con datos | ninguna |
+| Decants | `/` (prerenderizada) | 200 | 200 | `/`, igual | ninguna |
+| Genéricos | `/s/<slug>` por el host `<slug>.lvh.me` (`DOMINIO_DE_SITIOS=lvh.me`) con `rocio-villalba`, `perfumeria-acosta` y `tienda-costanera` | 200 | 200 | `/` del mismo host, igual | ninguna |
+
+**Lo observado:** (a) la página es la de siempre: quitados los `<script>` y los `<link>` (donde Next mete los datos de la respuesta y las
+sugerencias de carga, que cambian con cómo se arma la respuesta), el HTML de cada POST mide lo mismo que el del GET y es idéntico en los
+tres sitios, con el formulario dibujado (`id="contacto"`, un `<form method="post">`, un `<noscript>`); la única diferencia sin scripts es el
+orden de un `<meta name="next-size-adjust">` en Sabrina y decants, que no lleva texto. (b) La salida de `next start` de los tres quedó sin
+nada más que el aviso conocido de `output: standalone`: ningún `Failed to find Server Action`, ni `Invalid Server Actions request`, ni 500.
+(c) Nada de lo escrito aparece en la respuesta ni en la dirección final, y el CMS de mentira no recibió más pedidos que los `GET` del contenido:
+el POST no llega al CMS. (d) Sabrina y decants prerenderizan `/`: el POST responde con `x-nextjs-cache: HIT` y `x-nextjs-prerender: 1`, y el contenido es el de
+la página prerenderizada; los genéricos la arman en cada pedido (`Cache-Control: private, no-cache, no-store`).
+
+**Una salvedad que importa:** **decants no dibuja un formulario de contacto.** Su molde no admite la sección `contacto` (su diseño lo resuelve con
+`enlaces`: el WhatsApp sale de los enlaces) y el HTML servido no trae ningún `<form>`. El POST a `/` se probó igual, porque
+cualquier página puede recibirlo, y responde bien; pero el `method="post"` del catálogo no está en ese sitio hoy. Si un día el molde
+admitiera `contacto`, la comprobación de arriba ya vale para él.
+
+**Por qué:** D110 lo había comprobado solo en `/contacto` del sitio de Axs. Next trata un POST urlencoded a una página como una posible
+acción de servidor, y en una página prerenderizada o en una que vive detrás de un proxy por host podía haber respondido 404, 500 o perder la
+página; no pasa en ninguno. **Si está mal:** si una versión nueva de Next lo cambiara, el formulario volvería a perder lo escrito sin
+avisar, que es lo que D110 ya acepta (el mensaje no se lee, el WhatsApp del `<noscript>` es el camino sin JavaScript).
+
+**Proceso:** no hubo código que tocar, así que no hay commit de código. Los `next start` y el CMS de mentira se pararon por su PID; no se
+creó ninguna base; los puertos 3124 a 3127 quedaron libres. Los builds escriben en `.next` de cada sitio (fuera de git).
