@@ -48,9 +48,10 @@ D115) y `.superpowers/sdd/tareas-2027-01-feat-sitio-de-axs/review-final.md` (M1 
 
 **Files:** `sites/axs/components/vidriera/MuestrarioDePaletas.tsx`, la hoja de estilos de la vidriera, su test.
 
-- [ ] Test: las capturas no elegidas quedan con `visibility: hidden` (la transición de `visibility` retrasada lo que dure el fundido, así el
-  fundido se sigue viendo) y la elegida visible; con `prefers-reduced-motion` el cambio es inmediato. Verlo fallar.
-- [ ] Implementar, verde, typecheck, lint, commit `fix(sitio-de-axs): el lector de pantalla lee solo la captura elegida del muestrario`.
+- [x] Test: las capturas no elegidas quedan con `visibility: hidden` (la transición de `visibility` retrasada lo que dure el fundido, así el
+  fundido se sigue viendo) y la elegida visible; con `prefers-reduced-motion` el cambio es inmediato. Verlo fallar. (Ya estaba hecho desde
+  D114 e, commit c4a4752; el test nuevo fija lo que faltaba: el cambio inmediato con menos movimiento. Ver D4.)
+- [x] Implementar, verde, typecheck, lint, commit `test(sitio-de-axs): el muestrario cambia de captura sin demora con menos movimiento`.
 
 ### Task 3: la semilla no pisa una vidriera publicada (M6)
 

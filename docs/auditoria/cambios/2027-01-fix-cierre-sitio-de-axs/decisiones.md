@@ -41,3 +41,16 @@ contenido visible en el código. D115 b dejó la garantía «a decidir por Fabri
 vaciar desde el panel. **[A confirmar por Fabricio]**
 
 **Si está mal:** vaciar el campo desde el panel lo esconde sin código; sacarlo del todo es una migración más.
+
+## D4. M4 ya estaba resuelto en D114 (e); la tarea 2 solo fija lo que faltaba (2027-01-01)
+
+**Qué:** `vidriera.css` ya deja las capturas no elegidas del muestrario con `visibility: hidden` y la transición de `visibility` retrasada
+260 ms (D114 e, commit c4a4752, anterior a la revisión final). No se toca el código. Se comprobó en Chromium headless con la hoja real:
+el árbol de accesibilidad tiene solo la captura elegida, al inicio y después de cambiar de botón, y con `prefers-reduced-motion: reduce`
+el cambio es inmediato. Lo que el test de D114 no fijaba era ese último punto; se suma un test que exige que ninguna transición del
+muestrario quede fuera del bloque `prefers-reduced-motion: no-preference`.
+
+**Por qué:** hacer el arreglo otra vez habría duplicado reglas. El Minor M4 se escribió sobre una lectura de `MuestrarioDePaletas.tsx`, que
+no lleva estilos, y no sobre la hoja.
+
+**Si está mal:** el test se saca sin tocar el código.

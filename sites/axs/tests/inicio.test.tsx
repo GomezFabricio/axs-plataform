@@ -402,6 +402,27 @@ describe("el resumen de los rubros", () => {
     expect(hoja).toMatch(/transition-delay: 0s, 260ms/);
   });
 
+  it("con prefers-reduced-motion el cambio de captura es inmediato: ninguna transición del muestrario queda fuera del bloque de quien no pidió menos movimiento (M4)", () => {
+    const hoja = readFileSync(join(RAIZ_DEL_SITIO, "app", "(vidriera)", "vidriera.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    const inicio = hoja.indexOf("@media (prefers-reduced-motion: no-preference) {");
+    expect(inicio).toBeGreaterThan(-1);
+    // El bloque del medio se cierra con su llave: cuenta las llaves desde la de apertura.
+    let profundidad = 0;
+    let fin = hoja.indexOf("{", inicio);
+    for (; fin < hoja.length; fin += 1) {
+      if (hoja[fin] === "{") profundidad += 1;
+      if (hoja[fin] === "}" && --profundidad === 0) break;
+    }
+    const conMovimiento = hoja.slice(inicio, fin + 1);
+    const sinMovimiento = hoja.slice(0, inicio) + hoja.slice(fin + 1);
+
+    // Con movimiento, el fundido de opacidad y la demora de visibility están dentro del bloque; fuera de él, ninguna regla del muestrario anima.
+    expect(conMovimiento).toMatch(/\[data-muestra\] \{[^}]*transition-property: opacity, visibility/);
+    expect(sinMovimiento).not.toMatch(/\[data-muestra[^{]*\{[^}]*transition/);
+    // Sin transición, las dos propiedades cambian de golpe: la elegida se ve y las demás salen del árbol de accesibilidad en el mismo instante.
+    expect(sinMovimiento).toContain("[data-muestrario] [data-pantalla] [data-muestra] { opacity: 0; visibility: hidden; }");
+  });
+
   it("con una sola muestra no hay botones", async () => {
     const contenido = {
       ...PUBLICADO,
