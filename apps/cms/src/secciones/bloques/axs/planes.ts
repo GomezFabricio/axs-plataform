@@ -10,7 +10,7 @@ import {
 import type { AxsPlanes } from "../../../payload-types";
 import type { ContextoDeArmado } from "../../contrato/comunes";
 import { bloqueDe, campoTexto } from "../comunes";
-import { aCierreDePagina, aSeo, campoCierreDePagina, campoSeo, listaDeAxs } from "./comunes";
+import { aCierreDePagina, aSeo, campoCierreDePagina, campoSeo, listaDeAxs, textoOpcional } from "./comunes";
 
 /** Cómo se llama cada plan en el panel. El nombre que ve el visitante viene de la lista de precios, no de acá. */
 const ETIQUETAS_DE_PLAN = { generico: "Genérico", aMedida: "A medida" } as const satisfies Record<ClaveDePlan, string>;
@@ -119,9 +119,9 @@ export function aContratoAxsPlanes(bloque: AxsPlanes, contexto: ContextoDeArmado
       sinPagoInicial: bloque.textos.sinPagoInicial,
       cambioDePrecios: bloque.textos.cambioDePrecios,
       sinPrecios: bloque.textos.sinPrecios,
-      garantia: bloque.textos.garantia || null,
-      textoDelEnlaceDeLaGarantia: bloque.textos.textoDelEnlaceDeLaGarantia || null,
-      notaDeLosExtras: bloque.textos.notaDeLosExtras || null,
+      garantia: textoOpcional(bloque.textos.garantia),
+      textoDelEnlaceDeLaGarantia: textoOpcional(bloque.textos.textoDelEnlaceDeLaGarantia),
+      notaDeLosExtras: textoOpcional(bloque.textos.notaDeLosExtras),
     },
     textoDelEnlace: bloque.textoDelEnlace,
     cierre: aCierreDePagina(bloque.cierre),

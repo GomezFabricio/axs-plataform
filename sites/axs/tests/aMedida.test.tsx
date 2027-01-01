@@ -474,6 +474,37 @@ describe("el cierre de la página (D3 del cierre)", () => {
     expect(enlacesA(documento.body, "/alta?plan=aMedida")).toHaveLength(2);
   });
 
+  it("con el lujo y un cierre sin texto de botón, el cierre no dibuja botón y el llamado de D108 sigue: después del lujo queda un botón al alta del a medida", async () => {
+    const sinBoton = { ...CIERRE, textoDelBoton: "" };
+    const documento = await dibujar({ contenido: conAMedida({ cierre: sinBoton }, conLujo()) });
+    const cierre = elCierre(documento);
+    const llamado = documento.querySelector("[data-llamado-del-encargo]");
+
+    expect(enlacesA(cierre, "/alta?plan=aMedida")).toEqual([]);
+    expect(llamado).not.toBeNull();
+    expect(seccion(documento, "axsLujo").compareDocumentPosition(llamado!) & 4).toBe(4);
+    expect(llamado!.compareDocumentPosition(cierre) & 4).toBe(4);
+    expect(textoDe(llamado)).toBe(A_MEDIDA.textoDelBoton);
+    expect(enlacesA(llamado!, "/alta?plan=aMedida")).toHaveLength(1);
+    // El del precio, el del llamado y ninguno en el cierre.
+    expect(enlacesA(documento.body, "/alta?plan=aMedida")).toHaveLength(2);
+  });
+
+  it("sin el lujo y con el cierre, el botón al alta del a medida va dos veces, como en la maqueta: el del precio y el del cierre", async () => {
+    const documento = await dibujar();
+
+    expect(documento.querySelector("[data-llamado-del-encargo]")).toBeNull();
+    expect(enlacesA(documento.body, "/alta?plan=aMedida")).toHaveLength(2);
+    expect(enlacesA(elCierre(documento), "/alta?plan=aMedida")).toHaveLength(1);
+  });
+
+  it("sin el lujo y con un cierre sin botón, no hay llamado: la página termina en el cierre y el botón del precio es el único", async () => {
+    const documento = await dibujar({ contenido: conAMedida({ cierre: { ...CIERRE, textoDelBoton: "" } }) });
+
+    expect(documento.querySelector("[data-llamado-del-encargo]")).toBeNull();
+    expect(enlacesA(documento.body, "/alta?plan=aMedida")).toHaveLength(1);
+  });
+
   it("sin la sección de contacto, el cierre no lleva el enlace, que daría 404", async () => {
     const cierre = elCierre(await dibujar({ contenido: { ...PUBLICADO, secciones: sinSecciones("contacto")(PUBLICADO.secciones) } }));
 

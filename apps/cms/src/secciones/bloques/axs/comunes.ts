@@ -185,10 +185,25 @@ export function campoCierreDePagina(destinoDelBoton: string): GroupField {
   };
 }
 
-/** El cierre de una página guardado, en la forma del contrato: nulo sin título (el de un bloque guardado antes del campo, o vaciado). */
+/** Un texto opcional guardado, recortado; nulo si falta o es solo espacios (la negativa de la migración también lo cuenta como vacío). */
+export function textoOpcional(texto: string | null | undefined): string | null {
+  const recortado = texto?.trim();
+  return recortado ? recortado : null;
+}
+
+/**
+ * El cierre de una página guardado, en la forma del contrato: nulo sin título (el de un bloque guardado antes del campo, o vaciado, o de
+ * solo espacios). Lo que falta del resto sale vacío, y un texto de solo espacios también: el sitio no dibuja un botón sin su texto.
+ */
 export function aCierreDePagina(
   cierre: { titulo?: string | null; texto?: string | null; textoDelBoton?: string | null; textoDelSecundario?: string | null } | null | undefined,
 ): CierreDePaginaDeAxs | null {
-  if (!cierre?.titulo) return null;
-  return { titulo: cierre.titulo, texto: cierre.texto ?? "", textoDelBoton: cierre.textoDelBoton ?? "", textoDelSecundario: cierre.textoDelSecundario ?? "" };
+  const titulo = textoOpcional(cierre?.titulo);
+  if (cierre == null || titulo === null) return null;
+  return {
+    titulo,
+    texto: textoOpcional(cierre.texto) ?? "",
+    textoDelBoton: textoOpcional(cierre.textoDelBoton) ?? "",
+    textoDelSecundario: textoOpcional(cierre.textoDelSecundario) ?? "",
+  };
 }

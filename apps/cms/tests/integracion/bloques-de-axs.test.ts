@@ -1224,6 +1224,30 @@ describe("los mapeadores de Axs", () => {
     });
   });
 
+  it("un texto de solo espacios cuenta como vacío: la garantía, su enlace, la nota y el título del cierre salen nulos, y lo demás del cierre, vacío (D3)", () => {
+    const guardado = bloqueGuardado("axsPlanes") as Record<string, unknown>;
+    const soloEspacios = {
+      ...guardado,
+      textos: { ...(guardado["textos"] as object), garantia: "   ", textoDelEnlaceDeLaGarantia: " \n ", notaDeLosExtras: "\t" },
+      cierre: { titulo: "  ", texto: "Antes de pagar.", textoDelBoton: "Armá", textoDelSecundario: "Hablemos" },
+    };
+    expect(MAPEADORES.axsPlanes(soloEspacios as never, PUBLICADO)).toMatchObject({
+      textos: { garantia: null, textoDelEnlaceDeLaGarantia: null, notaDeLosExtras: null },
+      cierre: null,
+    });
+
+    // Con el título, el botón de solo espacios sale vacío (el sitio no dibuja un botón sin su texto) y lo que tiene texto sale recortado.
+    const conTitulo = { ...guardado, cierre: { titulo: " Miralo ", texto: "  ", textoDelBoton: "   ", textoDelSecundario: " Hablemos " } };
+    expect(MAPEADORES.axsPlanes(conTitulo as never, PUBLICADO)).toMatchObject({
+      cierre: { titulo: "Miralo", texto: "", textoDelBoton: "", textoDelSecundario: "Hablemos" },
+    });
+    const aMedidaGuardada = bloqueGuardado("axsAMedida") as Record<string, unknown>;
+    expect(MAPEADORES.axsAMedida({ ...aMedidaGuardada, cierre: { titulo: "Contanos", textoDelBoton: "  " } } as never, PUBLICADO)).toMatchObject({
+      cierre: { titulo: "Contanos", texto: "", textoDelBoton: "", textoDelSecundario: "" },
+    });
+    expect(MAPEADORES.axsAMedida({ ...aMedidaGuardada, cierre: { titulo: "   ", textoDelBoton: "Pedí" } } as never, PUBLICADO)).toMatchObject({ cierre: null });
+  });
+
   it("a medida lleva su cierre; sin él, o con el título vacío, nulo (D3)", () => {
     const guardado = bloqueGuardado("axsAMedida") as Record<string, unknown>;
     const cierre = { titulo: "Contanos", texto: "Te respondemos.", textoDelBoton: "Pedí", textoDelSecundario: "Escribinos" };
