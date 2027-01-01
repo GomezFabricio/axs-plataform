@@ -32,9 +32,7 @@ ENV URL_DEL_CMS=${URL_DEL_CMS} \
 COPY tsconfig.base.json ./
 COPY packages/cms-client packages/cms-client
 COPY packages/secciones packages/secciones
-# `next build` checks the types of the site's tests too, and one of them reads the list of screenshots of the CMS seed (D86): a file with
-# no imports, so Payload does not come along.
-COPY apps/cms/src/seed/capturasDelSitioDeAxs.ts apps/cms/src/seed/
+# `next build` checks types with `tsconfig.build.json`, which leaves out `tests/` and `pruebas/`: nothing from `apps/cms` has to come along.
 COPY sites/axs sites/axs
 RUN pnpm --filter @axs/sitio-axs build
 

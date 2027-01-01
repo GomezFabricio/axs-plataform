@@ -46,13 +46,18 @@ function paquetesDelMonorepoDe(carpeta: string, vistos = new Set<string>()): Set
   return vistos;
 }
 
+/** Lo que el build de la imagen no revisa (lo excluye `tsconfig.build.json`): los tests y los guiones de medición. */
+const CARPETAS_FUERA_DEL_BUILD = ["tests", "pruebas"];
+
 /**
- * Los archivos de fuera del sitio y de sus paquetes que importa algún `.ts` o `.tsx` del sitio con una ruta relativa. `next build` revisa
- * los tipos de todo lo que incluye el `tsconfig.json`, los tests también: si uno falta en la imagen, el build falla.
+ * Los archivos de fuera del sitio y de sus paquetes que importa algún `.ts` o `.tsx` del sitio con una ruta relativa, sin contar los de
+ * `tests/` y `pruebas/`: `next build` revisa los tipos de todo lo que incluye su tsconfig, y ese deja afuera los tests, así que la imagen
+ * no necesita copiar lo que solo ellos importan. Si uno de los demás falta en la imagen, el build falla.
  */
 function importadosDeAfuera(): string[] {
   const importados = archivosDe(SITIO, [".ts", ".tsx"])
     .filter((archivo) => !archivo.includes(`${join("node_modules")}`) && !archivo.includes(join(".next")))
+    .filter((archivo) => !CARPETAS_FUERA_DEL_BUILD.some((carpeta) => archivo.startsWith(join(SITIO, carpeta, "/"))))
     .flatMap((archivo) =>
       [...readFileSync(archivo, "utf8").matchAll(/from\s+"(\.{1,2}\/[^"]+)"/g)].map(([, camino]) => relative(RAIZ, resolve(dirname(archivo), camino!)).split("\\").join("/")),
     )
@@ -76,16 +81,31 @@ describe("la imagen del sitio", () => {
     expect(faltan).toEqual([]);
   });
 
-  it("copia los archivos de fuera del sitio que importa un .ts del sitio, porque el build revisa sus tipos", () => {
-    const deAfuera = importadosDeAfuera();
-    // Hoy, la lista de las capturas de la carga (`tests/ejemplos.test.ts`, D86): sin importaciones, así no arrastra Payload.
-    expect(deAfuera.length).toBeGreaterThan(0);
-    const faltan = deAfuera.filter((camino) => {
+  it("copia los archivos de fuera del sitio que importa un .ts del sitio que no es un test, porque el build revisa sus tipos", () => {
+    const faltan = importadosDeAfuera().filter((camino) => {
       const archivo = existsSync(join(RAIZ, `${camino}.ts`)) ? `${camino}.ts` : camino;
       return !DOCKERFILE.includes(`COPY ${archivo} ${dirname(archivo)}/\n`);
     });
 
     expect(faltan).toEqual([]);
+  });
+
+  it("no copia la lista de capturas de la semilla del CMS: el build no revisa los tests que la importan", () => {
+    expect(DOCKERFILE).not.toContain("capturasDelSitioDeAxs");
+    expect(DOCKERFILE).not.toMatch(/^COPY apps\/cms\/src\b/m);
+  });
+
+  it("el build revisa los tipos con un tsconfig que deja afuera tests/ y pruebas/, y el typecheck sigue con el completo", () => {
+    const ruta = nextConfig.typescript?.tsconfigPath;
+    expect(ruta).toBe("tsconfig.build.json");
+    const paraElBuild = JSON.parse(readFileSync(join(SITIO, ruta!), "utf8")) as { extends?: string; exclude?: string[] };
+    const completo = JSON.parse(readFileSync(join(SITIO, "tsconfig.json"), "utf8")) as { exclude?: string[] };
+    const paquete = JSON.parse(readFileSync(join(SITIO, "package.json"), "utf8")) as { scripts: Record<string, string> };
+
+    expect(paraElBuild.extends).toBe("./tsconfig.json");
+    expect(paraElBuild.exclude).toEqual(expect.arrayContaining(["node_modules", ...CARPETAS_FUERA_DEL_BUILD]));
+    expect(completo.exclude ?? []).not.toEqual(expect.arrayContaining(CARPETAS_FUERA_DEL_BUILD));
+    expect(paquete.scripts.typecheck).toBe("tsc --noEmit");
   });
 
   it("instala y construye este sitio, y arranca el servidor autónomo con sus archivos estáticos", () => {
