@@ -132,6 +132,13 @@ describe("el proxy de la aplicación genérica", () => {
     expect(unstable_doesMiddlewareMatch({ config, url: "/favicon.ico" })).toBe(true);
   });
 
+  it("una foto de la muestra de Rocío (marca personal) no pasa por el proxy, y solo la de esa carpeta", async () => {
+    const { config } = await proxyCon();
+
+    expect(unstable_doesMiddlewareMatch({ config, url: "/muestrario/marca-personal/rocio-portada.webp" })).toBe(false);
+    expect(unstable_doesMiddlewareMatch({ config, url: "/muestrario/marca-personal" })).toBe(true);
+  });
+
   it("una foto de los productos de muestra de comercios no pasa por el proxy", async () => {
     const { config } = await proxyCon();
 

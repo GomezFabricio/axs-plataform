@@ -10,6 +10,7 @@ import {
   contenidoDeRocio,
   PRODUCTOS_DE_DEMOSTRACION,
   PRODUCTOS_DE_DEMOSTRACION_DE_COMERCIOS,
+  TEXTOS_ALTERNATIVOS_DE_LAS_FOTOS_DE_PERFUMES,
   type ProductoDeDemostracion,
   type ProductoDeDemostracionDeComercios,
 } from "@axs/cms-client/fixtures";
@@ -50,8 +51,9 @@ import { subirArchivosA, type DestinoDeLaCarga } from "./contenidoDeSabrina";
 export const DIR_PUBLIC_GENERICOS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../sites/genericos/public");
 
 /**
- * Las carpetas de fotos de productos del muestrario y si sus fotos son ilustrativas: las de perfumes las genera Axs con IA (D40); las
- * de comercios son fotos reales de licencia libre (D16 y D17 del molde de comercios).
+ * Las carpetas de fotos de productos del muestrario y si sus fotos son ilustrativas: las de perfumes son fotos reales de licencia libre
+ * que no corresponden al nombre de cada producto (antes las generaba Axs con IA, D40; D7 del cierre del sitio de Axs), así que la
+ * leyenda «Imagen ilustrativa» sigue siendo verdad; las de comercios son fotos reales de cada producto (D16 y D17 del molde de comercios).
  */
 const FOTOS_ILUSTRATIVAS_DEL_MUESTRARIO = { perfumes: true, comercios: false } as const;
 
@@ -63,8 +65,9 @@ export type MuestrarioDeProductos = keyof typeof FOTOS_ILUSTRATIVAS_DEL_MUESTRAR
  * (`cargarElSitioDeCostanera`, en `comercios/`): así el sitio se carga igual antes y después de que estén las fotos reales. Un slug que
  * no es una etiqueta de subdominio no arma una ruta: no puede salir de la carpeta.
  *
- * `esIlustrativa` es verdadero para la del muestrario de perfumes (las genera Axs con IA, D40) y falso para la de comercios y para la de
- * prueba: la carga sube la foto con esa marca para que ningún sitio muestre una foto generada sin decirlo.
+ * `esIlustrativa` es verdadero para la del muestrario de perfumes (una foto real que no es la del producto, antes una generada con IA,
+ * D40) y falso para la de comercios y para la de prueba: la carga sube la foto con esa marca para que ningún sitio muestre una foto
+ * que no es del producto sin decirlo.
  */
 export function fotoDeProducto(
   slug: string,
@@ -280,8 +283,8 @@ function productoEnFormaDePayload(producto: ProductoDeDemostracion, imagen: numb
 /**
  * Crea o actualiza los 18 productos de demostración del cliente (idempotente por cliente, nombre y casa), en el orden del
  * fixture, y devuelve el id de cada uno por su nombre y su casa. La foto de cada uno es la fija de la carpeta del muestrario si
- * ya está (`fotoDeProducto`) o una de las seis de prueba, subida con el slug del producto como nombre y el texto alternativo
- * `Frasco de {nombre}, de {casa}` (D42); la fija sube marcada como ilustrativa (D40). `carpeta` es la `public/` de donde salen las fotos (la de la aplicación genérica;
+ * ya está (`fotoDeProducto`) o una de las seis de prueba, subida con el slug del producto como nombre. La fija lleva su texto alternativo
+ * propio, que describe la foto (D7), y sube marcada como ilustrativa (D40); la de prueba, `Frasco de {nombre}, de {casa}` (D42). `carpeta` es la `public/` de donde salen las fotos (la de la aplicación genérica;
  * otra solo en los tests).
  *
  * `prefijo` va delante del nombre de cada foto (`casa-benitez-lapacho.png`). Lo pedía un segundo cliente con los mismos productos
@@ -294,7 +297,9 @@ export async function asegurarProductos(payload: Payload, clienta: Clienta, ahor
   const ids = new Map<string, number>();
   for (const [posicion, producto] of PRODUCTOS_DE_DEMOSTRACION.entries()) {
     const { ruta, esIlustrativa } = fotoDeProducto(producto.slug, `/muestrario/foto-${(posicion % 6) + 1}.png`, carpeta);
-    const imagen = await asegurarFotoConNombre(destino, ruta, `${prefijo}${producto.slug}`, `Frasco de ${producto.nombre}, de ${producto.casa}`, esIlustrativa);
+    // La foto real dice lo que se ve (D7); la de prueba sigue con el texto de la carga (D42).
+    const textoAlternativo = esIlustrativa ? TEXTOS_ALTERNATIVOS_DE_LAS_FOTOS_DE_PERFUMES[producto.slug]! : `Frasco de ${producto.nombre}, de ${producto.casa}`;
+    const imagen = await asegurarFotoConNombre(destino, ruta, `${prefijo}${producto.slug}`, textoAlternativo, esIlustrativa);
     const datos = productoEnFormaDePayload(producto, imagen, clienta.id, ahora);
     const { docs } = await payload.find({
       collection: "productos",

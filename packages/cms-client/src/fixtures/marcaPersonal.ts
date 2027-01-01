@@ -50,6 +50,19 @@ function foto(numero: number, textoAlternativo: string): Medio {
   return { url: `/muestrario/foto-${numero}.png`, textoAlternativo };
 }
 
+/**
+ * Una foto real de licencia libre de la muestra de Rocío (D7 del cierre del sitio de Axs): `/muestrario/marca-personal/rocio-<nombre>.webp`.
+ * Los datos de prueba más abajo (mínimos, máximos) siguen con las seis del muestrario: son para probar los límites, no se muestran.
+ */
+function fotoDeRocio(nombre: string, textoAlternativo: string): Medio {
+  return { url: `/muestrario/marca-personal/rocio-${nombre}.webp`, textoAlternativo };
+}
+
+const GARZAS = "Una garza blanca en el pasto, a la orilla del agua";
+const PALMARES = "Camino de tierra entre dos filas de palmeras altas, con el cielo azul";
+const FERIA = "Mesa de una feria con frascos de miel y gente que pasa por detrás";
+const CANOA = "Canoa de madera en el agua clara de la costa de una laguna";
+
 /** Un enlace de ejemplo: nunca la cuenta de alguien. */
 function enlace(camino: string): { tipo: "enlace"; url: string } {
   return { tipo: "enlace", url: `https://example.com/rocio-por-el-norte/${camino}` };
@@ -113,7 +126,7 @@ export const seccionesDeMuestra: SeccionesDelMolde = {
       "Nací en Clorinda y desde 2021 recorro la provincia para mostrar lo que pasa lejos de la capital: el Bañado La Estrella al amanecer, la Laguna Oca un domingo, la fiesta del pomelo en Laguna Blanca.",
       "Trabajo con negocios chicos que quieren que se los conozca más allá de su pueblo.",
     ],
-    imagen: foto(1, "Rocío con la cámara en el muelle del Bañado La Estrella"),
+    imagen: fotoDeRocio("sobre-mi", "Rocío de perfil mirando la pantalla de su cámara, con las lomas entre la bruma detrás"),
   },
   contacto: {
     id: "contacto",
@@ -168,7 +181,7 @@ export const seccionesDeMuestra: SeccionesDelMolde = {
     bajada: "Cuento lo que pasa en el interior de Formosa con fotos, videos y muchas ganas de probar cosas nuevas.",
     botonPrincipal: { texto: "Escribime", accion: WHATSAPP },
     botonSecundario: { texto: "Conocé mi trabajo", accion: { tipo: "seccion", destino: "propuestas" } },
-    imagen: foto(2, "Rocío sonriendo frente a la Laguna Oca"),
+    imagen: fotoDeRocio("portada", "Rocío sonriendo con la cámara en las manos, con las lomas entre la bruma detrás"),
     enfasis: null,
     giro: null,
     textos: { pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro" },
@@ -179,11 +192,11 @@ export const seccionesDeMuestra: SeccionesDelMolde = {
     variante: "mosaico",
     titulo: "Por el interior",
     fotos: [
-      { imagen: foto(3, "Garzas sobre el Bañado La Estrella"), leyenda: "Bañado La Estrella, a las seis de la mañana" },
-      { imagen: foto(4, "Un camino de tierra entre palmares"), leyenda: "Ruta 28, llegando a Las Lomitas" },
-      { imagen: foto(5, "Mesa de una feria con frascos de miel"), leyenda: null },
-      { imagen: foto(6, "Canoa amarrada en la costa de la laguna"), leyenda: "Laguna Oca, un domingo" },
-      { imagen: foto(1, "Atardecer sobre el río Paraguay"), leyenda: "Costanera de Clorinda" },
+      { imagen: fotoDeRocio("galeria-garzas", GARZAS), leyenda: "Bañado La Estrella, a las seis de la mañana" },
+      { imagen: fotoDeRocio("galeria-camino-palmares", PALMARES), leyenda: "Ruta 28, llegando a Las Lomitas" },
+      { imagen: fotoDeRocio("galeria-feria-miel", FERIA), leyenda: null },
+      { imagen: fotoDeRocio("galeria-canoa", CANOA), leyenda: "Laguna Oca, un domingo" },
+      { imagen: fotoDeRocio("galeria-atardecer-rio", "Atardecer de nubes naranjas y violetas reflejado en el agua quieta"), leyenda: "Costanera de Clorinda" },
     ],
   },
   enlaces: {
@@ -252,10 +265,10 @@ export const seccionesDeMuestra: SeccionesDelMolde = {
     titulo: "Lo último que publiqué",
     bajada: "Algunos de los videos que más se compartieron este año.",
     piezas: [
-      { portada: foto(3, "Garzas levantando vuelo en el bañado"), titulo: "Un amanecer en el Bañado La Estrella", red: "instagram", accion: enlace("amanecer-en-el-banado") },
-      { portada: foto(4, "Palmares al costado de la ruta"), titulo: "Ruta 81 sin apuro", red: "tiktok", accion: enlace("ruta-81") },
-      { portada: foto(6, "Canoa en la Laguna Oca"), titulo: "Qué hacer un domingo en la Laguna Oca", red: "youtube", accion: enlace("laguna-oca") },
-      { portada: foto(5, "Frascos de miel en una feria"), titulo: "La feria de La Paz", red: "otra", accion: enlace("feria-de-la-paz") },
+      { portada: fotoDeRocio("galeria-garzas", GARZAS), titulo: "Un amanecer en el Bañado La Estrella", red: "instagram", accion: enlace("amanecer-en-el-banado") },
+      { portada: fotoDeRocio("galeria-camino-palmares", PALMARES), titulo: "Ruta 81 sin apuro", red: "tiktok", accion: enlace("ruta-81") },
+      { portada: fotoDeRocio("galeria-canoa", CANOA), titulo: "Qué hacer un domingo en la Laguna Oca", red: "youtube", accion: enlace("laguna-oca") },
+      { portada: fotoDeRocio("galeria-feria-miel", FERIA), titulo: "La feria de La Paz", red: "otra", accion: enlace("feria-de-la-paz") },
     ],
   },
 };
