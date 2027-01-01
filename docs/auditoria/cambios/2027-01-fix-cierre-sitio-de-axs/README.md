@@ -24,3 +24,8 @@ Fabricio, el 2027-01-01: «Si, subilo Y continua hasta terminar el sitio de axs�
 Lo que depende de otros sigue en el `## Cierre` del expediente del sitio de Axs: los textos legales revisados por un abogado, los permisos
 de Sabrina y de los dueños de decants, las fotos propias de cada clienta, el correo y el WhatsApp reales de Axs, el material del lujo subido
 desde el panel real y todo lo del proyecto 8 (dominio, despliegue, mediciones contra el sitio publicado).
+
+## Cierre
+
+- **Capturas de las muestras:** `.superpowers/sdd/capturas/cierre/muestras/` (fuera de git). Es la carpeta que toma la carga de la semilla
+  con `CARPETA_DE_CAPTURAS_DE_AXS`. Salieron iguales a las anteriores, porque no muestran la portada ni el local de Costanera (D6).

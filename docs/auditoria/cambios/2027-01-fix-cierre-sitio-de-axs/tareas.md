@@ -108,14 +108,14 @@ Textos de la plantilla, tal cual la maqueta aprobada (`.superpowers/sdd/rediseno
 test como `apps/cms/tests/unitarios/seed/portadaDeCostanera.test.ts`, y una entrada nueva en
 `docs/auditoria/cambios/2027-01-feat-molde-comercios/decisiones.md`.
 
-- [ ] Buscar en Wikimedia Commons una foto CC0 o de dominio público de un probador o del interior de una tienda de ropa, sin personas,
+- [x] Buscar en Wikimedia Commons una foto CC0 o de dominio público de un probador o del interior de una tienda de ropa, sin personas,
   sin marcas ni carteles legibles, con el mismo método que D27 de comercios (User-Agent `axs-muestrario/1.0 (sample site images)`, lotes
   chicos, respetar el `Retry-After`). Convertirla a WebP de 2000 px con el sharp del repositorio. La descarga va a su propia carpeta nueva
   en el scratchpad.
-- [ ] Test primero (la sección `local` de Costanera ya no usa `foto(n)` de degradé y su archivo existe), implementar, verde, typecheck,
+- [x] Test primero (la sección `local` de Costanera ya no usa `foto(n)` de degradé y su archivo existe), implementar, verde, typecheck,
   lint, commit `feat(comercios): «Vení a probártelo» de Tienda Costanera lleva una foto real`, y la decisión en el expediente de comercios
   con la fuente y la licencia.
-- [ ] Sacar de nuevo las capturas de las muestras con `sites/axs/pruebas/capturas/ejemplos.mjs` (headless) contra `sites/genericos` con
+- [x] Sacar de nuevo las capturas de las muestras con `sites/axs/pruebas/capturas/ejemplos.mjs` (headless) contra `sites/genericos` con
   `next start` y `MUESTRARIO=1` en 3123, a una carpeta nueva `.superpowers/sdd/capturas/cierre/muestras/` (fuera de git). Comprobar con
   sharp o leyendo las imágenes, nunca abriéndolas en pantalla, que las de comercios muestran la portada y el local nuevos. Anotar la
   carpeta en el `## Cierre` de este expediente: la carga de la semilla la toma con `CARPETA_DE_CAPTURAS_DE_AXS`.

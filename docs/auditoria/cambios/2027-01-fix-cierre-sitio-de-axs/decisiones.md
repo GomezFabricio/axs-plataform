@@ -77,3 +77,18 @@ no lleva estilos, y no sobre la hoja.
 
 **Si está mal:** la garantía sin precios se esconde con una condición en `AxsPlanesResumen`; el cierre en la vista al costado es pasarlo
 al componente de la sección, con el orden de `/planes` resuelto de otra forma.
+
+## D6. Las capturas de las muestras no cambian con las fotos de la portada y del local (2027-01-01)
+
+**Qué:** la foto de «Vení a probártelo» es `local-de-la-tienda.webp` (D28 del molde de comercios). Las capturas de las muestras se sacaron
+de nuevo con `ejemplos.mjs` contra `sites/genericos` (`next build` y `next start` con `MUESTRARIO=1` en 3123) y salieron byte por byte
+iguales a las de la tarea 8 de comercios. Son 22 JPEG y 2 PNG. **Por qué:** `ejemplos.mjs` captura de Tienda Costanera su catálogo, no su
+portada ni su local (`MUESTRAS`, molde `comercios`, tipo `catalogo`), y la primera pantalla de ese catálogo no lleva ninguna de las dos
+fotos. La premisa de D27 («las 8 capturas muestran la portada vieja») era errónea. Para comprobar que las fotos nuevas se dibujan, se
+sacaron dos capturas aparte de la portada y del local a 1440 (`.superpowers/sdd/capturas/cierre/verificacion/`, fuera de la carga): las dos
+fotos se ven y cargan.
+
+**Carpeta para la carga:** `.superpowers/sdd/capturas/cierre/muestras/`, la que toma la carga de la semilla con `CARPETA_DE_CAPTURAS_DE_AXS`.
+
+**Si está mal:** si Fabricio quiere que la vidriera muestre la portada o el local de Costanera, hace falta una captura nueva en `MUESTRAS`
+y en `CAPTURAS_DE_LOS_EJEMPLOS` de la semilla, con su texto en la plantilla; no es parte de este cierre.

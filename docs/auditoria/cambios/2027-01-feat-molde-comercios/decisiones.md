@@ -459,4 +459,4 @@ pantalla, no hace falta más).
 (con una persona al fondo) y varias fachadas y tiendas de cadena con logotipo legible.
 
 **Sigue igual:** la foto de la tienda y las de la galería siguen con las fotos de prueba del muestrario. Las capturas de comercios para el
-sitio de Axs se rehicieron con la portada y este local (carpeta anotada en el `## Cierre` de `2027-01-fix-cierre-sitio-de-axs`).
+sitio de Axs son del catálogo, que no lleva ni la portada ni este local, así que no cambian (D6 de `2027-01-fix-cierre-sitio-de-axs`).
