@@ -161,3 +161,14 @@ avisar, que es lo que D110 ya acepta (el mensaje no se lee, el WhatsApp del `<no
 
 **Proceso:** no hubo código que tocar, así que no hay commit de código. Los `next start` y el CMS de mentira se pararon por su PID; no se
 creó ninguna base; los puertos 3124 a 3127 quedaron libres. Los builds escriben en `.next` de cada sitio (fuera de git).
+
+## D9. Las leyendas de las galerías de Rocío y Acosta dicen lo que muestra la foto (2027-01-01)
+
+**Qué:** al conectar las fotos (D7) quedaron leyendas de antes sobre fotos que no las muestran: «Decants listos para mandar a Clorinda»
+sobre un frasco con su caja, «Costanera de Clorinda» sobre un atardecer y «Ruta 28, llegando a Las Lomitas» sobre un camino entre palmares.
+Pasan a «Decants de 10 ml, listos para probar» (sobre la foto de los decants), «El frasco para regalar, con su caja», «El último sol sobre el
+agua» y «Un camino de tierra entre palmares» (commit `7691f0e`, con un test que ata cada leyenda a su foto).
+
+**Por qué:** revisión de la tarea 6b. Una leyenda que nombra un lugar que la foto no es se lee como falsa en una muestra que se vende.
+
+**Si está mal:** son cuatro textos de los datos de partida; la clienta los cambia desde el panel.
