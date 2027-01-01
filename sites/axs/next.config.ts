@@ -87,10 +87,10 @@ const nextConfig: NextConfig = {
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
       // Ninguna otra página se deja enmarcar (la vidriera y `/legales/arrepentimiento`, la de una obligación legal). Queda afuera lo que ya
-      // tiene su política en `proxy.ts`: `/alta` ('none') y `/vista-previa` (el origen del panel). Dos `Content-Security-Policy` se combinan
+      // tiene su política en `proxy.ts`: `/alta` ('none') y `/vista-previa` (el origen del panel), ellas y lo que cuelga de ellas, por tramo: `/altair` no es de `/alta` y lleva el marco. Dos `Content-Security-Policy` se combinan
       // y gana la más estricta, así que una regla de más acá taparía la vista previa en el panel. No depende del despliegue: puede ir al construir.
       {
-        source: "/((?!alta|vista-previa).*)",
+        source: "/((?!(?:alta|vista-previa)(?:/|$)).*)",
         headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" }],
       },
     ];

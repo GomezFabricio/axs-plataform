@@ -38,8 +38,11 @@ describe("las cabeceras de /alta/**", () => {
   });
 });
 
-/** La regla estática del marco: todo menos `/alta…` y `/vista-previa…`, que ponen su propia política desde `proxy.ts`. */
-const FUENTE_DEL_MARCO = "/((?!alta|vista-previa).*)";
+/**
+ * La regla estática del marco: todo menos `/alta` y `/vista-previa` y lo que cuelga de ellas, que ponen su propia política desde `proxy.ts`.
+ * La negación es por tramo, no por prefijo: `/altair` no es de `/alta` y también se queda sin marco.
+ */
+const FUENTE_DEL_MARCO = "/((?!(?:alta|vista-previa)(?:/|$)).*)";
 
 describe("el marco de las páginas de la vidriera (M1)", () => {
   async function reglaDelMarco() {
@@ -67,6 +70,13 @@ describe("el marco de las páginas de la vidriera (M1)", () => {
   it("no alcanza a /alta ni a /vista-previa: dos políticas se combinarían y la más estricta taparía la vista previa del panel", () => {
     for (const direccion of ["/alta", "/alta/AAAA", "/alta/listo/abc", "/vista-previa", "/vista-previa/en-vivo"]) {
       expect(alcanza(direccion), direccion).toBe(false);
+    }
+  });
+
+  it("la negación es por tramo: una ruta que solo empieza igual, como /altair o /vista-previa-x, también lleva el marco", async () => {
+    expect(await reglaDelMarco(), "la regla del marco de la configuración").toBeDefined();
+    for (const direccion of ["/altair", "/altair/x", "/alta-baja", "/vista-previa-x", "/vista-previas/en-vivo"]) {
+      expect(alcanza(direccion), direccion).toBe(true);
     }
   });
 });
