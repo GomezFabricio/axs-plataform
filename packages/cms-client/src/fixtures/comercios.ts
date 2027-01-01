@@ -173,7 +173,7 @@ function foto(numero: number, textoAlternativo: string): Medio {
   return { url: `/muestrario/foto-${numero}.png`, textoAlternativo };
 }
 
-/** Una foto real de una sección de la muestra de comercios, de licencia libre (D27): `/muestrario/comercios/secciones/<nombre>.webp`. */
+/** Una foto real de una sección de la muestra de comercios, de licencia libre (D27 y D28): `/muestrario/comercios/secciones/<nombre>.webp`. */
 function fotoDeSeccion(nombre: string, textoAlternativo: string): Medio {
   return { url: `/muestrario/comercios/secciones/${nombre}.webp`, textoAlternativo };
 }
@@ -238,7 +238,7 @@ export const seccionesDeMuestraDeComercios: SeccionesDeComercios = {
       { dias: "Sábados", horas: "9 a 13" },
     ],
     boton: { texto: "Cómo llegar", accion: { tipo: "enlace", url: MAPA } },
-    imagen: foto(3, "Vidriera de la tienda con la ropa de la temporada en las perchas"),
+    imagen: fotoDeSeccion("local-de-la-tienda", "Salón de la tienda con jeans doblados en un mueble de madera y remeras en los percheros, junto a las ventanas de arco"),
   },
   portada: {
     id: "portada",

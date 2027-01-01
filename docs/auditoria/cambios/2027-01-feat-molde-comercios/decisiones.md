@@ -439,3 +439,24 @@ sin personas ni marcas; WebP de 2000 px de ancho (la portada ocupa todo el ancho
 
 **Sigue igual:** la foto del local («Vení a probártelo») y las de la tienda y la galería siguen con las fotos de prueba del muestrario,
 a confirmar por Fabricio. Las 8 capturas de comercios para el sitio de Axs (tarea 8) muestran la portada vieja y hay que rehacerlas.
+
+## D28: «Vení a probártelo» de Tienda Costanera lleva una foto real (2027-01-01)
+
+**Qué:** la sección `local` del sitio de muestra de comercios deja la foto de prueba del muestrario (`/muestrario/foto-3.png`, un degradé
+liso) y pasa a una foto real de licencia libre, en `sites/genericos/public/muestrario/comercios/secciones/local-de-la-tienda.webp`, junto
+a la de la portada. **Por qué:** era el último diferido de D27 («a confirmar por Fabricio»): con la portada ya real, el degradé de esta
+sección desentonaba en el sitio que se ve en la vidriera de Axs. Mismas reglas que D16 y D27: solo CC0 de Wikimedia Commons, sin personas,
+marcas ni carteles legibles ni precios. La foto elegida es un salón de ropa con piedra, madera y luz de ventana, en tonos que van con los
+crudos y marrones de la portada. Se recortó a 3:2 (la proporción con que la sección dibuja el local) y se sacó de ahí todo lo que mostraba
+marca: las zapatillas del pie del encuadre y las cajas del estante de la derecha. WebP de 1600 px de ancho y 189 KB (se dibuja a media
+pantalla, no hace falta más).
+
+| Sección | Archivo de Commons | Autoría | Licencia |
+|---|---|---|---|
+| «Vení a probártelo» (`local-de-la-tienda`) | [Clothing store downtown Boston 5.jpg](https://commons.wikimedia.org/wiki/File:Clothing_store_downtown_Boston_5.jpg) | Kurt Kaiser | CC0 |
+
+**Se descartó:** una tienda de trajes de Białystok (toda en azul marino, sin relación con la portada), un perchero de madera desenfocado
+(con una persona al fondo) y varias fachadas y tiendas de cadena con logotipo legible.
+
+**Sigue igual:** la foto de la tienda y las de la galería siguen con las fotos de prueba del muestrario. Las capturas de comercios para el
+sitio de Axs se rehicieron con la portada y este local (carpeta anotada en el `## Cierre` de `2027-01-fix-cierre-sitio-de-axs`).
