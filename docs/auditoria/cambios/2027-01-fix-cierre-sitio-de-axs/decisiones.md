@@ -107,3 +107,22 @@ cuya licencia deja usarlas y publicarlas, y sin marcas legibles (las botellas co
 
 **Si está mal:** volver a `foto(n)` en los datos de partida y borrar la carpeta; las fotos propias de cada clienta las reemplazan igual
 desde el panel.
+
+**Resultado (2027-01-01):** commit `0ade40c`. Quedaron conectadas 7 fotos de Rocío (`muestrario/marca-personal/rocio-<lugar>.webp`: portada, sobre
+mí, las cuatro de la galería y la del atardecer) y las 26 de Acosta (18 de productos en `muestrario/perfumes/<slug>.webp`, la carpeta que la
+semilla ya leía con `fotoDeProducto`, y 8 de secciones en `perfumes/secciones/`). WebP de 1200 px de ancho (la del camino entre palmares tiene
+1120 px de origen y no se agranda), 2 MB en total, con `FUENTES.md` al lado. El texto alternativo de cada producto describe la foto y sale de
+`TEXTOS_ALTERNATIVOS_DE_LAS_FOTOS_DE_PERFUMES`; la semilla lo usa cuando la foto es la de la carpeta, y sigue con `Frasco de {nombre}, de {casa}`
+con la de respaldo. La semilla sigue marcando esas fotos como ilustrativas (D40): son reales pero no son del producto, así que la leyenda
+«Imagen ilustrativa» es verdad. El proxy de `sites/genericos` deja pasar `muestrario/marca-personal/` como ya hacía con las de perfumes y comercios.
+**No se tocaron:** los seis `foto-N.png` compartidos, los datos mínimos y máximos de los dos moldes (son para probar límites; el muestrario los
+muestra con `contenido=minimo|maximo`, y la vidriera y las capturas solo toman `contenido=muestra`) y los de decants. Las tres fotos de
+«estilo de vida» de Rocío (`estilo-cafe-trabajo`, `estilo-cafe-pausa`, `estilo-camara-colina`) no entraron: el molde de marca personal no tiene
+una sección para ellas. En la galería de Acosta, la última foto pasó a ser la de los estantes curvos y su leyenda cambió de «La vidriera en
+diciembre» a «Los estantes del local», para que diga lo que se ve.
+
+**Capturas:** sacadas de nuevo con `ejemplos.mjs` (`next build` y `next start` con `MUESTRARIO=1` en 3123, parado por PID) a
+`.superpowers/sdd/capturas/cierre/muestras/`: 22 JPEG y 2 PNG (el script termina con `ERR_CONNECTION_REFUSED` en 3105, decants, como se esperaba).
+Leídas sin abrir ninguna pantalla: las de marca personal muestran el retrato de Rocío con la cámara en sus cuatro paletas; las de perfumes, el
+catálogo con las fotos reales de Ámbar Zarqa, Midad Noir, Ward Saffron y Oud Sahili en sus tres paletas; el abanico (`portada-abanico.png`) lleva
+el retrato de Rocío y la portada de Acosta (estantes verdes). Ninguna muestra un degradé. Las de comercios no cambiaron (D6).

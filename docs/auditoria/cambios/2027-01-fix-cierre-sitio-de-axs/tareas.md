@@ -126,14 +126,14 @@ test como `apps/cms/tests/unitarios/seed/portadaDeCostanera.test.ts`, y una entr
 (carpetas nuevas por sitio, y la de productos de perfumes si el catálogo la usa), un archivo `FUENTES.md` en esa carpeta con autor,
 página y licencia de cada una, tests como `apps/cms/tests/unitarios/seed/portadaDeCostanera.test.ts`.
 
-- [ ] Test primero: ningún medio de los datos de partida de Rocío ni de Acosta apunta a `/muestrario/foto-N.png`, y cada archivo existe.
-  Verlo fallar.
-- [ ] Conectar cada foto a su lugar según `.superpowers/sdd/rediseno/fotos/slots.json`, con el texto alternativo que describe la foto real.
+- [x] Test primero: ningún medio de los datos de partida de Rocío ni de Acosta apunta a `/muestrario/foto-N.png`, y cada archivo existe.
+  Verlo fallar (8 de 8 en rojo).
+- [x] Conectar cada foto a su lugar según `.superpowers/sdd/rediseno/fotos/slots.json`, con el texto alternativo que describe la foto real.
   Volver a codificar a WebP de 1200 px de ancho con el sharp del repositorio para no sumar peso de más. Las de Acosta no corresponden a
   los nombres de los productos (se repartieron por color y forma): el texto alternativo describe la foto, no el producto.
-- [ ] Verde, typecheck, lint, commit `feat(muestras): Rocío Villalba y Perfumería Acosta llevan fotos reales de licencia libre`.
-- [ ] Sacar de nuevo las capturas con `ejemplos.mjs` a `.superpowers/sdd/capturas/cierre/muestras/` como en la tarea 6 y comprobar,
-  leyendo las imágenes sin abrirlas en pantalla, que ninguna muestra un degradé.
+- [x] Verde, typecheck, lint, commit `0ade40c` `feat(muestras): Rocío Villalba y Perfumería Acosta llevan fotos reales de licencia libre`.
+- [x] Sacar de nuevo las capturas con `ejemplos.mjs` a `.superpowers/sdd/capturas/cierre/muestras/` como en la tarea 6 y comprobar,
+  leyendo las imágenes sin abrirlas en pantalla, que ninguna muestra un degradé (D7: 22 JPEG y 2 PNG, ninguna con degradé).
 
 ### Task 7: el `method="post"` del contacto en los otros sitios (M3)
 
