@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import {
   contenidoDeAcosta,
@@ -53,14 +54,12 @@ describe.each(SITIOS)("las fotos de $sitio", ({ fotos, carpetas }) => {
     for (const { url } of fotos) expect(url).not.toMatch(/^\/muestrario\/foto-\d+\.png$/);
   });
 
-  it("cada una es un archivo WebP de la aplicación genérica, de hasta 1200 píxeles de ancho, y su texto alternativo la describe", () => {
+  it("cada una es un archivo WebP de la aplicación genérica, de hasta 1200 píxeles de ancho, y su texto alternativo la describe", async () => {
     for (const { url, textoAlternativo } of fotos) {
       const archivo = path.join(DIR_PUBLIC_GENERICOS, url);
       expect(existsSync(archivo), url).toBe(true);
-      const bytes = readFileSync(archivo);
-      expect(bytes.toString("ascii", 0, 4), url).toBe("RIFF");
-      expect(bytes.toString("ascii", 8, 12), url).toBe("WEBP");
-      const ancho = bytes.readUInt16LE(26) & 0x3fff;
+      const { format, width: ancho = 0 } = await sharp(archivo).metadata();
+      expect(format, url).toBe("webp");
       expect(ancho, `${url} mide ${ancho} de ancho`).toBeLessThanOrEqual(1200);
       expect(ancho, `${url} mide ${ancho} de ancho`).toBeGreaterThanOrEqual(1100);
       expect(textoAlternativo.trim().length, url).toBeGreaterThan(10);
@@ -72,6 +71,28 @@ describe.each(SITIOS)("las fotos de $sitio", ({ fotos, carpetas }) => {
     const usadas = new Set(fotos.map(({ url }) => path.join(DIR_PUBLIC_GENERICOS, url)));
     expect([...enLaCarpeta].sort()).toEqual([...usadas].sort());
     for (const archivo of enLaCarpeta) expect(FUENTES, path.basename(archivo)).toContain(`\`${path.basename(archivo)}\``);
+  });
+});
+
+interface FotoConLeyenda {
+  imagen: { url: string } | null;
+  leyenda: string | null;
+}
+
+describe("las leyendas de las galerías describen su foto", () => {
+  const leyendaDe = (fotos: readonly FotoConLeyenda[], nombre: string) => fotos.find(({ imagen }) => imagen?.url.includes(nombre))?.leyenda ?? null;
+
+  it("en Acosta, solo la foto de los decants habla de decants y ninguna nombra un envío que no se ve", () => {
+    const fotos = seccionesDeMuestraDePerfumes.galeria.fotos;
+    expect(leyendaDe(fotos, "galeria-decants")).toMatch(/decant/i);
+    for (const { imagen, leyenda } of fotos) {
+      if (!imagen?.url.includes("galeria-decants")) expect(leyenda ?? "", imagen?.url).not.toMatch(/decant|env[ií]o|mandar|Clorinda/i);
+    }
+  });
+
+  it("en Rocío, la leyenda de un paisaje no lo ubica en un lugar que no es (colinas y alameda)", () => {
+    const fotos = seccionesDeMuestra.galeria.fotos;
+    for (const nombre of ["galeria-atardecer-rio", "galeria-camino-palmares"]) expect(leyendaDe(fotos, nombre) ?? "", nombre).not.toMatch(/Clorinda|Lomitas|Ruta \d+|Costanera/);
   });
 });
 

@@ -314,8 +314,8 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
     fotos: [
       { imagen: fotoDeSeccion("galeria-mesa-probadores", "Mesa con frascos de perfume de vidrio de distintas formas y colores"), leyenda: "La mesa de los probadores" },
       { imagen: fotoDeSeccion("galeria-vitrina", "Vitrina del fondo con estantes llenos de frascos y botellas de colores"), leyenda: "Los árabes, en la vitrina del fondo" },
-      { imagen: fotoDeSeccion("galeria-decants", "Cinco frasquitos de decant con perfume anaranjado sobre una superficie clara, con reflejos de agua"), leyenda: null },
-      { imagen: fotoDeSeccion("galeria-envio", "Frasco de perfume dorado junto a una caja oscura, sobre un fondo color crema"), leyenda: "Decants listos para mandar a Clorinda" },
+      { imagen: fotoDeSeccion("galeria-decants", "Cinco frasquitos de decant con perfume anaranjado sobre una superficie clara, con reflejos de agua"), leyenda: "Decants de 10 ml, listos para probar" },
+      { imagen: fotoDeSeccion("galeria-envio", "Frasco de perfume dorado junto a una caja oscura, sobre un fondo color crema"), leyenda: "El frasco para regalar, con su caja" },
       { imagen: fotoDeSeccion("galeria-estantes-curvos", "Estantes curvos del local con cientos de frascos ordenados y un sillón blanco delante"), leyenda: "Los estantes del local" },
     ],
   },

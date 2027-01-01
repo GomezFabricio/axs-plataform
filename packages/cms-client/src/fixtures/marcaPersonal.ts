@@ -193,10 +193,10 @@ export const seccionesDeMuestra: SeccionesDelMolde = {
     titulo: "Por el interior",
     fotos: [
       { imagen: fotoDeRocio("galeria-garzas", GARZAS), leyenda: "Bañado La Estrella, a las seis de la mañana" },
-      { imagen: fotoDeRocio("galeria-camino-palmares", PALMARES), leyenda: "Ruta 28, llegando a Las Lomitas" },
+      { imagen: fotoDeRocio("galeria-camino-palmares", PALMARES), leyenda: "Un camino de tierra entre palmares" },
       { imagen: fotoDeRocio("galeria-feria-miel", FERIA), leyenda: null },
       { imagen: fotoDeRocio("galeria-canoa", CANOA), leyenda: "Laguna Oca, un domingo" },
-      { imagen: fotoDeRocio("galeria-atardecer-rio", "Atardecer de nubes naranjas y violetas reflejado en el agua quieta"), leyenda: "Costanera de Clorinda" },
+      { imagen: fotoDeRocio("galeria-atardecer-rio", "Atardecer de nubes naranjas y violetas reflejado en el agua quieta"), leyenda: "El último sol sobre el agua" },
     ],
   },
   enlaces: {
