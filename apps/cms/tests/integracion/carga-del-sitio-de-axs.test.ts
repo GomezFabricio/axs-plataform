@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import type { Payload } from "payload";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContenidoDeSitioSchema, ETIQUETAS_DE_PALETA, MOLDES, PLANTILLA_AXS } from "@axs/cms-client";
 import type { Clienta, Medio, Sitio } from "@/payload-types";
 import { BLOQUES } from "@/secciones/bloques";
@@ -11,7 +11,7 @@ import { OPCIONES_DEL_SISTEMA } from "@/seed/muestra";
 import { CAPTURAS_DEL_SITIO_DE_AXS, cargarSitioDeAxs } from "@/seed/sitioDeAxs";
 import { crearAdministradorAxs, imagenDePrueba, obtenerPayloadDeTest, publicadoDe, ultimaVersionDe } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
-import { erroresDe, publicar } from "../soporte/guardadoDeSitios";
+import { erroresDe, publicar, versionesDe } from "../soporte/guardadoDeSitios";
 import { pedir } from "../soporte/http";
 
 /**
@@ -222,28 +222,53 @@ describe("publicar el sitio de Axs", () => {
     expect(await publicadoDe(guardado)).not.toBeNull();
   });
 
-  it("correr la carga de nuevo vuelve el borrador a la plantilla y no toca lo publicado", async () => {
+  it("correr la carga de nuevo sobre un sitio ya publicado no toca ni lo publicado ni el borrador, y lo dice en el registro", async () => {
     const { sitio: guardado } = await cargarYLeer();
     expect((await publicarRevisado(guardado)).status).toBe(200);
     // Alguien edita el borrador en el panel: cambia la frase del propósito y deja el apartado legal revisado de antes.
     const editado = structuredClone((await ultimaVersionDe(guardado)).secciones ?? []) as unknown as Registro[];
     seccionDe(editado, "proposito")["texto"] = "Una frase que escribió alguien en el panel.";
     await payload.update({ collection: "sitios", id: guardado.id, data: { secciones: editado } as never, draft: true, ...OPCIONES_DEL_SISTEMA });
-    expect(seccionDe((await ultimaVersionDe(guardado)).secciones as unknown as Registro[], "proposito")["texto"]).toBe("Una frase que escribió alguien en el panel.");
+    const borradorAntes = await ultimaVersionDe(guardado);
     const publicadoAntes = await publicadoDe(guardado);
     expect(publicadoAntes).not.toBeNull();
+    const versionesAntes = (await versionesDe(guardado)).length;
+    const mediosAntes = await contar("medios");
+    const aviso = vi.spyOn(payload.logger, "info");
 
-    await cargarSitioDeAxs(payload);
+    try {
+      await cargarSitioDeAxs(payload);
 
-    const borrador = (await ultimaVersionDe(guardado)).secciones as unknown as Registro[];
-    const textoDeLaPlantilla = PLANTILLA_AXS.secciones.find((seccion) => seccion.tipo === "proposito");
-    expect(seccionDe(borrador, "proposito")["texto"]).toBe(textoDeLaPlantilla && "texto" in textoDeLaPlantilla ? textoDeLaPlantilla.texto : undefined);
-    // El borrador vuelve a tener los textos legales de ejemplo, y lo publicado sigue con los revisados.
-    expect(textosDe(seccionDe(borrador, "axsLegales")).some(({ texto }) => texto.startsWith("Texto revisado"))).toBe(false);
+      expect(aviso).toHaveBeenCalledWith(expect.stringMatching(/^Sitio de Axs ya tiene una versión publicada \(sitio \d+\): no se toca\./));
+    } finally {
+      aviso.mockRestore();
+    }
+    const borradorDespues = await ultimaVersionDe(guardado);
+    expect(seccionDe(borradorDespues.secciones as unknown as Registro[], "proposito")["texto"]).toBe("Una frase que escribió alguien en el panel.");
+    expect(borradorDespues.secciones).toEqual(borradorAntes.secciones);
+    expect(borradorDespues.updatedAt).toBe(borradorAntes.updatedAt);
     const publicadoDespues = await publicadoDe(guardado);
     expect(publicadoDespues?.secciones).toEqual(publicadoAntes?.secciones);
     expect(textosDe(seccionDe((publicadoDespues?.secciones ?? []) as unknown as Registro[], "axsLegales")).some(({ texto }) => texto.startsWith("Texto revisado"))).toBe(true);
+    expect((await versionesDe(guardado)).length).toBe(versionesAntes);
+    expect(await contar("medios")).toBe(mediosAntes);
     expect((await sitio(await clienta())).id).toBe(guardado.id);
+  });
+
+  it("un sitio que nunca se publicó vuelve a la plantilla al correr la carga, aunque tenga ediciones en el borrador", async () => {
+    const { sitio: guardado } = await cargarYLeer();
+    const editado = structuredClone((await ultimaVersionDe(guardado)).secciones ?? []) as unknown as Registro[];
+    seccionDe(editado, "proposito")["texto"] = "Una frase que escribió alguien en el panel.";
+    await payload.update({ collection: "sitios", id: guardado.id, data: { secciones: editado } as never, draft: true, ...OPCIONES_DEL_SISTEMA });
+    expect(await publicadoDe(guardado)).toBeNull();
+
+    await cargarSitioDeAxs(payload);
+
+    const textoDeLaPlantilla = PLANTILLA_AXS.secciones.find((seccion) => seccion.tipo === "proposito");
+    expect(seccionDe((await ultimaVersionDe(guardado)).secciones as unknown as Registro[], "proposito")["texto"]).toBe(
+      textoDeLaPlantilla && "texto" in textoDeLaPlantilla ? textoDeLaPlantilla.texto : undefined,
+    );
+    expect(await publicadoDe(guardado)).toBeNull();
   });
 
   it("con la cortesía a medida, se publica sin el pago del diseño", async () => {
