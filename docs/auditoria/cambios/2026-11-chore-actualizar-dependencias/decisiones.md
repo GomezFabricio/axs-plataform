@@ -277,3 +277,22 @@ auditoría no reporta nada sobre ellos.
   `pnpm.overrides`, como los demás forzados de este expediente.
 - **Por qué no `pnpm update`:** `pnpm update -r --depth Infinity semver` también movía `tslib`,
   `postcss`, `lib0` y otras dependencias arrastradas. El forzado toca solo `semver`.
+
+## D20 — Avisos nuevos de `ws` y `js-yaml`, y más tiempo para el job de verificación (2027-01-01)
+
+- **Qué pasó:** el job `auditoria` empezó a fallar en todos los PR, como prevé D11, por cinco
+  avisos altos nuevos: cuatro de `ws` (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr,
+  GHSA-8862-65x6-997w y GHSA-25qv-j4h4-x525, consumo de memoria y bloqueos al leer
+  WebSocket; corregidos en 8.23.2 y 8.23.4) y uno de `js-yaml` (GHSA-2xrw-5p2q-h55j,
+  consumo de recursos; corregido en 4.3.3).
+- **Por dónde entran:** `ws` por `payload` y `happy-dom`; `js-yaml` por
+  `@apidevtools/json-schema-ref-parser`, `@eslint/eslintrc` y `json-schema-to-typescript`.
+- **Qué se hizo:** `ws` 8.23.4 se publicó el 2026-12-18 y `js-yaml` 4.3.3 el 2026-12-06, así
+  que ya cumplen las dos semanas de D17 y se instalan, no se ignoran. Se subieron los dos
+  forzados que ya existían en `pnpm.overrides` (`ws@>=8.0.0 <8.23.4` → 8.23.4 y
+  `js-yaml@>=4.0.0 <4.3.3` → 4.3.3). El lockfile solo cambia en esos dos paquetes.
+- **Tiempo del job `verificacion`:** pasa de 20 a 35 minutos. Con la suite de las ramas de
+  arriba de la cadena (cobros, alta, sitio de Axs, molde de comercios) la corrida ya tardaba
+  unos 16 minutos y en #15 y #16 GitHub la cortó a los 20, sin que fallara ninguna prueba.
+- **Dónde va:** en esta rama, que es la de las dependencias y la primera con los forzados; de
+  acá se pasa por merge a cada rama de arriba de la cadena.
