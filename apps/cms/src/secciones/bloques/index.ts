@@ -1,0 +1,76 @@
+import type { Block } from "payload";
+import { TIPOS_DE_SECCION, type SeccionDe, type TipoDeSeccion } from "@axs/cms-client";
+import type {
+  ComoTrabajo,
+  Contacto,
+  Faq,
+  Marcas,
+  Proposito,
+  SabrinaExperiencias,
+  SabrinaHero,
+  SabrinaPack,
+  SabrinaPilares,
+  SabrinaReels,
+  SobreMi,
+  Testimonios,
+} from "../../payload-types";
+import type { ContextoDeArmado } from "../contrato/comunes";
+import { BLOQUE_COMO_TRABAJO, aContratoComoTrabajo } from "./comoTrabajo";
+import { BLOQUE_CONTACTO, aContratoContacto } from "./contacto";
+import { BLOQUE_FAQ, aContratoFaq } from "./faq";
+import { BLOQUE_MARCAS, aContratoMarcas } from "./marcas";
+import { BLOQUE_PROPOSITO, aContratoProposito } from "./proposito";
+import { BLOQUE_SABRINA_EXPERIENCIAS, aContratoSabrinaExperiencias } from "./sabrina/experiencias";
+import { BLOQUE_SABRINA_HERO, aContratoSabrinaHero } from "./sabrina/hero";
+import { BLOQUE_SABRINA_PACK, aContratoSabrinaPack } from "./sabrina/pack";
+import { BLOQUE_SABRINA_PILARES, aContratoSabrinaPilares } from "./sabrina/pilares";
+import { BLOQUE_SABRINA_REELS, aContratoSabrinaReels } from "./sabrina/reels";
+import { BLOQUE_SOBRE_MI, aContratoSobreMi } from "./sobreMi";
+import { BLOQUE_TESTIMONIOS, aContratoTestimonios } from "./testimonios";
+
+const BLOQUE_POR_TIPO: Record<TipoDeSeccion, Block> = {
+  faq: BLOQUE_FAQ,
+  testimonios: BLOQUE_TESTIMONIOS,
+  sobreMi: BLOQUE_SOBRE_MI,
+  contacto: BLOQUE_CONTACTO,
+  marcas: BLOQUE_MARCAS,
+  comoTrabajo: BLOQUE_COMO_TRABAJO,
+  proposito: BLOQUE_PROPOSITO,
+  sabrinaHero: BLOQUE_SABRINA_HERO,
+  sabrinaPilares: BLOQUE_SABRINA_PILARES,
+  sabrinaExperiencias: BLOQUE_SABRINA_EXPERIENCIAS,
+  sabrinaPack: BLOQUE_SABRINA_PACK,
+  sabrinaReels: BLOQUE_SABRINA_REELS,
+};
+
+/**
+ * Los 12 bloques, en el orden de `TIPOS_DE_SECCION`. Van en `config.blocks` y el campo `secciones`
+ * de `sitios` los nombra con `blockReferences`: todos están definidos, pero el panel le ofrece a cada
+ * sitio solo los de su molde. Sumar una exclusiva de un molde nuevo es sumar su bloque acá.
+ */
+export const BLOQUES: Block[] = TIPOS_DE_SECCION.map((tipo) => BLOQUE_POR_TIPO[tipo]);
+
+/** Las claves de los bloques, para `blockReferences`. */
+export const SLUGS_DE_BLOQUE: readonly TipoDeSeccion[] = TIPOS_DE_SECCION;
+
+/**
+ * Pasa un bloque guardado a su sección del contrato, uno por tipo. Reciben `unknown` porque quien
+ * arma el contenido elige el mapeador por `blockType`: cada uno sabe cuál es la forma de su bloque.
+ * Sumar una exclusiva de un molde nuevo es sumar su mapeador acá, junto a su bloque.
+ */
+export const MAPEADORES: {
+  [T in TipoDeSeccion]: (bloque: unknown, contexto: ContextoDeArmado) => SeccionDe<T>;
+} = {
+  faq: (bloque, contexto) => aContratoFaq(bloque as Faq, contexto),
+  testimonios: (bloque, contexto) => aContratoTestimonios(bloque as Testimonios, contexto),
+  sobreMi: (bloque, contexto) => aContratoSobreMi(bloque as SobreMi, contexto),
+  contacto: (bloque, contexto) => aContratoContacto(bloque as Contacto, contexto),
+  marcas: (bloque, contexto) => aContratoMarcas(bloque as Marcas, contexto),
+  comoTrabajo: (bloque, contexto) => aContratoComoTrabajo(bloque as ComoTrabajo, contexto),
+  proposito: (bloque, contexto) => aContratoProposito(bloque as Proposito, contexto),
+  sabrinaHero: (bloque, contexto) => aContratoSabrinaHero(bloque as SabrinaHero, contexto),
+  sabrinaPilares: (bloque, contexto) => aContratoSabrinaPilares(bloque as SabrinaPilares, contexto),
+  sabrinaExperiencias: (bloque, contexto) => aContratoSabrinaExperiencias(bloque as SabrinaExperiencias, contexto),
+  sabrinaPack: (bloque, contexto) => aContratoSabrinaPack(bloque as SabrinaPack, contexto),
+  sabrinaReels: (bloque, contexto) => aContratoSabrinaReels(bloque as SabrinaReels, contexto),
+};

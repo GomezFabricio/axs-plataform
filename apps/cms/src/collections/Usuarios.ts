@@ -3,6 +3,7 @@ import { relationship } from "payload/shared";
 import { elegirClaveNueva, restablecerClave } from "../claves/endpoints";
 import {
   accesoAlPanel,
+  exigirLargoMinimoDeClave,
   protegerCamposDeClave,
   rechazarProvisoriaVencida,
   soloElegirLaClaveNueva,
@@ -152,6 +153,8 @@ export const Usuarios: CollectionConfig = {
     // elegir la contraseña nueva, renovar la sesión se rechaza antes de preparar nada.
     beforeOperation: [
       soloElegirLaClaveNueva,
+      // El mínimo de la contraseña por todos los caminos (DP29), antes de preparar nada.
+      exigirLargoMinimoDeClave,
       desbloquearSoloAQuienCabe,
       prepararLaOperacion,
       abrirElRegistro,

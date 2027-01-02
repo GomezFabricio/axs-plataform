@@ -6,8 +6,8 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle for the Docker image; tracing starts at the monorepo root.
   output: "standalone",
   outputFileTracingRoot: path.join(process.cwd(), "../../.."),
-  // El paquete compartido se distribuye como TS fuente; Next lo transpila.
-  transpilePackages: ["@axs/cms-client"],
+  // Los paquetes compartidos se distribuyen como TS fuente; Next los transpila.
+  transpilePackages: ["@axs/cms-client", "@axs/secciones"],
   images: {
     formats: ["image/avif", "image/webp"],
   },

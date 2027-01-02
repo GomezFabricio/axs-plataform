@@ -133,14 +133,14 @@ describe("permisosEfectivos", () => {
     expect([...permisosEfectivos(p)]).toEqual(["fotos.ver"]);
   });
 
-  it("el perfil dueño de Axs tiene los 26 permisos", () => {
-    expect(permisosEfectivos(dueno()).size).toBe(26);
+  it("el perfil dueño de Axs tiene los 27 permisos", () => {
+    expect(permisosEfectivos(dueno()).size).toBe(27);
     for (const clave of TODAS_LAS_CLAVES) expect(puede(dueno(), clave), clave).toBe(true);
   });
 
-  it("el perfil dueña tiene los 17 de nivel clienta y ninguno de plataforma", () => {
+  it("el perfil dueña tiene los 18 de nivel clienta y ninguno de plataforma", () => {
     const efectivos = permisosEfectivos(duena());
-    expect(efectivos.size).toBe(17);
+    expect(efectivos.size).toBe(18);
     for (const clave of CATALOGO.delNivel("clienta")) expect(efectivos.has(clave as ClavePermiso), clave).toBe(true);
     for (const clave of CATALOGO.delNivel("plataforma")) expect(efectivos.has(clave as ClavePermiso), clave).toBe(false);
   });
@@ -600,14 +600,14 @@ describe("el estado compartido no se puede cambiar", () => {
     );
     expect(() => mapa.delete("fotos.ver")).toThrow(TypeError);
     expect(CATALOGO.permisos.get("fotos.ver")?.nivel).toBe("clienta");
-    expect(CATALOGO.permisos.size).toBe(26);
+    expect(CATALOGO.permisos.size).toBe(27);
   });
 
   it("las listas que devuelve el catálogo son copias", () => {
     CATALOGO.claves().length = 0;
     CATALOGO.delNivel("plataforma").length = 0;
     CATALOGO.reservados().length = 0;
-    expect(CATALOGO.claves()).toHaveLength(26);
+    expect(CATALOGO.claves()).toHaveLength(27);
     expect(CATALOGO.delNivel("plataforma")).toHaveLength(9);
     expect(CATALOGO.reservados()).toHaveLength(5);
   });

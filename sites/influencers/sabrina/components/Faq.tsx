@@ -73,7 +73,7 @@ export function Faq({ faq }: { faq: SeccionFaq }) {
                       style={{ overflow: "hidden" }}
                     >
                       <div style={{ padding: "0 0 clamp(24px,3vw,30px)", maxWidth: 640 }}>
-                        <p style={{ margin: 0, fontSize: "clamp(15px,1.5vw,17px)", lineHeight: 1.75, color: "var(--marron)" }}>
+                        <p style={{ margin: 0, fontSize: "clamp(15px,1.5vw,17px)", lineHeight: 1.75, color: "var(--texto-secundario)" }}>
                           {item.respuesta}
                         </p>
                       </div>

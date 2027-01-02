@@ -54,7 +54,7 @@ export function ComoTrabajo({ comoTrabajo }: { comoTrabajo: SeccionComoTrabajo }
                 >
                   {paso.titulo}
                 </h3>
-                <p style={{ margin: 0, fontSize: "clamp(15px,1.5vw,17px)", lineHeight: 1.7, color: "var(--marron)", maxWidth: 560 }}>
+                <p style={{ margin: 0, fontSize: "clamp(15px,1.5vw,17px)", lineHeight: 1.7, color: "var(--texto-secundario)", maxWidth: 560 }}>
                   {paso.descripcion}
                 </p>
               </div>

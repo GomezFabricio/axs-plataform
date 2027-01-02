@@ -23,9 +23,6 @@ export interface ArchivoDeLaBiblioteca {
   creado: string;
 }
 
-/** El campo del sitio que guarda cada tipo de archivo (`imagen` para las fotos, `video` para los videos). */
-const CAMPO_DEL_SITIO = { medios: "imagen", videos: "video" } as const;
-
 /** Las dos bibliotecas, con el permiso que hace falta para verlas. */
 const BIBLIOTECAS = [
   { coleccion: "medios", permiso: "fotos.ver" },
@@ -61,26 +58,9 @@ function aArchivo(coleccion: Coleccion, documento: DocumentoDeArchivo, usos: Uso
     id: documento.id,
     titulo: titulo === "" ? (documento.filename ?? "") : titulo,
     url: rutaDelArchivo(documento.url),
-    enUso: usos(CAMPO_DEL_SITIO[coleccion], documento.id),
+    enUso: usos(coleccion, documento.id),
     creado: documento.createdAt,
   };
-}
-
-/** La clienta del espacio vuelve con su slug: el sitio de cada clienta se busca por él. */
-async function slugDeLaClienta(req: PayloadRequest, id: number): Promise<string | null> {
-  // Sin acceso a propósito: el id sale de `espacioDeLaPeticion`, ya validado contra el alcance, y solo se
-  // lee el slug; quien ve fotos no necesita `clientas.ver` para que se sepa en qué sitio se usan.
-  const { docs } = await req.payload.find({
-    collection: "clientas",
-    where: { id: { equals: id } },
-    select: { slug: true },
-    depth: 0,
-    limit: 1,
-    pagination: false,
-    overrideAccess: true,
-    req,
-  });
-  return docs[0]?.slug ?? null;
 }
 
 /**
@@ -96,7 +76,7 @@ export async function archivosDelEspacio(req: PayloadRequest): Promise<ArchivoDe
   if (donde === null) return null;
 
   const persona = await resolverPersona(req);
-  const usos = await usosEnElSitio(req, await slugDeLaClienta(req, clienta));
+  const usos = await usosEnElSitio(req, clienta);
   const porBiblioteca = await Promise.all(
     BIBLIOTECAS.filter(({ permiso }) => puede(persona, permiso)).map(async ({ coleccion }) => {
       const { docs } = await req.payload.find({

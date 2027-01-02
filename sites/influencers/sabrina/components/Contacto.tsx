@@ -7,12 +7,12 @@ import { Icono } from "./Icono";
 const ESTILO_INPUT = {
   width: "100%",
   padding: "14px 16px",
-  border: "1px solid #EAD9D2",
+  border: "1px solid var(--campo-borde)",
   borderRadius: "var(--radio-sm)",
   fontFamily: "inherit",
   fontSize: 15,
   color: "var(--texto)",
-  background: "#FDFAF9",
+  background: "var(--campo-fondo)",
   outline: "none",
 } as const;
 
@@ -20,7 +20,7 @@ const ESTILO_LABEL = {
   display: "block",
   fontSize: 13,
   fontWeight: 600,
-  color: "var(--marron-claro)",
+  color: "var(--texto-tenue)",
   marginBottom: 8,
 } as const;
 
@@ -40,7 +40,7 @@ export function Contacto({ contacto, waLink }: { contacto: SeccionContacto; waLi
       style={{
         position: "relative",
         padding: "clamp(80px,12vw,150px) clamp(20px,5vw,64px)",
-        background: "linear-gradient(180deg,#FCEDED 0%,#FBE7EA 100%)",
+        background: "linear-gradient(180deg,var(--fondo-tenido) 0%,var(--fondo-tenido-intenso) 100%)",
       }}
     >
       <div style={{ maxWidth: 760, margin: "0 auto", textAlign: "center" }}>
@@ -62,7 +62,7 @@ export function Contacto({ contacto, waLink }: { contacto: SeccionContacto; waLi
             margin: "0 auto clamp(40px,5vw,52px)",
             fontSize: "clamp(16px,1.6vw,18px)",
             lineHeight: 1.7,
-            color: "var(--marron)",
+            color: "var(--texto-secundario)",
             maxWidth: 520,
           }}
         >
@@ -72,17 +72,17 @@ export function Contacto({ contacto, waLink }: { contacto: SeccionContacto; waLi
         {enviado ? (
           <div
             style={{
-              background: "#fff",
+              background: "var(--superficie)",
               borderRadius: 22,
               padding: "clamp(40px,5vw,60px)",
-              boxShadow: "0 30px 70px -40px rgba(110,75,58,.5)",
+              boxShadow: "var(--sombra-formulario)",
             }}
           >
             <Icono nombre="heart-straight" size={44} />
             <p className="serif" style={{ fontSize: "clamp(24px,3vw,34px)", color: "var(--texto)", margin: "18px 0 8px" }}>
               Gracias, te leo pronto
             </p>
-            <p style={{ margin: 0, fontSize: 15, color: "var(--marron)" }}>
+            <p style={{ margin: 0, fontSize: 15, color: "var(--texto-secundario)" }}>
               Te respondo en cuanto pueda. Si es urgente,{" "}
               <a href={waLink} target="_blank" rel="noopener" style={{ color: "var(--acento-texto)", fontWeight: 600 }}>
                 escribime directo por WhatsApp
@@ -95,10 +95,10 @@ export function Contacto({ contacto, waLink }: { contacto: SeccionContacto; waLi
             onSubmit={enviar}
             style={{
               textAlign: "left",
-              background: "#fff",
+              background: "var(--superficie)",
               borderRadius: 22,
               padding: "clamp(28px,4vw,44px)",
-              boxShadow: "0 30px 70px -40px rgba(110,75,58,.5)",
+              boxShadow: "var(--sombra-formulario)",
             }}
           >
             <div
@@ -131,7 +131,7 @@ export function Contacto({ contacto, waLink }: { contacto: SeccionContacto; waLi
                 justifyContent: "center",
                 gap: 10,
                 background: "var(--acento)",
-                color: "#fff",
+                color: "var(--texto-sobre-acento)",
                 padding: 16,
                 borderRadius: "var(--radio-pill)",
                 fontWeight: 600,
@@ -142,7 +142,7 @@ export function Contacto({ contacto, waLink }: { contacto: SeccionContacto; waLi
               }}
             >
               Enviar mensaje
-              <Icono nombre="arrow-right" size={18} color="#fff" />
+              <Icono nombre="arrow-right" size={18} color="var(--texto-sobre-acento)" />
             </button>
           </form>
         )}

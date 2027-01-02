@@ -1,0 +1,33 @@
+import { z } from "zod";
+import { CLAVES_DE_ESTILO, CLAVES_DE_PALETA, ICONOS, TIPOS_DE_SECCION } from "./claves";
+
+/**
+ * Los esquemas que dependen del catálogo de claves: un enum por catálogo, las acciones y el botón.
+ * Los esquemas de las secciones de catálogo viven en `contrato.ts`; los de las exclusivas de cada
+ * molde, en `catalogo/<molde>/esquemas.ts`.
+ */
+
+export const TipoDeSeccionSchema = z.enum(TIPOS_DE_SECCION);
+export const IconoSchema = z.enum(ICONOS);
+export const ClavePaletaSchema = z.enum(CLAVES_DE_PALETA);
+export const ClaveEstiloSchema = z.enum(CLAVES_DE_ESTILO);
+
+export const MENSAJE_ENLACE_INVALIDO = "El enlace tiene que empezar con https://";
+
+/**
+ * Una dirección que termina en un `href` del sitio: solo `https://` y que el navegador pueda leer,
+ * así un `javascript:...` no llega nunca al navegador.
+ */
+export const UrlHttpsSchema = z
+  .string()
+  .refine((valor) => valor.startsWith("https://") && URL.canParse(valor), { message: MENSAJE_ENLACE_INVALIDO });
+
+export const AccionWhatsappSchema = z.object({ tipo: z.literal("whatsapp"), mensaje: z.string().nullable() });
+export const AccionEnlaceSchema = z.object({ tipo: z.literal("enlace"), url: UrlHttpsSchema });
+export const AccionSeccionSchema = z.object({ tipo: z.literal("seccion"), destino: TipoDeSeccionSchema });
+export const AccionSchema = z.discriminatedUnion("tipo", [AccionWhatsappSchema, AccionEnlaceSchema, AccionSeccionSchema]);
+
+export const BotonSchema = z.object({ texto: z.string(), accion: AccionSchema });
+
+/** Un enlace libre del pie: la clienta suma sus redes y cualquier otro enlace (DP25). */
+export const EnlaceSchema = z.object({ texto: z.string(), icono: IconoSchema, url: UrlHttpsSchema });

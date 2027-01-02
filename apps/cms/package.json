@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "cms:seed": "payload run src/seed/index.ts",
     "permisos:adoptar": "payload run src/scripts/adoptar.ts",
+    "sitios:copiar": "payload run src/scripts/copiar.ts",
     "permisos:clave-provisoria": "payload run src/scripts/claveProvisoria.ts",
     "permisos:quitar-modelo-anterior": "payload run src/scripts/quitar.ts",
     "migrate": "payload migrate",
@@ -22,6 +23,7 @@
   },
   "dependencies": {
     "@axs/cms-client": "workspace:*",
+    "@axs/secciones": "workspace:*",
     "@payloadcms/db-postgres": "3.93.0",
     "@payloadcms/next": "3.93.0",
     "@payloadcms/richtext-lexical": "3.93.0",

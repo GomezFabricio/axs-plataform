@@ -2,7 +2,6 @@ import type { Payload, PayloadRequest } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Medios } from "@/collections/Medios";
 import { Videos } from "@/collections/Videos";
-import { SitioSabrina } from "@/globals/SitioSabrina";
 import { CATALOGO } from "@/permisos/catalogo";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { PermisoDenegado } from "@/permisos/errores";
@@ -23,7 +22,7 @@ import {
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { elegirEspacioDe, pedir } from "../soporte/http";
 import { seedSabrina } from "@/seed/sabrina";
-import type { Clienta } from "@/payload-types";
+import type { Clienta, Sitio } from "@/payload-types";
 
 /**
  * Regla 12 del diseño y la entrega de los archivos: de qué clienta es cada foto y cada video, quién
@@ -693,7 +692,7 @@ describe("el selector de clienta no queda vacío", () => {
   });
 });
 
-describe("menú del panel para fotos, videos y contenido del sitio", () => {
+describe("menú del panel para fotos y videos", () => {
   let clienta: Clienta;
 
   beforeAll(async () => {
@@ -704,7 +703,6 @@ describe("menú del panel para fotos, videos y contenido del sitio", () => {
   const OCULTADORES = [
     { nombre: "Fotos", permiso: "fotos.ver" as const, hidden: Medios.admin?.hidden },
     { nombre: "Videos", permiso: "videos.ver" as const, hidden: Videos.admin?.hidden },
-    { nombre: "Contenido del sitio", permiso: "sitio.ver" as const, hidden: SitioSabrina.admin?.hidden },
   ];
 
   it.each(OCULTADORES)("oculta $nombre a quien no tiene $permiso y lo muestra a quien sí", async (caso) => {
@@ -727,6 +725,7 @@ describe("menú del panel para fotos, videos y contenido del sitio", () => {
 
 describe("contenido del sitio: la clienta del sitio", () => {
   let sabrina: Clienta;
+  let sitio: Sitio;
   let otra: Clienta;
   let deSabrina: UsuarioDeTest;
   let deOtra: UsuarioDeTest;
@@ -742,6 +741,8 @@ describe("contenido del sitio: la clienta del sitio", () => {
       overrideAccess: true,
     });
     sabrina = docs[0]!;
+    // La carga inicial copia el contenido a la colección de sitios: ahí se edita desde la tarea 11.
+    sitio = (await payload.find({ collection: "sitios", where: { clienta: { equals: sabrina.id } }, limit: 1, overrideAccess: true })).docs[0]!;
     otra = await crearClienta();
     const editora = await perfilEditora();
     deSabrina = await crearPersona({ tipo: "clienta", clientas: [sabrina], perfiles: [editora] });
@@ -749,59 +750,54 @@ describe("contenido del sitio: la clienta del sitio", () => {
     conSabrinaYOtra = await crearPersona({ tipo: "clienta", clientas: [sabrina, otra], perfiles: [editora] });
   }, 120_000);
 
+  /** Guarda un borrador del sitio de Sabrina con ese nombre, como esa persona. */
+  function editarElNombre(persona: UsuarioDeTest, nombre: string): Promise<Response> {
+    return pedir("PATCH", `/api/sitios/${sitio.id}?draft=true`, { como: persona, json: { nombre } });
+  }
+
+  async function nombreDelUltimoBorrador(): Promise<string> {
+    return (await payload.findByID({ collection: "sitios", id: sitio.id, draft: true, depth: 0, overrideAccess: true })).nombre;
+  }
+
   it("quien tiene el permiso y es de la clienta del sitio lo lee y lo edita", async () => {
     const lectura = await pedir("GET", "/api/globals/sitio-sabrina", { como: deSabrina });
-    const nombre = textoUnico("Nombre del sitio");
-    const edicion = await pedir("POST", "/api/globals/sitio-sabrina", {
-      como: deSabrina,
-      json: { config: { nombre } },
-    });
+    const nombre = textoUnico("Sitio");
+    const edicion = await editarElNombre(deSabrina, nombre);
 
     expect(lectura.status).toBe(200);
     expect(edicion.status).toBe(200);
-    const sitio = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    expect(sitio.config.nombre).toBe(nombre);
+    expect(await nombreDelUltimoBorrador()).toBe(nombre);
   });
 
   it("quien tiene el permiso pero es de otra clienta no lo lee ni lo edita", async () => {
-    const antes = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
+    const antes = await nombreDelUltimoBorrador();
 
     const lectura = await pedir("GET", "/api/globals/sitio-sabrina", { como: deOtra });
-    const edicion = await pedir("POST", "/api/globals/sitio-sabrina", {
-      como: deOtra,
-      json: { config: { nombre: textoUnico("Intruso") } },
-    });
+    const edicion = await editarElNombre(deOtra, textoUnico("Intruso"));
 
     expect(lectura.status).toBe(403);
     expect(edicion.status).toBe(403);
-    const despues = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    expect(despues.config.nombre).toBe(antes.config.nombre);
+    expect(await nombreDelUltimoBorrador()).toBe(antes);
   });
 
   it("quien trabaja para la clienta del sitio y para otra lo lee y lo edita", async () => {
-    const nombre = textoUnico("Nombre desde dos clientas");
+    const nombre = textoUnico("Dos clientas");
 
     const lectura = await pedir("GET", "/api/globals/sitio-sabrina", { como: conSabrinaYOtra });
-    const edicion = await pedir("POST", "/api/globals/sitio-sabrina", {
-      como: conSabrinaYOtra,
-      json: { config: { nombre } },
-    });
+    const edicion = await editarElNombre(conSabrinaYOtra, nombre);
 
     expect(lectura.status).toBe(200);
     expect(edicion.status).toBe(200);
-    expect((await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true })).config.nombre).toBe(nombre);
+    expect(await nombreDelUltimoBorrador()).toBe(nombre);
   });
 
   it("quien administra todas las clientas lo edita", async () => {
-    const nombre = textoUnico("Nombre desde Axs");
+    const nombre = textoUnico("Desde Axs");
     const administradora = await crearAdministradorAxs();
 
-    const edicion = await pedir("POST", "/api/globals/sitio-sabrina", {
-      como: administradora,
-      json: { config: { nombre } },
-    });
+    const edicion = await editarElNombre(administradora, nombre);
 
     expect(edicion.status).toBe(200);
-    expect((await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true })).config.nombre).toBe(nombre);
+    expect(await nombreDelUltimoBorrador()).toBe(nombre);
   });
 });

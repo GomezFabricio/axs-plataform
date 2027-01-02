@@ -290,7 +290,7 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
             width: "112%",
             aspectRatio: "1",
             borderRadius: "47% 53% 44% 56% / 52% 45% 55% 48%",
-            background: "radial-gradient(circle at 50% 46%, #F7DCE0 0%, rgba(243,217,221,.55) 46%, rgba(243,217,221,0) 70%)",
+            background: "radial-gradient(circle at 50% 46%, var(--halo-centro) 0%, var(--halo-medio) 46%, var(--halo-orilla) 70%)",
             pointerEvents: "none",
           }}
         />
@@ -369,8 +369,8 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
                 padding: 0,
                 border: "none",
                 borderRadius: "var(--radio-pill)",
-                background: "rgba(252,249,248,.88)",
-                boxShadow: "0 6px 8px -4px rgba(110,75,58,.28)",
+                background: "var(--boton-reproducir-fondo)",
+                boxShadow: "var(--sombra-boton-reproducir)",
                 cursor: "pointer",
               }}
             >
@@ -422,7 +422,7 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
                     margin: "16px 0 0",
                     fontSize: "clamp(16px,1.4vw,17px)",
                     lineHeight: 1.7,
-                    color: "var(--marron)",
+                    color: "var(--texto-secundario)",
                     maxWidth: "38ch",
                     textWrap: "pretty",
                   }}
@@ -454,7 +454,7 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
                       textDecoration: "underline",
                       textDecorationThickness: 1,
                       textUnderlineOffset: 6,
-                      textDecorationColor: "rgba(168,70,106,.35)",
+                      textDecorationColor: "var(--subrayado-de-enlace)",
                     }}
                   >
                     Ver en Instagram
@@ -497,7 +497,7 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
                       width: "100%",
                       height: 2,
                       borderRadius: "var(--radio-pill)",
-                      background: "rgba(110,75,58,.24)",
+                      background: "var(--pista-de-progreso)",
                       overflow: "hidden",
                     }}
                   >
@@ -613,13 +613,13 @@ function BotonRedondo({
         width: conBorde ? 48 : 44,
         height: conBorde ? 48 : 44,
         padding: 0,
-        border: conBorde ? "1px solid #E7D8D2" : "none",
+        border: conBorde ? "1px solid var(--boton-secundario-borde)" : "none",
         borderRadius: "var(--radio-pill)",
-        background: conBorde ? "rgba(255,255,255,.6)" : "transparent",
+        background: conBorde ? "var(--boton-secundario-fondo)" : "transparent",
         cursor: "pointer",
       }}
     >
-      <Icono nombre={icono} size={conBorde ? 20 : 22} color="var(--marron)" />
+      <Icono nombre={icono} size={conBorde ? 20 : 22} color="var(--texto-secundario)" />
     </motion.button>
   );
 }

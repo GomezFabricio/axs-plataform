@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Payload } from "payload";
 import { createLocalReq } from "payload";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { datosDelMenu, type DatosDelMenu } from "@/panel/datos/menu";
 import { ICONO_DE_LA_PESTANA } from "@/panel/iconoDeLaPestana";
 import { CLAVE_DE_PREFERENCIA_DEL_MENU } from "@/panel/preferencias";
@@ -61,6 +61,12 @@ async function datosDe(usuario: UsuarioDeTest): Promise<DatosDelMenu> {
   return datosDelMenu(await peticionDe(usuario));
 }
 
+/** El id del documento de `sitios` de una clienta. */
+async function idDelSitioDe(clienta: Clienta): Promise<number> {
+  const { docs } = await payload.find({ collection: "sitios", where: { clienta: { equals: clienta.id } }, depth: 0, limit: 1, overrideAccess: true });
+  return docs[0]!.id;
+}
+
 function etiquetas(datos: DatosDelMenu): string[] {
   return datos.items.map((item) => item.etiqueta);
 }
@@ -77,9 +83,55 @@ describe("el menú de una persona de la clienta", () => {
     expect(datos.opciones).toEqual([]);
     expect(datos.rutaDeNuevaClienta).toBeNull();
     expect(etiquetas(datos)).toEqual(["Inicio", "Mi sitio", "Fotos y videos", "Mi equipo", "Ver el sitio"]);
-    expect(datos.items.find((item) => item.id === "sitio")?.ruta).toBe("/admin/globals/sitio-sabrina");
+    expect(datos.items.find((item) => item.id === "sitio")?.ruta).toBe(`/admin/collections/sitios/${await idDelSitioDe(sabrina)}`);
     expect(datos.items.find((item) => item.id === "verSitio")?.ruta).toBe("https://sabrinabaez.com");
     expect(datos.clientaVisitada).toBeNull();
+  });
+
+  it("el ítem del sitio lleva al documento de sitios de la clienta del espacio", async () => {
+    const idDelSitio = await idDelSitioDe(sabrina);
+    const ruta = `/admin/collections/sitios/${idDelSitio}`;
+
+    expect((await datosDe(duena)).items.find((item) => item.id === "sitio")?.ruta).toBe(ruta);
+    // El buscador lo ofrece con la misma ruta.
+    expect((await datosDe(duena)).comandos).toContainEqual(expect.objectContaining({ etiqueta: "Mi sitio", destino: { ruta } }));
+  });
+
+  it("una clienta sin sitio no tiene el ítem", async () => {
+    const duenaDeOtra = await crearDuena(otra);
+
+    const datos = await datosDe(duenaDeOtra);
+
+    expect(etiquetas(datos)).not.toContain("Mi sitio");
+    expect(datos.items.map((item) => item.id)).not.toContain("sitio");
+  });
+
+  describe("la lectura del sitio para el ítem", () => {
+    /** Las lecturas de la colección `sitios` que hace `datosDelMenu` mientras corre `accion`. */
+    async function lecturasDeSitios(usuario: UsuarioDeTest): Promise<Array<Record<string, unknown>>> {
+      const req = await peticionDe(usuario);
+      const espia = vi.spyOn(req.payload, "find");
+      try {
+        await datosDelMenu(req);
+        return espia.mock.calls.map(([argumentos]) => argumentos as unknown as Record<string, unknown>).filter((argumentos) => argumentos["collection"] === "sitios");
+      } finally {
+        espia.mockRestore();
+      }
+    }
+
+    it("quien no tiene sitio.ver no lee el sitio, y el menú no tiene el ítem", async () => {
+      const sinVerElSitio = await crearPersona({ tipo: "clienta", clientas: [sabrina], perfiles: [await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] })] });
+
+      expect(await lecturasDeSitios(sinVerElSitio)).toEqual([]);
+      expect((await datosDe(sinVerElSitio)).items.map((item) => item.id)).not.toContain("sitio");
+    });
+
+    it("quien lo ve lo lee una vez y solo pide el id: el menú no necesita el contenido", async () => {
+      const lecturas = await lecturasDeSitios(duena);
+
+      expect(lecturas).toHaveLength(1);
+      expect(lecturas[0]).toMatchObject({ select: { id: true } });
+    });
   });
 
   it("la Editora no ve Mi equipo, y el buscador no le ofrece restablecer", async () => {

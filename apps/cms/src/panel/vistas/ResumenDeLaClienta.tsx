@@ -4,10 +4,10 @@ import { formatAdminURL } from "payload/shared";
 import React from "react";
 import { puede } from "../../permisos/motor";
 import type { Persona } from "../../permisos/tipos";
+import { direccionPublicaDelSitio } from "../../secciones/contrato/armarContenido";
 import { resumenDeLaClienta } from "../datos/inicio";
 import { cuandoFue } from "../frasesDelRegistro";
 import { RUTA_DE_FOTOS_Y_VIDEOS } from "../rutas";
-import { direccionPublicaDelSitio } from "../sitio";
 import { TEXTOS_DEL_PANEL } from "../textos";
 import { EncabezadoDeLaVista } from "./EncabezadoDeLaVista";
 

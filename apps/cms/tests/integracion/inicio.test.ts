@@ -9,7 +9,7 @@ import { ResumenDeLaClienta } from "@/panel/vistas/ResumenDeLaClienta";
 import { EncabezadoDeLaVista } from "@/panel/vistas/EncabezadoDeLaVista";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { seedSabrina } from "@/seed/sabrina";
-import type { Clienta } from "@/payload-types";
+import type { Clienta, Sitio } from "@/payload-types";
 import {
   comoUsuarioDeTest,
   crearAdministradorAxs,
@@ -71,6 +71,19 @@ beforeAll(async () => {
     await payload.update({ collection: "usuarios", id: duenoDeAxs.id, data: { nombre: "Fabricio" }, overrideAccess: true, user: ACTOR_DE_SISTEMA }),
   );
 });
+
+/** El documento del sitio de Sabrina en `sitios`, tal como se guardó (`depth: 0`), con su última versión. */
+async function sitioDeSabrina(): Promise<Sitio> {
+  const { docs } = await payload.find({
+    collection: "sitios",
+    where: { clienta: { equals: sabrina.id } },
+    draft: true,
+    depth: 0,
+    limit: 1,
+    overrideAccess: true,
+  });
+  return docs[0]!;
+}
 
 /** Una persona de Axs con alcance `todas` y un perfil con esos permisos. */
 async function personaDeAxsCon(...permisos: Parameters<typeof crearPerfil>[0]["permisos"]): Promise<UsuarioDeTest> {
@@ -160,15 +173,16 @@ describe("ultimosCambios", () => {
 
 describe("resumenDeLaClienta", () => {
   it("de la Dueña trae su clienta, el sitio con su editor y última edición, y la primera foto que usa", async () => {
-    const sitio = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
-    const idDeLaFoto = sitio.hero.escenas[0]!.imagen as number;
+    const sitio = await sitioDeSabrina();
+    const portada = sitio.secciones?.find((seccion) => seccion.blockType === "sabrinaHero");
+    const idDeLaFoto = portada?.blockType === "sabrinaHero" ? (portada.escenas?.[0]?.imagen as number) : -1;
     const foto = await payload.findByID({ collection: "medios", id: idDeLaFoto, depth: 0, overrideAccess: true });
 
     const resumen = await resumenDeLaClienta(await peticionDe(duenaDeSabrina));
 
     expect(resumen?.clienta).toEqual({ id: sabrina.id, nombre: sabrina.nombre, activa: true, dominio: "sabrinabaez.com" });
     expect(resumen?.sitio).toEqual({
-      ruta: "/admin/globals/sitio-sabrina",
+      ruta: `/admin/collections/sitios/${sitio.id}`,
       actualizado: sitio.updatedAt,
       foto: { url: `/api/medios/file/${foto.filename}`, texto: foto.textoAlternativo },
     });
@@ -203,7 +217,7 @@ describe("resumenDeLaClienta", () => {
 
     const resumen = await resumenDeLaClienta(await peticionDe(sinFotos));
 
-    expect(resumen?.sitio?.ruta).toBe("/admin/globals/sitio-sabrina");
+    expect(resumen?.sitio?.ruta).toBe(`/admin/collections/sitios/${(await sitioDeSabrina()).id}`);
     expect(resumen?.sitio?.foto).toBeNull();
   });
 
@@ -360,7 +374,7 @@ describe("ResumenDeLaClienta", () => {
       expect.arrayContaining(["Tu sitio está funcionando", "Editar mi sitio", "Ver sitio", "¿Qué querés hacer?", "Subir fotos"]),
     );
     expect(textos.some((texto) => texto.startsWith("Última edición: "))).toBe(true);
-    expect(hayEnlace(arbol, "/admin/globals/sitio-sabrina")).toBe(true);
+    expect(hayEnlace(arbol, `/admin/collections/sitios/${(await sitioDeSabrina()).id}`)).toBe(true);
     expect(hayEnlace(arbol, "/admin/fotos-y-videos")).toBe(true);
     const verSitio = arbol.find((elemento) => elemento.type === "a" && elemento.props["href"] === "https://sabrinabaez.com");
     expect(verSitio?.props["target"]).toBe("_blank");
@@ -389,7 +403,7 @@ describe("ResumenDeLaClienta", () => {
     expect(textos).not.toContain("Editar mi sitio");
     expect(textos).not.toContain("Ver sitio");
     expect(textos.some((texto) => texto.startsWith("Última edición: "))).toBe(false);
-    expect(hayEnlace(arbol, "/admin/globals/sitio-sabrina")).toBe(false);
+    expect(hayEnlace(arbol, `/admin/collections/sitios/${(await sitioDeSabrina()).id}`)).toBe(false);
     // Lo que sí puede usar sigue estando.
     expect(textos).toContain("Subir fotos");
   });
@@ -401,7 +415,7 @@ describe("ResumenDeLaClienta", () => {
 
     expect(textos.some((texto) => texto.startsWith("Última edición: "))).toBe(true);
     expect(textos).not.toContain("Editar mi sitio");
-    expect(hayEnlace(arbol, "/admin/globals/sitio-sabrina")).toBe(false);
+    expect(hayEnlace(arbol, `/admin/collections/sitios/${(await sitioDeSabrina()).id}`)).toBe(false);
   });
 
   it("sin fotos.subir no ofrece «Subir fotos»", async () => {

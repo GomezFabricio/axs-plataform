@@ -3,13 +3,15 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { archivosDelEspacio } from "@/panel/datos/archivosDelEspacio";
 import type { ArchivoDeLaBiblioteca } from "@/panel/datos/archivosDelEspacio";
 import { seedSabrina } from "@/seed/sabrina";
-import type { Clienta } from "@/payload-types";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
+import type { Clienta, Sitio } from "@/payload-types";
 import {
   crearAdministradorAxs,
   crearClienta,
   crearDuena,
   crearPerfil,
   crearPersona,
+  crearSitio,
   obtenerPayloadDeTest,
   peticionDe,
   subirMedio,
@@ -48,10 +50,46 @@ async function creadoEl(coleccion: "medios" | "videos", id: number, fecha: strin
   await payload.update({ collection: coleccion, id, data: { createdAt: fecha }, overrideAccess: true });
 }
 
+/** El sitio sembrado de Sabrina, tal como se publicó (`depth: 0`). */
+async function sitioDeSabrina(): Promise<Sitio> {
+  const { docs } = await payload.find({
+    collection: "sitios",
+    where: { clienta: { equals: sabrina.id } },
+    depth: 0,
+    limit: 1,
+    overrideAccess: true,
+  });
+  return docs[0]!;
+}
+
+/** La foto de la primera escena de la portada de un sitio, tal como se guardó. */
+function fotoDeLaPortada(sitio: Sitio): number {
+  const portada = sitio.secciones?.find((seccion) => seccion.blockType === "sabrinaHero");
+  const foto = portada?.blockType === "sabrinaHero" ? portada.escenas?.[0]?.imagen : undefined;
+  if (typeof foto !== "number") throw new Error("El sitio no tiene la foto de la portada");
+  return foto;
+}
+
 /** Lo que el sitio sembrado de Sabrina usa: la foto de la primera portada y el video del primer reel. */
 async function archivosEnUsoDelSitio(): Promise<{ foto: number; video: number }> {
-  const sitio = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
-  return { foto: sitio.hero.escenas[0]!.imagen as number, video: sitio.reels!.reels![0]!.video as number };
+  const sitio = await sitioDeSabrina();
+  const reels = sitio.secciones?.find((seccion) => seccion.blockType === "sabrinaReels");
+  const video = reels?.blockType === "sabrinaReels" ? reels.reels?.[0]?.video : undefined;
+  if (typeof video !== "number") throw new Error("El sitio de Sabrina no tiene un video en los reels");
+  return { foto: fotoDeLaPortada(sitio), video };
+}
+
+/** Guarda un borrador sin publicar nada. */
+async function guardarBorrador(sitio: Pick<Sitio, "id">, data: Record<string, unknown>): Promise<void> {
+  await payload.update({
+    collection: "sitios",
+    id: sitio.id,
+    data: data as never,
+    draft: true,
+    depth: 0,
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
+  });
 }
 
 describe("archivosDelEspacio", () => {
@@ -77,6 +115,42 @@ describe("archivosDelEspacio", () => {
     expect(lista[1]!.url).toMatch(/^\/api\/videos\/file\//);
     expect(lista.find((archivo) => claveDe(archivo) === claveDe({ coleccion: "medios", id: foto }))?.enUso).toContain("Portada");
     expect(lista.find((archivo) => claveDe(archivo) === claveDe({ coleccion: "videos", id: video }))?.enUso).toContain("Reels");
+  });
+
+  it("una foto que usa el último borrador dice en uso en la sección que la usa", async () => {
+    const clienta = await crearClienta();
+    const sitio = await crearSitio(clienta);
+    const delBorrador = await subirMedio(clienta, "Foto solo en el borrador");
+    const portada = sitio.secciones?.find((seccion) => seccion.blockType === "sabrinaHero");
+    if (portada?.blockType !== "sabrinaHero") throw new Error("El sitio de prueba no tiene portada");
+    // La portada del borrador usa la foto nueva; lo publicado sigue con la anterior.
+    const escenas = (portada.escenas ?? []).map((escena, indice) => (indice === 0 ? { ...escena, imagen: delBorrador.id } : escena));
+    await guardarBorrador(sitio, { secciones: (sitio.secciones ?? []).map((seccion) => (seccion === portada ? { ...portada, escenas } : seccion)) });
+    const duena = await crearDuena(clienta);
+
+    const archivos = await archivosDelEspacio(await peticionDe(duena));
+
+    expect(archivos!.find((archivo) => claveDe(archivo) === claveDe({ coleccion: "medios", id: delBorrador.id }))?.enUso).toEqual(["Portada"]);
+  });
+
+  it("la imagen de los buscadores dice en uso en Buscadores", async () => {
+    const clienta = await crearClienta();
+    const alCompartir = await subirMedio(clienta, "Imagen al compartir");
+    await crearSitio(clienta, { datos: { seo: { titulo: "Sitio de prueba", descripcion: "Un sitio de prueba.", imagen: alCompartir.id } } });
+    const duena = await crearDuena(clienta);
+
+    const archivos = await archivosDelEspacio(await peticionDe(duena));
+
+    expect(archivos!.find((archivo) => claveDe(archivo) === claveDe({ coleccion: "medios", id: alCompartir.id }))?.enUso).toEqual(["Buscadores"]);
+  });
+
+  it("un video de un reel dice en uso en Reels", async () => {
+    const { video } = await archivosEnUsoDelSitio();
+    const duena = await crearDuena(sabrina);
+
+    const archivos = await archivosDelEspacio(await peticionDe(duena));
+
+    expect(archivos!.find((archivo) => claveDe(archivo) === claveDe({ coleccion: "videos", id: video }))?.enUso).toEqual(["Reels"]);
   });
 
   it("no lista lo de otra clienta aunque quien mira sea de Axs", async () => {

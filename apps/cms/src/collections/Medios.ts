@@ -60,10 +60,10 @@ export const Medios: CollectionConfig = {
       rechazarTextoVacioAlReemplazar("textoAlternativo", "El texto alternativo no puede quedar vacío."),
     ],
     beforeDelete: [
-      // Una foto usada en el sitio no se borra. El sitio guarda sus fotos en campos `imagen`
-      // (las portadas de los reels incluidas).
+      // Una foto usada en un sitio no se borra, en lo publicado ni en el último borrador (las
+      // portadas de los reels y la imagen del SEO incluidas).
       impedirBorrarArchivoEnUso(
-        "imagen",
+        "medios",
         "Esta foto está en uso en el sitio. Primero hay que reemplazarla en el contenido.",
       ),
     ],

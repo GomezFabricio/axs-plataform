@@ -7,7 +7,7 @@ import { PermisoDenegado, ReglaIncumplida } from "../permisos/errores";
 import { puede, puedeAdministrar } from "../permisos/motor";
 import { debeCambiarSuClave, personaDe, resolverPersona } from "../permisos/persona";
 import type { Persona } from "../permisos/tipos";
-import { LARGO_MINIMO_DE_CLAVE, aplicarClaveProvisoria, coincideConLaHuella } from "./claveProvisoria";
+import { MENSAJE_CLAVE_CORTA, aplicarClaveProvisoria, claveDemasiadoCorta, coincideConLaHuella } from "./claveProvisoria";
 import { MENSAJE_PROVISORIA_VENCIDA, provisoriaVencida } from "./reglasDeClaves";
 
 /**
@@ -133,10 +133,7 @@ export const elegirClaveNueva: Endpoint = {
     const cuerpo = CUERPO_DE_CLAVE_NUEVA.safeParse(await cuerpoDe(req));
     if (!cuerpo.success) throw new ReglaIncumplida("Falta la contraseña nueva.");
     const { clave } = cuerpo.data;
-    // Caracteres, no unidades de texto: un emoji cuenta uno.
-    if (Array.from(clave).length < LARGO_MINIMO_DE_CLAVE) {
-      throw new ReglaIncumplida(`La contraseña nueva tiene que tener al menos ${LARGO_MINIMO_DE_CLAVE} caracteres.`);
-    }
+    if (claveDemasiadoCorta(clave)) throw new ReglaIncumplida(MENSAJE_CLAVE_CORTA);
     if (coincideConLaHuella(clave, fila.huellaDeClaveProvisoria, req.payload.secret)) {
       throw new ReglaIncumplida("La contraseña nueva tiene que ser distinta de la provisoria.");
     }

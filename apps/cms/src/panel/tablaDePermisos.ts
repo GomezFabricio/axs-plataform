@@ -8,12 +8,13 @@ import type { TipoDePersona } from "../permisos/tipos";
  * la dibuja un componente de cliente.
  */
 
-export type ColumnaDePermiso = "ver" | "crear" | "editar" | "borrar" | "asignar";
+export type ColumnaDePermiso = "ver" | "crear" | "editar" | "publicar" | "borrar" | "asignar";
 
 export const COLUMNAS: readonly { columna: ColumnaDePermiso; etiqueta: string }[] = [
   { columna: "ver", etiqueta: "Ver" },
   { columna: "crear", etiqueta: "Crear" },
   { columna: "editar", etiqueta: "Editar" },
+  { columna: "publicar", etiqueta: "Publicar" },
   { columna: "borrar", etiqueta: "Borrar" },
   { columna: "asignar", etiqueta: "Asignar" },
 ];
@@ -49,6 +50,7 @@ const COLUMNA_DE_LA_ACCION: Readonly<Record<string, ColumnaDePermiso>> = {
   crear: "crear",
   subir: "crear",
   editar: "editar",
+  publicar: "publicar",
   borrar: "borrar",
   asignarPerfiles: "asignar",
 };

@@ -7,13 +7,13 @@ export function Marcas({ marcas }: { marcas: SeccionMarcas }) {
       style={{
         position: "relative",
         padding: "clamp(64px,9vw,110px) clamp(20px,5vw,64px)",
-        background: "#FBF4F2",
-        borderTop: "1px solid #F2E7E2",
-        borderBottom: "1px solid #F2E7E2",
+        background: "var(--fondo-alterno)",
+        borderTop: "1px solid var(--franja-borde)",
+        borderBottom: "1px solid var(--franja-borde)",
       }}
     >
       <Reveal style={{ maxWidth: 1100, margin: "0 auto", textAlign: "center" }}>
-        <p style={{ fontSize: 14, color: "var(--marron)", margin: "0 0 clamp(28px,4vw,44px)", letterSpacing: ".01em" }}>
+        <p style={{ fontSize: 14, color: "var(--texto-secundario)", margin: "0 0 clamp(28px,4vw,44px)", letterSpacing: ".01em" }}>
           {marcas.copete}
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "clamp(28px,5vw,64px)", alignItems: "center", justifyContent: "center" }}>
@@ -21,7 +21,7 @@ export function Marcas({ marcas }: { marcas: SeccionMarcas }) {
             <span
               key={i}
               className="serif"
-              style={{ fontSize: "clamp(22px,2.6vw,30px)", color: "var(--marron-claro)", opacity: 0.75 }}
+              style={{ fontSize: "clamp(22px,2.6vw,30px)", color: "var(--texto-tenue)", opacity: 0.75 }}
             >
               {marca}
             </span>

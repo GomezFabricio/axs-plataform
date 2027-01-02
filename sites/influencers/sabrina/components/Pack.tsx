@@ -8,7 +8,7 @@ export function Pack({ pack }: { pack: SeccionPack }) {
       style={{
         position: "relative",
         padding: "clamp(80px,12vw,150px) clamp(20px,5vw,64px)",
-        background: "linear-gradient(180deg,#FCF9F8 0%,#FBF4F2 100%)",
+        background: "linear-gradient(180deg,var(--fondo) 0%,var(--fondo-alterno) 100%)",
       }}
     >
       <div
@@ -26,7 +26,7 @@ export function Pack({ pack }: { pack: SeccionPack }) {
             style={{
               position: "relative",
               borderRadius: "var(--radio-lg)",
-              background: "linear-gradient(160deg,#F6E7DE 0%,#FBEFE9 100%)",
+              background: "linear-gradient(160deg,var(--pack-foto-inicio) 0%,var(--pack-foto-fin) 100%)",
               overflow: "hidden",
               boxShadow: "var(--sombra-figura)",
             }}
@@ -35,7 +35,7 @@ export function Pack({ pack }: { pack: SeccionPack }) {
             <img
               src={pack.imagen.url}
               alt={pack.imagen.textoAlternativo}
-              style={{ width: "100%", height: "auto", filter: "drop-shadow(0 16px 22px rgba(110,75,58,.16))" }}
+              style={{ width: "100%", height: "auto", filter: "drop-shadow(var(--sombra-foto-pack))" }}
             />
           </div>
         </Reveal>
@@ -54,7 +54,7 @@ export function Pack({ pack }: { pack: SeccionPack }) {
           >
             {pack.titulo}
           </h2>
-          <p style={{ margin: "0 0 30px", fontSize: "clamp(16px,1.5vw,18px)", lineHeight: 1.7, color: "var(--marron)", maxWidth: 480 }}>
+          <p style={{ margin: "0 0 30px", fontSize: "clamp(16px,1.5vw,18px)", lineHeight: 1.7, color: "var(--texto-secundario)", maxWidth: 480 }}>
             {pack.descripcion}
           </p>
           <div
@@ -68,7 +68,7 @@ export function Pack({ pack }: { pack: SeccionPack }) {
             {pack.incluye.map((item, i) => (
               <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                 <Icono nombre="check" size={20} style={{ marginTop: 2 }} />
-                <span style={{ fontSize: 15.5, lineHeight: 1.5, color: "#3A2E27" }}>{item}</span>
+                <span style={{ fontSize: 15.5, lineHeight: 1.5, color: "var(--texto-de-tarjeta)" }}>{item}</span>
               </div>
             ))}
           </div>

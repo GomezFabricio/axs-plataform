@@ -8,7 +8,7 @@ export function Proposito({ proposito }: { proposito: SeccionProposito }) {
       style={{
         position: "relative",
         padding: "clamp(70px,10vw,140px) clamp(20px,5vw,64px)",
-        background: "linear-gradient(180deg,#FBEFF0 0%,#FCEDED 100%)",
+        background: "linear-gradient(180deg,var(--fondo-proposito) 0%,var(--fondo-tenido) 100%)",
       }}
     >
       <Reveal style={{ maxWidth: 980, margin: "0 auto", textAlign: "center" }}>

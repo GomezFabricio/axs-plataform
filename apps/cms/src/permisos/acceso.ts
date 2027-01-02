@@ -62,6 +62,31 @@ export function regla(permiso: ClavePermiso, opciones: OpcionesDeRegla = {}): Ac
   };
 }
 
+/**
+ * La regla de `base` que, cuando `cuando` lo dice, pide además el permiso `extra` (el mismo filtro por
+ * clientas, con las mismas opciones). Si alguna de las dos da `false`, `false`; si las dos dan un filtro, los
+ * dos unidos con `and`; si una pasa sin restricción, queda la otra. Sin la condición, vale solo la base. La
+ * usa `update` de `sitios`: guardar como publicado pide `sitio.publicar` además de `sitio.editar`.
+ */
+export function reglaConPermisoExtra(
+  base: ClavePermiso,
+  extra: ClavePermiso,
+  cuando: (args: Parameters<Access>[0]) => boolean,
+  opciones: OpcionesDeRegla = {},
+): Access {
+  const reglaBase = regla(base, opciones);
+  const reglaExtra = regla(extra, opciones);
+  return async (args) => {
+    const delPermisoBase = await reglaBase(args);
+    if (delPermisoBase === false || !cuando(args)) return delPermisoBase;
+    const delPermisoExtra = await reglaExtra(args);
+    if (delPermisoExtra === false) return false;
+    if (delPermisoBase === true) return delPermisoExtra;
+    if (delPermisoExtra === true) return delPermisoBase;
+    return { and: [delPermisoBase, delPermisoExtra] };
+  };
+}
+
 /** Acceso de campo: solo quien tiene el permiso. */
 export function reglaDeCampo(permiso: ClavePermiso): FieldAccess {
   return async ({ req }) => puede(await resolverPersona(req), permiso);

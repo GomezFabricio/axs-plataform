@@ -16,6 +16,13 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
 /** Las migraciones de este cambio. */
 const MIGRACIONES_DEL_CAMBIO = migracionesEntre("_panel_personas", "_parametros");
 
+/**
+ * Las dos migraciones del permiso `sitio.publicar`, que vinieron después. Revertir `parametros` rearma el tipo de
+ * los permisos sin los valores de después, y falla si algún perfil guarda uno: en una reversión de verdad se
+ * deshacen primero las más nuevas, y este test lo hace igual.
+ */
+const MIGRACIONES_POSTERIORES_DEL_TIPO = migracionesEntre("_permiso_sitio_publicar", "_datos_sitio_publicar");
+
 /** Una migración de este cambio, por el final de su nombre. */
 function migracionDelCambio(sufijo: string) {
   return migracionDelTramo(MIGRACIONES_DEL_CAMBIO, sufijo);
@@ -190,6 +197,7 @@ describe("global de parámetros", () => {
     const perfil = await crearPerfil({ tipo: "axs", permisos: ["parametros.ver", "fotos.ver"] });
     expect(await filasConClavesDeParametros()).toBe(1);
 
+    for (const posterior of [...MIGRACIONES_POSTERIORES_DEL_TIPO].reverse()) await posterior.down(argumentos);
     await migracion.down(argumentos);
     try {
       expect(await existeLaTablaDeParametros()).toBe(false);
@@ -199,6 +207,7 @@ describe("global de parámetros", () => {
       expect(await clavesDeParametrosEnElTipo()).toEqual([]);
     } finally {
       await migracion.up(argumentos);
+      for (const posterior of MIGRACIONES_POSTERIORES_DEL_TIPO) await posterior.up(argumentos);
     }
 
     expect(await existeLaTablaDeParametros()).toBe(true);

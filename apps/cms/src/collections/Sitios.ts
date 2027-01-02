@@ -1,0 +1,205 @@
+import type { CollectionBeforeChangeHook, CollectionConfig, Field } from "payload";
+import {
+  CLAVES_DE_MOLDE,
+  MOLDES,
+  TIPOS_DE_SECCION,
+  type ClaveMolde,
+  type TipoDeSeccion,
+} from "@axs/cms-client";
+import { filtroDelEspacio } from "../panel/filtroDelEspacio";
+import { ocultarSinPermiso, regla, reglaConPermisoExtra, reglaDeCampo } from "../permisos/acceso";
+import { PermisoDenegado, ReglaIncumplida } from "../permisos/errores";
+import { puede } from "../permisos/motor";
+import { idDeRelacion, resolverPersona } from "../permisos/persona";
+import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
+import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
+import { anotarEfecto, exigirPermisoDePublicar, rechazarDespublicarSinPedirlo } from "../secciones/publicacion";
+import {
+  archivosDeLaClientaDelSitio,
+  rechazarDatosMalFormados,
+  reglasDeCadaGuardado,
+  reglasDePublicacion,
+} from "../secciones/reglas/hooks";
+
+/**
+ * El contenido de un sitio: un documento por cliente, con una lista ordenada de secciones, los
+ * ajustes del sitio, borrador, versiones y publicación (diseño de la biblioteca de secciones,
+ * secciones 5 y 9). Reemplaza al global `sitio-sabrina`, que convive con esta colección hasta que
+ * el sitio de Sabrina pase al contrato nuevo.
+ *
+ * Acceso (sección 11 del diseño):
+ * - Leer y editar piden `sitio.ver` y `sitio.editar` y que el cliente del sitio sea de la persona. Lo
+ *   mismo vale para los borradores y para las versiones (`readVersions`, por `version.clienta`): sin
+ *   regla propia, Payload deja leerlas a cualquiera con sesión.
+ * - Crear y borrar un sitio, y fijar o cambiar su `molde` o su `clienta`, es trabajo de Axs
+ *   (permisos de plataforma, que piden alcance `todas`).
+ * - Publicar pide además `sitio.publicar`, en los tres caminos (sección 9 del diseño): la regla de acceso lo
+ *   pide cuando el guardado trae `_status: "published"` (guardar como publicado y restaurar una versión
+ *   publicada) y `exigirPermisoDePublicar` lo pide en todos, también en el `PATCH` sin `draft=true`, que la
+ *   regla no distingue de un borrador. Bajar el sitio pide `clientas.editar` y solo se hace pidiéndolo.
+ */
+
+const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = { sabrina: "Sabrina" };
+
+const MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE = "Solo Axs cambia el molde o el cliente de un sitio.";
+
+const MENSAJE_SOLO_PUBLICADO =
+  "El cliente y el molde de un sitio solo se cambian al guardarlo publicado, no como borrador.";
+
+/**
+ * Los tipos de sección que el panel le ofrece a un sitio: los de su molde, en el orden del catálogo.
+ * Lo usa el panel para decidir qué se ofrece, y Payload lo hace cumplir también al guardar algo que
+ * no es un borrador (`validateBlocksFilterOptions`, con su mensaje `invalidBlock`); un borrador no
+ * pasa por esa validación, así que la regla 1 de la tarea 6 es la barrera que cubre los borradores.
+ * Sin un molde que exista no se ofrece nada.
+ */
+function tiposDelMolde(molde: unknown): TipoDeSeccion[] {
+  if (typeof molde !== "string" || !Object.hasOwn(MOLDES, molde)) return [];
+  const tipos = MOLDES[molde as ClaveMolde].tipos;
+  return TIPOS_DE_SECCION.filter((tipo) => Object.hasOwn(tipos, tipo));
+}
+
+/**
+ * Cambiar el cliente o el molde de un sitio es solo de Axs (`clientas.editar`, de plataforma). El
+ * acceso de campo ya lo impide por HTTP, pero no corre con `overrideAccess: true`: esta es la
+ * segunda barrera, y se decide comparando lo que llega con el documento guardado (`originalDoc`),
+ * nunca por las claves que trae el pedido. El actor de sistema (la carga inicial y la copia del
+ * contenido) no necesita una excepción propia: el motor lo resuelve, por referencia, como una persona de
+ * Axs con todos los permisos (`PERSONA_DE_SISTEMA`), y `puede` lo deja pasar.
+ *
+ * Además, el cliente y el molde solo cambian en un guardado que escribe la fila publicada: si cambiaran
+ * en un borrador, esa fila seguiría siendo del cliente de origen y el último borrador del de destino, y
+ * el sitio tendría dos dueños a la vez. Es un borrador:
+ * - un guardado con `data._status === "draft"` (Payload lo deja así en todo `update` con `draft=true`,
+ *   `collections/operations/utilities/update.js:41-43`);
+ * - una restauración con `draft=true`. Ahí `data` trae el `_status` de la versión que se restaura, que puede
+ *   ser `published`, y Payload fuerza `draft` recién después de los hooks (`restoreVersion.js:240`), sin
+ *   escribir la fila publicada. El hook la reconoce por `req.context.isRestoringVersion` (que Payload fija
+ *   antes de los hooks, `:162`) y por `req.query.draft`, que es lo que lee el endpoint (`parseParams`). La
+ *   API local de `restoreVersion` no tiene `draft`: siempre escribe la fila publicada y queda permitida.
+ * Una restauración que publica sí puede cambiar el cliente: escribe la fila y la versión nuevas con el mismo
+ * dueño. La tarea 7 puede cambiar esta comprobación por el efecto de la operación.
+ */
+export const soloAxsCambiaMoldeYClienta: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== "update") return data;
+  const cambiaLaClienta =
+    data["clienta"] !== undefined && idDeRelacion(data["clienta"]) !== idDeRelacion(originalDoc?.["clienta"]);
+  const cambiaElMolde = data["molde"] !== undefined && data["molde"] !== originalDoc?.["molde"];
+  if (!cambiaLaClienta && !cambiaElMolde) return data;
+  if (!puede(await resolverPersona(req), "clientas.editar")) {
+    throw new PermisoDenegado(MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE);
+  }
+  const restauraComoBorrador = req.context?.["isRestoringVersion"] === true && String(req.query?.["draft"]) === "true";
+  if (data["_status"] === "draft" || restauraComoBorrador) throw new ReglaIncumplida(MENSAJE_SOLO_PUBLICADO);
+  return data;
+};
+
+const CAMPOS: Field[] = [
+  {
+    name: "clienta",
+    type: "relationship",
+    relationTo: "clientas",
+    label: "Cliente",
+    required: true,
+    // Un sitio por cliente.
+    unique: true,
+    access: {
+      create: reglaDeCampo("clientas.crear"),
+      update: reglaDeCampo("clientas.editar"),
+    },
+    admin: { description: "El cliente dueño de este sitio. Lo fija Axs." },
+  },
+  {
+    name: "molde",
+    type: "select",
+    label: "Molde",
+    required: true,
+    options: CLAVES_DE_MOLDE.map((clave) => ({ label: ETIQUETAS_DE_MOLDE[clave], value: clave })),
+    access: {
+      create: reglaDeCampo("clientas.crear"),
+      update: reglaDeCampo("clientas.editar"),
+    },
+    admin: { description: "Qué secciones, diseños y colores puede usar este sitio. Lo fija Axs." },
+  },
+  ...CAMPOS_DE_AJUSTES,
+  {
+    name: "secciones",
+    type: "blocks",
+    label: "Secciones",
+    labels: { singular: "Sección", plural: "Secciones" },
+    // Las definiciones viven en `config.blocks` (`payload.config.ts`); el campo las nombra.
+    blocks: [],
+    blockReferences: [...SLUGS_DE_BLOQUE],
+    filterOptions: ({ data }) => tiposDelMolde((data as Record<string, unknown> | undefined)?.["molde"]),
+    admin: { description: "En el orden en que se ven en el sitio. Arrastrá una sección para cambiarla de lugar." },
+  },
+];
+
+export const Sitios: CollectionConfig = {
+  slug: "sitios",
+  // Sin bloqueo de documentos en ninguna colección ni global: así Payload no registra
+  // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
+  // las clientas (lo fija reglas-de-aislamiento.test.ts).
+  lockDocuments: false,
+  // Sin edición ni borrado en lote (D14 del panel por espacios): las acciones en lote del panel arman
+  // su `where` sin el filtro del espacio y actuarían sobre todos los clientes que la persona ve. Payload
+  // las apaga en la lista y responde 403 a todo lote sin `overrideAccess`.
+  disableBulkEdit: true,
+  disableBulkDelete: true,
+  // Un cliente tiene un solo sitio (`unique`): un duplicado nunca podría guardarse.
+  disableDuplicate: true,
+  labels: { singular: "Sitio", plural: "Sitios" },
+  admin: {
+    useAsTitle: "nombre",
+    group: "Contenido del sitio",
+    hidden: ocultarSinPermiso("sitio.ver"),
+    // Solo presentación (DP14 del panel): el acceso lo deciden las reglas de `access`.
+    baseFilter: filtroDelEspacio("clienta"),
+  },
+  // Borrador, versiones y publicación. Sin guardado automático: la clienta guarda cuando quiere.
+  // Las versiones por documento son las que trae Payload (100).
+  versions: { drafts: { autosave: false } },
+  access: {
+    read: regla("sitio.ver", { campoClienta: "clienta" }),
+    // Las versiones se filtran por la clienta de la versión: sin esta regla, `executeAccess` deja
+    // pasar a cualquiera con sesión y una persona de otro cliente leería los borradores.
+    readVersions: regla("sitio.ver", { campoClienta: "version.clienta" }),
+    create: regla("clientas.crear"),
+    // Guardar como publicado y restaurar una versión publicada (Payload le pasa a `update` el estado que escribe,
+    // `restoreVersion.js:63-83`) piden además `sitio.publicar`; el `PATCH` sin `draft=true` lo frena el hook.
+    update: reglaConPermisoExtra("sitio.editar", "sitio.publicar", ({ data }) => data?.["_status"] === "published", {
+      campoClienta: "clienta",
+    }),
+    delete: regla("clientas.borrar"),
+  },
+  hooks: {
+    // Anota qué hace la operación sobre lo publicado (publica, despublica o ninguno) para los hooks de
+    // `beforeChange`; es el primero y corre también con `overrideAccess: true` (DP8).
+    //
+    // Después, la forma de lo que llegó (`rechazarDatosMalFormados`): Payload se cae con un 500 en los hooks de
+    // sus campos si un grupo es `null`, y esos corren antes que `beforeChange`.
+    beforeOperation: [anotarEfecto, rechazarDatosMalFormados],
+    // Primero, quién puede publicar o bajar el sitio (`exigirPermisoDePublicar`, DP9) y lo que bajaría el sitio sin
+    // que nadie lo pida (`rechazarDespublicarSinPedirlo`): los dos leen el efecto anotado y van en `beforeChange`, y no
+    // antes, porque ahí corren después de la regla de acceso y un mensaje que depende del estado del sitio no le
+    // llega a quien no puede tocarlo. Corren también con `overrideAccess: true`, y `exigirPermisoDePublicar` es la
+    // única barrera del `PATCH` sin `draft=true`.
+    //
+    // Después, quién puede cambiar el cliente y el molde, y recién después lo que protege el dato (tarea 6:
+    // vale para todos y también en un borrador). Al revés, quien no puede cambiar el cliente recibiría
+    // el error de sus archivos (que ya no son de ese cliente) en lugar del 403, y un cambio de cliente
+    // en un borrador, el error de los archivos en lugar del suyo.
+    //
+    // `reglasDePublicacion` va justo después de las que protegen el dato: es una función pura y el hook de
+    // archivos lee la base. Solo corre cuando la operación publica.
+    beforeChange: [
+      exigirPermisoDePublicar,
+      rechazarDespublicarSinPedirlo,
+      soloAxsCambiaMoldeYClienta,
+      reglasDeCadaGuardado,
+      reglasDePublicacion,
+      archivosDeLaClientaDelSitio,
+    ],
+  },
+  fields: CAMPOS,
+};

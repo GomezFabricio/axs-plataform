@@ -5,9 +5,10 @@ import type {
   PayloadRequest,
 } from "payload";
 import { esActorDeSistema } from "../permisos/actorDeSistema";
-import { PermisoDenegado } from "../permisos/errores";
+import { PermisoDenegado, ReglaIncumplida } from "../permisos/errores";
 import { debeCambiarSuClave } from "../permisos/persona";
 import { CAMPOS_DE_CLAVE_PROVISORIA } from "./campos";
+import { MENSAJE_CLAVE_CORTA, claveDemasiadoCorta } from "./claveProvisoria";
 
 /**
  * Lo que hace cumplir la marca de elegir una contraseña nueva (diseño del panel por espacios,
@@ -80,6 +81,23 @@ export const soltarLaProvisoriaAlCambiarLaClave: CollectionBeforeChangeHook = ({
 export const soloElegirLaClaveNueva: CollectionBeforeOperationHook = async ({ operation, req }) => {
   if (operation === "refresh" && (await debeCambiarSuClave(req))) {
     throw new PermisoDenegado("Primero tenés que elegir tu contraseña nueva.");
+  }
+};
+
+/**
+ * El mínimo de la contraseña vale por todos los caminos (DP29 del plan de la biblioteca de
+ * secciones; D18 del panel): la cuenta propia y «Cambiar contraseña» de la ficha (`update`), el alta
+ * y el primer registro (`create`, por donde pasa `registerFirstUser`) y restablecer por token
+ * (`resetPassword`). Vale para toda persona y también para el actor de sistema: la provisoria más
+ * corta tiene 12 caracteres. Va en `beforeOperation`, antes de la regla de acceso y de cualquier
+ * otro hook de la colección, así que un rechazo no deja nada a medio hacer. Sin contraseña en el
+ * dato (editar otros campos) no hace nada; una que no sea texto la rechaza la validación de Payload.
+ */
+export const exigirLargoMinimoDeClave: CollectionBeforeOperationHook = ({ args, operation }) => {
+  if (operation !== "create" && operation !== "update" && operation !== "resetPassword") return;
+  const clave = (args as { data?: Record<string, unknown> }).data?.["password"];
+  if (typeof clave === "string" && clave !== "" && claveDemasiadoCorta(clave)) {
+    throw new ReglaIncumplida(MENSAJE_CLAVE_CORTA);
   }
 };
 

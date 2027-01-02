@@ -17,4 +17,13 @@ export const PERMISOS_SITIO = [
     requiere: ["sitio.ver", "fotos.ver", "videos.ver"],
     reservado: false,
   },
+  {
+    clave: "sitio.publicar",
+    etiqueta: "Publicar el sitio",
+    descripcion:
+      "Hacer que los cambios del sitio los vea el público. Sin este permiso los cambios se guardan como borrador. Bajar el sitio entero no entra acá: lo hace Axs.",
+    nivel: "clienta",
+    requiere: ["sitio.editar"],
+    reservado: false,
+  },
 ] as const satisfies readonly Permiso[];

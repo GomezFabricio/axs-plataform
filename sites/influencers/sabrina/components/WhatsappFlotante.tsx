@@ -17,15 +17,15 @@ export function WhatsappFlotante({ waLink }: { waLink: string }) {
         height: 58,
         borderRadius: "50%",
         background: "var(--acento)",
-        color: "#fff",
+        color: "var(--texto-sobre-acento)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         textDecoration: "none",
-        boxShadow: "0 16px 34px -10px rgba(217,139,160,.9)",
+        boxShadow: "var(--sombra-boton-flotante)",
       }}
     >
-      <Icono nombre="whatsapp-logo" peso="fill" size={28} color="#fff" />
+      <Icono nombre="whatsapp-logo" peso="fill" size={28} color="var(--texto-sobre-acento)" />
     </a>
   );
 }
