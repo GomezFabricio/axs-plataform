@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { ClaveEstilo } from "@axs/cms-client";
+import { MENOS_MOVIMIENTO } from "./consultas";
 import { ESTILO_POR_OMISION, seMueveSegun } from "./seMueveSegun";
 
 /**
@@ -9,10 +10,11 @@ import { ESTILO_POR_OMISION, seMueveSegun } from "./seMueveSegun";
  * el estilo de animación que eligió la clienta (`sin-animacion` se comporta como quien pidió menos movimiento) y lo
  * que le pide el dispositivo. Ninguna otra parte del paquete ni de un sitio le pregunta al dispositivo: toda
  * sección, y todo componente de un sitio, usa `useSeMueve`. La CSS hace lo mismo con
- * `@media (prefers-reduced-motion: reduce)` y `[data-movimiento="sin-animacion"]` (cada sitio dice sus reglas).
+ * `@media MENOS_MOVIMIENTO` y `[data-movimiento="sin-animacion"]` (cada sitio dice sus reglas).
  */
 
-const MENOS_MOVIMIENTO = "(prefers-reduced-motion: reduce)";
+// Las consultas viven en `consultas.ts`, sin `"use client"`, para que una sección de servidor las pueda escribir en su hoja.
+export { CON_MOVIMIENTO, MENOS_MOVIMIENTO } from "./consultas";
 
 export const ContextoDeMovimiento = createContext<ClaveEstilo>(ESTILO_POR_OMISION);
 

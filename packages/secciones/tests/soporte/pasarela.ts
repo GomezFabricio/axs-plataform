@@ -1,4 +1,4 @@
-import type { SeccionDePasarelaDeProductos } from "@axs/cms-client";
+import { TEXTOS_DE_PARTIDA_DE_LA_PASARELA, type SeccionDePasarelaDeProductos } from "@axs/cms-client";
 import { seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
 import type { ManifiestoDeLujo, MaterialDePasarela } from "../../src/lujo";
 
@@ -31,10 +31,11 @@ export function seccionDePasarela(cambios: Partial<SeccionDePasarelaDeProductos>
     variante: "escenario",
     titulo: "Cinco de la vitrina",
     nota: null,
+    bajada: null,
     diapositivas: structuredClone(DIAPOSITIVAS_DE_PRUEBA),
     accion: { tipo: "whatsapp", mensaje: null },
     mensajeDeConsulta: "Hola, ¿tienen {producto} en {presentacion}?",
-    textos: { consultar: "Consultar", anterior: "Ver el anterior", siguiente: "Ver el siguiente" },
+    textos: { consultar: "Consultar", anterior: "Ver el anterior", siguiente: "Ver el siguiente", ...TEXTOS_DE_PARTIDA_DE_LA_PASARELA },
     ...cambios,
   };
 }

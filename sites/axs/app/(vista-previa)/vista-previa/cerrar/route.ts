@@ -1,0 +1,16 @@
+import { redirect } from "next/navigation";
+import { RUTA_DE_LA_VISTA_PREVIA_QUE_NO_ESTA, apagarLaVistaPrevia } from "@/lib/vistaPrevia";
+
+// Copiado de `sites/perfumerias/decants/app/(vista-previa)/vista-previa/cerrar/route.ts` (D23, D57).
+
+/**
+ * GET /vista-previa/cerrar
+ *
+ * A donde lleva la pestaña cuando la vista previa ya no se puede mantener (la cookie venció con el token o el CMS lo rechazó). Una página no
+ * puede apagar el modo borrador, una ruta sí: apaga el modo, borra la cookie del token y lleva a la página que explica que la vista previa
+ * venció. No pregunta nada al CMS ni deja ver contenido.
+ */
+export async function GET(): Promise<never> {
+  await apagarLaVistaPrevia();
+  redirect(RUTA_DE_LA_VISTA_PREVIA_QUE_NO_ESTA);
+}

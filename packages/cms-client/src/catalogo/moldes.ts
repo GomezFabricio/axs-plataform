@@ -9,10 +9,12 @@ import {
   type ClaveMoldeGenerico,
   type ClaveMoldeVigente,
   type ClavePaleta,
+  type TipoDeCatalogo,
   type TipoDeLujo,
   type TipoDeSeccion,
   type VarianteDe,
 } from "./claves";
+import { MOLDE_AXS } from "./axs/molde";
 import { MOLDE_DECANTS } from "./decants/molde";
 import { MOLDE_MARCA_PERSONAL } from "./marcaPersonal/molde";
 import { MOLDE_PERFUMES } from "./perfumes/molde";
@@ -48,12 +50,31 @@ export function esTipoDeLujo(tipo: unknown): tipo is TipoDeLujo {
 }
 
 /**
- * Las claves de material de lujo que un molde ofrece, por sección de lujo: el material de video de la pasarela y la secuencia
- * del producto estrella (diseño del molde de perfumerías, sección 8). Una diapositiva guarda una de estas claves como texto, y la
- * regla de cada guardado la compara con esta lista (D19): sumar un producto al lujo no pide una migración. Las claves no se
- * repiten entre las dos listas: el manifiesto del sitio las busca en un solo registro (DP7).
+ * Las variantes de lujo de un tipo que no lo es (DP1 del rediseño de los sitios): `portada.giro` es una portada con un video en
+ * giro, material que arma Axs y que solo tiene un sitio a medida (ADR-007, punto 5). El tipo sigue siendo de catálogo, pero esa
+ * variante no: `armarMolde` la rechaza en un molde genérico y en uno a medida sin `material.portada`, y el registro común de
+ * `packages/secciones` no la dibuja (sale por `@axs/secciones/lujo`).
  */
-export type MaterialDeLujo = { readonly [T in TipoDeLujo]?: readonly string[] };
+export const VARIANTES_DE_LUJO = { portada: ["giro"] } as const satisfies Partial<Record<TipoDeCatalogo, readonly string[]>>;
+
+/**
+ * Las claves de material de lujo que un molde ofrece, por sección de lujo y para la portada con giro: el material de video de la
+ * pasarela, la secuencia del producto estrella (diseño del molde de perfumerías, sección 8) y el giro de la portada (DP2 del
+ * rediseño). Una diapositiva guarda una de estas claves como texto, y la regla de cada guardado la compara con esta lista (D19):
+ * sumar un producto al lujo no pide una migración. Las claves no se repiten entre las listas: el manifiesto del sitio las busca en
+ * un solo registro (DP7). La única excepción es la portada con la pasarela de productos (D9 del rediseño): las dos usan el material
+ * de un giro, así que el de la portada puede ser uno de los de la pasarela y comparten su carpeta.
+ */
+export type MaterialDeLujo = { readonly [T in TipoDeLujo | "portada"]?: readonly string[] };
+
+/** Las dos listas de material que pueden compartir una clave (D9 del rediseño): las dos son de giros. */
+const MATERIAL_QUE_PUEDE_COMPARTIR_CLAVE: readonly string[] = ["portada", "pasarelaDeProductos"];
+
+/** Si la variante es una de las de lujo de un tipo de catálogo (`VARIANTES_DE_LUJO`). Acepta cualquier valor. */
+function esVarianteDeLujo(tipo: unknown, variante: unknown): boolean {
+  if (typeof tipo !== "string" || typeof variante !== "string" || !Object.hasOwn(VARIANTES_DE_LUJO, tipo)) return false;
+  return (VARIANTES_DE_LUJO[tipo as keyof typeof VARIANTES_DE_LUJO] as readonly string[]).includes(variante);
+}
 
 /** Si la clave es la de un molde genérico. Acepta cualquier valor: el molde de un documento llega sin tipar. */
 export function esMoldeGenerico(clave: unknown): clave is ClaveMoldeGenerico {
@@ -77,8 +98,16 @@ export interface Molde {
   alPrincipio: readonly TipoDeSeccion[];
   /** Secciones que tiene que mostrar un sitio, contando las obligatorias. */
   minimoDeVisibles: number;
-  /** El material de lujo, por sección de lujo que el molde lista. Solo lo tiene un molde a medida con secciones de lujo. */
+  /**
+   * El material de lujo, por sección de lujo que el molde lista, y el de la portada con giro si la ofrece. Solo lo tiene un molde a
+   * medida con secciones de lujo o con una variante de lujo.
+   */
   material?: MaterialDeLujo;
+  /**
+   * Las secciones a las que lleva el menú de la cabecera, en este orden (DP2 del rediseño). El texto de cada enlace es el título de
+   * la sección, así no hay texto nuevo. Sin esto, la cabecera no lleva menú, como siempre. Cada tipo tiene que estar entre los del molde.
+   */
+  menuDeLaCabecera?: readonly TipoDeSeccion[];
   /** Ofrece un logo propio en la cabecera del sitio (el panel lo pide y el contrato lo entrega). Sin esto, el logo no se ofrece. */
   ofreceLogo?: true;
   /**
@@ -92,6 +121,12 @@ export interface Molde {
    * vale solo para el catálogo, como siempre. Lo declara el molde y no lo apaga el cliente.
    */
   ocultaSinPrecioEnTodoElSitio?: true;
+  /**
+   * Una foto marcada como ilustrativa (generada con IA o de un tercero) se puede usar en cualquier lugar del sitio, en las secciones
+   * y en los ajustes, y no solo como la foto de un producto (D8 del rediseño de los sitios). La marca sigue: sirve para saber qué
+   * fotos cambiar cuando lleguen las propias. Sin esto, la regla de publicación las rechaza fuera de un producto, como siempre.
+   */
+  fotosIlustrativasEnTodoElSitio?: true;
   /** Desde cuántos productos el catálogo ofrece filtros. Sin esto vale `MINIMO_PARA_FILTROS`. Entero de 2 o más. */
   minimoParaFiltros?: number;
 }
@@ -115,6 +150,12 @@ export function armarMolde(molde: Molde): Molde {
     if (variantes.length === 0) fallo(`el tipo «${tipo}» no tiene variantes.`);
     for (const variante of variantes) {
       if (!esVarianteDe(tipo as TipoDeSeccion, variante)) fallo(`la variante «${variante}» de «${tipo}» no está en el catálogo.`);
+      if (!esVarianteDeLujo(tipo, variante)) continue;
+      // Una variante de lujo es de un molde a medida y con su material, como una sección de lujo.
+      if (molde.plan === "generico") fallo(`un molde genérico no puede usar la variante de lujo «${variante}» de «${tipo}».`);
+      if ((molde.material?.[tipo as keyof MaterialDeLujo]?.length ?? 0) === 0) {
+        fallo(`la variante de lujo «${variante}» de «${tipo}» no tiene material de ${tipo}.`);
+      }
     }
   }
   molde.obligatorias.forEach((tipo, i) => {
@@ -133,12 +174,19 @@ export function armarMolde(molde: Molde): Molde {
   if (molde.minimoDeVisibles > tipos.length) {
     fallo(`el mínimo de visibles (${molde.minimoDeVisibles}) es mayor que la cantidad de tipos (${tipos.length}).`);
   }
-  const claves: string[] = [];
+  molde.menuDeLaCabecera?.forEach((tipo, i) => {
+    if (!tipos.includes(tipo)) fallo(`el tipo del menú de la cabecera «${tipo}» no está entre los tipos del molde.`);
+    if (molde.menuDeLaCabecera?.indexOf(tipo) !== i) fallo(`el tipo del menú de la cabecera «${tipo}» está repetido.`);
+  });
+  // De qué listas de material es cada clave: una clave se repite solo entre la portada y la pasarela de productos (D9 del rediseño).
+  const listasDeCadaClave = new Map<string, string[]>();
   for (const [tipo, lista] of Object.entries(molde.material ?? {})) {
     if (!tipos.includes(tipo)) fallo(`tiene material de «${tipo}», que no lista.`);
     for (const clave of lista ?? []) {
-      if (claves.includes(clave)) fallo(`la clave de material «${clave}» está repetida.`);
-      claves.push(clave);
+      const antes = listasDeCadaClave.get(clave) ?? [];
+      const loPermite = antes.length === 1 && antes[0] !== tipo && [antes[0]!, tipo].every((lista) => MATERIAL_QUE_PUEDE_COMPARTIR_CLAVE.includes(lista));
+      if (antes.length > 0 && !loPermite) fallo(`la clave de material «${clave}» está repetida.`);
+      listasDeCadaClave.set(clave, [...antes, tipo]);
     }
   }
   if (molde.minimoParaFiltros !== undefined && (!Number.isInteger(molde.minimoParaFiltros) || molde.minimoParaFiltros < 2)) {
@@ -155,4 +203,5 @@ export const MOLDES: Readonly<Record<ClaveMoldeVigente, Molde>> = {
   marcaPersonal: armarMolde(MOLDE_MARCA_PERSONAL),
   perfumes: armarMolde(MOLDE_PERFUMES),
   decants: armarMolde(MOLDE_DECANTS),
+  axs: armarMolde(MOLDE_AXS),
 };

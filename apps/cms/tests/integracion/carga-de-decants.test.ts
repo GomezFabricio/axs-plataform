@@ -62,6 +62,7 @@ interface PerfumeDelArchivo {
   paraCuando: { momentos: string[]; estaciones: string[]; frase: string | null };
   activo: boolean;
   montoDeCincoMl: number;
+  numeroDeBotella?: string;
 }
 
 const DEL_ARCHIVO: PerfumeDelArchivo[] = [
@@ -94,13 +95,57 @@ const DEL_ARCHIVO: PerfumeDelArchivo[] = [
   },
 ];
 
-/** Una carpeta temporal de fotos provisorias: el `catalogo.json` y una foto WebP por cada slug que se pide. */
-function carpetaProvisoriaDePrueba(perfumes: unknown, conFotoDe: readonly string[] = DEL_ARCHIVO.slice(0, 2).map((perfume) => perfume.slug)): string {
+/** Lo que una carpeta de prueba suma al `catalogo.json` y a las fotos de los frascos: la de cada decant, las pirámides y las de las secciones. */
+interface ExtrasDeLaCarpeta {
+  /** Los slugs con `<slug>-decant.webp`. */
+  conDecantDe?: readonly string[];
+  /** El `piramides.json`, tal cual se escribe (un objeto o un texto). */
+  piramides?: unknown;
+  /** `que-es.webp` y `contacto.webp`. */
+  conFotosDeLasSecciones?: boolean;
+}
+
+/** Una carpeta temporal de fotos provisorias: el `catalogo.json` y una foto WebP por cada slug que se pide, más los extras. */
+function carpetaProvisoriaDePrueba(
+  perfumes: unknown,
+  conFotoDe: readonly string[] = DEL_ARCHIVO.slice(0, 2).map((perfume) => perfume.slug),
+  { conDecantDe = [], piramides, conFotosDeLasSecciones = false }: ExtrasDeLaCarpeta = {},
+): string {
   const carpeta = mkdtempSync(join(tmpdir(), "fotos-provisorias-"));
   carpetasTemporales.push(carpeta);
+  const webp = () => imagenDePrueba({ tipo: "webp" }).contenido;
   writeFileSync(join(carpeta, "catalogo.json"), JSON.stringify(perfumes));
-  for (const slug of conFotoDe) writeFileSync(join(carpeta, `${slug}.webp`), imagenDePrueba({ tipo: "webp" }).contenido);
+  for (const slug of conFotoDe) writeFileSync(join(carpeta, `${slug}.webp`), webp());
+  for (const slug of conDecantDe) writeFileSync(join(carpeta, `${slug}-decant.webp`), webp());
+  if (piramides !== undefined) writeFileSync(join(carpeta, "piramides.json"), typeof piramides === "string" ? piramides : JSON.stringify(piramides));
+  if (conFotosDeLasSecciones) for (const archivo of ["que-es.webp", "contacto.webp"]) writeFileSync(join(carpeta, archivo), webp());
   return carpeta;
+}
+
+/** Las claves del material de decants (DP18): la de la portada con giro y las cinco de la pasarela, en su orden. */
+const CLAVE_DE_LA_PORTADA = MOLDES.decants.material!.portada![0]!;
+const CLAVES_DE_LA_PASARELA = MOLDES.decants.material!.pasarelaDeProductos!;
+
+/** Un perfume del archivo por cada clave de la pasarela, con la clave como slug (las claves son los slugs, DP18), más uno que no gira. */
+const CON_LOS_GIROS: PerfumeDelArchivo[] = [
+  ...CLAVES_DE_LA_PASARELA.map((slug, posicion) => ({
+    slug,
+    nombre: `Giro ${posicion + 1}`,
+    casa: "Casa Giro",
+    notasSimples: ["manzana"],
+    paraCuando: { momentos: ["noche"], estaciones: [], frase: null },
+    activo: true,
+    montoDeCincoMl: 7000 + posicion * 500,
+  })),
+  { ...DEL_ARCHIVO[2]!, slug: "casa-dos-sin-giro" },
+];
+
+/** Las pirámides de Fragrantica como las guarda `notas-fragrantica.json`: la fuente y una entrada por slug, con las tres capas. */
+function piramidesDe(perfumes: Record<string, { salida: string[]; corazon: string[]; fondo: string[] }>) {
+  return {
+    fuente: "Fragrantica, pirámide publicada en la página de cada perfume.",
+    perfumes: Object.fromEntries(Object.entries(perfumes).map(([slug, capas]) => [slug, { url: `https://www.fragrantica.com/perfume/${slug}.html`, ...capas }])),
+  };
 }
 
 async function clienta(): Promise<Clienta> {
@@ -132,12 +177,12 @@ async function contenidoPublicado() {
 
 const contar = async (collection: "clientas" | "medios" | "productos" | "sitios") => (await payload.count({ collection, overrideAccess: true })).totalDocs;
 
-/** Las imágenes que git ve como cambiadas o nuevas en el repositorio (`--untracked-files=all` baja hasta cada archivo). */
+/** Las imágenes y los videos que git ve como cambiados o nuevos en el repositorio (`--untracked-files=all` baja hasta cada archivo). */
 function imagenesQueGitVe(): string[] {
   const estado = execFileSync("git", ["status", "--porcelain", "--untracked-files=all"], { cwd: RAIZ_DEL_REPO, encoding: "utf8" });
   return estado
     .split("\n")
-    .filter((linea) => /\.(png|webp|jpe?g|avif|gif)$/i.test(linea.trim()))
+    .filter((linea) => /\.(png|webp|jpe?g|avif|gif|mp4|webm)$/i.test(linea.trim()))
     .sort();
 }
 
@@ -146,7 +191,7 @@ describe("la carga del sitio de decants sin carpeta de fotos provisorias", () =>
     await cargarElSitioDeDecants(payload, { carpetaProvisoria: null });
 
     const deDecants = await clienta();
-    expect(deDecants.nombre).toBe("Botella Abierta");
+    expect(deDecants.nombre).toBe("Decants");
     const guardados = await productos(deDecants);
     expect(guardados.map((producto) => producto.nombre)).toEqual(PRODUCTOS_DE_DECANTS.map((producto) => producto.nombre));
     expect(await publicadoDe(await sitio(deDecants))).not.toBeNull();
@@ -159,6 +204,17 @@ describe("la carga del sitio de decants sin carpeta de fotos provisorias", () =>
     // La carga no pone ninguna sección de lujo: el molde las ofrece (D4 del rediseño), pero las suma Axs, con su material.
     expect(contenido.secciones.map((seccion) => seccion.tipo)).not.toContain("pasarelaDeProductos");
     expect(Object.keys(MOLDES.decants.tipos)).toEqual(expect.arrayContaining(contenido.secciones.map((seccion) => seccion.tipo)));
+    // Las variantes nuevas del rediseño se guardan y llegan: el catálogo en la vitrina con su ayuda y el contacto con su foto.
+    const delCatalogo = contenido.secciones.find((seccion) => seccion.tipo === "catalogo");
+    expect(delCatalogo?.variante).toBe("vitrina");
+    expect(delCatalogo?.tipo === "catalogo" ? delCatalogo.ayuda : null).toEqual(
+      contenidoDeDecants.secciones.flatMap((seccion) => (seccion.tipo === "catalogo" ? [seccion.ayuda] : []))[0],
+    );
+    const deLosEnlaces = contenido.secciones.find((seccion) => seccion.tipo === "enlaces");
+    expect(deLosEnlaces?.variante).toBe("conFoto");
+    expect(deLosEnlaces?.tipo === "enlaces" ? deLosEnlaces.imagen?.url : null).toBeTruthy();
+    // Sin texto cargado no hay leyenda ni aviso (D8): los dos textos de las fotos llegan vacíos.
+    expect(contenido.ajustes.textosDeFotos).toEqual({ ilustrativa: "", ilustrativaDetalle: "" });
 
     const antes = { clientas: await contar("clientas"), medios: await contar("medios"), productos: await contar("productos"), sitios: await contar("sitios") };
     await cargarElSitioDeDecants(payload, { carpetaProvisoria: null });
@@ -176,6 +232,8 @@ describe("la carga del sitio de decants sin carpeta de fotos provisorias", () =>
     expect(delCatalogo?.productos.map((producto) => producto.nombre)).toEqual(PERFUMES_CON_PRECIO_DE_DECANTS.map((producto) => producto.nombre));
     expect(delCatalogo?.productos.map((producto) => producto.nombre)).not.toContain("Dulce Sultán");
     expect(delCatalogo?.gruposDeFiltros).toEqual(["casa", "momento", "estacion"]);
+    // El ancla de cada perfume la calcula el CMS con todos los productos del cliente (D15): con casas y nombres distintos es la del fixture.
+    expect(delCatalogo?.productos.map((producto) => producto.ancla)).toEqual(PERFUMES_CON_PRECIO_DE_DECANTS.map((producto) => producto.ancla));
     expect(delCatalogo?.minimoParaFiltros).toBe(MOLDES.decants.minimoParaFiltros);
     // Una presentación sin monto no llega, y la que tiene precio, sí (D22).
     for (const producto of delCatalogo?.productos ?? []) {
@@ -186,17 +244,11 @@ describe("la carga del sitio de decants sin carpeta de fotos provisorias", () =>
     expect(rosa?.presentaciones.map((presentacion) => presentacion.etiqueta)).toEqual(["decant de 5 ml"]);
   });
 
-  it("los combos de muestra se entregan: cada uno lleva tres perfumes con precio (D22 en todo el sitio)", async () => {
+  it("el sitio de muestra no lleva combos: la maqueta no los tiene (D5 del rediseño)", async () => {
     await cargarElSitioDeDecants(payload, { carpetaProvisoria: null });
 
-    const combos = (await contenidoPublicado()).secciones.flatMap((seccion) => (seccion.tipo === "decantsCombos" ? seccion.combos : []));
-    const deLaMuestra = contenidoDeDecants.secciones.flatMap((seccion) => (seccion.tipo === "decantsCombos" ? seccion.combos : []));
-    expect(combos.map((combo) => combo.nombre)).toEqual(deLaMuestra.map((combo) => combo.nombre));
-    const ids = new Set((await productos(await clienta())).map((producto) => producto.id));
-    for (const combo of combos) {
-      expect(combo.productos, combo.nombre).toHaveLength(3);
-      for (const perfume of combo.productos) expect(ids.has(perfume.id), `${combo.nombre}: ${perfume.nombre}`).toBe(true);
-    }
+    expect(contenidoDeDecants.secciones.map((seccion) => seccion.tipo)).not.toContain("decantsCombos");
+    expect((await contenidoPublicado()).secciones.map((seccion) => seccion.tipo)).not.toContain("decantsCombos");
   });
 
   it("ningún perfume lleva foto de prueba ni número de botella, y ninguna foto de la carga sale marcada", async () => {
@@ -250,8 +302,8 @@ describe("la carga del sitio de decants sin carpeta de fotos provisorias", () =>
     expect((await productos(await clienta())).map((producto) => producto.nombre)).toEqual(PRODUCTOS_DE_DECANTS.map((producto) => producto.nombre));
   });
 
-  it("la carpeta por omisión es la de las fotos provisorias fuera de git, que git ignora", () => {
-    expect(relative(RAIZ_DEL_REPO, CARPETA_PROVISORIA_POR_OMISION)).toBe(join(".superpowers", "sdd", "decants", "fotos-provisorias"));
+  it("la carpeta por omisión es la provisoria del rediseño fuera de git (DP16), que git ignora", () => {
+    expect(relative(RAIZ_DEL_REPO, CARPETA_PROVISORIA_POR_OMISION)).toBe(join(".superpowers", "sdd", "rediseno", "decants-provisorio"));
     // Lo que se escriba ahí no entra al repo: lo ignora el `.gitignore` de la raíz, también en el CI y en un worktree.
     const ignorado = execFileSync("git", ["check-ignore", "--", join(CARPETA_PROVISORIA_POR_OMISION, "perfume.webp")], { cwd: RAIZ_DEL_REPO, encoding: "utf8" });
     expect(ignorado.trim()).not.toBe("");
@@ -311,7 +363,7 @@ describe("la carga del sitio de decants con una carpeta de fotos provisorias", (
     ]);
     // Los combos de los perfumes inventados no existen entre estos: la sección queda oculta y no llega.
     expect(contenido.secciones.map((seccion) => seccion.tipo)).not.toContain("decantsCombos");
-    // Ninguna foto de las secciones ni de los ajustes se marca: solo la foto 1 de un producto.
+    // Sin fotos de las secciones ni de los decants en la carpeta, las únicas marcadas son las fotos 1 de los productos.
     const deLaClienta = await clienta();
     const { docs } = await payload.find({ collection: "medios", where: { clienta: { equals: deLaClienta.id }, esIlustrativa: { equals: true } }, limit: 50, depth: 0, overrideAccess: true });
     const deProductos = new Set((await productos(deLaClienta)).map((producto) => idDeRelacion(producto.imagen)));
@@ -356,10 +408,14 @@ describe("la carga del sitio de decants con una carpeta de fotos provisorias", (
     expect(await contar("productos")).toBe(productosAntes);
   });
 
-  it("después de la carga git no ve archivos nuevos", async () => {
+  it("la carga no deja archivos de imagen ni de video en git (D35 del sitio de decants)", async () => {
     // Las imágenes que ya veía antes (un trabajo a medias de quien corre el test) no cuentan: solo las que suma la carga.
     const antes = imagenesQueGitVe();
-    const carpeta = carpetaProvisoriaDePrueba(DEL_ARCHIVO);
+    const carpeta = carpetaProvisoriaDePrueba(CON_LOS_GIROS, CON_LOS_GIROS.map((perfume) => perfume.slug), {
+      conDecantDe: CON_LOS_GIROS.map((perfume) => perfume.slug),
+      piramides: piramidesDe({ [CLAVE_DE_LA_PORTADA]: { salida: ["Bergamota"], corazon: ["Melón"], fondo: ["Vainilla"] } }),
+      conFotosDeLasSecciones: true,
+    });
     const medios = process.env["MEDIA_DIR"]!;
     // La carpeta de los medios de las pruebas está fuera del repositorio, y la carga escribe ahí.
     expect(relative(RAIZ_DEL_REPO, medios).startsWith("..")).toBe(true);
@@ -391,5 +447,150 @@ describe("la carga del sitio de decants con una carpeta de fotos provisorias", (
     expect(deVuelta.filter((producto) => producto.activo !== false).map((producto) => producto.nombre)).toEqual(
       DEL_ARCHIVO.filter((perfume) => perfume.activo).map((perfume) => perfume.nombre),
     );
+  });
+});
+
+describe("la carga del sitio de decants con el material de Higgsfield (tarea 16 del rediseño)", () => {
+  it("con la carpeta, cada perfume tiene su pirámide unida con comas y su foto del decant ilustrativa", async () => {
+    const carpeta = carpetaProvisoriaDePrueba(DEL_ARCHIVO, DEL_ARCHIVO.map((perfume) => perfume.slug), {
+      conDecantDe: ["casa-uno-primero", "casa-dos-tercero"],
+      piramides: piramidesDe({
+        // Los nombres originales entre paréntesis no se guardan (DP16, como la v3).
+        "casa-uno-primero": { salida: ["Lavanda", "Ciruela mirabel (Mirabelle)", "Pimienta rosa"], corazon: ["Cacao"], fondo: ["Vainilla bourbon", "Ámbar"] },
+        "casa-dos-tercero": { salida: [], corazon: ["Oud (agarwood)"], fondo: [] },
+      }),
+    });
+
+    await cargarElSitioDeDecants(payload, { carpetaProvisoria: carpeta });
+
+    const [primero, segundo, tercero] = (await productos(await clienta())) as [Producto, Producto, Producto];
+    expect(primero.notas).toMatchObject({ salida: "Lavanda, Ciruela mirabel, Pimienta rosa", corazon: "Cacao", fondo: "Vainilla bourbon, Ámbar" });
+    // Una capa sin notas queda vacía: la ficha no la dibuja.
+    expect([tercero.notas?.salida ?? null, tercero.notas?.corazon, tercero.notas?.fondo ?? null]).toEqual([null, "Oud", null]);
+    // La foto del decant sube marcada como ilustrativa, con su texto alternativo; sin el archivo, el perfume queda sin ella.
+    const decant = await payload.findByID({ collection: "medios", id: idDeRelacion(primero.imagenDelDecant)!, depth: 0, overrideAccess: true });
+    expect([decant.filename, decant.esIlustrativa, decant.textoAlternativo]).toEqual([
+      "decants-casa-uno-primero-decant.webp",
+      true,
+      "Un decant de vidrio con tapa de metal delante del frasco de Primero de Prueba",
+    ]);
+    expect(segundo.imagenDelDecant ?? null).toBeNull();
+
+    // Y llegan al sitio: la foto del decant ilustrativa y la fuente de la pirámide, porque las notas son de Fragrantica.
+    const catalogo = (await contenidoPublicado()).secciones.find((seccion) => seccion.tipo === "catalogo");
+    const delCatalogo = catalogo?.tipo === "catalogo" ? catalogo : undefined;
+    expect(delCatalogo?.productos.map((producto) => [producto.nombre, producto.imagenDelDecant !== null, producto.imagenDelDecantIlustrativa])).toEqual([
+      ["Primero de Prueba", true, true],
+      ["Tercero de Prueba", true, true],
+    ]);
+    expect(delCatalogo?.textos.fuenteDeLaPiramide).toBe("Pirámide según Fragrantica.");
+  });
+
+  it("un perfume sin pirámide en el archivo queda con las notas vacías, y sin piramides.json la pirámide no cita fuente", async () => {
+    const conPiramides = carpetaProvisoriaDePrueba(DEL_ARCHIVO, [], { piramides: piramidesDe({ "casa-uno-primero": { salida: ["Lavanda"], corazon: [], fondo: [] } }) });
+    await cargarElSitioDeDecants(payload, { carpetaProvisoria: conPiramides });
+    const [, segundo] = (await productos(await clienta())) as [Producto, Producto];
+    expect([segundo.notas?.salida ?? null, segundo.notas?.corazon ?? null, segundo.notas?.fondo ?? null]).toEqual([null, null, null]);
+
+    // Un perfume que perdió su pirámide en el archivo la pierde también en el sitio: la carga lo deja como el archivo.
+    const sinPiramides = carpetaProvisoriaDePrueba(DEL_ARCHIVO, []);
+    await cargarElSitioDeDecants(payload, { carpetaProvisoria: sinPiramides });
+    const [primero] = (await productos(await clienta())) as [Producto];
+    expect([primero.notas?.salida ?? null, primero.notas?.corazon ?? null, primero.notas?.fondo ?? null]).toEqual([null, null, null]);
+    const catalogo = (await contenidoPublicado()).secciones.find((seccion) => seccion.tipo === "catalogo");
+    expect(catalogo?.tipo === "catalogo" ? catalogo.textos.fuenteDeLaPiramide : null).toBe("");
+  });
+
+  it("un piramides.json que no cumple frena la carga y dice por qué, sin cargar nada a medias", async () => {
+    const productosAntes = await contar("productos");
+    const capaQueNoEsLista = carpetaProvisoriaDePrueba(DEL_ARCHIVO, [], {
+      piramides: { fuente: "Fragrantica", perfumes: { "casa-uno-primero": { url: "https://www.fragrantica.com/x.html", salida: "Lavanda", corazon: [], fondo: [] } } },
+    });
+    await expect(cargarElSitioDeDecants(payload, { carpetaProvisoria: capaQueNoEsLista })).rejects.toThrow(/piramides\.json.*casa-uno-primero\.salida/s);
+
+    // Una capa que no entra en el campo (80 caracteres, unida con comas) se rechaza antes de guardar.
+    const larga = Array.from({ length: 9 }, (_, posicion) => `Nota número ${posicion + 1}`);
+    const capaLarga = carpetaProvisoriaDePrueba(DEL_ARCHIVO, [], { piramides: piramidesDe({ "casa-uno-primero": { salida: larga, corazon: [], fondo: [] } }) });
+    await expect(cargarElSitioDeDecants(payload, { carpetaProvisoria: capaLarga })).rejects.toThrow(/piramides\.json.*casa-uno-primero\.salida.*80/s);
+
+    const noEsJson = carpetaProvisoriaDePrueba(DEL_ARCHIVO, [], { piramides: "{ esto no es json" });
+    await expect(cargarElSitioDeDecants(payload, { carpetaProvisoria: noEsJson })).rejects.toThrow(/piramides\.json/);
+
+    expect(await contar("productos")).toBe(productosAntes);
+  });
+
+  it("la portada queda en giro con su producto y la pasarela con los cinco en orden, después de «Qué es»", async () => {
+    const slugs = CON_LOS_GIROS.map((perfume) => perfume.slug);
+    const carpeta = carpetaProvisoriaDePrueba(CON_LOS_GIROS, slugs, { conDecantDe: slugs, conFotosDeLasSecciones: true });
+
+    await cargarElSitioDeDecants(payload, { carpetaProvisoria: carpeta });
+
+    const contenido = await contenidoPublicado();
+    const tipos = contenido.secciones.map((seccion) => seccion.tipo);
+    expect(tipos.slice(0, 3)).toEqual(["portada", "decantsQueEs", "pasarelaDeProductos"]);
+    expect(tipos.slice(3)).toEqual(contenidoDeDecants.secciones.slice(2).map((seccion) => seccion.tipo));
+
+    const nombreDe = (slug: string) => CON_LOS_GIROS.find((perfume) => perfume.slug === slug)!.nombre;
+    const portada = contenido.secciones[0]!;
+    expect(portada.tipo === "portada" ? [portada.variante, portada.enfasis, portada.giro?.material, portada.giro?.producto.nombre] : null).toEqual([
+      "giro",
+      "antes",
+      CLAVE_DE_LA_PORTADA,
+      nombreDe(CLAVE_DE_LA_PORTADA),
+    ]);
+    // La foto de la portada sigue (DP8): es la del frasco del perfume del giro, subida aparte y marcada (L14).
+    expect(portada.tipo === "portada" ? portada.imagen?.url : null).toMatch(new RegExp(`decants-portada-${CLAVE_DE_LA_PORTADA}\\.webp`));
+
+    const pasarela = contenido.secciones[2]!;
+    const delaPasarela = pasarela.tipo === "pasarelaDeProductos" ? pasarela : undefined;
+    expect(delaPasarela?.variante).toBe("giros");
+    expect(delaPasarela?.titulo).toBe("Lo que vas a oler");
+    expect(delaPasarela?.diapositivas.map((diapositiva) => [diapositiva.material, diapositiva.producto.nombre])).toEqual(
+      CLAVES_DE_LA_PASARELA.map((clave) => [clave, nombreDe(clave)]),
+    );
+
+    // «Qué es» y el contacto usan las fotos de la carpeta: la de «Qué es» generada (ilustrativa) y la del contacto de un banco (no).
+    const deLaClienta = await clienta();
+    const { docs } = await payload.find({ collection: "medios", where: { clienta: { equals: deLaClienta.id }, filename: { in: ["decants-decantsQueEs-que-es.webp", "decants-enlaces-contacto.webp", `decants-portada-${CLAVE_DE_LA_PORTADA}.webp`] } }, depth: 0, limit: 10, overrideAccess: true });
+    expect(Object.fromEntries(docs.map((medio) => [medio.filename, medio.esIlustrativa ?? false]))).toEqual({
+      "decants-decantsQueEs-que-es.webp": true,
+      "decants-enlaces-contacto.webp": false,
+      [`decants-portada-${CLAVE_DE_LA_PORTADA}.webp`]: true,
+    });
+    const queEs = contenido.secciones[1]!;
+    expect(queEs.tipo === "decantsQueEs" ? queEs.imagen?.url : null).toMatch(/decants-decantsQueEs-que-es\.webp/);
+
+    // Repetirla deja lo mismo: no duplica la pasarela ni las fotos.
+    const medios = await contar("medios");
+    await cargarElSitioDeDecants(payload, { carpetaProvisoria: carpeta });
+    expect(await contar("medios")).toBe(medios);
+    expect((await contenidoPublicado()).secciones.map((seccion) => seccion.tipo)).toEqual(tipos);
+  });
+
+  it("un catalogo.json con número de botella se rechaza: ningún sitio lo dibuja (D29)", async () => {
+    const conNumero = carpetaProvisoriaDePrueba([{ ...DEL_ARCHIVO[0]!, numeroDeBotella: "B07" }], []);
+
+    await expect(cargarElSitioDeDecants(payload, { carpetaProvisoria: conNumero })).rejects.toThrow(/catalogo\.json.*numeroDeBotella/s);
+  });
+
+  it("sin los perfumes de los giros en la carpeta, la portada sigue sin giro y no hay pasarela", async () => {
+    await cargarElSitioDeDecants(payload, { carpetaProvisoria: carpetaProvisoriaDePrueba(DEL_ARCHIVO) });
+
+    const contenido = await contenidoPublicado();
+    const portada = contenido.secciones.find((seccion) => seccion.tipo === "portada");
+    expect(portada?.tipo === "portada" ? [portada.variante, portada.giro] : null).toEqual(["retratoAlCostado", null]);
+    expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(contenidoDeDecants.secciones.map((seccion) => seccion.tipo));
+  });
+
+  it("sin la carpeta, el sitio de la tarea 5 y ningún material", async () => {
+    await cargarElSitioDeDecants(payload, { carpetaProvisoria: null });
+
+    const contenido = await contenidoPublicado();
+    expect(contenido.secciones.map((seccion) => [seccion.tipo, seccion.variante])).toEqual(contenidoDeDecants.secciones.map((seccion) => [seccion.tipo, seccion.variante]));
+    const portada = contenido.secciones.find((seccion) => seccion.tipo === "portada");
+    expect(portada?.tipo === "portada" ? [portada.enfasis, portada.giro] : null).toEqual([null, null]);
+    expect(JSON.stringify(contenido)).not.toMatch(new RegExp(CLAVES_DE_LA_PASARELA.join("|")));
+    const catalogo = contenido.secciones.find((seccion) => seccion.tipo === "catalogo");
+    for (const producto of catalogo?.tipo === "catalogo" ? catalogo.productos : []) expect(producto.imagenDelDecant, producto.nombre).toBeNull();
   });
 });

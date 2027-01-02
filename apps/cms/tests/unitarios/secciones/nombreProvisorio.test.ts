@@ -23,7 +23,7 @@ describe("la regla del nombre provisorio", () => {
   });
 
   it("un sitio creado con un nombre propio no tiene un nombre provisorio, aunque se parezca", () => {
-    expect(reglaDelNombreProvisorio({ nombre: "Botella Abierta" }, DE_DECANTS)).toEqual([]);
+    expect(reglaDelNombreProvisorio({ nombre: "Perfumería Decants" }, DE_DECANTS)).toEqual([]);
     expect(reglaDelNombreProvisorio({ nombre: `${NOMBRE_PROVISORIO_DE_DECANTS} 2` }, DE_DECANTS)).toEqual([]);
     expect(reglaDelNombreProvisorio({ nombre: "" }, DE_DECANTS)).toEqual([]);
     expect(reglaDelNombreProvisorio({}, DE_DECANTS)).toEqual([]);
@@ -41,6 +41,6 @@ describe("la regla del nombre provisorio", () => {
     const datos = { molde: "decants", nombre: NOMBRE_PROVISORIO_DE_DECANTS, secciones: [] };
     expect(sinLaRegla(incumplimientosDePublicacion(datos, MOLDES.decants, DE_DECANTS)).filter(({ ruta }) => ruta === "nombre")).toEqual([{ ruta: "nombre", mensaje: MENSAJE }]);
     expect(avisosDeVistaPrevia(datos, MOLDES.decants, Sitios.fields, BLOQUES, DE_DECANTS)).toContain(MENSAJE);
-    expect(avisosDeVistaPrevia({ ...datos, nombre: "Botella Abierta" }, MOLDES.decants, Sitios.fields, BLOQUES, DE_DECANTS)).not.toContain(MENSAJE);
+    expect(avisosDeVistaPrevia({ ...datos, nombre: "Perfumería Decants" }, MOLDES.decants, Sitios.fields, BLOQUES, DE_DECANTS)).not.toContain(MENSAJE);
   });
 });

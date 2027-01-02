@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MedioOSiluetaSchema, MedioSchema } from "../../esquemas";
 import { ProductoSchema } from "../producto";
 import { AccionSchema, BotonSchema, PrecioSchema } from "../esquemas";
+import { MAXIMO_DE_MEDIDAS } from "../productos";
 import { VARIANTES_DE_DECANTS } from "./claves";
 
 /**
@@ -20,6 +21,8 @@ export const MAXIMO_DE_COMBOS = 4;
  * La explicación del decant y, si la hay, la foto de la botella con el decant. La foto se dibuja solo en `fotoYExplicacion`: en
  * `definicion` llega nula. Nunca es una foto marcada como ilustrativa (regla de publicación, sección 16 del diseño).
  */
+export const MedidaSchema = z.object({ cifra: z.string(), rotulo: z.string() });
+
 export const SeccionDeDecantsQueEsSchema = z.object({
   id: z.string(),
   tipo: z.literal("decantsQueEs"),
@@ -27,6 +30,8 @@ export const SeccionDeDecantsQueEsSchema = z.object({
   titulo: z.string(),
   explicacion: z.string(),
   frasco: z.string().nullable(),
+  /** Hasta tres cifras con su rótulo («5 ml», «Decant»), en su orden (DP13). Llega siempre: vacía si no hay. */
+  medidas: z.array(MedidaSchema).max(MAXIMO_DE_MEDIDAS),
   imagen: MedioOSiluetaSchema,
   leyenda: z.string().nullable(),
   boton: BotonSchema.nullable(),

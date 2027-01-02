@@ -86,7 +86,7 @@ function textosDeLaSeccion(plantilla: Plantilla, tipo: string): Array<{ ruta: st
 
 describe("la plantilla de cada molde", () => {
   it("la plantilla tiene una sección por tipo del molde, menos las de lujo, y cumple el contrato después de aplicarla", () => {
-    expect(Object.keys(PLANTILLAS)).toEqual(["marcaPersonal", "perfumes", "decants"]);
+    expect(Object.keys(PLANTILLAS)).toEqual(["marcaPersonal", "perfumes", "decants", "axs"]);
     for (const [clave, plantilla] of Object.entries(PLANTILLAS) as Array<[ClaveMoldeVigente, Plantilla]>) {
       const molde = MOLDES[clave];
       expect(plantilla.molde).toBe(clave);
@@ -100,9 +100,14 @@ describe("la plantilla de cada molde", () => {
 
       const aplicada = aplicarPlantilla(plantilla, GENERACION);
       // El mínimo de los filtros lo decide el molde y lo arma el endpoint: una plantilla puede no escribirlo (la de decants no lo hace).
-      const conElMinimoDelMolde = aplicada.secciones.map((seccion) =>
-        seccion.tipo === "catalogo" ? { ...seccion, minimoParaFiltros: seccion.minimoParaFiltros ?? molde.minimoParaFiltros ?? MINIMO_PARA_FILTROS } : seccion,
-      );
+      // Lo mismo con lo de Axs: los lugares de cada rubro los pone el armado con el parámetro de su molde y el video del lujo se sube desde el
+      // panel (la sección nace oculta, sin él): una plantilla no los escribe.
+      const conElMinimoDelMolde = aplicada.secciones.map((seccion) => {
+        if (seccion.tipo === "catalogo") return { ...seccion, minimoParaFiltros: seccion.minimoParaFiltros ?? molde.minimoParaFiltros ?? MINIMO_PARA_FILTROS };
+        if (seccion.tipo === "axsRubros") return { ...seccion, rubros: seccion.rubros.map((rubro) => ({ ...rubro, lugares: 0 })) };
+        if (seccion.tipo === "axsLujo") return { ...seccion, video: { url: "" } };
+        return seccion;
+      });
       for (const seccion of conElMinimoDelMolde) {
         expect(SeccionSchema.safeParse({ id: seccion.tipo, ...seccion }).success, seccion.tipo).toBe(true);
       }

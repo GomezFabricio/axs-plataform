@@ -86,6 +86,19 @@ const soloSiElMoldeMuestraPrecios: Condition = (datos) => {
 const soloSiElMoldeMuestraProductos: Condition = (datos) => elMoldeMuestraProductos(moldeDelDocumento(datos));
 
 /**
+ * Un texto de las fotos ilustrativas se pide al publicar, salvo en un molde que acepta las ilustrativas en todo el sitio
+ * (`fotosIlustrativasEnTodoElSitio`, el de decants por D8 del rediseño): ahí puede quedar vacío, y vacío el sitio no dibuja la
+ * leyenda. Los demás moldes con productos (Perfumería Acosta) lo siguen pidiendo como siempre. El campo sigue `required`, así el
+ * panel muestra su asterisco en todos los moldes, también en Acosta (D11); como `validate` reemplaza a la de Payload, quien decide
+ * si se pide es esta validación, que sabe el molde del documento. En decants el asterisco se ve aunque pueda quedar vacío.
+ */
+const validarTextoDeLasFotos: TextFieldSingleValidation = (valor, opciones) => {
+  const molde = moldeDelDocumento(opciones.data);
+  const aceptaVacio = typeof molde === "string" && Object.hasOwn(MOLDES, molde) && MOLDES[molde as ClaveMoldeVigente].fotosIlustrativasEnTodoElSitio === true;
+  return text(valor, { ...opciones, required: !aceptaVacio });
+};
+
+/**
  * Los ajustes del sitio: todo lo que no es una sección ni la identidad del documento (`clienta`,
  * `molde` y `secciones` los declara `collections/Sitios.ts`). Los nombres y la forma son los de
  * `AjustesSchema` en `@axs/cms-client`. La cabecera, el pie y el botón flotante no ocupan lugar en
@@ -219,7 +232,9 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
   },
   {
     // Lo que el sitio escribe junto a una foto ilustrativa (sección 16 del diseño del sitio de decants): ningún componente lo
-    // escribe. Nacen con su texto de partida: un sitio que no los trae, y los que ya existían, los tienen.
+    // escribe. Nacen con su texto de partida: un sitio que no los trae, y los que ya existían, los tienen. Vacíos, el sitio no dibuja
+    // la leyenda ni el detalle; solo el molde de decants los deja vacíos (D8 del rediseño, `validarTextoDeLasFotos`), y su plantilla
+    // los trae así.
     name: "textosDeFotos",
     type: "group",
     label: "Textos de las fotos ilustrativas",
@@ -229,12 +244,16 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
     },
     fields: [
       {
-        ...campoTexto("ilustrativa", "Leyenda", 24, { descripcion: "Va debajo de la foto. Ej: Imagen ilustrativa" }),
+        ...campoTexto("ilustrativa", "Leyenda", 24, { descripcion: "Va debajo de la foto. Vacía, no se muestra. Ej: Imagen ilustrativa" }),
         defaultValue: TEXTOS_DE_LAS_FOTOS_DE_PARTIDA.ilustrativa,
+        validate: validarTextoDeLasFotos,
       } as TextField,
       {
-        ...campoTexto("ilustrativaDetalle", "Detalle", 120, { descripcion: "Lo que se lee al pedirlo, para explicar por qué la foto es ilustrativa." }),
+        ...campoTexto("ilustrativaDetalle", "Detalle", 120, {
+          descripcion: "Lo que se lee al pedirlo, para explicar por qué la foto es ilustrativa. Vacío, no se muestra.",
+        }),
         defaultValue: TEXTOS_DE_LAS_FOTOS_DE_PARTIDA.ilustrativaDetalle,
+        validate: validarTextoDeLasFotos,
       } as TextField,
     ],
   },

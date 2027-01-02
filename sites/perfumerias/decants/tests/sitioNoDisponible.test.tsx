@@ -18,8 +18,8 @@ vi.mock("@axs/cms-client", async (importarOriginal) => ({ ...(await importarOrig
 vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: false }), cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@/app/globals.css", () => ({}));
 vi.mock("next/font/google", () => ({
-  DM_Serif_Display: () => ({ variable: "fuente-de-titulos" }),
-  Hanken_Grotesk: () => ({ variable: "fuente-de-texto" }),
+  Piazzolla: () => ({ variable: "fuente-de-titulos" }),
+  Archivo: () => ({ variable: "fuente-de-texto" }),
 }));
 
 beforeEach(() => {

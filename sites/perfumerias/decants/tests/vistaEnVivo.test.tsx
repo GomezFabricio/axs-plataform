@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 import { ErrorCms, TOPE_DEL_CUERPO_EN_VIVO, type ContenidoDeSitio } from "@axs/cms-client";
 import { contenidoDeDecants } from "@axs/cms-client/fixtures";
-import { PALETA_DECANTS_NOCHE, PALETA_DECANTS_BOTELLA, variablesDePaleta } from "@axs/secciones/paletas";
+import { PALETAS_DE_ESTUDIO, PALETA_DECANTS_NOCHE, PALETA_DECANTS_BOTELLA, variablesDelEstudio, variablesDePaleta } from "@axs/secciones/paletas";
 import { paletaDe } from "@/lib/metadatos";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -308,6 +308,13 @@ describe("lo que dibuja la vista al costado", () => {
     // La guardada (Botella) no se cuela en el contenedor: su fondo es otro.
     expect(PALETA_DECANTS_NOCHE.fondo).not.toBe(PALETA_DECANTS_BOTELLA.fondo);
     expect(html).not.toContain(`--fondo:${PALETA_DECANTS_BOTELLA.fondo}`);
+  });
+
+  it("la vista en vivo trae las variables de la banda de estudio, con la paleta que se elige sin guardar", async () => {
+    for (const clave of ["decantsBotella", "decantsNoche"] as const) {
+      const html = await dibujar(conAjustes({ paleta: clave }));
+      for (const [variable, valor] of Object.entries(variablesDelEstudio(PALETAS_DE_ESTUDIO[clave]!))) expect(html, `${clave}: ${variable}`).toContain(`${variable}:${valor}`);
+    }
   });
 
   it("el movimiento es el del estilo que recibe: el `<html>` tiene el guardado y la página no monta el proveedor", async () => {

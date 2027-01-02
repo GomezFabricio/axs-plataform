@@ -1,6 +1,7 @@
 import type { Field } from "payload";
 import {
   FAMILIAS,
+  TIPOS_DE_AXS,
   TIPOS_DE_CATALOGO,
   TIPOS_DE_DECANTS,
   textosQueSiguenDeEjemplo,
@@ -13,6 +14,7 @@ import { CAMPOS_DE_AJUSTES } from "../ajustes";
 import { BLOQUES } from "../bloques";
 import { SOLO_EN_LA_VARIANTE } from "../bloques/comunes";
 import { contarLugaresUsados } from "../lugares";
+import { reglasDeAxsAlPublicar } from "./axs";
 import { etiquetaDe, type Incumplimiento } from "./cadaGuardado";
 import type { ContextoDePublicacion } from "./contexto";
 import { lugarDe } from "./lugarDe";
@@ -23,7 +25,7 @@ import { CAMPOS_DEL_SITIO, referenciasDe } from "./referencias";
  * Las reglas que valen solo cuando el resultado queda publicado (sección 6 del diseño): 2, 3
  * (obligatorias y mínimo), 4, 5, 6 y 10, la validez de las acciones `seccion` (sección 8), los lugares del plan, el
  * texto de ejemplo (sección 7 del diseño del molde de marca personal), la foto que falta en una sección de catálogo
- * (sección 14), el catálogo sin productos y los productos de ejemplo (diseño del molde de perfumerías). Un borrador
+ * (sección 14), el catálogo sin productos, la pasarela de giros sin un catálogo en vitrina (DP15 del rediseño) y los productos de ejemplo (diseño del molde de perfumerías). Un borrador
  * puede quedar a mitad de camino; lo publicado, nunca. La de las fotos ilustrativas (diseño del sitio de decants, sección 16)
  * mira todo el documento, también lo oculto. (La regla del botón del pack de DP7 se quitó en la
  * tarea 18, cuando se diseñó su aspecto.)
@@ -78,12 +80,27 @@ export const LISTAS_CON_MINIMO: Readonly<Partial<Record<TipoDeSeccion, { campo: 
  * - `sabrinaExperiencias.tambienOrganizo`: la etiqueta de al lado sigue siendo un título válido, y el
  *   contrato de hoy admite la lista vacía.
  * - `decantsComoPedir.pasos`: son exactamente tres y los pide Payload (`required`, `minRows` y `maxRows` de 3), con su propio mensaje.
+ * - `decantsQueEs.medidas`: son de cero a tres y la sección se dibuja igual sin ninguna (DP13 del rediseño de los sitios); las pide el
+ *   diseño del negocio, no el contrato.
+ * - `axsPanel.capturas`, `axsAMedida.puntos` y `axsAMedida.ejemplos`: las pide Payload (`required`, `minRows` y `maxRows`) solo si la
+ *   sección se ve, con su propio mensaje (`listaDeAxs`): una oculta puede quedar a medio cargar. Quedan fuera de `LISTAS_CON_MINIMO`
+ *   porque esa tabla guarda un solo mínimo por sección y «A medida» tiene dos listas con el suyo.
+ * - `axsRubros.rubros`, `axsPlanes.planes` y `axsLegales.documentos`: las pide Payload de la misma manera (los rubros de uno hasta la
+ *   cantidad de moldes genéricos; los planes y los documentos, exactamente dos). Las listas de adentro de cada una (las muestras de un rubro,
+ *   lo que trae, lo que incluye un plan, los apartados) cuelgan de ellas y se piden con la misma regla.
  * - `ajustes.pie.enlaces`: el pie se dibuja sin enlaces, y quien no tiene redes tiene que poder publicar.
  */
 export const LISTAS_SIN_MINIMO: readonly string[] = [
   "sabrinaHero.escenas",
   "sabrinaExperiencias.tambienOrganizo",
   "decantsComoPedir.pasos",
+  "decantsQueEs.medidas",
+  "axsPanel.capturas",
+  "axsAMedida.puntos",
+  "axsAMedida.ejemplos",
+  "axsRubros.rubros",
+  "axsPlanes.planes",
+  "axsLegales.documentos",
   "ajustes.pie.enlaces",
 ];
 
@@ -92,7 +109,7 @@ function esRegistro(valor: unknown): valor is Record<string, unknown> {
 }
 
 /** Una sección del documento con su lugar (el de `secciones.<indice>`) y si se ve. */
-interface Seccion {
+export interface Seccion {
   indice: number;
   tipo: unknown;
   variante: unknown;
@@ -238,15 +255,16 @@ function esFotoObligatoria(campo: Field, variante: unknown): boolean {
   return campo.required === true || (typeof variante === "string" && campo.custom?.[SOLO_EN_LA_VARIANTE] === variante);
 }
 
-/** Las secciones a las que se les pide su foto al publicar: las de catálogo y las tres de decants. */
-const CON_LA_REGLA_DE_LA_FOTO: readonly unknown[] = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_DECANTS];
+/** Las secciones a las que se les pide su foto al publicar: las de catálogo, las tres de decants y las de Axs. */
+const CON_LA_REGLA_DE_LA_FOTO: readonly unknown[] = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_DECANTS, ...TIPOS_DE_AXS];
 
 /**
  * Regla de la foto faltante (diseño, sección 14): una sección visible de catálogo no se publica sin las fotos que
  * su bloque pide. Se mira cada campo de foto obligatorio, también el de cada elemento de una lista. Lo que publica
  * el contrato nunca trae una foto nula (DP11): esta regla frena antes de guardar lo que no la tiene. Las exclusivas de Sabrina
  * y de lujo siguen con lo que pide Payload; las tres de decants (`TIPOS_DE_DECANTS`) también la cumplen, porque la foto de «Qué
- * es un decant» se pide solo en una variante y Payload no sabe de variantes.
+ * es un decant» se pide solo en una variante y Payload no sabe de variantes. Las de Axs (`TIPOS_DE_AXS`) la cumplen para dar el mensaje de siempre
+ * («Falta la foto en «Portada»») también en la vista al costado y en «Primeros pasos», que no pasan por Payload.
  */
 function reglaDeLaFotoFaltante(visibles: Seccion[]): Incumplimiento[] {
   return visibles.flatMap((seccion): Incumplimiento[] => {
@@ -272,6 +290,23 @@ function reglaDelCatalogo(visibles: Seccion[], contexto: ContextoDePublicacion):
     .map((seccion): Incumplimiento => ({ ruta: `secciones.${seccion.indice}`, mensaje: "El catálogo necesita al menos un producto activo.", regla: "catalogo" }));
 }
 
+/** Lo que se dice cuando la pasarela de giros no tiene un catálogo en vitrina que abra sus fichas (DP15 del rediseño de los sitios). */
+export const MENSAJE_DE_LA_PASARELA_SIN_VITRINA =
+  "La pasarela de giros abre las fichas del catálogo: mostrá el catálogo en la variante «Vitrina» para publicar.";
+
+/**
+ * Regla de la pasarela de giros (DP15): «Ver la ficha» de cada perfume abre la ficha del catálogo (`#perfume/<ancla>`), que solo
+ * existe en el catálogo `vitrina`. Una pasarela `giros` visible necesita un catálogo `vitrina` visible: con el catálogo oculto, o en
+ * otra variante, tampoco se publica. Una pasarela oculta o en `escenario` no lo pide. El mensaje va en la pasarela.
+ */
+function reglaDeLaPasarelaDeGiros(visibles: Seccion[]): Incumplimiento[] {
+  const hayVitrina = visibles.some((seccion) => seccion.tipo === "catalogo" && seccion.variante === "vitrina");
+  if (hayVitrina) return [];
+  return visibles
+    .filter((seccion) => seccion.tipo === "pasarelaDeProductos" && seccion.variante === "giros")
+    .map((seccion) => ({ ruta: `secciones.${seccion.indice}`, mensaje: MENSAJE_DE_LA_PASARELA_SIN_VITRINA, regla: "pasarelaDeGiros" }));
+}
+
 /**
  * Regla de los productos de ejemplo (diseño del molde de perfumerías, secciones 7 y 10): un sitio no se publica mientras su
  * cliente tenga un producto de ejemplo activo, se vea o no en una sección. Cuáles son lo dice quien arma el contexto
@@ -289,9 +324,11 @@ function reglaDeLosProductosDeEjemplo(contexto: ContextoDePublicacion): Incumpli
  * foto de un producto, así que ningún sitio se publica con una en una sección o en los ajustes (la imagen al compartir). Se
  * miran todas las secciones, también las ocultas: el documento publicado las guarda y bastaría con mostrarlas. Qué fotos están
  * marcadas lo dice quien arma el contexto (`fotosIlustrativas`); sin el dato, ninguna. La foto de prueba de un producto la
- * frena el guardado del producto y el endpoint.
+ * frena el guardado del producto y el endpoint. Un molde que las acepta en todo el sitio (`fotosIlustrativasEnTodoElSitio`, el
+ * de decants por D8 del rediseño) no tiene esta regla.
  */
-function reglaDeLasFotosIlustrativas(datos: Record<string, unknown>, contexto: ContextoDePublicacion): Incumplimiento[] {
+function reglaDeLasFotosIlustrativas(datos: Record<string, unknown>, molde: Molde, contexto: ContextoDePublicacion): Incumplimiento[] {
+  if (molde.fotosIlustrativasEnTodoElSitio === true) return [];
   const marcadas = contexto.fotosIlustrativas;
   if (marcadas === undefined || marcadas.size === 0) return [];
   return referenciasDe(datos, CAMPOS_DEL_SITIO)
@@ -462,14 +499,16 @@ export function incumplimientosDePublicacion(
     ...reglaDeLoQueVaAlPrincipio(visibles, molde),
     ...reglaDeLaMismaFamilia(visibles),
     ...reglaDelDestacado(visibles),
+    ...reglasDeAxsAlPublicar(visibles, reglaDeLaMismaFamilia),
     ...reglaDeLasListasVacias(visibles),
     ...reglaDelNombreProvisorio(datos, contexto),
     ...reglaDelTextoDeEjemplo(datos, contexto),
     ...reglaDeLaFotoFaltante(visibles),
     ...reglaDelCatalogo(visibles, contexto),
+    ...reglaDeLaPasarelaDeGiros(visibles),
     ...reglaDeLosProductosDeEjemplo(contexto),
     ...reglaDeLosTextosDeEjemploDeLosProductos(contexto),
-    ...reglaDeLasFotosIlustrativas(datos, contexto),
+    ...reglaDeLasFotosIlustrativas(datos, molde, contexto),
     ...reglaDeLasAccionesHaciaSecciones(datos, visibles),
     ...reglaDeLosLugares(secciones, contexto.lugares),
     ...reglaDelDisenoPagado(contexto),

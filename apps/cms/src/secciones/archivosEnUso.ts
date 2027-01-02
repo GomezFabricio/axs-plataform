@@ -1,5 +1,6 @@
 import type { Block, Field, PayloadRequest } from "payload";
 import { BLOQUES } from "./bloques";
+import { moldeDe } from "./reglas/cadaGuardado";
 import { lugarDe } from "./reglas/lugarDe";
 import { bloquesDelCampo, etiquetaDelCampo, recorrerCampos } from "./reglas/recorrer";
 
@@ -126,7 +127,11 @@ export function sitioUsaArchivo(
 /**
  * Los lugares donde se usa una foto, dichos como los ve la persona, sin repetir y en este orden: las secciones del sitio (por su
  * etiqueta, «Portada»), después los ajustes («Buscadores») y al final los productos que la tienen de foto de prueba («<nombre>,
- * foto de prueba»). La foto 1 de un producto no cuenta: es la única que puede llevar la marca de ilustrativa.
+ * foto de prueba»). La foto 1 de un producto no cuenta: puede llevar la marca de ilustrativa. La foto del decant tampoco (DP5 y M1 del
+ * rediseño de los sitios): es una foto de producto como la foto 1 y puede ser ilustrativa, así que una foto en uso como foto del
+ * decant se puede marcar después; solo la guardia de borrado la cuenta. Un sitio cuyo molde
+ * acepta las ilustrativas en todo el sitio (`fotosIlustrativasEnTodoElSitio`, D8 del rediseño) tampoco cuenta: ahí la foto se
+ * puede marcar después de usarla, y la regla de publicación de ese molde no la frena.
  *
  * Mira todos los sitios, lo publicado y el último borrador de cada uno (como la guardia de borrado), y lee con `overrideAccess`:
  * es una comprobación del dato, y el resultado no depende de lo que la persona que guarda puede ver del sitio (sin `sitio.ver`,
@@ -142,6 +147,7 @@ export async function lugaresDondeSeUsaLaFoto(req: PayloadRequest, id: number): 
   for (const draft of [false, true]) {
     const { docs } = await payload.find({ collection: "sitios", draft, depth: 0, pagination: false, overrideAccess: true, req });
     for (const sitio of docs) {
+      if (moldeDe(sitio.molde)?.fotosIlustrativasEnTodoElSitio === true) continue;
       for (const { ruta, campo, valor } of recorrerCampos(campos, BLOQUES, sitio)) {
         if (campo.type !== "upload" || !apuntaA(campo.relationTo, "medios") || !apunta(valor, id)) continue;
         const lugar = lugarDe(ruta, sitio as unknown as Record<string, unknown>, campos) ?? etiquetaDelCampo(campo);

@@ -1,7 +1,7 @@
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ContenidoDeSitioSchema, MATERIAL_DE_LUJO_DECANTS, VARIANTES, type ContenidoDeSitio, type Molde, type SeccionDe } from "@axs/cms-client";
+import { ContenidoDeSitioSchema, MATERIAL_DE_LUJO_DECANTS, TEXTOS_DE_PARTIDA_DE_LA_PASARELA, VARIANTES, type ContenidoDeSitio, type Molde, type SeccionDe } from "@axs/cms-client";
 import type { Clienta, Producto, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { PermisoDenegado } from "@/permisos/errores";
@@ -41,13 +41,13 @@ beforeAll(async () => {
   payload = await obtenerPayloadDeTest();
 });
 
-function pasarela(productos: readonly Pick<Producto, "id">[], materiales: readonly string[] = ["zahir-noir", "ambar-wadi"], extra: Seccion = {}): Seccion {
+function pasarela(productos: readonly Pick<Producto, "id">[], materiales: readonly string[] = ["afnan-9pm", "rasasi-hawas-ice"], extra: Seccion = {}): Seccion {
   return {
     blockType: "pasarelaDeProductos",
     variante: "escenario",
     visible: true,
     titulo: "Los cinco que más se llevan",
-    diapositivas: productos.map((producto, i) => ({ producto: producto.id, material: materiales[i] ?? "cedron-17" })),
+    diapositivas: productos.map((producto, i) => ({ producto: producto.id, material: materiales[i] ?? "lattafa-asad-bourbon" })),
     ...CONSULTA,
     textos: { consultar: "Consultar", anterior: "Anterior", siguiente: "Siguiente" },
     ...extra,
@@ -143,7 +143,7 @@ describe("lo que hace una persona del cliente con la pasarela (Foco 5)", () => {
     const secciones = (await seccionesDe(sitio)).map((bloque) =>
       bloque["blockType"] === "pasarelaDeProductos"
         ? // En otro orden, una cambiada de material y una tercera: nada de eso es del cliente.
-          { ...bloque, diapositivas: [{ producto: productos[1]!.id, material: "cedron-17" }, { producto: productos[0]!.id, material: "zahir-noir" }, { producto: otro.id, material: "noche-de-oud" }] }
+          { ...bloque, diapositivas: [{ producto: productos[1]!.id, material: "lattafa-asad-bourbon" }, { producto: productos[0]!.id, material: "afnan-9pm" }, { producto: otro.id, material: "armaf-club-de-nuit-intense-man" }] }
         : bloque["blockType"] === "productoEstrella"
           ? { ...bloque, producto: otro.id, material: "otra-cosa" }
           : bloque,
@@ -252,7 +252,7 @@ describe("lo que hace Axs con las secciones de lujo", () => {
     const axs = await crearAdministradorAxs();
     const secciones = (await seccionesDe(sitio)).map((bloque) =>
       bloque["blockType"] === "pasarelaDeProductos"
-        ? { ...bloque, diapositivas: [{ producto: otro.id, material: "noche-de-oud" }, { producto: productos[1]!.id, material: "ambar-wadi" }, { producto: productos[0]!.id, material: "zahir-noir" }] }
+        ? { ...bloque, diapositivas: [{ producto: otro.id, material: "armaf-club-de-nuit-intense-man" }, { producto: productos[1]!.id, material: "rasasi-hawas-ice" }, { producto: productos[0]!.id, material: "afnan-9pm" }] }
         : bloque,
     );
 
@@ -261,9 +261,9 @@ describe("lo que hace Axs con las secciones de lujo", () => {
     expect(respuesta.status, await respuesta.clone().text()).toBe(200);
     const diapositivas = seccion(await publicado(clienta), "pasarelaDeProductos")?.diapositivas ?? [];
     expect(diapositivas.map((d) => [d.producto.nombre, d.material])).toEqual([
-      ["Noche de Oud", "noche-de-oud"],
-      ["Ámbar Wadi", "ambar-wadi"],
-      ["Zahir Noir", "zahir-noir"],
+      ["Noche de Oud", "armaf-club-de-nuit-intense-man"],
+      ["Ámbar Wadi", "rasasi-hawas-ice"],
+      ["Zahir Noir", "afnan-9pm"],
     ]);
   });
 
@@ -351,7 +351,7 @@ describe("las reglas de las secciones de lujo", () => {
     const lugarDeLaEstrella = secciones.findIndex((bloque) => bloque["blockType"] === "productoEstrella");
     // Una clave de otra lista del mismo molde (la de la estrella en la pasarela) y una que ningún molde tiene.
     secciones[lugar] = { ...secciones[lugar], diapositivas: [{ producto: productos[0]!.id, material: "zahir-noir-secuencia" }, { producto: productos[1]!.id, material: "oud-de-otra-casa" }] };
-    secciones[lugarDeLaEstrella] = { ...secciones[lugarDeLaEstrella], material: "cedron-17" };
+    secciones[lugarDeLaEstrella] = { ...secciones[lugarDeLaEstrella], material: "lattafa-asad-bourbon" };
 
     const respuesta = await guardarBorrador(axs, sitio, { secciones });
 
@@ -412,7 +412,7 @@ describe("las reglas de las secciones de lujo", () => {
     const secciones = await seccionesDe(sitio);
     const lugar = secciones.findIndex((bloque) => bloque["blockType"] === "pasarelaDeProductos");
     const lugarDeLaEstrella = secciones.findIndex((bloque) => bloque["blockType"] === "productoEstrella");
-    secciones[lugar] = { ...secciones[lugar], diapositivas: [...(secciones[lugar]!["diapositivas"] as Seccion[]), { producto: ajeno.id, material: "cedron-17" }] };
+    secciones[lugar] = { ...secciones[lugar], diapositivas: [...(secciones[lugar]!["diapositivas"] as Seccion[]), { producto: ajeno.id, material: "lattafa-asad-bourbon" }] };
     secciones[lugarDeLaEstrella] = { ...secciones[lugarDeLaEstrella], producto: ajeno.id };
 
     const respuesta = await guardarBorrador(axs, sitio, { secciones });
@@ -434,8 +434,9 @@ describe("las reglas de las secciones de lujo", () => {
       const base = await contenidoMinimoDeMarcaPersonal(clienta);
       const [portada, proposito, , faq] = base["secciones"] as Seccion[];
       // Solo esa sección de lujo, en un molde a medida sin catálogo ni promociones: tiene que alcanzar sola para pedir los textos.
-      const soloLaSeccion = { portada: VARIANTES.portada, proposito: VARIANTES.proposito, faq: VARIANTES.faq, [tipo]: VARIANTES[tipo] } as Molde["tipos"];
-      const cambio = { tipos: soloLaSeccion, obligatorias: ["portada"], alPrincipio: ["portada"], material: { [tipo]: MATERIAL_DE_LUJO_DECANTS[tipo] } } as Partial<Molde>;
+      const soloLaSeccion = { portada: VARIANTES.portada.filter((variante) => variante !== "giro"), proposito: VARIANTES.proposito, faq: VARIANTES.faq, [tipo]: VARIANTES[tipo] } as Molde["tipos"];
+      // Sin el menú de la cabecera de decants: lleva al catálogo, que este molde de prueba no tiene.
+      const cambio = { tipos: soloLaSeccion, obligatorias: ["portada"], alPrincipio: ["portada"], menuDeLaCabecera: undefined, material: { [tipo]: MATERIAL_DE_LUJO_DECANTS[tipo] } } as Partial<Molde>;
       const conLaSeccion = <T>(accion: () => Promise<T>) => conElMoldeCambiado("decants", cambio, accion);
       const sitio = await conLaSeccion(() =>
         crearSitio(clienta, { publicado: false, datos: { ...base, molde: "decants", paleta: "decantsBotella", secciones: [portada, proposito, faq, nueva] } }),
@@ -461,10 +462,16 @@ describe("cómo llegan al sitio", () => {
     const contenido = await publicado(clienta);
 
     expect(seccion(contenido, "pasarelaDeProductos")?.diapositivas.map((d) => [d.producto.nombre, d.material])).toEqual([
-      ["Zahir Noir", "zahir-noir"],
-      ["Ámbar Wadi", "ambar-wadi"],
+      ["Zahir Noir", "afnan-9pm"],
+      ["Ámbar Wadi", "rasasi-hawas-ice"],
     ]);
-    expect(seccion(contenido, "pasarelaDeProductos")?.textos).toEqual({ consultar: "Consultar", anterior: "Anterior", siguiente: "Siguiente" });
+    expect(seccion(contenido, "pasarelaDeProductos")?.textos).toEqual({
+      consultar: "Consultar",
+      anterior: "Anterior",
+      siguiente: "Siguiente",
+      // Los de la pasarela de giros (tarea 4 del rediseño) llegan siempre, con su texto de partida.
+      ...TEXTOS_DE_PARTIDA_DE_LA_PASARELA,
+    });
     const laEstrella = seccion(contenido, "productoEstrella");
     expect(laEstrella?.producto?.nombre).toBe("Zahir Noir");
     expect(laEstrella).toMatchObject({ material: "zahir-noir-secuencia", titulo: "Zahir Noir, de Casa Zahir" });
@@ -495,7 +502,7 @@ describe("cómo llegan al sitio", () => {
     const { clienta, sitio } = await demo();
     const ajeno = await crearProducto(await crearClienta(), { nombre: "De otro cliente" });
     await payload.db.drizzle.execute(sql`UPDATE sitios_blocks_producto_estrella SET producto_id = ${ajeno.id} WHERE _parent_id = ${sitio.id}`);
-    await payload.db.drizzle.execute(sql`UPDATE sitios_pasarela_diapositivas SET producto_id = ${ajeno.id} WHERE material = 'ambar-wadi' AND _parent_id IN (SELECT id FROM sitios_pasarela WHERE _parent_id = ${sitio.id})`);
+    await payload.db.drizzle.execute(sql`UPDATE sitios_pasarela_diapositivas SET producto_id = ${ajeno.id} WHERE material = 'rasasi-hawas-ice' AND _parent_id IN (SELECT id FROM sitios_pasarela WHERE _parent_id = ${sitio.id})`);
 
     const contenido = await publicado(clienta);
 

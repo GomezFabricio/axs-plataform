@@ -1,6 +1,14 @@
 import type { Block } from "payload";
 import { TIPOS_DE_SECCION, type SeccionDe, type TipoDeSeccion } from "@axs/cms-client";
 import type {
+  AxsAMedida,
+  AxsCierre,
+  AxsLegales,
+  AxsLujo,
+  AxsPanel,
+  AxsPlanes,
+  AxsPortada,
+  AxsRubros,
   Catalogo,
   Cifras,
   ComoTrabajo,
@@ -30,6 +38,14 @@ import type {
   Testimonios,
 } from "../../payload-types";
 import type { ContextoDeArmado } from "../contrato/comunes";
+import { BLOQUE_AXS_A_MEDIDA, aContratoAxsAMedida } from "./axs/aMedida";
+import { BLOQUE_AXS_CIERRE, aContratoAxsCierre } from "./axs/cierre";
+import { BLOQUE_AXS_LEGALES, aContratoAxsLegales } from "./axs/legales";
+import { BLOQUE_AXS_LUJO, aContratoAxsLujo } from "./axs/lujo";
+import { BLOQUE_AXS_PANEL, aContratoAxsPanel } from "./axs/panel";
+import { BLOQUE_AXS_PLANES, aContratoAxsPlanes } from "./axs/planes";
+import { BLOQUE_AXS_PORTADA, aContratoAxsPortada } from "./axs/portada";
+import { BLOQUE_AXS_RUBROS, aContratoAxsRubros } from "./axs/rubros";
 import { BLOQUE_CATALOGO, aContratoCatalogo } from "./catalogo";
 import { BLOQUE_CIFRAS, aContratoCifras } from "./cifras";
 import { BLOQUE_COMO_TRABAJO, aContratoComoTrabajo } from "./comoTrabajo";
@@ -84,12 +100,20 @@ const BLOQUE_POR_TIPO: Record<TipoDeSeccion, Block> = {
   decantsQueEs: BLOQUE_DECANTS_QUE_ES,
   decantsComoPedir: BLOQUE_DECANTS_COMO_PEDIR,
   decantsCombos: BLOQUE_DECANTS_COMBOS,
+  axsPortada: BLOQUE_AXS_PORTADA,
+  axsRubros: BLOQUE_AXS_RUBROS,
+  axsPanel: BLOQUE_AXS_PANEL,
+  axsPlanes: BLOQUE_AXS_PLANES,
+  axsAMedida: BLOQUE_AXS_A_MEDIDA,
+  axsLujo: BLOQUE_AXS_LUJO,
+  axsCierre: BLOQUE_AXS_CIERRE,
+  axsLegales: BLOQUE_AXS_LEGALES,
   pasarelaDeProductos: BLOQUE_PASARELA_DE_PRODUCTOS,
   productoEstrella: BLOQUE_PRODUCTO_ESTRELLA,
 };
 
 /**
- * Los 27 bloques, en el orden de `TIPOS_DE_SECCION`. Van en `config.blocks` y el campo `secciones`
+ * Los 35 bloques, en el orden de `TIPOS_DE_SECCION`. Van en `config.blocks` y el campo `secciones`
  * de `sitios` los nombra con `blockReferences`: todos están definidos, pero el panel le ofrece a cada
  * sitio solo los de su molde. Sumar una exclusiva de un molde nuevo es sumar su bloque acá.
  */
@@ -131,6 +155,14 @@ export const MAPEADORES: {
   decantsQueEs: (bloque, contexto) => aContratoDecantsQueEs(bloque as DecantsQueEs, contexto),
   decantsComoPedir: (bloque, contexto) => aContratoDecantsComoPedir(bloque as DecantsComoPedir, contexto),
   decantsCombos: (bloque, contexto) => aContratoDecantsCombos(bloque as DecantsCombos, contexto),
+  axsPortada: (bloque, contexto) => aContratoAxsPortada(bloque as AxsPortada, contexto),
+  axsRubros: (bloque, contexto) => aContratoAxsRubros(bloque as AxsRubros, contexto),
+  axsPanel: (bloque, contexto) => aContratoAxsPanel(bloque as AxsPanel, contexto),
+  axsPlanes: (bloque, contexto) => aContratoAxsPlanes(bloque as AxsPlanes, contexto),
+  axsAMedida: (bloque, contexto) => aContratoAxsAMedida(bloque as AxsAMedida, contexto),
+  axsLujo: (bloque, contexto) => aContratoAxsLujo(bloque as AxsLujo, contexto),
+  axsCierre: (bloque, contexto) => aContratoAxsCierre(bloque as AxsCierre, contexto),
+  axsLegales: (bloque, contexto) => aContratoAxsLegales(bloque as AxsLegales, contexto),
   pasarelaDeProductos: (bloque, contexto) => aContratoPasarelaDeProductos(bloque as PasarelaDeProductos, contexto),
   productoEstrella: (bloque, contexto) => aContratoProductoEstrella(bloque as ProductoEstrella, contexto),
 };

@@ -1,6 +1,7 @@
 import type { Registro } from "../renderizador/registro";
 import { Grilla } from "./catalogo/Grilla";
 import { Lista } from "./catalogo/Lista";
+import { Vitrina as VitrinaDelCatalogo } from "./vitrina/Vitrina";
 import { Protagonista } from "./destacados/Protagonista";
 import { Tira as TiraDeDestacados } from "./destacados/Tira";
 import { Datos } from "./local/Datos";
@@ -11,6 +12,7 @@ import { Formulario } from "./contacto/Formulario";
 import { Destacada } from "./cifras/Destacada";
 import { Franja as FranjaDeCifras } from "./cifras/Franja";
 import { Columnas } from "./enlaces/Columnas";
+import { ConFoto as EnlacesConFoto } from "./enlaces/ConFoto";
 import { Lista as ListaDeEnlaces } from "./enlaces/Lista";
 import { Pasos } from "./comoTrabajo/Pasos";
 import { Cuadricula } from "./contenidos/Cuadricula";
@@ -43,11 +45,11 @@ export const REGISTRO_DE_CATALOGO: Registro = {
   proposito: { frase: Frase },
   portada: { retratoAlCostado: RetratoAlCostado, fotoCompleta: FotoCompleta },
   galeria: { mosaico: Mosaico, tira: Tira },
-  enlaces: { lista: ListaDeEnlaces, columnas: Columnas },
+  enlaces: { lista: ListaDeEnlaces, columnas: Columnas, conFoto: EnlacesConFoto },
   cifras: { franja: FranjaDeCifras, destacada: Destacada },
   propuestas: { destacadaYLista: PropuestaDestacadaYLista, filas: Filas },
   contenidos: { tira: TiraDeContenidos, cuadricula: Cuadricula },
-  catalogo: { grilla: Grilla, lista: Lista },
+  catalogo: { grilla: Grilla, lista: Lista, vitrina: VitrinaDelCatalogo },
   destacados: { protagonista: Protagonista, tira: TiraDeDestacados },
   promociones: { precios: Precios, vitrina: Vitrina },
   local: { fotoYDatos: FotoYDatos, datos: Datos },

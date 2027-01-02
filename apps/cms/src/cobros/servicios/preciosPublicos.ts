@@ -6,6 +6,7 @@ import {
   type PreciosPublicos,
   type RespuestaDeCotizacion,
 } from "@axs/cms-client";
+import { diasDeCobros } from "@/globals/Parametros";
 import { diaDeCalendario } from "@/secciones/contrato/promocion";
 import { ErrorDeCotizacion, MENSAJE_DE_CUPON_QUE_NO_VALE, cotizar, precioDeLista } from "../dominio/cotizacion";
 import { aListaParaCotizar, buscarCupon, listaVigente, proximaLista } from "./listaVigente";
@@ -23,17 +24,22 @@ function diaDeLaLista(valor: string): string {
   return dia;
 }
 
-/** Los precios de la lista vigente en `ahora` y la fecha de la próxima, en la forma de `PreciosPublicosSchema`. */
+/**
+ * Los precios de la lista vigente en `ahora` y la fecha de la próxima, en la forma de `PreciosPublicosSchema`, con el plazo de
+ * arrepentimiento de los parámetros de cobros (lo dice la página del botón de arrepentimiento, D111 del sitio de Axs).
+ */
 export async function preciosPublicos(req: PayloadRequest, ahora: Date): Promise<PreciosPublicos> {
   const lista = await listaVigente(req, ahora);
   // Solo una lista ya avisada: una sin avisar todavía se puede editar o borrar, y el público no se entera antes que las clientas.
   const siguiente = await proximaLista(req, ahora, { soloAvisada: true });
+  const { diasDeArrepentimiento } = await diasDeCobros(req);
   const paraCotizar = aListaParaCotizar(lista);
   return {
     moneda: "ARS",
     vigenteDesde: diaDeLaLista(lista.vigenteDesde),
     proximaLista: siguiente === null ? null : { vigenteDesde: diaDeLaLista(siguiente.vigenteDesde) },
     descuentoAnual: lista.descuentoAnual,
+    diasDeArrepentimiento,
     planes: CLAVES_DE_PLAN.map((clave) => ({
       clave,
       nombre: lista[clave].nombre,

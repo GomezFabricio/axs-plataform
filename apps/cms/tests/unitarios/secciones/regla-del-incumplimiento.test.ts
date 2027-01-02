@@ -3,11 +3,13 @@ import { armarMolde, MOLDES, NOMBRE_PROVISORIO_DE_DECANTS, PLANTILLAS, VARIANTES
 import { Sitios } from "@/collections/Sitios";
 import { datosDeLaPlantilla } from "@/secciones/plantilla";
 import { BLOQUES } from "@/secciones/bloques";
+import { MENSAJE_DEL_ENFASIS } from "@/secciones/bloques/portada";
 import { incumplimientosDeCadaGuardado, type Incumplimiento } from "@/secciones/reglas/cadaGuardado";
 import { incumplimientosDeForma } from "@/secciones/reglas/forma";
 import type { ContextoDePublicacion } from "@/secciones/reglas/contexto";
 import { incumplimientosDePublicacion } from "@/secciones/reglas/publicacion";
 import { documentoDeSabrina, indiceDe } from "../../soporte/documentoDeSabrina";
+import { FAQ, PROPOSITO, aMedida, cierre, legales, planes, portada, rubros } from "../../soporte/seccionesDeAxs";
 
 /**
  * Cada incumplimiento dice qué regla lo produjo (`regla`): «Primeros pasos» agrupa por ahí y no por el texto del mensaje. Un caso por regla
@@ -134,6 +136,52 @@ describe("la regla de cada incumplimiento de publicación", () => {
     });
   });
 
+  describe("las del sitio de Axs", () => {
+    const deAxs = () => ({ molde: "axs", paleta: "axsDia", secciones: [portada(1), PROPOSITO, rubros(1), planes(), aMedida(1), FAQ, cierre(), legales()] as Array<Record<string, unknown>> });
+    const lista = (datos: ReturnType<typeof deAxs>, indice: number, campo: string) => datos.secciones[indice]![campo] as Array<Record<string, unknown>>;
+
+    it("un solo plan: faltanPlanes", () => {
+      const datos = deAxs();
+      lista(datos, 3, "planes").splice(1, 1);
+
+      expect(reglasDe(datos, {}, MOLDES.axs)).toEqual(["faltanPlanes"]);
+    });
+
+    it("un solo documento legal: faltanDocumentos", () => {
+      const datos = deAxs();
+      lista(datos, 7, "documentos").splice(1, 1);
+
+      expect(reglasDe(datos, {}, MOLDES.axs)).toEqual(["faltanDocumentos"]);
+    });
+
+    it("un ejemplo inventado sin aclaración: ejemploSinAclaracion", () => {
+      const datos = deAxs();
+      lista(datos, 4, "ejemplos")[0]!["aclaracion"] = "";
+
+      expect(reglasDe(datos, {}, MOLDES.axs)).toEqual(["ejemploSinAclaracion"]);
+    });
+
+    it("tres del inicio seguidas con el mismo diseño: mismaFamilia", () => {
+      const datos = deAxs();
+      datos.secciones = [portada(1), rubros(1), FAQ, { blockType: "axsPanel", variante: "celulares", visible: true, capturas: [] }, aMedida(1), planes(), cierre(), legales()];
+
+      expect(reglasDe(datos, {}, MOLDES.axs)).toEqual(["mismaFamilia"]);
+    });
+
+    it("una portada sin foto: fotoFaltante", () => {
+      const datos = deAxs();
+      delete datos.secciones[0]!["imagen"];
+
+      expect(reglasDe(datos, {}, MOLDES.axs)).toEqual(["fotoFaltante"]);
+    });
+  });
+
+  it("una pasarela de giros sin un catálogo en vitrina: pasarelaDeGiros", () => {
+    const datos = { molde: "decants", secciones: [seccion("pasarelaDeProductos", "giros")] };
+
+    expect(reglasDe(datos, { productosActivos: 3 }, MOLDES.decants)).toContain("pasarelaDeGiros");
+  });
+
   it("un botón hacia una sección que no se ve: accionHaciaSeccion", () => {
     const datos = documentoDeSabrina();
     const lugar = indiceDe(datos, "sabrinaPilares");
@@ -154,6 +202,37 @@ describe("la regla de cada incumplimiento de cada guardado", () => {
     const datos = { molde: "marcaPersonal", secciones: [{ blockType: "faq", variante: "acordeon", visible: true, items: [{ pregunta: "x".repeat(5_000) }] }] };
 
     expect(incumplimientosDeCadaGuardado(datos, Sitios.fields, BLOQUES).map(({ regla }) => regla)).toContain("campo");
+  });
+
+  it("un énfasis que no es parte del título de la portada con giro: campo", () => {
+    const datos = { molde: "decants", secciones: [{ blockType: "portada", variante: "giro", visible: true, titulo: "Perfumes de nicho", enfasis: "verano" }] };
+    const delEnfasis = incumplimientosDeCadaGuardado(datos, Sitios.fields, BLOQUES).filter(({ mensaje }) => mensaje === MENSAJE_DEL_ENFASIS);
+
+    expect(delEnfasis.map(({ regla }) => regla)).toEqual(["campo"]);
+  });
+
+  it("una marca que el texto no admite: marca", () => {
+    const rubrosConUnaMarcaMala = { ...rubros(1), rubros: [{ ...(rubros(1)["rubros"] as Array<Record<string, unknown>>)[0], textoDeLugares: "Hasta {monto}." }] };
+    const datos = { molde: "axs", secciones: [rubrosConUnaMarcaMala] };
+
+    expect(incumplimientosDeCadaGuardado(datos, Sitios.fields, BLOQUES).map(({ regla }) => regla)).toEqual(["marca"]);
+  });
+
+  it("un rubro repetido: unaSolaVez", () => {
+    const lista = rubros(1);
+    const [primero] = lista["rubros"] as Array<Record<string, unknown>>;
+    const datos = { molde: "axs", secciones: [{ ...lista, rubros: [primero, primero] }] };
+
+    expect(incumplimientosDeCadaGuardado(datos, Sitios.fields, BLOQUES).map(({ regla }) => regla)).toEqual(["unaSolaVez"]);
+  });
+
+  it("una paleta de otro rubro en las muestras: paletaDeLasMuestras", () => {
+    const lista = rubros(1);
+    const [primero] = lista["rubros"] as Array<Record<string, unknown>>;
+    const muestras = [{ paleta: "azahar", imagen: 1, imagenCelular: 1 }];
+    const datos = { molde: "axs", secciones: [{ ...lista, rubros: [{ ...primero, muestras }] }] };
+
+    expect(incumplimientosDeCadaGuardado(datos, Sitios.fields, BLOQUES).map(({ regla }) => regla)).toEqual(["paletaDeLasMuestras"]);
   });
 
   it("un valor con la forma que no es: forma", () => {

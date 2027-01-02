@@ -86,6 +86,15 @@ export const ICONOS_DE_TIPO: Readonly<Record<TipoDeSeccion, string>> = {
   decantsQueEs: "flask",
   decantsComoPedir: "list-numbers",
   decantsCombos: "gift",
+  // Las de Axs (tareas 3 y 4 del sitio de Axs): ninguna repite el de otra sección de su molde ni de otro.
+  axsPortada: "browsers",
+  axsRubros: "swatches",
+  axsPanel: "desktop",
+  axsPlanes: "receipt",
+  axsAMedida: "pencil-ruler",
+  axsLujo: "film-reel",
+  axsCierre: "megaphone-simple",
+  axsLegales: "scales",
   // Las de lujo (tarea 6 del molde de perfumerías).
   pasarelaDeProductos: "film-strip",
   productoEstrella: "star-four",

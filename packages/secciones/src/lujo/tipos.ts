@@ -49,12 +49,37 @@ export interface MaterialDeSecuencia {
   readonly cuadros: { readonly grande: readonly string[]; readonly chico: readonly string[] };
 }
 
+/** Un cuadro quieto del giro en sus dos tamaños: 1080 y 720 de ancho, los dos 3:4 (1080×1440 y 720×960). */
+export interface CuadroDeGiro {
+  readonly grande: string;
+  readonly chico: string;
+}
+
+/** Un video del giro en sus dos formatos: MP4 (H.264, con `+faststart`) y WebM (VP9). Ninguno lleva audio. */
+export interface FuentesDelGiro {
+  readonly mp4: string;
+  readonly webm: string;
+}
+
+/**
+ * El giro de un perfume (DP6 del rediseño de los sitios): un bucle de ida y vuelta de unos 10 segundos (el giro y el mismo giro al
+ * revés, así el último cuadro empalma con el primero), en 1080 y 720, y sus dos cuadros quietos: el de inicio, que es el primer cuadro
+ * del bucle (lo que se ve mientras el video llega, sin salto), y el final, el que se ve cuando no hay movimiento. Lo usan la portada con
+ * giro y la pasarela de giros.
+ */
+export interface MaterialDeGiro {
+  readonly tipo: "giro";
+  readonly inicio: CuadroDeGiro;
+  readonly final: CuadroDeGiro;
+  readonly bucle: { readonly grande: FuentesDelGiro; readonly chico: FuentesDelGiro };
+}
+
 /**
  * El manifiesto de un sitio a medida: cada clave de material con lo que tiene. Lo escribe `armarManifiesto.mjs` del sitio a partir
- * de la carpeta del material (tarea 13). `tipo` separa el de la pasarela del de la secuencia del producto estrella: una clave con
- * el material de la otra sección cuenta como una clave sin material.
+ * de la carpeta del material (tarea 13). `tipo` separa el de la pasarela, el de la secuencia del producto estrella y el del giro: una
+ * clave con el material de otra sección cuenta como una clave sin material.
  */
-export type ManifiestoDeLujo = Readonly<Record<string, MaterialDePasarela | MaterialDeSecuencia>>;
+export type ManifiestoDeLujo = Readonly<Record<string, MaterialDePasarela | MaterialDeSecuencia | MaterialDeGiro>>;
 
 /** La carpeta donde el sitio sirve el material. */
 export const CARPETA_DEL_MATERIAL = "/lujo/";
@@ -64,7 +89,7 @@ export function rutaDelMaterial(ruta: string): string {
   return CARPETA_DEL_MATERIAL + ruta.replace(/^\/+/, "");
 }
 
-function materialDeLaClave(manifiesto: ManifiestoDeLujo, clave: string): MaterialDePasarela | MaterialDeSecuencia | undefined {
+function materialDeLaClave(manifiesto: ManifiestoDeLujo, clave: string): ManifiestoDeLujo[string] | undefined {
   return Object.hasOwn(manifiesto, clave) ? manifiesto[clave] : undefined;
 }
 
@@ -80,7 +105,18 @@ export function materialDeSecuencia(manifiesto: ManifiestoDeLujo, clave: string)
   return material?.tipo === "secuencia" ? material : null;
 }
 
+/** El giro que corresponde a una clave, o nulo si el manifiesto no lo tiene (o tiene para esa clave el material de otra sección). */
+export function materialDeGiro(manifiesto: ManifiestoDeLujo, clave: string): MaterialDeGiro | null {
+  const material = materialDeLaClave(manifiesto, clave);
+  return material?.tipo === "giro" ? material : null;
+}
+
 /** El póster en sus dos tamaños, para que el navegador elija según el ancho de la caja donde va. */
 export function srcSetDelPoster(poster: PosterDeLujo): string {
   return `${rutaDelMaterial(poster.chico)} 720w, ${rutaDelMaterial(poster.grande)} 1440w`;
+}
+
+/** Un cuadro del giro en sus dos tamaños, para que el navegador elija según el ancho de la caja donde va. */
+export function srcSetDelCuadroDeGiro(cuadro: CuadroDeGiro): string {
+  return `${rutaDelMaterial(cuadro.chico)} 720w, ${rutaDelMaterial(cuadro.grande)} 1080w`;
 }

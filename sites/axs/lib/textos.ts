@@ -1,8 +1,16 @@
 /**
  * Todo texto que escribe el sitio de Axs: ningún `.tsx` escribe uno (un test lo exige). Los del recorrido del alta son del código
  * (D29, D57: cambian con el formulario, no con el negocio) y van en `alta`; los de los correos y las condiciones son parámetros del
- * CMS. Voseo, sin raya larga. El proyecto 7 suma acá los de sus páginas.
+ * CMS. Voseo, sin raya larga. El proyecto 7 suma acá los de sus páginas (`vidriera`).
  */
+/**
+ * El correo y el WhatsApp de ejemplo de Axs (D111 f, D112): el número es el de las plantillas, que no es de nadie. Los usa el botón de
+ * arrepentimiento hasta que Fabricio pase los reales; con la señal de indexar (`INDEXAR_SITIO_DE_AXS=1`), la página se niega a armarse
+ * mientras sigan siendo estos (`comprobarElContactoDeAxs`). Para publicar, se escriben los reales en `formularioDeArrepentimiento` y esto
+ * queda solo para la comprobación.
+ */
+export const CONTACTO_DE_EJEMPLO = { correo: "hola@axs.com.ar", whatsapp: "5493704000000" } as const;
+
 export const TEXTOS_DEL_SITIO = {
   marca: "Axs",
   /** Para quien navega con teclado: salta la cabecera. */
@@ -16,6 +24,66 @@ export const TEXTOS_DEL_SITIO = {
   /** La etiqueta de la lista de enlaces fijos del pie. */
   enlacesLegales: "Enlaces legales",
   noEncontrado: "Esta página no existe.",
+  /**
+   * Lo que se ve si falla un layout raíz (`app/global-error.tsx`): no viene del CMS, que puede ser lo que falló. Sin contar qué pasó.
+   */
+  errorGlobal: {
+    mensaje: "No pudimos mostrar esta página.",
+    reintentar: "Volver a intentar",
+  },
+  /**
+   * Lo único que escribe la vidriera fuera del CMS (D48): los nombres de sus listas de enlaces, para quien lee con un lector de pantalla.
+   * Las entradas del menú y del pie son del CMS (la `etiquetaDelMenu` de cada sección, el título del contacto y de cada documento).
+   */
+  vidriera: {
+    menu: "Principal",
+    enlacesDelPie: "El sitio",
+    /** Delante de la fecha de la última revisión de un documento legal (`actualizadoEl`, del CMS). */
+    actualizadoEl: "Actualizado el",
+  },
+  /**
+   * La página del botón de arrepentimiento (`RUTA_DEL_ARREPENTIMIENTO`, tarea 12b del proyecto 7, D48): sus textos van en el código porque
+   * la página se dibuja sin el CMS. El documento `arrepentimiento` de `axsLegales`, si llega, va debajo y es del CMS. El texto del enlace
+   * de la cabecera y del pie es `arrepentimiento`, de arriba.
+   */
+  formularioDeArrepentimiento: {
+    /**
+     * El `h1` y la pestaña. Es el título de las páginas del arrepentimiento del CMS (la que responde sin JavaScript), y no el del enlace: el
+     * documento de abajo se titula como el enlace y la página no repite el mismo título dos veces.
+     */
+    titulo: "Arrepentimiento de la contratación",
+    /** Para los buscadores y las redes. */
+    descripcion: "Pedí el arrepentimiento de tu contratación con Axs sin entrar al panel: dejá tu correo y tu sitio, y te mandamos el código del trámite.",
+    /** `{plazo}` es `plazoConDias` o, si el CMS no dice el plazo, `plazoSinDato`. */
+    plazo: "Tenés {plazo} desde tu primer pago para arrepentirte de tu contratación, sin explicar el motivo.",
+    /** `{dias}` es el parámetro `cobros.diasDeArrepentimiento`, que llega con los precios públicos (D111). */
+    plazoConDias: "{dias} días corridos",
+    /**
+     * Sin el dato (el CMS no responde): el mínimo que fija la ley (artículo 34 de la Ley 24.240), por debajo del cual el parámetro no se
+     * puede guardar. Es cierto con cualquier valor del parámetro, y no inventa uno.
+     */
+    plazoSinDato: "al menos 10 días corridos",
+    instrucciones: "Escribí el correo con que pagaste y el nombre o la dirección de tu sitio. Te mandamos un correo con el código del trámite para que lo confirmes.",
+    correo: { etiqueta: "Correo con que pagaste", ejemplo: "lucia@correo.com" },
+    sitio: { etiqueta: "Tu sitio", ayuda: "El nombre o la dirección. Por ejemplo: Lucía Benítez Nutrición." },
+    enviar: "Pedir el arrepentimiento",
+    enviando: "Mandando…",
+    errores: {
+      correo: "Escribí el correo completo, por ejemplo lucia@correo.com.",
+      sitio: "Escribí el nombre o la dirección de tu sitio.",
+      /** Cualquier falla que no sea un 429: la red, un 500. */
+      red: "No pudimos mandar tu pedido. Probá de nuevo en unos minutos.",
+      demasiados: "Hiciste muchos pedidos seguidos. Probá de nuevo en un rato.",
+    },
+    /** Lo que se ve sin JavaScript (en el `<noscript>`) y con el error de red: otros dos caminos, sin el panel (que pide iniciar sesión). */
+    otrosCaminos: "También podés pedirlo por correo o por WhatsApp:",
+    /**
+     * **Pendiente de Fabricio (D112):** el correo y el WhatsApp reales de Axs. Hoy son los de ejemplo, y el build con la señal de indexar no
+     * pasa. El texto del WhatsApp se escribe a mano, como se lee: sus cifras tienen que ser las de `numero`, y la guarda lo mira (D124).
+     */
+    correoDeAxs: CONTACTO_DE_EJEMPLO.correo,
+    whatsappDeAxs: { numero: CONTACTO_DE_EJEMPLO.whatsapp, texto: "WhatsApp: +54 9 370 400-0000" },
+  },
   /** Los textos del recorrido del alta: las tareas 14, 16 y 17 los suman. */
   alta: {
     titulo: "Armá tu sitio",

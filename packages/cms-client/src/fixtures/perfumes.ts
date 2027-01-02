@@ -9,6 +9,7 @@ import {
   type Genero,
 } from "../catalogo/productos";
 import type { TipoDeCatalogo } from "../catalogo/claves";
+import { anclaDeProducto, anclasDeProductos } from "../catalogo/producto";
 import type { ContenidoDeSitio, Medio, Precio, Producto } from "../tipos";
 import { aLargo, varios, type SeccionesDe } from "./marcaPersonal";
 
@@ -59,7 +60,7 @@ export type SeccionesDePerfumes = SeccionesDe<(typeof TIPOS_CON_FIXTURE_DE_PERFU
  * quien lo carga.
  */
 export interface ProductoDeDemostracion
-  extends Omit<Producto, "id" | "imagen" | "genero" | "familia" | "notasSimples" | "paraCuando" | "numeroDeBotella" | "imagenIlustrativa" | "imagenDePrueba"> {
+  extends Omit<Producto, "id" | "imagen" | "genero" | "familia" | "notasSimples" | "paraCuando" | "numeroDeBotella" | "imagenIlustrativa" | "imagenDePrueba" | "imagenDelDecant" | "imagenDelDecantIlustrativa" | "ancla"> {
   slug: string;
   /** Los 18 de demostración tienen género y familia: la carga los guarda tal cual. */
   genero: NonNullable<Producto["genero"]>;
@@ -67,12 +68,14 @@ export interface ProductoDeDemostracion
 }
 
 /** Lo que un producto de perfumería sin nada de decants trae en el contrato: las claves llegan siempre, nulas o vacías. */
-const SIN_DATOS_DE_DECANTS: Pick<Producto, "notasSimples" | "paraCuando" | "numeroDeBotella" | "imagenIlustrativa" | "imagenDePrueba"> = {
+const SIN_DATOS_DE_DECANTS: Pick<Producto, "notasSimples" | "paraCuando" | "numeroDeBotella" | "imagenIlustrativa" | "imagenDePrueba" | "imagenDelDecant" | "imagenDelDecantIlustrativa"> = {
   notasSimples: [],
   paraCuando: { momentos: [], estaciones: [], frase: null },
   numeroDeBotella: null,
   imagenIlustrativa: false,
   imagenDePrueba: null,
+  imagenDelDecant: null,
+  imagenDelDecantIlustrativa: false,
 };
 
 /** Un precio sin promoción, o con la promoción y el día en que vence (`AAAA-MM-DD`, o `null` si no vence). */
@@ -157,7 +160,8 @@ function fotoDe(producto: ProductoDeDemostracion, posicion: number): Medio {
 function armado(producto: ProductoDeDemostracion): Producto {
   const posicion = PRODUCTOS_DE_DEMOSTRACION.indexOf(producto);
   const { slug: _slug, ...resto } = producto;
-  return { ...resto, ...structuredClone(SIN_DATOS_DE_DECANTS), id: posicion + 1, imagen: fotoDe(producto, posicion) };
+  const ancla = anclasDeProductos(PRODUCTOS_DE_DEMOSTRACION.map(({ casa, nombre }, i) => ({ id: i + 1, casa, nombre }))).get(posicion + 1)!;
+  return { ...resto, ...structuredClone(SIN_DATOS_DE_DECANTS), id: posicion + 1, imagen: fotoDe(producto, posicion), ancla };
 }
 
 function porNombre(nombre: string): ProductoDeDemostracion {
@@ -200,6 +204,7 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
     accion: WHATSAPP,
     mensajeDeConsulta: MENSAJE_DE_CONSULTA,
     textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Nada con ese filtro.", ...TEXTOS_DE_LA_FICHA, ...TEXTOS_DE_PARTIDA_DEL_CATALOGO },
+    ayuda: null,
     productos: TODOS,
   },
   destacados: {
@@ -248,6 +253,9 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
     botonPrincipal: { texto: "Consultanos", accion: WHATSAPP },
     botonSecundario: { texto: "Ver el catálogo", accion: { tipo: "seccion", destino: "catalogo" } },
     imagen: foto(2, "Estante de la perfumería con frascos de vidrio iluminados de costado"),
+    enfasis: null,
+    giro: null,
+    textos: { pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro" },
   },
   sobreMi: {
     id: "sobreMi",
@@ -351,6 +359,7 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
     variante: "lista",
     titulo: "Dónde seguirnos",
     bajada: "Los perfumes que van entrando, el local y la forma más rápida de preguntarnos por uno.",
+    imagen: null,
     enlaces: [
       { texto: "Preguntanos por un perfume", icono: "whatsapp-logo", accion: WHATSAPP, destacado: true },
       { texto: "Instagram", icono: "instagram-logo", accion: enlace("instagram"), destacado: false },
@@ -372,7 +381,29 @@ export const seccionesMinimasDePerfumes: SeccionesDePerfumes = {
     minimoParaFiltros: 2,
     accion: WHATSAPP,
     mensajeDeConsulta: "Hola, quiero {producto}.",
-    textos: { todos: "Todos", verMas: "Más", sinResultados: "Nada.", ...TEXTOS_DE_LA_FICHA, paraCuando: "Cuándo", botella: "{numero}", prueba: "Prueba." },
+    textos: {
+      todos: "Todos",
+      verMas: "Más",
+      sinResultados: "Nada.",
+      ...TEXTOS_DE_LA_FICHA,
+      paraCuando: "Cuándo",
+      botella: "{numero}",
+      prueba: "Prueba.",
+      verLaFicha: "Ficha",
+      presentacion: "Tamaño",
+      piramide: "Pirámide",
+      botellaEnUso: "Botella",
+      salidaCuando: "primero",
+      corazonCuando: "después",
+      fondoCuando: "al final",
+      fuenteDeLaPiramide: "",
+      botellaAyuda: "El número de la etiqueta.",
+      mensajeQueSeAbre: "Mensaje:",
+      etiquetaLeyenda: "",
+      contador: "{n}",
+      contadorDeUno: "Uno",
+    },
+    ayuda: null,
     productos: [armado(porNombre("Nordeste Fresh"))],
   },
   destacados: {
@@ -418,6 +449,9 @@ export const seccionesMinimasDePerfumes: SeccionesDePerfumes = {
     botonPrincipal: { texto: "Consultar", accion: WHATSAPP },
     botonSecundario: null,
     imagen: foto(2, "Frascos en un estante"),
+    enfasis: null,
+    giro: null,
+    textos: { pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro" },
   },
   sobreMi: {
     id: "sobreMi",
@@ -472,6 +506,7 @@ export const seccionesMinimasDePerfumes: SeccionesDePerfumes = {
     variante: "lista",
     titulo: null,
     bajada: null,
+    imagen: null,
     enlaces: [{ texto: "Instagram", icono: "instagram-logo", accion: enlace("instagram"), destacado: false }],
   },
 };
@@ -486,11 +521,14 @@ const MAXIMO_DE_HORARIOS = 7;
  * Un producto con cada texto en el tope de la colección de productos (nombre 60, casa 40, descripción 200, cada nota 80 y cada
  * etiqueta 20) y sus seis presentaciones, con promoción: el caso más largo que una sección tiene que dibujar.
  */
+const NOMBRE_MAXIMO = aLargo("Flor de Mburucuyá edición de invierno", 60);
+const CASA_MAXIMA = aLargo("Atelier Pirané de Formosa", 40);
+
 function productoMaximo(id: number): Producto {
   return {
     id,
-    nombre: aLargo("Flor de Mburucuyá edición de invierno", 60),
-    casa: aLargo("Atelier Pirané de Formosa", 40),
+    nombre: NOMBRE_MAXIMO,
+    casa: CASA_MAXIMA,
     descripcion: aLargo("Frutal y ácido, con la flor del mburucuyá que trepa los alambrados del barrio", 200),
     genero: { clave: "femenino", etiqueta: ETIQUETAS_DE_GENERO.femenino },
     familia: { clave: "aromatica", etiqueta: ETIQUETAS_DE_FAMILIA_OLFATIVA.aromatica },
@@ -505,6 +543,7 @@ function productoMaximo(id: number): Producto {
     })),
     ...structuredClone(SIN_DATOS_DE_DECANTS),
     imagen: { url: `/muestrario/foto-${(id % 6) + 1}.png`, textoAlternativo: aLargo("Frasco de Flor de Mburucuyá, de Atelier Pirané", 120) },
+    ancla: anclaDeProducto(CASA_MAXIMA, NOMBRE_MAXIMO),
   };
 }
 
@@ -537,6 +576,24 @@ export const seccionesMaximasDePerfumes: SeccionesDePerfumes = {
       paraCuando: aLargo("Para cuándo lo usás", 24),
       botella: aLargo("Botella {numero}", 24),
       prueba: aLargo("El decant junto a la botella de la que sale.", 80),
+      verLaFicha: aLargo("Ver la ficha completa", 24),
+      presentacion: aLargo("Presentación del decant", 24),
+      piramide: aLargo("Pirámide olfativa completa", 24),
+      botellaEnUso: aLargo("Botella en uso ahora", 24),
+      salidaCuando: aLargo("lo primero que olés al abrirlo", 40),
+      corazonCuando: aLargo("cuando se asienta en la piel", 40),
+      fondoCuando: aLargo("lo que queda en la piel horas después", 40),
+      fuenteDeLaPiramide: aLargo("Pirámide según Fragrantica, revisada por nosotros", 60),
+      botellaAyuda: aLargo("Ese número va impreso en la etiqueta de tu decant: así sabés de qué botella salió el perfume que pediste", 120),
+      mensajeQueSeAbre: aLargo("Se abre WhatsApp con este mensaje", 60),
+      etiquetaLeyenda: aLargo("Así va el número en la etiqueta de tu decant, abajo a la derecha", 80),
+      contador: aLargo("Se ven {n} perfumes de los que tenemos", 40),
+      contadorDeUno: aLargo("Se ve un solo perfume de los que tenemos", 40),
+    },
+    ayuda: {
+      titulo: aLargo("¿No sabés por cuál perfume empezar a probar?", 60),
+      texto: aLargo("Contanos para cuándo lo querés y qué perfumes te gustaron antes. Te pasamos dos o tres para probar en tu piel", 160),
+      boton: aLargo("Escribinos por WhatsApp", 28),
     },
     productos: [productoMaximo(101), ...TODOS],
   },
@@ -583,6 +640,9 @@ export const seccionesMaximasDePerfumes: SeccionesDePerfumes = {
     botonPrincipal: { texto: aLargo("Consultanos por WhatsApp", 28), accion: WHATSAPP },
     botonSecundario: { texto: aLargo("Ver el catálogo completo", 28), accion: { tipo: "seccion", destino: "catalogo" } },
     imagen: foto(2, "Estante de la perfumería con frascos de vidrio iluminados de costado"),
+    enfasis: aLargo("Tu perfume árabe, de autor o nacional, en frasco o en decant", 24),
+    giro: null,
+    textos: { pausar: aLargo("Pausar el giro", 24), seguir: aLargo("Seguir el giro", 24), verElGiro: aLargo("Ver el giro", 24) },
   },
   sobreMi: {
     id: "sobreMi",
@@ -669,6 +729,7 @@ export const seccionesMaximasDePerfumes: SeccionesDePerfumes = {
     variante: "lista",
     titulo: aLargo("Dónde seguirnos y cómo preguntarnos por un perfume", 60),
     bajada: aLargo("Los perfumes que van entrando, el local y la forma más rápida de preguntarnos por uno", 140),
+    imagen: null,
     enlaces: varios(10, (n) => ({ texto: aLargo(`Enlace ${n} a los decants de la semana`, 40), icono: "link", accion: enlace(`enlace-${n}`), destacado: n === 1 })),
   },
 };

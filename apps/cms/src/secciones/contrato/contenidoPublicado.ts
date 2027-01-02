@@ -3,7 +3,8 @@ import type { Payload } from "payload";
 import { ContenidoDeSitioSchema, type ContenidoDeSitio } from "@axs/cms-client";
 import { servicioDisponible } from "../../cobros/servicios/servicioDisponible";
 import { textoDelSitioNoDisponible } from "../../globals/Parametros";
-import { productosParaLasSecciones } from "../productosDelSitio";
+import { lugaresParaLasSecciones } from "../lugaresDelArmado";
+import { anclasDelSitio, productosParaLasSecciones } from "../productosDelSitio";
 import { armarContenidoDeSitio, bloquesQueSeMuestran } from "./armarContenido";
 
 /**
@@ -28,7 +29,8 @@ export type LecturaDelContenidoPublicado =
  * sale. Se sirve lo que el contrato acepta, no lo que se armó: lo que el esquema no nombra no sale nunca.
  *
  * Los productos de las secciones se buscan antes de armar, con el cliente del sitio y como lo ve el público: activos, sin los
- * de ejemplo y con foto (`productosParaLasSecciones`).
+ * de ejemplo y con foto (`productosParaLasSecciones`). Los lugares de cada molde, solo si una sección visible es `axsRubros`
+ * (`lugaresParaLasSecciones`).
  *
  * Un sitio publicado de un cliente sin el servicio disponible (`servicioDisponible`: sin suscripción viva, o pausada, vencida o
  * terminada) da `noDisponible` con el texto del parámetro `textoDelSitioNoDisponible` (diseño de cobros, sección 18), y no se arma
@@ -60,8 +62,12 @@ export async function leerContenidoPublicado(payload: Payload, slug: string): Pr
     return { estado: "noDisponible", mensaje: await textoDelSitioNoDisponible(payload) };
   }
 
-  const productos = await productosParaLasSecciones(await createLocalReq({}, payload), sitio, bloquesQueSeMuestran(sitio), { publico: true });
-  const validado = ContenidoDeSitioSchema.safeParse(armarContenidoDeSitio(sitio, clienta, { ahora: new Date(), vistaPrevia: false, productos }));
+  const req = await createLocalReq({}, payload);
+  const bloques = bloquesQueSeMuestran(sitio);
+  const productos = await productosParaLasSecciones(req, sitio, bloques, { publico: true });
+  const anclas = productos.length === 0 ? undefined : await anclasDelSitio(req, sitio);
+  const lugaresPorMolde = await lugaresParaLasSecciones(payload, bloques, req);
+  const validado = ContenidoDeSitioSchema.safeParse(armarContenidoDeSitio(sitio, clienta, { ahora: new Date(), vistaPrevia: false, productos, anclas, lugaresPorMolde }));
   if (!validado.success) {
     return { estado: "invalido", rutas: validado.error.issues.map((problema) => problema.path.join(".")) };
   }

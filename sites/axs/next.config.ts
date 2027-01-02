@@ -1,16 +1,61 @@
+import path from "node:path";
 import type { NextConfig } from "next";
+
+/** El CMS local de desarrollo: el mismo que usa `lib/cms.ts` sin variables. */
+const CMS_DE_DESARROLLO = "http://localhost:3101";
+
+/** Los archivos de fotos del CMS (`/api/medios/file/<nombre>`, la colección `medios` de Payload): lo único que se optimiza. */
+const CAMINO_DE_LAS_FOTOS = "/api/medios/file/**";
+
+type ImagenesDeNext = NonNullable<NextConfig["images"]>;
+type PatronDeImagen = Exclude<NonNullable<ImagenesDeNext["remotePatterns"]>[number], URL>;
+
+/** El patrón de las fotos de un origen del CMS, o nada si lo escrito no es una dirección `http(s)://`. */
+function patronDe(origen: string | undefined): PatronDeImagen[] {
+  if (!origen) return [];
+  try {
+    const { protocol, hostname, port } = new URL(origen);
+    if (protocol !== "https:" && protocol !== "http:") return [];
+    return [{ protocol: protocol === "https:" ? "https" : "http", hostname, port, pathname: CAMINO_DE_LAS_FOTOS }];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Los orígenes desde los que `next/image` optimiza fotos, leídos al construir (D42): el CMS de `NEXT_PUBLIC_URL_DEL_CMS` (la dirección
+ * pública de `serverURL` de Payload, con que llegan las fotos) y, solo en desarrollo, el CMS local. Ningún otro, y solo su carpeta de
+ * fotos.
+ *
+ * Next 16 no optimiza una foto de una dirección local o privada (protege contra pedidos del servidor a la red interna): solo con
+ * `dangerouslyAllowLocalIP`. Se enciende únicamente con `NODE_ENV=development` (un valor raro cierra, no abre) o, para una copia de
+ * medición construida contra un CMS local (tareas 15 y 17), con `OPTIMIZAR_FOTOS_DEL_CMS_LOCAL=1`, apagada por omisión y nunca en el
+ * despliegue (D89). El optimizador no sigue redirecciones (`maximumRedirects: 0`): Next no vuelve a mirar `remotePatterns` en cada salto
+ * y, con el permiso encendido, tampoco si la dirección es privada. Las fotos de Payload se sirven sin redirigir.
+ */
+function imagenesDelCms(): ImagenesDeNext {
+  const enDesarrollo = process.env.NODE_ENV === "development";
+  const patrones = [...patronDe(process.env.NEXT_PUBLIC_URL_DEL_CMS), ...(enDesarrollo ? patronDe(CMS_DE_DESARROLLO) : [])];
+  const sinRepetir = patrones.filter((patron, indice) => patrones.findIndex((otro) => JSON.stringify(otro) === JSON.stringify(patron)) === indice);
+  return {
+    remotePatterns: sinRepetir,
+    dangerouslyAllowLocalIP: enDesarrollo || process.env.OPTIMIZAR_FOTOS_DEL_CMS_LOCAL === "1",
+    maximumRedirects: 0,
+  };
+}
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // `next dev` escribiría un AGENTS.md de herramientas en el sitio: sin él, el árbol queda limpio.
   agentRules: false,
-  // Los paquetes compartidos se distribuyen como TS fuente; Next los transpila. Sin `output: "standalone"`: el Dockerfile del sitio
-  // lo pone el proyecto 8, o el 7 si lo necesita antes (D40).
+  // El servidor autónomo para la imagen del `Dockerfile` (lo puso el 7, que lo necesitó antes que el proyecto 8: D40 del 6, D109); el
+  // rastreo de archivos arranca en la raíz del monorepo, como decants.
+  output: "standalone",
+  outputFileTracingRoot: path.join(process.cwd(), "../.."),
+  // Los paquetes compartidos se distribuyen como TS fuente; Next los transpila.
   transpilePackages: ["@axs/cms-client", "@axs/secciones"],
-  // El sitio no usa `next/image` todavía: sin esto, `/_next/image` quedaría abierto al optimizador sin que nada lo pida.
-  images: {
-    unoptimized: true,
-  },
+  // Las fotos de la vidriera llegan del CMS, de otro origen (D42): `next/image` las optimiza solo desde sus archivos de fotos.
+  images: imagenesDelCms(),
   logging: {
     // La clave del alta viaja en la dirección de `/alta/<clave>`, `/alta/abrir/<clave>` y `/alta/listo/<referencia>`: el servidor de
     // desarrollo no las escribe en la terminal (D54). `/alta` sola, con sus parámetros, no lleva ningún secreto y se sigue

@@ -24,8 +24,13 @@ import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 const TRAMO = migracionesEntre("_decants_secciones_valores", "_decants_secciones_bloques");
 const VALORES = migracionDelTramo(TRAMO, "_decants_secciones_valores");
 const BLOQUES = migracionDelTramo(TRAMO, "_decants_secciones_bloques");
+const SECCIONES_DEL_REDISENO = migracionDelTramo(migracionesEntre("_rediseno_secciones", "_rediseno_secciones"), "_rediseno_secciones");
+/** Los bloques de Axs (tareas 3 y 4 del sitio de Axs) suman ocho destinos que la de valores de decants suelta al rearmar el tipo: bajan antes (la más nueva primero) y suben después. */
+const BLOQUES_DE_AXS = migracionesEntre("_bloques_de_axs_1", "_bloques_de_axs_2");
 
 const DESTINOS_NUEVOS = ["decantsQueEs", "decantsComoPedir", "decantsCombos"];
+/** Los que suman los bloques de Axs: van antes de la pasarela, después de los de decants, en el orden de `TIPOS_DE_AXS`. */
+const DESTINOS_DE_AXS = ["axsPortada", "axsRubros", "axsPanel", "axsPlanes", "axsAMedida", "axsLujo", "axsCierre", "axsLegales"];
 
 /** Las tablas que crea la de bloques: las tres secciones, sus listas y sus versiones. */
 const TABLAS_NUEVAS = /^_?sitios(_v)?_blocks_decants_/;
@@ -60,10 +65,10 @@ async function tablas(): Promise<string[]> {
 }
 
 describe("las migraciones de las secciones exclusivas de decants", () => {
-  it("son las dos que anteceden a las doce últimas registradas (la del molde, la de la nota de la pasarela, la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas, la de los datos del pagador, la del link de los cobros, la de la resolución de las transferencias, la de los avisos que no salieron y la de los intentos de cancelar), la de valores antes que la de bloques", () => {
+  it("son las dos que anteceden a las veinticinco últimas registradas (la del molde, la de la nota de la pasarela, la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas, la de los datos del pagador, la del link de los cobros, la de la resolución de las transferencias, la de los avisos que no salieron, la de los intentos de cancelar, las que siguen de cobros y del alta, y las cinco del rediseño), la de valores antes que la de bloques", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-22)).toEqual([
+    expect(nombres.slice(-30)).toEqual([
       "decants_secciones_valores",
       "decants_secciones_bloques",
       "decants_valores",
@@ -86,8 +91,16 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
       "permisos_de_altas_valores",
       "parametros_de_altas",
       "coleccion_de_altas",
+      "rediseno_productos",
+      "rediseno_valores",
+      "rediseno_portada",
+      "rediseno_secciones",
+      "rediseno_contador",
+      "molde_axs_valores",
+      "bloques_de_axs_1",
+      "bloques_de_axs_2",
     ]);
-    expect(migrations.at(-21)?.name).toBe(BLOQUES.name);
+    expect(migrations.at(-29)?.name).toBe(BLOQUES.name);
   });
 
   it("la comprobación mira cada columna que usa el destino de una acción, también las de los tres bloques nuevos", async () => {
@@ -105,25 +118,31 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
 
     expect([...TABLAS_DE_LAS_SECCIONES_DE_DECANTS].sort()).toEqual(enLaBase.filter((tabla) => /decants_(que_es|como_pedir|combos)$/.test(tabla)).sort());
     expect(TABLAS_DE_LAS_SECCIONES_DE_DECANTS).toHaveLength(6);
-    // Más sus dos listas (los pasos y los combos), con sus versiones.
-    expect(enLaBase).toHaveLength(10);
+    // Más sus dos listas (los pasos y los combos), con sus versiones, y las dos de las medidas de «Qué es» que suma el rediseño (tarea 4).
+    expect(enLaBase).toHaveLength(12);
   });
 
   it("sin filas que la traben, la tanda baja entera y vuelve a subir igual", async () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
+    // Las medidas de «Qué es» (tarea 4 del rediseño) cuelgan de la tabla de la sección: su migración baja antes y sube después. Los
+    // bloques de Axs, las últimas registradas, bajan primero y suben últimas.
+    for (const migracion of [...BLOQUES_DE_AXS].reverse()) await migracion.down(argumentos);
+    await SECCIONES_DEL_REDISENO.down(argumentos);
     await BLOQUES.down(argumentos);
     await VALORES.down(argumentos);
     const revertido = { destinos: await destinos(), tablas: (await tablas()).filter((tabla) => TABLAS_NUEVAS.test(tabla)) };
     await VALORES.up(argumentos);
     await BLOQUES.up(argumentos);
+    await SECCIONES_DEL_REDISENO.up(argumentos);
+    for (const migracion of BLOQUES_DE_AXS) await migracion.up(argumentos);
 
     for (const destino of DESTINOS_NUEVOS) expect(revertido.destinos).not.toContain(destino);
     expect(revertido.destinos).toContain("productoEstrella");
     expect(revertido.destinos).toContain("sabrinaReels");
     expect(revertido.tablas).toEqual([]);
-    expect(await destinos()).toEqual([...revertido.destinos.slice(0, -2), ...DESTINOS_NUEVOS, "pasarelaDeProductos", "productoEstrella"]);
+    expect(await destinos()).toEqual([...revertido.destinos.slice(0, -2), ...DESTINOS_NUEVOS, ...DESTINOS_DE_AXS, "pasarelaDeProductos", "productoEstrella"]);
     expect(await esquema()).toEqual(antes);
   });
 
@@ -201,7 +220,7 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
       "No se puede revertir la colección de productos: la tabla «productos» tiene 1 producto. Pasalo a mano a otro lado o borralo antes de revertir: la migración no borra productos.";
 
     try {
-      await expect(migrations.at(-1)!.down(argumentos)).rejects.toThrow(MENSAJE);
+      await expect(migrations.at(-3)!.down(argumentos)).rejects.toThrow(MENSAJE);
       // Y si quedaron en lotes distintos, la de bloques y la de valores, que bajan después, también se niegan.
       await expect(BLOQUES.down(argumentos)).rejects.toThrow(MENSAJE);
       await expect(VALORES.down(argumentos)).rejects.toThrow(MENSAJE);

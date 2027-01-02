@@ -11,8 +11,8 @@ function tieneAvisos(sitio: ContenidoDeSitio): boolean {
 
 /**
  * La página con la franja de avisos arriba si el contenido los trae (solo la vista previa los trae). La dibujan la página del sitio
- * (lo publicado y el borrador de la pestaña) y la vista al costado del editor: no pueden diferir. La cabecera genérica va en el flujo
- * y no es fija: la franja no necesita bajarse para no quedar tapada.
+ * (lo publicado y el borrador de la pestaña) y la vista al costado del editor: no pueden diferir. La franja va en el flujo, arriba
+ * de la cabecera; la cabecera queda pegada arriba recién cuando la franja sale de la pantalla, así no la tapa.
  */
 export function PaginaConAvisos({ sitio }: { sitio: ContenidoDeSitio }) {
   return (

@@ -50,3 +50,18 @@ pnpm --filter @axs/sitio-axs typecheck
 pnpm --filter @axs/sitio-axs lint
 pnpm --filter @axs/sitio-axs build
 ```
+
+### Lo que mira el build (a mano, D123)
+
+`pnpm test` no construye el sitio. Dos tests miran el build de producción: `tests/sinTerceros.test.ts` (ninguna página pide nada a
+otro origen) y `tests/pesoDelInicio.test.ts` (el JavaScript del inicio, 235,8 KB comprimidos como máximo y sin Zod, D117 a). Sin
+build, o con uno más viejo que el código del sitio o de los paquetes, se saltan con un aviso que dice «NO SE MIRÓ»; un salto no es un
+verde. Para correrlos de verdad, construir contra un CMS (el local o uno de mentira) y exigir el build:
+
+```
+CMS_URL=http://localhost:3101 NEXT_PUBLIC_URL_DEL_CMS=http://localhost:3101 pnpm --filter @axs/sitio-axs build
+EXIGIR_BUILD_DE_AXS=1 pnpm --filter @axs/sitio-axs exec vitest run tests/sinTerceros.test.ts tests/pesoDelInicio.test.ts
+```
+
+Con `EXIGIR_BUILD_DE_AXS=1`, sin build o con uno viejo, fallan. La simetría de las filas se mide aparte, en el navegador, contra el
+servidor de producción: `PLAYWRIGHT_CORE=<carpeta de playwright-core 1.59.1> node pruebas/simetriaDeLasFilas.mjs --url <dirección>`.

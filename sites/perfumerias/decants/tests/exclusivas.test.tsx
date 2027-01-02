@@ -40,6 +40,36 @@ function texto(elemento: Element | null): string {
   return (elemento?.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
+/** Todas las hojas que la sección sube al `<head>` (la suya y la del botón), una detrás de otra. */
+function hojaDe(html: string): string {
+  return [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((hoja) => hoja[1]).join("\n");
+}
+
+/** El cuerpo de la regla de CSS de ese selector en la hoja (sin la consulta de medios que la envuelva): lo que se afirma es una propiedad, no el formato. */
+function reglaDe(hoja: string, selector: string): string {
+  const escapado = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return [...hoja.matchAll(new RegExp(`(?:^|[}\\s])${escapado}\\s*\\{([^}]*)\\}`, "g"))].map((regla) => regla[1]).join(" ");
+}
+
+/** La hoja sin los bloques `@media` ni `@supports` (con lo que hay adentro): lo que vale siempre, en cualquier pantalla. */
+function sinCondiciones(hoja: string): string {
+  let salida = "";
+  let nivel = 0;
+  let adentro = false;
+  for (let i = 0; i < hoja.length; i += 1) {
+    const caracter = hoja[i]!;
+    if (nivel === 0 && !adentro && hoja.startsWith("@media", i)) adentro = true;
+    if (nivel === 0 && !adentro && hoja.startsWith("@supports", i)) adentro = true;
+    if (caracter === "{") nivel += adentro ? 1 : 0;
+    if (!adentro) salida += caracter;
+    if (caracter === "}" && adentro) {
+      nivel -= 1;
+      if (nivel === 0) adentro = false;
+    }
+  }
+  return salida;
+}
+
 function propios<T extends Element>(lista: NodeListOf<T>): T[] {
   return [...lista];
 }
@@ -50,7 +80,7 @@ const COMO_PEDIR = seccionesDeMuestraDeDecants.decantsComoPedir;
 const COMBOS = seccionesDeMuestraDeDecants.decantsCombos;
 
 describe("«Qué es un decant»", () => {
-  it("definicion no tiene foto y centra la explicación en una columna angosta", () => {
+  it("definicion sigue sin foto y centra la explicación en una columna angosta", () => {
     // Aunque el contrato trajera una foto, esta variante no la dibuja: es la que sale sin fotos reales.
     const { raiz } = dibujar({ ...DEFINICION, imagen: QUE_ES.imagen });
     const explicacion = raiz.querySelector<HTMLElement>("[data-explicacion]");
@@ -66,29 +96,130 @@ describe("«Qué es un decant»", () => {
     expect(explicacion?.style.fontFamily).toBe("var(--fuente-titulos)");
   });
 
-  it("fotoYExplicacion pone la foto 4:5 a la izquierda en escritorio, y el texto va primero en el documento (en el celular, arriba)", () => {
+  it("fotoYExplicacion pone el texto a la izquierda y la foto 4:5 a la derecha; en el celular, la foto arriba; el texto va primero en el documento", () => {
     const { html, raiz } = dibujar(QUE_ES);
     const foto = raiz.querySelector("img");
     const caja = foto?.closest<HTMLElement>("[data-foto]");
     const titulo = raiz.querySelector("h2")!;
     const explicacion = raiz.querySelector("[data-explicacion]")!;
-    const leyenda = raiz.querySelector("figcaption")!;
     const despues = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const hoja = hojaDe(html);
 
     expect(foto?.getAttribute("src")).toBe(QUE_ES.imagen?.url);
     expect(foto?.getAttribute("alt")).toBe(QUE_ES.imagen?.textoAlternativo);
-    expect(caja?.style.aspectRatio.replace(/\s/g, "")).toBe("4/5");
-    // «decant» se explica la primera vez que aparece: ni la foto, ni su `alt`, ni su leyenda se leen antes que el título y la explicación.
+    expect(reglaDe(hoja, ".que-es-caja").replace(/\s/g, "")).toContain("aspect-ratio:4/5");
+    expect(caja?.className).toBe("que-es-caja");
+    // «decant» se explica la primera vez que aparece: ni la foto ni su `alt` se leen antes que el título y la explicación.
     expect(despues(titulo, explicacion)).toBe(true);
     expect(despues(explicacion, foto!)).toBe(true);
-    expect(despues(titulo, leyenda)).toBe(true);
-    expect(despues(explicacion, leyenda)).toBe(true);
-    // En escritorio son dos columnas y la foto pasa a la izquierda con `order`; debajo de 860 px, una sola, con el texto arriba.
-    const hoja = /<style[^>]*>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? "";
-    expect(hoja).toMatch(/grid-template-columns:\s*minmax\(0,\s*5fr\)\s*minmax\(0,\s*6fr\)/);
-    expect(hoja).toMatch(/@media \(min-width: 860px\)\s*\{\s*\.que-es-foto\s*\{\s*order:\s*-1/);
-    expect(hoja).toMatch(/@media \(max-width: 859px\)[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-    expect(hoja).not.toMatch(/max-width: 859px\)[\s\S]*order:\s*-1/);
+    // En escritorio, dos columnas (el texto 6 partes y la foto 5) con el texto a la izquierda: la foto no cambia de lugar con `order`.
+    expect(reglaDe(hoja, ".que-es-con-foto")).toMatch(/grid-template-columns:\s*minmax\(0,\s*6fr\)\s*minmax\(0,\s*5fr\)/);
+    expect(reglaDe(sinCondiciones(hoja), ".que-es-foto")).not.toMatch(/order/);
+    // Debajo de 900 px, una sola columna con la foto arriba.
+    const celular = /@media \(max-width: 899px\)\s*\{([\s\S]*?)\n\}\n@media/.exec(hoja)?.[1] ?? "";
+    expect(celular).toMatch(/\.que-es-con-foto\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(celular).toMatch(/\.que-es-foto\s*\{[^}]*order:\s*-1/);
+  });
+
+  it("las medidas se dibujan en su orden y sin medidas no hay lista", () => {
+    for (const variante of ["fotoYExplicacion", "definicion"] as const) {
+      const { raiz } = dibujar({ ...QUE_ES, variante });
+      const lista = raiz.querySelector("dl");
+      const medidas = propios(raiz.querySelectorAll<HTMLElement>("dl > div"));
+
+      expect(lista, variante).not.toBeNull();
+      expect(medidas.map((medida) => texto(medida.querySelector("dt"))), variante).toEqual(QUE_ES.medidas.map((medida) => medida.cifra));
+      expect(medidas.map((medida) => texto(medida.querySelector("dd"))), variante).toEqual(QUE_ES.medidas.map((medida) => medida.rotulo));
+      // La cifra es una cifra del sitio (`data-cifra`, angosta y gruesa) y la lista va entre la explicación y la línea del frasco.
+      expect(medidas.every((medida) => medida.querySelector("dt")?.hasAttribute("data-cifra")), variante).toBe(true);
+      expect(raiz.querySelector("[data-explicacion]")?.nextElementSibling, variante).toBe(lista);
+      expect(lista?.nextElementSibling?.hasAttribute("data-frasco"), variante).toBe(true);
+
+      for (const sin of [[], [QUE_ES.medidas[0]!]]) {
+        const { raiz: otra } = dibujar({ ...QUE_ES, variante, medidas: sin });
+        expect(otra.querySelectorAll("dl > div"), `${variante} con ${sin.length}`).toHaveLength(sin.length);
+        if (sin.length === 0) expect(otra.querySelector("dl"), variante).toBeNull();
+      }
+    }
+  });
+
+  it("en la variante centrada, el filete de las medidas no es más ancho que la columna de lectura", () => {
+    const { html } = dibujar(DEFINICION);
+
+    expect(reglaDe(hojaDe(html), "[data-centrado] .que-es-medidas")).toMatch(/max-width:\s*680px/);
+    expect(reglaDe(hojaDe(html), ".que-es-sin-foto")).toMatch(/max-width:\s*680px/);
+  });
+
+  it("la medida del frasco cerrado (la tercera) va aparte, en otro color; las de los decants no", () => {
+    const { html, raiz } = dibujar(QUE_ES);
+    const medidas = propios(raiz.querySelectorAll("dl > div"));
+    const hoja = hojaDe(html);
+
+    expect(medidas.map((medida) => medida.hasAttribute("data-medida-frasco"))).toEqual([false, false, true]);
+    expect(reglaDe(hoja, ".que-es-medida dt")).toContain("var(--acento-texto)");
+    expect(reglaDe(hoja, ".que-es-medida[data-medida-frasco] dt")).toContain("var(--texto-secundario)");
+    // Con solo las dos de los decants, ninguna es la del frasco.
+    const dos = dibujar({ ...QUE_ES, medidas: QUE_ES.medidas.slice(0, 2) }).raiz;
+    expect(dos.querySelector("[data-medida-frasco]")).toBeNull();
+  });
+
+  it("la foto se acerca al entrar con view() y se ve quieta y entera donde no hay líneas de tiempo o con menos movimiento", () => {
+    const { html, raiz } = dibujar(QUE_ES);
+    const hoja = hojaDe(html);
+    const imagen = raiz.querySelector("img")!;
+
+    expect(imagen.classList.contains("que-es-imagen")).toBe(true);
+    expect(imagen.getAttribute("loading")).toBe("lazy");
+    // La animación vive dentro de la consulta de quien no pidió menos movimiento y de `@supports`; fuera de ellas no hay `animation`.
+    const animada = /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*@supports \(\(animation-timeline: view\(\)\) and \(animation-range: entry\)\)\s*\{([\s\S]*?)\n  \}\n\}/.exec(hoja)?.[1] ?? "";
+    expect(animada).toMatch(/animation-timeline:\s*view\(\)/);
+    expect(animada).toMatch(/animation-range:\s*entry 0% cover 45%/);
+    expect(sinCondiciones(hoja)).not.toMatch(/animation/);
+    // Con menos movimiento pedido, sin animación. Solo cambia `scale`: nada de layout.
+    expect(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.que-es-imagen\s*\{\s*animation:\s*none/.test(hoja)).toBe(true);
+    const cuadros = /@keyframes que-es-acercar\s*\{([\s\S]*?)\n\}/.exec(hoja)?.[1] ?? "";
+    expect(cuadros.replace(/\s/g, "")).toBe("from{scale:1.12;}");
+  });
+
+  it("ningún ancestro de la foto recorta con overflow hidden, auto o scroll: la caja recorta con clip, así view() mide la foto y no la caja", () => {
+    const { html, raiz } = dibujar(QUE_ES);
+    const hoja = hojaDe(html);
+    const caja = raiz.querySelector<HTMLElement>("[data-foto]")!;
+
+    expect(reglaDe(hoja, ".que-es-caja")).toMatch(/overflow:\s*clip/);
+    expect(hoja).not.toMatch(/overflow(-[xy])?:\s*(hidden|auto|scroll)/);
+    for (let elemento: HTMLElement | null = caja; elemento !== null && elemento !== document.body; elemento = elemento.parentElement) {
+      expect(elemento.style.overflow, elemento.tagName).not.toMatch(/hidden|auto|scroll/);
+    }
+  });
+
+  it("la sección no escribe la leyenda de las ilustrativas: ni en decants (sus dos textos vacíos) ni en un sitio que los escribió", () => {
+    const conLosTextos: Ajustes = { ...AJUSTES, textosDeFotos: { ilustrativa: "Imagen ilustrativa", ilustrativaDetalle: "Todavía no tenemos la foto de esta botella." } };
+    const sinLeyenda = { ...QUE_ES, leyenda: null };
+
+    expect(AJUSTES.textosDeFotos).toEqual({ ilustrativa: "", ilustrativaDetalle: "" });
+    for (const ajustes of [AJUSTES, conLosTextos]) {
+      // La foto de una sección no trae la marca de ilustrativa en el contrato (la regla de publicación decide dónde se acepta), así que la
+      // sección no tiene qué leyenda escribir: con o sin el texto del sitio, no hay leyenda ni su detalle.
+      const { html, raiz } = dibujar(sinLeyenda, ajustes);
+      expect(raiz.querySelector("img")).not.toBeNull();
+      expect(raiz.querySelector("[data-leyenda-ilustrativa]")).toBeNull();
+      expect(raiz.querySelector("figcaption")).toBeNull();
+      expect(html).not.toContain(conLosTextos.textosDeFotos.ilustrativa);
+      expect(html).not.toContain(conLosTextos.textosDeFotos.ilustrativaDetalle);
+    }
+  });
+
+  it("el botón es de borde (secundario) y sin sombra, y se llena al pasar el puntero solo donde hay puntero", () => {
+    const { html, raiz } = dibujar(QUE_ES);
+    const boton = raiz.querySelector<HTMLElement>("[data-boton-de-accion]")!;
+    const hoja = hojaDe(html);
+
+    expect(boton.getAttribute("style")).toContain("border:1px solid var(--boton-secundario-borde)");
+    expect(boton.querySelector("i")).toBeNull();
+    expect(reglaDe(hoja, ".que-es-boton")).toMatch(/--boton-secundario-borde:\s*var\(--acento-texto\)/);
+    expect(reglaDe(hoja, ".que-es-boton")).toMatch(/--sombra-acento:\s*none/);
+    expect(/@media \(hover: hover\)\s*\{\s*\.que-es-boton:hover\s*\{[^}]*--boton-secundario-fondo:\s*var\(--acento-texto\)/.test(hoja)).toBe(true);
   });
 
   it("la leyenda va debajo de la foto, fuera de su caja, y sin leyenda no queda un epígrafe vacío", () => {
@@ -111,10 +242,10 @@ describe("«Qué es un decant»", () => {
 
       for (const vacio of [null, "", "   "]) {
         const { raiz } = dibujar({ ...QUE_ES, variante, frasco: vacio });
-        const explicacion = raiz.querySelector("[data-explicacion]")!;
+        const medidas = raiz.querySelector("dl")!;
         expect(raiz.querySelector("[data-frasco]"), `${variante} con ${JSON.stringify(vacio)}`).toBeNull();
-        // Lo que sigue a la explicación es el botón, sin un párrafo ni un espacio vacío en el medio.
-        expect(explicacion.nextElementSibling?.hasAttribute("data-boton-de-accion") || explicacion.nextElementSibling?.querySelector("[data-boton-de-accion]")).toBeTruthy();
+        // Lo que sigue a las medidas es el botón, sin un párrafo ni un espacio vacío en el medio.
+        expect(medidas.nextElementSibling?.hasAttribute("data-boton-de-accion") || medidas.nextElementSibling?.querySelector("[data-boton-de-accion]")).toBeTruthy();
       }
     }
   });
@@ -161,7 +292,7 @@ describe("«Qué es un decant»", () => {
 });
 
 describe("«Cómo pedir»", () => {
-  it("dibuja los tres pasos con su número, su título y su texto, en orden", () => {
+  it("cómo pedir dibuja los tres pasos numerados, en orden, con la cifra del sitio", () => {
     const { raiz } = dibujar(COMO_PEDIR);
     const pasos = propios(raiz.querySelectorAll("[data-paso]"));
 
@@ -169,28 +300,49 @@ describe("«Cómo pedir»", () => {
     pasos.forEach((paso, posicion) => {
       const numero = paso.querySelector<HTMLElement>("[data-numero]");
       expect(texto(numero)).toBe(String(posicion + 1));
-      expect(numero?.style.fontFamily).toBe("var(--fuente-titulos)");
+      expect(numero?.hasAttribute("data-cifra")).toBe(true);
       expect(texto(paso.querySelector("h3"))).toBe(COMO_PEDIR.pasos[posicion]!.titulo);
       expect(texto(paso.querySelector("p"))).toBe(COMO_PEDIR.pasos[posicion]!.texto);
     });
     // Una lista ordenada: el lector de pantalla lee «uno de tres», y el número dibujado no se repite.
     expect(raiz.querySelector("ol")?.getAttribute("role")).toBe("list");
     expect(raiz.querySelector("[data-numero]")?.getAttribute("aria-hidden")).toBe("true");
+    expect(texto(raiz.querySelector("h2"))).toBe(COMO_PEDIR.titulo);
+    expect(raiz.querySelector("section")?.getAttribute("aria-labelledby")).toBe(raiz.querySelector("h2")?.id);
   });
 
-  it("los pasos no son tarjetas: sin fondo, sin sombra y sin radio, unidos por un filete fino", () => {
+  it("los pasos no son tarjetas: sin fondo, sombra ni radio, unidos por un filete fino que los números tapan", () => {
     const { html, raiz } = dibujar(COMO_PEDIR);
-    const pasos = propios(raiz.querySelectorAll<HTMLElement>("[data-paso]"));
+    const hoja = hojaDe(html);
 
-    for (const paso of pasos) {
-      const estilo = `${paso.getAttribute("style") ?? ""} ${paso.parentElement?.getAttribute("style") ?? ""}`;
-      expect(estilo).not.toMatch(/background|box-shadow|border-radius/);
+    for (const paso of propios(raiz.querySelectorAll<HTMLElement>("[data-paso]"))) {
+      expect(`${paso.getAttribute("style") ?? ""} ${paso.parentElement?.getAttribute("style") ?? ""}`).not.toMatch(/background|box-shadow|border-radius/);
     }
-    const hoja = /<style[^>]*>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? "";
-    // El filete: una línea de 1 px en cada paso (arriba en escritorio, al costado en el celular).
-    expect(hoja).toMatch(/border-top:\s*1px solid var\(--borde\)/);
-    expect(hoja).toMatch(/border-left:\s*1px solid var\(--borde\)/);
-    expect(hoja).not.toMatch(/box-shadow|border-radius|background/);
+    expect(reglaDe(hoja, ".como-pedir-paso")).not.toMatch(/background|box-shadow|border-radius/);
+    expect(hoja).not.toMatch(/box-shadow|border-radius/);
+    // El filete: una línea de 1 px que cruza los tres pasos (en horizontal desde 900 px, en vertical al costado debajo) y que el número
+    // tapa con el fondo de la página: el único fondo de la sección.
+    expect(reglaDe(hoja, ".como-pedir-pasos::before")).toMatch(/border-top:\s*1px solid var\(--borde\)/);
+    expect(/@media \(max-width: 899px\)[\s\S]*\.como-pedir-pasos::before\s*\{[^}]*border-left:\s*1px solid var\(--borde\)/.test(hoja)).toBe(true);
+    expect(reglaDe(hoja, ".como-pedir-numero")).toMatch(/background:\s*var\(--fondo\)/);
+    expect([...hoja.matchAll(/background:/g)]).toHaveLength(1);
+    // La sección se apoya en un filete arriba, como en la maqueta.
+    expect(reglaDe(hoja, ".como-pedir")).toMatch(/border-top:\s*1px solid var\(--borde\)/);
+  });
+
+  it("cada paso sube al entrar con view(); sin la línea de tiempo o con menos movimiento está quieto, y sin JavaScript se ve entero", () => {
+    const { html, raiz } = dibujar(COMO_PEDIR);
+    const hoja = hojaDe(html);
+    const animada = /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*@supports \(\(animation-timeline: view\(\)\) and \(animation-range: entry\)\)\s*\{([\s\S]*?)\n  \}\n\}/.exec(hoja)?.[1] ?? "";
+
+    expect(animada).toMatch(/\.como-pedir-paso\s*\{[^}]*animation-timeline:\s*view\(\)/);
+    expect(sinCondiciones(hoja)).not.toMatch(/animation/);
+    expect(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.como-pedir-paso\s*\{\s*animation:\s*none/.test(hoja)).toBe(true);
+    // Solo `opacity` y `translate`.
+    const cuadros = /@keyframes como-pedir-subir\s*\{([\s\S]*?)\n\}/.exec(hoja)?.[1] ?? "";
+    expect([...cuadros.matchAll(/([a-z-]+):/g)].map((propiedad) => propiedad[1]).filter((propiedad) => propiedad !== "from")).toEqual(["opacity", "translate"]);
+    // Nada arranca invisible en el HTML: la entrada es de CSS, no de una librería que hay que hidratar.
+    expect(raiz.querySelectorAll("[style*=opacity]")).toHaveLength(0);
   });
 
   it("sin medios de pago ni zona no dibuja esa fila; con uno solo, solo ese; con los dos, cada uno con su rótulo", () => {
@@ -214,11 +366,18 @@ describe("«Cómo pedir»", () => {
     expect(propios(ambos.querySelectorAll("dd")).map(texto)).toEqual([COMO_PEDIR.mediosDePago, COMO_PEDIR.zonaDeEntrega]);
   });
 
-  it("el botón es el del contrato (WhatsApp, con el número del sitio) y sin botón no se dibuja", () => {
-    const boton = dibujar(COMO_PEDIR).raiz.querySelector<HTMLAnchorElement>("[data-boton-de-accion]");
+  it("el botón es el del contrato (WhatsApp, con el número del sitio), lleno y con el logo de WhatsApp, y sin botón no se dibuja", () => {
+    const { html, raiz } = dibujar(COMO_PEDIR);
+    const boton = raiz.querySelector<HTMLAnchorElement>("[data-boton-de-accion]");
 
     expect(texto(boton)).toBe(COMO_PEDIR.boton?.texto);
     expect(boton?.getAttribute("href")).toBe(`https://wa.me/${WHATSAPP}`);
+    expect(boton?.style.background).toBe("var(--acento-texto)");
+    expect(boton?.querySelectorAll("i.ph-whatsapp-logo")).toHaveLength(1);
+    expect(reglaDe(hojaDe(html), ".como-pedir-boton")).toMatch(/--sombra-acento:\s*none/);
+    // El logo es de la acción de WhatsApp: un botón que lleva a una sección no lleva ícono.
+    const aLaSeccion = dibujar({ ...COMO_PEDIR, boton: { texto: "Ver los perfumes", accion: { tipo: "seccion", destino: "catalogo" } } }).raiz;
+    expect(aLaSeccion.querySelector("[data-boton-de-accion]")?.querySelector("i")).toBeNull();
     expect(dibujar({ ...COMO_PEDIR, boton: null }).raiz.querySelector("[data-boton-de-accion]")).toBeNull();
   });
 

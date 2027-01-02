@@ -1,5 +1,13 @@
 import type { CollectionBeforeChangeHook, PayloadRequest } from "payload";
-import { PLANTILLAS, aplicarPlantilla, type ClaveMoldeVigente, type GeneracionDelSitio, type Plantilla, type ProductoDeEjemplo } from "@axs/cms-client";
+import {
+  PLANTILLAS,
+  TEXTOS_DE_LAS_FOTOS_DE_PARTIDA,
+  aplicarPlantilla,
+  type ClaveMoldeVigente,
+  type GeneracionDelSitio,
+  type Plantilla,
+  type ProductoDeEjemplo,
+} from "@axs/cms-client";
 import { maximoDeProductos } from "../globals/Parametros";
 import { peticionDelSistema } from "../permisos/actorDeSistema";
 import { idDeRelacion } from "../permisos/persona";
@@ -39,6 +47,20 @@ function completar(llego: unknown, plantilla: unknown): unknown {
     return completo;
   }
   return estaVacio(llego) ? plantilla : llego;
+}
+
+/**
+ * Lo que llegó, sin los textos de las fotos ilustrativas que son el texto de partida de la colección, si la plantilla trae los suyos.
+ * Ese texto lo pone Payload (el `defaultValue` del campo) antes que este hook, así que llega aunque nadie lo haya escrito, y
+ * `completar` lo respetaría: la plantilla de decants, que los trae vacíos (D8 del rediseño), nunca ganaría. Un texto distinto del de
+ * partida lo escribió quien crea el sitio y se respeta. Una plantilla que no trae los textos no cambia nada.
+ */
+function sinLosTextosDePartida(llego: Registro, plantilla: Plantilla): Registro {
+  const textos = llego["textosDeFotos"];
+  if (plantilla.ajustes.textosDeFotos === undefined || !esRegistro(textos)) return llego;
+  const dePartida: Readonly<Record<string, string>> = TEXTOS_DE_LAS_FOTOS_DE_PARTIDA;
+  const sinPartida = Object.fromEntries(Object.entries(textos).filter(([clave, valor]) => !(Object.hasOwn(dePartida, clave) && valor === dePartida[clave])));
+  return { ...llego, textosDeFotos: sinPartida };
 }
 
 /** Cuántos productos tiene el cliente, activos o no, leído en la transacción del alta. */
@@ -146,7 +168,7 @@ export const llenarConLaPlantilla: CollectionBeforeChangeHook = async ({ data, o
   const marcaQueLlego = esRegistro(data["generacion"]) ? data["generacion"]["marca"] : undefined;
   const marca = typeof marcaQueLlego === "string" && !estaVacio(marcaQueLlego) ? marcaQueLlego : nombre;
   const { secciones: deLaPlantilla, ...ajustes } = await datosDeLaPlantilla(plantilla, { nombre, marca });
-  const lleno: Registro = { ...(completar(data, ajustes) as Registro), ...(nombre === nombreQueLlego ? {} : { nombre }), secciones: deLaPlantilla, generacion: { nombre, marca } };
+  const lleno: Registro = { ...(completar(sinLosTextosDePartida(data, plantilla), ajustes) as Registro), ...(nombre === nombreQueLlego ? {} : { nombre }), secciones: deLaPlantilla, generacion: { nombre, marca } };
   if (plantilla.productosDeEjemplo?.length) await ponerLosProductosDeEjemplo(req, lleno, plantilla.productosDeEjemplo);
   return lleno;
 };

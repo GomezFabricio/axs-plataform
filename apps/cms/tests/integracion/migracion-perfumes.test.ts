@@ -36,6 +36,21 @@ const POSTERIORES_DE_LOS_TIPOS = [
   // La nota de la pasarela (tarea 17 del sitio de decants): una columna de las tablas de la pasarela, que la de bloques de lujo suelta y
   // vuelve a crear sin ella: baja antes y sube después.
   ...migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"),
+  // Las variantes del rediseño (tarea 2 del rediseño de los sitios): suman valores a los tipos de la variante de la pasarela, que la de
+  // bloques de lujo crea y suelta: bajan antes y suben después.
+  ...migracionesEntre("_rediseno_valores", "_rediseno_valores"),
+  // Los campos de las secciones del rediseño (tarea 4): columnas de las tablas del catálogo y de la pasarela, que las de bloques
+  // sueltan y vuelven a crear sin ellas: bajan antes y suben después, la última de todas.
+  ...migracionesEntre("_rediseno_secciones", "_rediseno_secciones"),
+  // El contador de la vitrina (ronda 1 de la tarea 10 del rediseño): dos columnas de las tablas del catálogo. Es la última registrada:
+  // baja antes que todas y sube después.
+  ...migracionesEntre("_rediseno_contador", "_rediseno_contador"),
+  // El molde y las paletas de Axs (tarea 2 del sitio de Axs): valores nuevos de los tipos del molde y de la paleta, que la de decants
+  // suelta y vuelve a crear sin ellos: baja después de la de los bloques de Axs y sube antes.
+  ...migracionesEntre("_molde_axs_valores", "_molde_axs_valores"),
+  // Los bloques de Axs (tareas 3 y 4 del sitio de Axs): ocho valores nuevos del destino de una acción, que las de valores de esta tanda
+  // sueltan y vuelven a crear sin ellos, y las tablas de sus secciones. Son las últimas registradas: bajan antes que todas y suben después.
+  ...migracionesEntre("_bloques_de_axs_1", "_bloques_de_axs_2"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */

@@ -97,6 +97,12 @@ export const ETIQUETAS_DE_LAS_PRESENTACIONES_SIN_PRECIO = {
 export const MARCADOR_DEL_NUMERO_DE_BOTELLA = "{numero}";
 
 /**
+ * El lugar, dentro del contador de la vitrina, donde el sitio escribe cuántos perfumes se ven («Se ven {n} perfumes»). Sin él, el
+ * contador no diría cuántos son.
+ */
+export const MARCADOR_DE_LA_CANTIDAD = "{n}";
+
+/**
  * Los tres textos nuevos del catálogo con el texto con que nacen (diseño del sitio de decants, sección 15): «Para cuándo» (la
  * línea de la ficha), el de la botella (lleva `{numero}`) y la leyenda de la foto de prueba. Los catálogos que ya existían los
  * reciben con la migración.
@@ -105,7 +111,47 @@ export const TEXTOS_DE_PARTIDA_DEL_CATALOGO = {
   paraCuando: "Para cuándo",
   botella: `Botella ${MARCADOR_DEL_NUMERO_DE_BOTELLA}`,
   prueba: "El decant junto a la botella de la que sale.",
+  // Los once de la vitrina (DP13 del rediseño de los sitios) y los dos del contador: se ven solo con la variante `vitrina`, pero todo catálogo los trae,
+  // así el sitio no pregunta si existen. `fuenteDeLaPiramide` y `etiquetaLeyenda` pueden quedar vacíos: vacíos no se ven.
+  verLaFicha: "Ver la ficha",
+  presentacion: "Presentación",
+  piramide: "Pirámide olfativa",
+  botellaEnUso: "Botella en uso",
+  salidaCuando: "lo primero que olés",
+  corazonCuando: "cuando se asienta",
+  fondoCuando: "lo que queda en la piel",
+  fuenteDeLaPiramide: "Pirámide según Fragrantica.",
+  botellaAyuda: "Ese número va impreso en la etiqueta de tu decant: así sabés de qué botella salió.",
+  mensajeQueSeAbre: "Se abre WhatsApp con este mensaje:",
+  etiquetaLeyenda: "Así va el número en la etiqueta de tu decant.",
+  // El contador de la vitrina (ronda 1 de la tarea 10 del rediseño): cuántos perfumes deja ver el filtro. Con uno solo, el singular,
+  // que es otro texto porque el sitio no arma plurales; con ninguno, el texto de «Sin resultados».
+  contador: `Se ven ${MARCADOR_DE_LA_CANTIDAD} perfumes`,
+  contadorDeUno: "Se ve 1 perfume",
 } as const;
+
+/** Los textos de la vitrina que pueden quedar vacíos: vacíos, no se dibujan (la fuente de la pirámide y la leyenda de la etiqueta). */
+export const TEXTOS_DE_LA_VITRINA_OPCIONALES = ["fuenteDeLaPiramide", "etiquetaLeyenda"] as const;
+
+/**
+ * Lo que dicen los controles de la pasarela de giros y su lista de perfumes con el texto con que nacen (DP13): pausar los giros,
+ * seguirlos, verlos con menos movimiento, abrir la ficha de un perfume y el nombre del índice para quien lee con un lector.
+ */
+export const TEXTOS_DE_PARTIDA_DE_LA_PASARELA = {
+  pausar: "Pausar el giro",
+  seguir: "Seguir el giro",
+  verElGiro: "Ver el giro",
+  verLaFicha: "Ver la ficha",
+  indice: "Perfumes de esta sección",
+} as const;
+
+/** Cuántas medidas lleva «Qué es un decant» y lo que admite cada una: la cifra («5 ml») y su rótulo («Decant»). */
+export const MAXIMO_DE_MEDIDAS = 3;
+export const LARGO_DE_LA_CIFRA_DE_UNA_MEDIDA = 8;
+export const LARGO_DEL_ROTULO_DE_UNA_MEDIDA = 40;
+
+/** El «¿No sabés por cuál empezar?» del catálogo: lo que admite el título, el texto y el botón (DP13). */
+export const LARGO_DE_LA_AYUDA = { titulo: 60, texto: 160, boton: 28 } as const;
 
 /**
  * Los textos de las fotos ilustrativas de los ajustes con el texto con que nacen un sitio (sección 15): la leyenda corta y el

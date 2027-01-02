@@ -62,13 +62,14 @@ function pasarela(): SeccionDePasarelaDeProductos {
     variante: "escenario",
     titulo: "Cinco de la vitrina",
     nota: null,
+    bajada: null,
     diapositivas: [
       { producto: primero!, material: "ambar-zarqa" },
       { producto: segundo!, material: "midad-noir" },
     ],
     accion: { tipo: "whatsapp", mensaje: null },
     mensajeDeConsulta: "Hola, ¿tienen {producto} en {presentacion}?",
-    textos: { consultar: "Consultar", anterior: "Ver el anterior", siguiente: "Ver el siguiente" },
+    textos: { consultar: "Consultar", anterior: "Ver el anterior", siguiente: "Ver el siguiente", pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro", verLaFicha: "Ver la ficha", indice: "Perfumes" },
   };
 }
 

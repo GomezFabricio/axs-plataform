@@ -1,21 +1,19 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Ajustes, Seccion } from "@axs/cms-client";
-import { contenidoDeDecants, seccionesDeMuestraDeDecants, seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
+import { contenidoDeDecants, seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
 import { Renderizador } from "@axs/secciones";
 import { describe, expect, it } from "vitest";
-import { REGISTRO_DE_DECANTS_EXCLUSIVAS } from "@/components/exclusivas";
 import { REGISTRO_DE_DECANTS } from "@/lib/registro";
 
 /**
- * La hoja del sitio y las secciones propias (tarea 16). Primero, la fuente de cartel (sección 13 del diseño): DM Serif Display va en títulos de 28 px o más y en el nombre de la ficha; el nombre de la
- * tarjeta, los precios, las notas y los rótulos van en Hanken Grotesk. Lo que dibujan las tres secciones propias se mide acá; lo que
- * dibuja el paquete (la tarjeta del catálogo y las preguntas frecuentes) lo corrige la hoja del sitio, y se mide en el navegador. Después,
- * lo que la hoja le agrega al paquete sin tocarlo: el foco de las preguntas y del botón flotante, y el filete de las fotos de la ficha.
- * Son pruebas de texto sobre la hoja (el DOM de mentira no calcula estilos); el resultado se mira en las capturas.
+ * La hoja del sitio (`app/globals.css`) con lo de la maqueta v5 del rediseño: los tokens del sitio (los radios, la escala, el alto de
+ * la cabecera), las cifras de etiqueta (`[data-cifra]`, DP11), lo que va sobre la banda de estudio (el foco claro y el botón flotante
+ * invertido, D7) y lo que la hoja le pone al paquete sin tocarlo (las preguntas y el nombre de la tarjeta en la fuente del texto, como
+ * la v5; el foco de las preguntas y del botón flotante; el filete de las fotos de la ficha). Son pruebas de texto sobre la hoja (el DOM
+ * de mentira no calcula estilos); el resultado se mira en las capturas.
  */
 
 const AJUSTES: Ajustes = contenidoDeDecants.ajustes;
@@ -23,7 +21,7 @@ const AJUSTES: Ajustes = contenidoDeDecants.ajustes;
 const hoja = (): string => readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
 
 /** Los selectores de la regla de la hoja que pasa `--fuente-titulos` a la fuente del texto. */
-function selectoresQuePasanAHanken(): string[] {
+function selectoresQuePasanAlTexto(): string[] {
   const regla = /([^{}]+)\{[^}]*--fuente-titulos:\s*var\(--fuente-texto\)/.exec(hoja());
   expect(regla, "la regla que pasa --fuente-titulos a --fuente-texto").not.toBeNull();
   return regla![1]!.replace(/\/\*[\s\S]*?\*\//g, "").split(",").map((selector) => selector.trim()).filter(Boolean);
@@ -44,50 +42,113 @@ function dibujarCompartida(seccion: Seccion): HTMLElement {
   document.body.innerHTML = renderToStaticMarkup(<Renderizador secciones={[seccion]} ajustes={AJUSTES} registro={REGISTRO_DE_DECANTS} />);
   return document.body;
 }
-const MINIMO = 28;
 
-/** El tamaño más chico que puede tomar un `font-size`: el número, o el primero de un `clamp(mínimo, ideal, máximo)`. */
-function minimoDe(tamano: string): number {
-  const clamp = /^clamp\(\s*([\d.]+)px/.exec(tamano);
-  if (clamp) return Number(clamp[1]);
-  const fijo = /^([\d.]+)px$/.exec(tamano);
-  if (fijo) return Number(fijo[1]);
-  throw new Error(`No sé leer el tamaño «${tamano}»`);
+/** Las declaraciones de `:root` (fuera de toda media query) y las de `:root` dentro de la media query del celular. */
+function raiz(): { siempre: string; celular: string } {
+  const sinComentarios = hoja().replace(/\/\*[\s\S]*?\*\//g, "");
+  const celular = /@media \(max-width: 899px\)\s*\{\s*:root\s*\{([^}]*)\}/.exec(sinComentarios)?.[1] ?? "";
+  const siempre = /^:root\s*\{([^}]*)\}/m.exec(sinComentarios)?.[1] ?? "";
+  return { siempre, celular };
 }
 
-function dibujar(seccion: Seccion): HTMLElement {
-  const componente = (REGISTRO_DE_DECANTS_EXCLUSIVAS as Record<string, Record<string, unknown>>)[seccion.tipo]![seccion.variante] as (props: { seccion: Seccion; ajustes: Ajustes }) => React.ReactNode;
-  document.body.innerHTML = renderToStaticMarkup(createElement(componente, { seccion, ajustes: AJUSTES }));
-  return document.body;
-}
-
-describe("el serif de cartel", () => {
-  const SECCIONES: [string, Seccion][] = [
-    ["Qué es un decant (foto y explicación)", seccionesDeMuestraDeDecants.decantsQueEs],
-    ["Qué es un decant (definición)", { ...seccionesDeMuestraDeDecants.decantsQueEs, variante: "definicion", imagen: null }],
-    ["Cómo pedir", seccionesDeMuestraDeDecants.decantsComoPedir],
-    ["Combos", seccionesDeMuestraDeDecants.decantsCombos],
-  ];
-
-  it.each(SECCIONES)("en %s, todo texto en la fuente de títulos mide 28 px o más", (_nombre, seccion) => {
-    const raiz = dibujar(seccion);
-    // El estilo en línea se lee del atributo: el DOM de mentira no entiende `clamp()` y lo descarta de `style.fontSize`.
-    const enSerif = [...raiz.querySelectorAll<HTMLElement>("[style]")].filter((el) => /font-family:\s*var\(--fuente-titulos\)/.test(el.getAttribute("style")!) && (el.textContent ?? "").trim() !== "");
-
-    expect(enSerif.length).toBeGreaterThan(0);
-    for (const el of enSerif) expect(minimoDe(/font-size:\s*([^;]+)/.exec(el.getAttribute("style")!)?.[1]?.trim() ?? ""), `${el.tagName} «${(el.textContent ?? "").slice(0, 30)}»`).toBeGreaterThanOrEqual(MINIMO);
+describe("los tokens del sitio", () => {
+  it("el alto de la cabecera es el de la maqueta: 76 px y, en el celular, 64 px", () => {
+    expect(raiz().siempre).toMatch(/--alto-minimo-de-cabecera:\s*76px;/);
+    expect(raiz().celular).toMatch(/--alto-minimo-de-cabecera:\s*64px;/);
   });
 
-  it("la hoja del sitio pasa a Hanken el nombre de la tarjeta y las preguntas frecuentes, que el paquete escribe en serif", () => {
-    const selectores = selectoresQuePasanAHanken();
+  it("el alto que usan las secciones parte del de la hoja; si la cabecera mide más, lo escribe en <html> `MarcaSobreElEstudio`", () => {
+    expect(raiz().siempre).toMatch(/--alto-de-cabecera:\s*var\(--alto-minimo-de-cabecera\);/);
+    // El celular cambia solo el mínimo: el alto lo sigue.
+    expect(raiz().celular).not.toContain("--alto-de-cabecera:");
+  });
+
+  it("los radios de la maqueta: 4, 12 y 6 px", () => {
+    expect(raiz().siempre).toMatch(/--radio-sm:\s*4px;/);
+    expect(raiz().siempre).toMatch(/--radio-lg:\s*12px;/);
+    expect(raiz().siempre).toMatch(/--radio-pill:\s*6px;/);
+  });
+
+  it("la escala de la maqueta, de la letra chica a la del título de la portada", () => {
+    for (const token of ["--tamano-xs", "--tamano-sm", "--tamano-base", "--tamano-lg", "--tamano-xl", "--tamano-2xl", "--tamano-portada", "--tamano-lujo"]) {
+      expect(raiz().siempre, token).toMatch(new RegExp(`${token}:\\s*[^;]+;`));
+    }
+    expect(reglaDe("body").cuerpo).toMatch(/font-size:\s*var\(--tamano-base\)/);
+  });
+
+  it("un salto a una sección deja libre el alto de la cabecera, que va pegada arriba", () => {
+    expect(reglaDe(":where(section[id])").cuerpo).toMatch(/scroll-margin-top:\s*var\(--alto-de-cabecera\)/);
+  });
+});
+
+describe("las cifras de etiqueta (DP11)", () => {
+  it("toda cifra que el paquete marca con data-cifra va angosta, gruesa y tabular, en la fuente del texto", () => {
+    const { cuerpo } = reglaDe("[data-cifra]");
+
+    expect(cuerpo).toMatch(/font-family:\s*var\(--fuente-texto\)/);
+    expect(cuerpo).toMatch(/font-stretch:\s*66%/);
+    expect(cuerpo).toMatch(/font-weight:\s*760/);
+    expect(cuerpo).toMatch(/font-variant-numeric:\s*tabular-nums/);
+  });
+
+  it("los números de paso van más angostos todavía, como en la maqueta", () => {
+    const { cuerpo, coincide } = reglaDe("[data-cifra][data-numero]");
+    const numero = document.createElement("span");
+    numero.setAttribute("data-cifra", "");
+    numero.setAttribute("data-numero", "");
+
+    expect(coincide(numero)).toBe(true);
+    expect(cuerpo).toMatch(/font-stretch:\s*62%/);
+    expect(cuerpo).toMatch(/font-weight:\s*800/);
+  });
+
+  it("las palabras de un precio («desde», «hasta», «a consultar») vuelven al ancho del texto: solo la cifra se angosta", () => {
+    const { cuerpo, coincide } = reglaDe("[data-cifra] [data-precio-desde]");
+    document.body.innerHTML = `<span data-cifra=""><span data-precio-desde="">desde</span><span data-precio-hasta="">hasta</span><span data-precio-a-consultar="">A consultar</span><span data-precio-monto="">$ 9.500</span></span>`;
+
+    for (const palabra of ["[data-precio-desde]", "[data-precio-hasta]", "[data-precio-a-consultar]"]) expect(coincide(document.querySelector(palabra)!), palabra).toBe(true);
+    expect(coincide(document.querySelector("[data-precio-monto]")!)).toBe(false);
+    expect(cuerpo).toMatch(/font-stretch:\s*100%/);
+  });
+
+  it("en la página, el precio de la vitrina está marcado como cifra", () => {
+    const vitrina = dibujarCompartida(contenidoDeDecants.secciones.find((seccion) => seccion.tipo === "catalogo")!);
+
+    expect(vitrina.querySelectorAll("[data-cifra] [data-precio-monto]").length).toBeGreaterThan(0);
+  });
+});
+
+describe("sobre la banda de estudio (D7)", () => {
+  it("el foco es claro dentro de una sección del estudio, con más peso que el anillo de los botones del paquete", () => {
+    const sinComentarios = hoja().replace(/\/\*[\s\S]*?\*\//g, "");
+    const regla = /(\[data-estudio\] :is\([^)]*\):focus-visible)\s*\{([^}]*)\}/.exec(sinComentarios);
+
+    expect(regla, "la regla del foco en el estudio").not.toBeNull();
+    // `:is(a, button, …)` suma un elemento al peso: (0,2,1) le gana a `.axs-boton-de-accion:focus-visible` (0,2,0) en cualquier orden.
+    expect(regla![1]).toMatch(/:is\(a,\s*button/);
+    expect(regla![2]).toMatch(/outline-color:\s*var\(--texto-sobre-estudio\)/);
+  });
+
+  it("el botón flotante se invierte sobre el estudio: claro, con el texto en --estudio y nunca en --acento (M3)", () => {
+    const { cuerpo } = reglaDe("html[data-sobre-estudio] .axs-boton-flotante");
+
+    expect(cuerpo).toMatch(/--acento-texto:\s*var\(--texto-sobre-estudio\)/);
+    expect(cuerpo).toMatch(/--texto-sobre-acento:\s*var\(--estudio\)/);
+    expect(cuerpo).not.toMatch(/var\(--acento\)/);
+  });
+});
+
+describe("la fuente del texto donde el paquete escribe la de los títulos", () => {
+  it("la hoja pasa a la fuente del texto el nombre de la tarjeta y las preguntas frecuentes, como la v5", () => {
+    const selectores = selectoresQuePasanAlTexto();
 
     expect(selectores).toContain("[data-producto]:not([data-destacada])");
     expect(selectores).toContain("#faq button");
     expect(selectores).toContain("#faq dt");
   });
 
-  it("el nombre de la tarjeta del catálogo, el de una promoción chica y cada pregunta de las dos variantes pasan a Hanken", () => {
-    const alcanza = (el: Element | null): boolean => el !== null && selectoresQuePasanAHanken().some((selector) => el.closest(selector) !== null);
+  it("el nombre de la tarjeta del catálogo, el de una promoción chica y cada pregunta de las dos variantes pasan a la fuente del texto", () => {
+    const alcanza = (el: Element | null): boolean => el !== null && selectoresQuePasanAlTexto().some((selector) => el.closest(selector) !== null);
 
     for (const variante of ["grilla", "lista"]) {
       const raiz = dibujarCompartida({ ...seccionesDeMuestraDePerfumes.catalogo, variante } as Seccion);
@@ -114,48 +175,20 @@ describe("el serif de cartel", () => {
     }
   });
 
-  it("el producto grande de las promociones «vitrina» es un título de 28 px o más: conserva el serif", () => {
+  it("el producto grande de las promociones «vitrina» es un título: conserva la fuente de los títulos", () => {
     const vitrina = dibujarCompartida({ ...seccionesDeMuestraDePerfumes.promociones, variante: "vitrina" } as Seccion);
     const grande = vitrina.querySelector("[data-destacada] [data-nombre]");
 
     expect(grande).not.toBeNull();
-    expect(selectoresQuePasanAHanken().some((selector) => grande!.closest(selector) !== null)).toBe(false);
-    expect(minimoDe(/font-size:\s*([^;]+)/.exec(grande!.getAttribute("style")!)?.[1]?.trim() ?? "")).toBeGreaterThanOrEqual(MINIMO);
+    expect(selectoresQuePasanAlTexto().some((selector) => grande!.closest(selector) !== null)).toBe(false);
   });
 
-  it("el título de cada casa de la lista y la cita destacada de las opiniones tienen un piso de 28 px", () => {
-    const lista = dibujarCompartida({ ...seccionesDeMuestraDePerfumes.catalogo, variante: "lista" } as Seccion);
-    expect(lista.querySelectorAll(".catalogo-lista-casa > .catalogo-lista-titulo").length).toBeGreaterThan(0);
-    expect(hoja()).toMatch(/\.catalogo-lista-casa > \.catalogo-lista-titulo\s*\{[^}]*font-size:\s*clamp\(28px,/);
+  it("sin las correcciones de DM Serif Display, que tenía un solo peso: ni font-synthesis ni pisos de 28 px", () => {
+    const sinComentarios = hoja().replace(/\/\*[\s\S]*?\*\//g, "");
 
-    const regla = reglaDe("blockquote > p");
-    expect(regla.cuerpo).toMatch(/font-size:\s*clamp\(28px,\s*3vw,\s*38px\)\s*!important/);
-    const opiniones = dibujarCompartida({ ...seccionesDeMuestraDePerfumes.testimonios, variante: "destacadoYLista" } as Seccion);
-    const cita = opiniones.querySelector("blockquote > p")!;
-    expect(regla.coincide(cita)).toBe(true);
-    cita.setAttribute("style", cita.getAttribute("style")!.replace(/,/g, ", "));
-    expect(regla.coincide(cita)).toBe(true);
-  });
-
-  it("el título de la portada de más de 40 caracteres, que el paquete dibuja desde 25 px, tiene un piso de 28 px; los cortos no se tocan", () => {
-    const regla = reglaDe("#portada h1");
-    expect(regla.cuerpo).toMatch(/font-size:\s*clamp\(28px,\s*3vw,\s*44px\)\s*!important/);
-
-    const portada = contenidoDeDecants.secciones.find((seccion) => seccion.tipo === "portada")!;
-    const titulo = (texto: string) => dibujarCompartida({ ...portada, titulo: texto } as Seccion).querySelector("h1")!;
-
-    const largo = titulo("Olé el perfume en tu piel antes de elegir el frasco, hoy");
-    expect(largo.textContent!.length).toBeGreaterThan(40);
-    expect(regla.coincide(largo)).toBe(true);
-    // Con menos movimiento un componente de cliente vuelve a escribir el atributo con espacios: el selector también lo reconoce.
-    largo.setAttribute("style", largo.getAttribute("style")!.replace(/,/g, ", "));
-    expect(regla.coincide(largo)).toBe(true);
-    for (const corto of ["Probá antes de elegir", "Olé el perfume en tu piel antes de pagar"]) {
-      expect(regla.coincide(titulo(corto)), corto).toBe(false);
-    }
-    // El sitio de muestra tiene un título largo: es el caso que importa.
-    expect(portada.titulo.length).toBeGreaterThan(40);
-    expect(regla.coincide(titulo(portada.titulo))).toBe(true);
+    expect(sinComentarios).not.toContain("font-synthesis");
+    expect(sinComentarios).not.toMatch(/clamp\(28px/);
+    expect(sinComentarios).not.toContain("#portada h1");
   });
 });
 

@@ -2,17 +2,18 @@
 /**
  * Arma el manifiesto del material de lujo del sitio de decants a partir de la carpeta del material (diseño del sitio de decants,
  * sección 18; copiado de `sites/perfumerias/casa-benitez/pruebas/lujo/armarManifiesto.mjs`, D18 y D36, con el cuadro de inicio
- * opcional de cada diapositiva):
+ * opcional de cada diapositiva, y el material de giro de DP6 del rediseño de los sitios):
  *
  *   node pruebas/lujo/armarManifiesto.mjs <carpeta> [--sitio <carpeta del sitio>]
  *
  * Comprueba nombres, cantidad de cuadros, tamaños y presupuestos (`material.mjs`). Si todo cumple, escribe `lib/lujo/manifiesto.ts`
  * (cada clave con sus rutas relativas a `/lujo/`, cada una con los primeros caracteres de su suma como versión; `inicio` solo en las
- * diapositivas que traen su cuadro de inicio) y
+ * diapositivas que traen su cuadro de inicio; `tipo: "giro"` en las subcarpetas con los ocho archivos de un giro) y
  * `lib/lujo/material.sha256` (la suma de cada archivo, que verifica `traer.mjs`). Si algo no cumple, sale con 1, lista las faltas y
  * no escribe nada. `--sitio` es para los tests: por omisión, la carpeta del sitio que tiene este script.
  *
- * El test `tests/manifiesto.test.ts` comprueba después que cada clave del manifiesto sea de la pasarela del molde.
+ * El test `tests/manifiesto.test.ts` comprueba después que cada clave del manifiesto esté en la lista del molde de su tipo (la portada o
+ * la pasarela de productos).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";

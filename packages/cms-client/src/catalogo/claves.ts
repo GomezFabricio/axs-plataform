@@ -1,3 +1,4 @@
+import { ETIQUETAS_DE_AXS, FAMILIAS_DE_AXS, TIPOS_DE_AXS, VARIANTES_DE_AXS } from "./axs/claves";
 import {
   ETIQUETAS_DE_DECANTS,
   FAMILIAS_DE_DECANTS,
@@ -17,6 +18,23 @@ export * from "../cobros/claves";
 // Y las del alta, por lo mismo (D70).
 export * from "../alta/claves";
 export { TIPOS_DE_DECANTS } from "./decants/claves";
+// Las del sitio de Axs, también por la entrada liviana: el panel lee las marcas de cada texto sin cargar Zod (DP5).
+export {
+  CLAVES_DE_DOCUMENTO_LEGAL,
+  DESTINOS_DEL_ENLACE_SECUNDARIO,
+  ETIQUETAS_DE_AXS,
+  FAMILIAS_DE_AXS,
+  MARCAS_DE_AXS,
+  MARCAS_DE_LOS_DOCUMENTOS_LEGALES,
+  TIPOS_DE_AXS,
+  TITULOS_DE_LOS_DOCUMENTOS,
+  VAN_AL_INICIO,
+  VARIANTES_DE_AXS,
+  type ClaveDeDocumentoLegal,
+  type DestinoDelEnlaceSecundario,
+  type MarcaDeAxs,
+  type TipoDeAxs,
+} from "./axs/claves";
 export { SLUGS_RESERVADOS, esSlugDeSubdominio, esSlugReservado } from "./reservados";
 export * from "./productos";
 
@@ -64,11 +82,19 @@ export const TIPOS_DE_LUJO = ["pasarelaDeProductos", "productoEstrella"] as cons
 
 export type TipoDeLujo = (typeof TIPOS_DE_LUJO)[number];
 
-/** Catálogo, después las exclusivas de Sabrina, las de decants y al final las de lujo, en ese orden. */
-export const TIPOS_DE_SECCION = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_DECANTS, ...TIPOS_DE_LUJO] as const;
+/**
+ * Catálogo, después las exclusivas de Sabrina, las de decants, las de Axs y al final las de lujo, en ese orden.
+ */
+export const TIPOS_DE_SECCION = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_DECANTS, ...TIPOS_DE_AXS, ...TIPOS_DE_LUJO] as const;
 
 export type TipoDeSeccion = (typeof TIPOS_DE_SECCION)[number];
 
+/**
+ * Las variantes de cada tipo, la primera por defecto. Las cuatro que suma el rediseño de los sitios (DP1: `portada.giro`,
+ * `catalogo.vitrina`, `enlaces.conFoto` y `pasarelaDeProductos.giros`) van al final de su lista: Postgres suma un valor nuevo de un
+ * tipo enumerado al final, y la primera sigue siendo la de partida de las secciones que ya existen. Ningún molde las lista hasta que
+ * el suyo las pide (el de decants, en la tarea 5).
+ */
 export const VARIANTES = {
   faq: ["acordeon", "abierta"],
   testimonios: ["destacadoYLista"],
@@ -77,19 +103,20 @@ export const VARIANTES = {
   marcas: ["franja"],
   comoTrabajo: ["pasos"],
   proposito: ["frase"],
-  portada: ["retratoAlCostado", "fotoCompleta"],
+  portada: ["retratoAlCostado", "fotoCompleta", "giro"],
   galeria: ["mosaico", "tira"],
-  enlaces: ["lista", "columnas"],
+  enlaces: ["lista", "columnas", "conFoto"],
   cifras: ["franja", "destacada"],
   propuestas: ["destacadaYLista", "filas"],
   contenidos: ["tira", "cuadricula"],
-  catalogo: ["grilla", "lista"],
+  catalogo: ["grilla", "lista", "vitrina"],
   destacados: ["protagonista", "tira"],
   promociones: ["precios", "vitrina"],
   local: ["fotoYDatos", "datos"],
   ...VARIANTES_DE_SABRINA,
   ...VARIANTES_DE_DECANTS,
-  pasarelaDeProductos: ["escenario"],
+  ...VARIANTES_DE_AXS,
+  pasarelaDeProductos: ["escenario", "giros"],
   productoEstrella: ["secuencia"],
 } as const satisfies Record<TipoDeSeccion, readonly string[]>;
 
@@ -119,7 +146,8 @@ export type Familia =
   | "productos"
   | "listaDePrecios"
   | "datos"
-  | "escenario";
+  | "escenario"
+  | "documento";
 
 export const FAMILIAS = {
   faq: { acordeon: "preguntas", abierta: "preguntas" },
@@ -129,26 +157,27 @@ export const FAMILIAS = {
   marcas: { franja: "franja" },
   comoTrabajo: { pasos: "pasos" },
   proposito: { frase: "frase" },
-  portada: { retratoAlCostado: "portada", fotoCompleta: "portada" },
+  portada: { retratoAlCostado: "portada", fotoCompleta: "portada", giro: "portada" },
   galeria: { mosaico: "galeria", tira: "tira" },
-  enlaces: { lista: "enlaces", columnas: "enlaces" },
+  enlaces: { lista: "enlaces", columnas: "enlaces", conFoto: "enlaces" },
   cifras: { franja: "cifras", destacada: "cifras" },
   propuestas: { destacadaYLista: "ofertas", filas: "ofertas" },
   contenidos: { tira: "tira", cuadricula: "galeria" },
-  catalogo: { grilla: "productos", lista: "listaDePrecios" },
+  catalogo: { grilla: "productos", lista: "listaDePrecios", vitrina: "productos" },
   destacados: { protagonista: "imagenYTexto", tira: "tira" },
   promociones: { precios: "listaDePrecios", vitrina: "galeria" },
   local: { fotoYDatos: "imagenYTexto", datos: "datos" },
   ...FAMILIAS_DE_SABRINA,
   ...FAMILIAS_DE_DECANTS,
-  pasarelaDeProductos: { escenario: "escenario" },
+  ...FAMILIAS_DE_AXS,
+  pasarelaDeProductos: { escenario: "escenario", giros: "escenario" },
   productoEstrella: { secuencia: "escenario" },
 } as const satisfies { readonly [T in TipoDeSeccion]: { readonly [V in VarianteDe<T>]: Familia } };
 
 /**
- * Las de Sabrina, las cuatro del molde de marca personal, las tres del de perfumes, las dos de Casa Benítez y las dos del sitio de
- * decants; una paleta sin valores todavía no la lista ningún molde. `sabrinaCacao`, la oscura de Sabrina (D86), y las dos de decants
- * van al final: es el orden de los valores en la base, donde Postgres suma cada valor nuevo de un tipo enumerado al final.
+ * Las de Sabrina, las cuatro del molde de marca personal, las tres del de perfumes, las dos de Casa Benítez, las dos del sitio de
+ * decants y las dos del sitio de Axs; una paleta sin valores todavía no la lista ningún molde. `sabrinaCacao`, la oscura de Sabrina
+ * (D86), las dos de decants y las dos de Axs van al final: es el orden de los valores en la base, donde Postgres suma cada valor nuevo de un tipo enumerado al final.
  *
  * `casaBenitezPiedra` y `casaBenitezNoche` quedaron del sitio de demostración que se quitó (D1 y D4 del rediseño de los sitios): las
  * migraciones no se editan, así que siguen en el tipo enumerado de la base y en esta lista, aceptadas para una fila vieja, pero ya no
@@ -169,6 +198,8 @@ export const CLAVES_DE_PALETA = [
   "sabrinaCacao",
   "decantsBotella",
   "decantsNoche",
+  "axsDia",
+  "axsNoche",
 ] as const;
 export type ClavePaleta = (typeof CLAVES_DE_PALETA)[number];
 
@@ -181,7 +212,7 @@ export type ClaveEstilo = (typeof CLAVES_DE_ESTILO)[number];
  * no se editan, así que el valor sigue en la base y en esta lista, aceptado para leer una fila vieja, pero no tiene molde en `MOLDES`,
  * el panel no lo ofrece y ningún sitio nuevo lo usa (`CLAVES_DE_MOLDE_QUITADAS`).
  */
-export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants"] as const;
+export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants", "axs"] as const;
 export type ClaveMolde = (typeof CLAVES_DE_MOLDE)[number];
 
 /** Los valores de `CLAVES_DE_MOLDE` que quedaron en la base sin molde: aceptados y sin usar. */
@@ -303,6 +334,7 @@ export const ETIQUETAS_DE_TIPO = {
   local: "Local",
   ...ETIQUETAS_DE_SABRINA,
   ...ETIQUETAS_DE_DECANTS,
+  ...ETIQUETAS_DE_AXS,
   pasarelaDeProductos: "Pasarela de productos",
   productoEstrella: "Producto estrella",
 } as const satisfies Record<TipoDeSeccion, string>;
@@ -329,6 +361,9 @@ export const ETIQUETAS_DE_PALETA = {
   // Las dos del sitio de decants, por su color: el verde de la botella y la noche de la misma botella (sección 12 del diseño).
   decantsBotella: "Botella",
   decantsNoche: "Noche",
+  // Las dos del sitio de Axs: el día, que es la paleta de siempre de la vidriera, y la noche (DP4 del sitio de Axs).
+  axsDia: "Día",
+  axsNoche: "Noche",
 } as const satisfies Record<ClavePaleta, string>;
 
 export const ETIQUETAS_DE_ESTILO = {

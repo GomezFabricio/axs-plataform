@@ -1,4 +1,5 @@
 import type { Plantilla } from "../plantillas";
+import { TEXTOS_DE_PARTIDA_DE_LA_PORTADA } from "../portada";
 import { reemplazar } from "../reemplazar";
 import { MOLDE_MARCA_PERSONAL } from "./molde";
 
@@ -66,6 +67,9 @@ export const PLANTILLA_MARCA_PERSONAL: Plantilla = {
       botonPrincipal: { texto: "Escribime", accion: { tipo: "whatsapp", mensaje: "Hola, vi tu sitio y quiero contarte una idea." } },
       botonSecundario: { texto: "Conocé mi trabajo", accion: { tipo: "seccion", destino: "propuestas" } },
       imagen: null,
+      enfasis: null,
+      giro: null,
+      textos: TEXTOS_DE_PARTIDA_DE_LA_PORTADA,
     },
     {
       tipo: "sobreMi",
@@ -226,6 +230,7 @@ export const PLANTILLA_MARCA_PERSONAL: Plantilla = {
       visible: false,
       titulo: reemplazar("Mis redes y cómo escribirme"),
       bajada: null,
+      imagen: null,
       enlaces: [
         { texto: "Escribime por WhatsApp", icono: "whatsapp-logo", accion: { tipo: "whatsapp", mensaje: "Hola, vi tu sitio y quiero hacerte una consulta." }, destacado: true },
         { texto: "Conocé mi trabajo", icono: "camera", accion: { tipo: "seccion", destino: "sobreMi" }, destacado: false },

@@ -1,6 +1,6 @@
 import type { Field, Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ContenidoDeSitioSchema, ETIQUETAS_DE_TIPO, SeccionSchema, VARIANTES, type Medio, type Molde, type Seccion } from "@axs/cms-client";
+import { ContenidoDeSitioSchema, ETIQUETAS_DE_TIPO, SeccionSchema, VARIANTES, VARIANTES_DE_LUJO, type Medio, type Molde, type Seccion } from "@axs/cms-client";
 import { seccionesDeMuestra, seccionesMaximas } from "@axs/cms-client/fixtures";
 import type { Clienta, Sitio } from "@/payload-types";
 import { CAMPOS_DE_AJUSTES } from "@/secciones/ajustes";
@@ -15,7 +15,7 @@ import {
   ultimaVersionDe,
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
-import { bloqueDesde, conTopes, esFoto } from "../soporte/formaDePayload";
+import { bloqueDesde, conTopes, esFoto, type ConTope } from "../soporte/formaDePayload";
 import { erroresDe, estadoDe, guardarBorrador, publicar, seccionesDe } from "../soporte/guardadoDeSitios";
 import { pedir } from "../soporte/http";
 import { conElMoldeCambiado, conElTipoFueraDelMolde, conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
@@ -29,8 +29,13 @@ import { conElMoldeCambiado, conElTipoFueraDelMolde, conLosTiposEnElMolde } from
 
 const TIPOS_NUEVOS = ["portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos"] as const;
 
-/** Las seis secciones nuevas, con todas sus variantes: el molde que las ofrece mientras corre un test. */
-const CON_LAS_NUEVAS = Object.fromEntries(TIPOS_NUEVOS.map((tipo) => [tipo, VARIANTES[tipo]])) as Molde["tipos"];
+/**
+ * Las seis secciones nuevas, con todas sus variantes menos las de lujo (`portada.giro` es de un molde a medida con su material): el molde
+ * que las ofrece mientras corre un test.
+ */
+const CON_LAS_NUEVAS = Object.fromEntries(
+  TIPOS_NUEVOS.map((tipo) => [tipo, VARIANTES[tipo].filter((variante) => !(VARIANTES_DE_LUJO as Record<string, readonly string[]>)[tipo]?.includes(variante))]),
+) as Molde["tipos"];
 
 let payload: Payload;
 
@@ -113,7 +118,10 @@ describe("los bloques del molde de marca personal", () => {
       // La sección llena hasta el tope, con un carácter de más en cada texto: cada uno da su error.
       const bloque = await bloqueDesde(seccionesMaximas[tipo], () => undefined);
       const lugar = secciones.length;
-      const textos = conTopes(bloqueDe(tipo).fields, bloque, `secciones.${lugar}`).filter((tope) => tope.clase === "texto");
+      // El material de la portada con giro lo arma Axs y el fixture lo lleva en `giro`, nulo: no hay texto que pasar de largo.
+      const textos = conTopes(bloqueDe(tipo).fields, bloque, `secciones.${lugar}`).filter(
+        (tope): tope is Extract<ConTope, { clase: "texto" }> => tope.clase === "texto" && !(tipo === "portada" && tope.ruta === `secciones.${lugar}.material`),
+      );
       expect(textos.length, tipo).toBeGreaterThan(0);
       for (const tope of textos) ponerEn(bloque, tope.ruta.slice(`secciones.${lugar}.`.length), `${String(tope.valor)}x`);
 
@@ -126,7 +134,9 @@ describe("los bloques del molde de marca personal", () => {
       expect(
         errores.map((error) => `${error.path}: ${error.message}`).sort(),
         tipo,
-      ).toEqual(textos.map((tope) => `${tope.ruta}: Este texto admite hasta ${tope.maximo} caracteres.`).sort());
+      ).toEqual(
+        textos.map((tope) => `${tope.ruta}: Este texto admite hasta ${tope.maximo} caracteres.`).sort(),
+      );
     }
     expect((await ultimaVersionDe(sitio)).secciones?.map((bloque) => bloque.blockType)).toEqual(["portada", "proposito", "marcas", "faq"]);
   });

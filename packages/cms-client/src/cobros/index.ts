@@ -17,6 +17,12 @@ export const PreciosPublicosSchema = z.object({
   proximaLista: z.object({ vigenteDesde: z.string() }).nullable(),
   /** Por ciento: 20. */
   descuentoAnual: z.number().int(),
+  /**
+   * Los días corridos que tiene un cliente para arrepentirse desde su primer pago (el parámetro `cobros.diasDeArrepentimiento`, 10 como
+   * mínimo por ley): lo dice la página del botón de arrepentimiento del sitio de Axs (D111 del sitio de Axs). Opcional en la lectura: un
+   * CMS de antes no lo manda, y sin él el sitio dice el plazo sin el número; los precios no se pierden por eso.
+   */
+  diasDeArrepentimiento: z.number().int().positive().optional(),
   planes: z.array(
     z.object({
       clave: z.enum(CLAVES_DE_PLAN),

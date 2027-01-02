@@ -1,4 +1,4 @@
-import { TIPOS_DE_SECCION, type Accion, type Boton, type ClaveMolde, type Medio, type Precio, type TipoDeSeccion } from "@axs/cms-client";
+import { TIPOS_DE_SECCION, type Accion, type Boton, type ClaveMolde, type ClaveMoldeGenerico, type Medio, type Precio, type TipoDeSeccion } from "@axs/cms-client";
 import type { Producto } from "../../payload-types";
 import { idDeRelacion } from "../../permisos/persona";
 import { diaDeCalendario, promocionVigente } from "./promocion";
@@ -24,6 +24,13 @@ export interface ContextoDeArmado {
   clientaId: number;
   productos?: readonly Producto[];
   /**
+   * El ancla de cada producto del cliente por su id (`anclasDeProductos` de `@axs/cms-client`), calculada sobre **todos** sus
+   * productos, activos o no, y no sobre los que muestra alguna sección: así la vitrina y la pasarela dan la misma dirección al mismo
+   * perfume y no cambia al reordenar ni al desactivar otro (ronda 1 de la tarea 4 del rediseño). La busca quien arma el contexto
+   * (`anclasDelSitio`). Sin ella, el armado usa la del propio perfume, sin sufijo.
+   */
+  anclas?: ReadonlyMap<number, string>;
+  /**
    * El molde del sitio: de él salen las decisiones que el sitio no toma (hoy, desde cuántos productos filtra el catálogo). Sin
    * él valen las de siempre.
    */
@@ -34,6 +41,12 @@ export interface ContextoDeArmado {
    * siempre: la presentación sin monto llega y el sitio dice «A consultar».
    */
   ocultarSinPrecio?: boolean;
+  /**
+   * Los lugares de cada molde genérico (el parámetro `lugaresPorMolde`, sin los adicionales de ningún cliente): el texto de cada rubro de la
+   * vidriera de Axs dice cuántas secciones trae (sección 11 del diseño del sitio de Axs). Lo busca quien arma, y solo si una sección visible
+   * es `axsRubros` (`lugaresParaLasSecciones`): el armado es síncrono y no lee la base. Sin él, el mapeador de los rubros lanza.
+   */
+  lugaresPorMolde?: Readonly<Record<ClaveMoldeGenerico, number>>;
 }
 
 /** Forma del medio poblado por Payload en un campo `upload` (solo lo que el contrato necesita). */

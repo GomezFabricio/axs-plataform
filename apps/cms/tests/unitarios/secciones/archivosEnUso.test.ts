@@ -26,8 +26,25 @@ describe("rutasDeArchivo", () => {
     expect(rutas.some((ruta) => /^secciones\[sobreMi\]\.[a-zA-Z]+$/.test(ruta))).toBe(true);
   });
 
-  it("encuentra los videos de los reels", () => {
-    expect(rutasDeArchivo(CAMPOS, BLOQUES, "videos")).toEqual(["secciones[sabrinaReels].reels[].video"]);
+  it("encuentra los videos de los reels y el del lujo de Axs", () => {
+    expect(rutasDeArchivo(CAMPOS, BLOQUES, "videos")).toEqual(["secciones[sabrinaReels].reels[].video", "secciones[axsLujo].video"]);
+  });
+
+  it("encuentra las fotos de las secciones de Axs, también las de sus listas, su `seo` y la captura del lujo", () => {
+    const rutas = rutasDeArchivo(CAMPOS, BLOQUES, "medios");
+
+    for (const ruta of [
+      "secciones[axsPortada].imagen",
+      "secciones[axsPortada].imagenCelular",
+      "secciones[axsPanel].capturas[].imagen",
+      "secciones[axsAMedida].imagen",
+      "secciones[axsAMedida].ejemplos[].imagen",
+      "secciones[axsAMedida].seo.imagen",
+      "secciones[axsLujo].poster",
+      "secciones[axsLujo].captura.imagen",
+    ]) {
+      expect(rutas, ruta).toContain(ruta);
+    }
   });
 
   it("no confunde una red social con una imagen", () => {

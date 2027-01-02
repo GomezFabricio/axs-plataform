@@ -37,7 +37,10 @@ import {
   TIPOS_DE_SABRINA,
   TIPOS_DE_SECCION,
   VARIANTES,
+  VARIANTES_DE_LUJO,
   anclaDe,
+  anclaDeProducto,
+  anclasDeProductos,
   armarMolde,
   claveDeComparacion,
   esMoldeGenerico,
@@ -63,6 +66,60 @@ const TIPOS_DE_SABRINA_HOY: readonly TipoDeSeccion[] = [
 
 /** Los seis tipos de catálogo que suma el molde de marca personal, en su orden. */
 const TIPOS_NUEVOS = ["portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos"] as const;
+
+/**
+ * Las variantes que suma el rediseño de los sitios (DP1 del rediseño). Van al final de su lista, así la primera, la de partida de
+ * cada sección, no cambia. Solo las lista el molde de decants (tarea 5): Sabrina, marca personal y perfumes ofrecen las variantes
+ * de siempre.
+ */
+const VARIANTES_DEL_REDISENO = {
+  portada: ["giro"],
+  catalogo: ["vitrina"],
+  enlaces: ["conFoto"],
+  pasarelaDeProductos: ["giros"],
+} as const satisfies Partial<Record<TipoDeSeccion, readonly string[]>>;
+
+/** Las variantes del catálogo de un tipo que no son nuevas del rediseño: las que ofrece un molde que lista todas las de hoy. */
+function variantesDeHoy(tipo: TipoDeSeccion): string[] {
+  const nuevas = (VARIANTES_DEL_REDISENO as Partial<Record<TipoDeSeccion, readonly string[]>>)[tipo] ?? [];
+  return VARIANTES[tipo].filter((variante) => !(nuevas as readonly string[]).includes(variante));
+}
+
+/** Las listas de variantes de los moldes que el rediseño no toca: Sabrina, marca personal y perfumes (el de decants las suma). */
+const TIPOS_DE_LOS_MOLDES_DE_HOY = {
+  sabrina: {
+    sabrinaHero: ["escenas"], sobreMi: ["fotoAlCostado"], proposito: ["frase"], sabrinaPilares: ["mosaico"], sabrinaReels: ["pasarela"],
+    sabrinaPack: ["destacado"], comoTrabajo: ["pasos"], sabrinaExperiencias: ["galeria"], testimonios: ["destacadoYLista"], marcas: ["franja"],
+    galeria: ["mosaico", "tira"], contenidos: ["tira", "cuadricula"], cifras: ["franja", "destacada"], enlaces: ["lista", "columnas"],
+    faq: ["acordeon", "abierta"], contacto: ["formulario"],
+  },
+  marcaPersonal: {
+    portada: ["retratoAlCostado", "fotoCompleta"], sobreMi: ["fotoAlCostado"], galeria: ["mosaico", "tira"], cifras: ["franja", "destacada"],
+    faq: ["acordeon", "abierta"], testimonios: ["destacadoYLista"], contacto: ["formulario"], marcas: ["franja"], comoTrabajo: ["pasos"],
+    proposito: ["frase"], enlaces: ["lista", "columnas"], propuestas: ["destacadaYLista", "filas"], contenidos: ["tira", "cuadricula"],
+  },
+  perfumes: {
+    portada: ["retratoAlCostado", "fotoCompleta"], sobreMi: ["fotoAlCostado"], galeria: ["mosaico", "tira"], testimonios: ["destacadoYLista"],
+    comoTrabajo: ["pasos"], marcas: ["franja"], proposito: ["frase"], faq: ["acordeon", "abierta"], contacto: ["formulario"],
+    catalogo: ["grilla", "lista"], destacados: ["protagonista", "tira"], promociones: ["precios", "vitrina"], local: ["fotoYDatos", "datos"],
+    enlaces: ["lista", "columnas"],
+  },
+} as const;
+
+/** Lo que el rediseño le suma al molde de decants (tarea 5, G2 del preflight): la vitrina va primera, y `escenario` se queda (D10). */
+const TIPOS_DEL_MOLDE_DE_DECANTS = {
+  portada: ["retratoAlCostado", "fotoCompleta", "giro"],
+  decantsQueEs: ["fotoYExplicacion", "definicion"],
+  pasarelaDeProductos: ["giros", "escenario"],
+  catalogo: ["vitrina", "grilla", "lista"],
+  productoEstrella: ["secuencia"],
+  decantsCombos: ["porOcasion"],
+  decantsComoPedir: ["pasos"],
+  promociones: ["precios", "vitrina"],
+  faq: ["acordeon", "abierta"],
+  testimonios: ["destacadoYLista"],
+  enlaces: ["lista", "columnas", "conFoto"],
+} as const;
 
 /** Una copia editable del molde de Sabrina, para romper una regla por vez. */
 function moldeCon(cambios: Partial<Molde>): Molde {
@@ -94,8 +151,21 @@ describe("catálogo de claves", () => {
     }
   });
 
-  it("los tipos son los de catálogo, después las exclusivas de Sabrina, las de decants y al final las de lujo, sin repetir", () => {
-    expect(TIPOS_DE_SECCION).toEqual([...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_DECANTS, ...TIPOS_DE_LUJO]);
+  it("los tipos son los de catálogo, después las exclusivas de Sabrina, las de decants, las de Axs y al final las de lujo, sin repetir", () => {
+    expect(TIPOS_DE_SECCION).toEqual([
+      ...TIPOS_DE_CATALOGO,
+      ...TIPOS_DE_SABRINA,
+      ...TIPOS_DE_DECANTS,
+      "axsPortada",
+      "axsRubros",
+      "axsPanel",
+      "axsPlanes",
+      "axsAMedida",
+      "axsLujo",
+      "axsCierre",
+      "axsLegales",
+      ...TIPOS_DE_LUJO,
+    ]);
     expect(TIPOS_DE_DECANTS).toEqual(["decantsQueEs", "decantsComoPedir", "decantsCombos"]);
     expect(TIPOS_DE_LUJO).toEqual(["pasarelaDeProductos", "productoEstrella"]);
     expect(new Set(TIPOS_DE_SECCION).size).toBe(TIPOS_DE_SECCION.length);
@@ -116,13 +186,13 @@ describe("catálogo de claves", () => {
       marcas: ["franja"],
       comoTrabajo: ["pasos"],
       proposito: ["frase"],
-      portada: ["retratoAlCostado", "fotoCompleta"],
+      portada: ["retratoAlCostado", "fotoCompleta", "giro"],
       galeria: ["mosaico", "tira"],
-      enlaces: ["lista", "columnas"],
+      enlaces: ["lista", "columnas", "conFoto"],
       cifras: ["franja", "destacada"],
       propuestas: ["destacadaYLista", "filas"],
       contenidos: ["tira", "cuadricula"],
-      catalogo: ["grilla", "lista"],
+      catalogo: ["grilla", "lista", "vitrina"],
       destacados: ["protagonista", "tira"],
       promociones: ["precios", "vitrina"],
       local: ["fotoYDatos", "datos"],
@@ -134,7 +204,15 @@ describe("catálogo de claves", () => {
       decantsQueEs: ["fotoYExplicacion", "definicion"],
       decantsComoPedir: ["pasos"],
       decantsCombos: ["porOcasion"],
-      pasarelaDeProductos: ["escenario"],
+      axsPortada: ["muestrario"],
+      axsRubros: ["filas"],
+      axsPanel: ["celulares"],
+      axsPlanes: ["dosPlanes"],
+      axsAMedida: ["encargo"],
+      axsLujo: ["grabacion"],
+      axsCierre: ["llamado"],
+      axsLegales: ["documento"],
+      pasarelaDeProductos: ["escenario", "giros"],
       productoEstrella: ["secuencia"],
     });
   });
@@ -148,13 +226,13 @@ describe("catálogo de claves", () => {
       marcas: { franja: "franja" },
       comoTrabajo: { pasos: "pasos" },
       proposito: { frase: "frase" },
-      portada: { retratoAlCostado: "portada", fotoCompleta: "portada" },
+      portada: { retratoAlCostado: "portada", fotoCompleta: "portada", giro: "portada" },
       galeria: { mosaico: "galeria", tira: "tira" },
-      enlaces: { lista: "enlaces", columnas: "enlaces" },
+      enlaces: { lista: "enlaces", columnas: "enlaces", conFoto: "enlaces" },
       cifras: { franja: "cifras", destacada: "cifras" },
       propuestas: { destacadaYLista: "ofertas", filas: "ofertas" },
       contenidos: { tira: "tira", cuadricula: "galeria" },
-      catalogo: { grilla: "productos", lista: "listaDePrecios" },
+      catalogo: { grilla: "productos", lista: "listaDePrecios", vitrina: "productos" },
       destacados: { protagonista: "imagenYTexto", tira: "tira" },
       promociones: { precios: "listaDePrecios", vitrina: "galeria" },
       local: { fotoYDatos: "imagenYTexto", datos: "datos" },
@@ -166,7 +244,15 @@ describe("catálogo de claves", () => {
       decantsQueEs: { fotoYExplicacion: "imagenYTexto", definicion: "frase" },
       decantsComoPedir: { pasos: "pasos" },
       decantsCombos: { porOcasion: "ofertas" },
-      pasarelaDeProductos: { escenario: "escenario" },
+      axsPortada: { muestrario: "portada" },
+      axsRubros: { filas: "imagenYTexto" },
+      axsPanel: { celulares: "imagenYTexto" },
+      axsPlanes: { dosPlanes: "ofertas" },
+      axsAMedida: { encargo: "imagenYTexto" },
+      axsLujo: { grabacion: "video" },
+      axsCierre: { llamado: "frase" },
+      axsLegales: { documento: "documento" },
+      pasarelaDeProductos: { escenario: "escenario", giros: "escenario" },
       productoEstrella: { secuencia: "escenario" },
     });
   });
@@ -174,9 +260,9 @@ describe("catálogo de claves", () => {
   it("las variantes y familias nuevas son las de DP1 y DP2", () => {
     const nuevas = Object.fromEntries(TIPOS_NUEVOS.map((tipo) => [tipo, [VARIANTES[tipo], FAMILIAS[tipo]]]));
     expect(nuevas).toEqual({
-      portada: [["retratoAlCostado", "fotoCompleta"], { retratoAlCostado: "portada", fotoCompleta: "portada" }],
+      portada: [["retratoAlCostado", "fotoCompleta", "giro"], { retratoAlCostado: "portada", fotoCompleta: "portada", giro: "portada" }],
       galeria: [["mosaico", "tira"], { mosaico: "galeria", tira: "tira" }],
-      enlaces: [["lista", "columnas"], { lista: "enlaces", columnas: "enlaces" }],
+      enlaces: [["lista", "columnas", "conFoto"], { lista: "enlaces", columnas: "enlaces", conFoto: "enlaces" }],
       cifras: [["franja", "destacada"], { franja: "cifras", destacada: "cifras" }],
       propuestas: [["destacadaYLista", "filas"], { destacadaYLista: "ofertas", filas: "ofertas" }],
       contenidos: [["tira", "cuadricula"], { tira: "tira", cuadricula: "galeria" }],
@@ -311,12 +397,13 @@ describe("catálogo de claves", () => {
   it("las paletas y los estilos reservados están desde el principio, con su etiqueta", () => {
     expect(CLAVES_DE_PALETA).toEqual([
       "sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud", "casaBenitezPiedra", "casaBenitezNoche",
-      "sabrinaCacao", "decantsBotella", "decantsNoche",
+      "sabrinaCacao", "decantsBotella", "decantsNoche", "axsDia", "axsNoche",
     ]);
     // Las dos de Casa Benítez siguen en la base, sin uso (D4 del rediseño): conservan su etiqueta para una fila vieja.
     expect([ETIQUETAS_DE_PALETA.casaBenitezPiedra, ETIQUETAS_DE_PALETA.casaBenitezNoche]).toEqual(["Piedra", "Noche"]);
     expect(ETIQUETAS_DE_PALETA.sabrinaCacao).toBe("Cacao");
     expect([ETIQUETAS_DE_PALETA.decantsBotella, ETIQUETAS_DE_PALETA.decantsNoche]).toEqual(["Botella", "Noche"]);
+    expect([ETIQUETAS_DE_PALETA.axsDia, ETIQUETAS_DE_PALETA.axsNoche]).toEqual(["Día", "Noche"]);
     expect(CLAVES_DE_ESTILO).toEqual(["suave", "sin-animacion"]);
     for (const clave of CLAVES_DE_PALETA) expect(ETIQUETAS_DE_PALETA[clave], clave).toBeTruthy();
     for (const clave of CLAVES_DE_ESTILO) expect(ETIQUETAS_DE_ESTILO[clave], clave).toBeTruthy();
@@ -476,11 +563,11 @@ describe("moldes", () => {
     expect(MOLDE_SABRINA.paletas).toEqual(["sabrinaRosa", "sabrinaAlternativa", "sabrinaCacao"]);
     expect(MOLDE_SABRINA.estilos).toEqual(["suave", "sin-animacion"]);
     expect(Object.keys(MOLDE_SABRINA.tipos).sort()).toEqual([...TIPOS_DE_SABRINA_HOY].sort());
-    // Ofrece todas las variantes del catálogo de sus tipos (desde la tarea 17, también las preguntas abiertas), y la
-    // primera es la que su sitio usa hoy.
+    // Ofrece todas las variantes del catálogo de sus tipos que no son nuevas del rediseño (desde la tarea 17, también las preguntas
+    // abiertas), y la primera es la que su sitio usa hoy.
     for (const tipo of TIPOS_DE_SABRINA_HOY) {
       const variantes = MOLDE_SABRINA.tipos[tipo] as readonly string[];
-      expect(variantes, tipo).toEqual([...VARIANTES[tipo]]);
+      expect(variantes, tipo).toEqual(variantesDeHoy(tipo));
     }
     expect(MOLDE_SABRINA.tipos.faq).toEqual(["acordeon", "abierta"]);
   });
@@ -501,9 +588,9 @@ describe("moldes", () => {
 
   it("la base acepta el molde de Casa Benítez, que se quitó, pero no tiene molde (D1 y D4 del rediseño)", () => {
     // El valor sigue en el tipo enumerado de la base: las migraciones no se editan.
-    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants"]);
+    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants", "axs"]);
     expect(CLAVES_DE_MOLDE_QUITADAS).toEqual(["casaBenitez"]);
-    expect(Object.keys(MOLDES)).toEqual(["sabrina", "marcaPersonal", "perfumes", "decants"]);
+    expect(Object.keys(MOLDES)).toEqual(["sabrina", "marcaPersonal", "perfumes", "decants", "axs"]);
     expect(Object.hasOwn(MOLDES, "casaBenitez")).toBe(false);
     expect(CLAVES_DE_MOLDE.filter((clave) => esMoldeVigente(clave))).toEqual(Object.keys(MOLDES));
     for (const valor of ["casaBenitez", "otro", 3, null]) expect(esMoldeVigente(valor), String(valor)).toBe(false);
@@ -561,7 +648,7 @@ describe("moldes", () => {
     // Los trece tipos del diseño (sección 3), cada uno con todas sus variantes: el tope del parámetro de lugares es esa cantidad
     // (`topesDeLugares`, `globals/Parametros.ts`).
     expect(Object.keys(MOLDE_MARCA_PERSONAL.tipos)).toHaveLength(13);
-    for (const tipo of Object.keys(MOLDE_MARCA_PERSONAL.tipos) as TipoDeSeccion[]) expect(MOLDE_MARCA_PERSONAL.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
+    for (const tipo of Object.keys(MOLDE_MARCA_PERSONAL.tipos) as TipoDeSeccion[]) expect(MOLDE_MARCA_PERSONAL.tipos[tipo], tipo).toEqual(variantesDeHoy(tipo));
     expect(MOLDE_MARCA_PERSONAL.paletas).toEqual(["lapacho", "banado", "laguna", "noche"]);
     expect(MOLDE_MARCA_PERSONAL.estilos).toEqual(["suave", "sin-animacion"]);
     expect(MOLDE_MARCA_PERSONAL.obligatorias).toEqual(["portada"]);
@@ -599,7 +686,7 @@ describe("moldes", () => {
     });
     expect(Object.keys(MOLDE_PERFUMES.tipos)).toHaveLength(14);
     for (const tipo of Object.keys(MOLDE_PERFUMES.tipos) as TipoDeSeccion[]) {
-      expect(MOLDE_PERFUMES.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
+      expect(MOLDE_PERFUMES.tipos[tipo], tipo).toEqual(variantesDeHoy(tipo));
     }
     expect(MOLDE_PERFUMES.paletas).toEqual(["azahar", "iris", "oud"]);
     expect(MOLDE_PERFUMES.estilos).toEqual(["suave", "sin-animacion"]);
@@ -625,7 +712,7 @@ describe("moldes", () => {
 
   it("uno a medida sí", () => {
     expect(MOLDE_DECANTS.plan).toBe("aMedida");
-    expect(MOLDE_DECANTS.tipos.pasarelaDeProductos).toEqual(["escenario"]);
+    expect(MOLDE_DECANTS.tipos.pasarelaDeProductos).toEqual(["giros", "escenario"]);
     expect(MOLDE_DECANTS.tipos.productoEstrella).toEqual(["secuencia"]);
     expect(armarMolde(MOLDE_DECANTS)).toBe(MOLDE_DECANTS);
   });
@@ -638,9 +725,15 @@ describe("moldes", () => {
   });
 
   it("un molde que lista una sección de lujo sin su material no se arma", () => {
+    // La portada con giro es la primera del molde y pide su material antes que las de lujo: se le deja el suyo para probar las otras.
+    const soloElDeLaPortada = { ...MOLDE_DECANTS, material: { portada: MATERIAL_DE_LUJO_DECANTS.portada } };
+    expect(() => armarMolde(soloElDeLaPortada)).toThrow("Molde «decants»: la sección de lujo «pasarelaDeProductos» no tiene material.");
     const { material: _material, ...sinMaterial } = MOLDE_DECANTS;
-    expect(() => armarMolde(sinMaterial)).toThrow("Molde «decants»: la sección de lujo «pasarelaDeProductos» no tiene material.");
-    const sinElDeLaEstrella = { ...MOLDE_DECANTS, material: { pasarelaDeProductos: MATERIAL_DE_LUJO_DECANTS.pasarelaDeProductos } };
+    expect(() => armarMolde(sinMaterial)).toThrow("Molde «decants»: la variante de lujo «giro» de «portada» no tiene material de portada.");
+    const sinElDeLaEstrella = {
+      ...MOLDE_DECANTS,
+      material: { portada: MATERIAL_DE_LUJO_DECANTS.portada, pasarelaDeProductos: MATERIAL_DE_LUJO_DECANTS.pasarelaDeProductos },
+    };
     expect(() => armarMolde(sinElDeLaEstrella)).toThrow("Molde «decants»: la sección de lujo «productoEstrella» no tiene material.");
     const conListaVacia = { ...MOLDE_DECANTS, material: { ...MATERIAL_DE_LUJO_DECANTS, productoEstrella: [] } };
     expect(() => armarMolde(conListaVacia)).toThrow("Molde «decants»: la sección de lujo «productoEstrella» no tiene material.");
@@ -649,8 +742,8 @@ describe("moldes", () => {
   it("el material es de las secciones de lujo que el molde lista, sin repetir claves", () => {
     const deMas = { ...MOLDE_SABRINA, material: { pasarelaDeProductos: ["zahir-noir"] } };
     expect(() => armarMolde(deMas)).toThrow("Molde «sabrina»: tiene material de «pasarelaDeProductos», que no lista.");
-    const repetida = { ...MOLDE_DECANTS, material: { ...MATERIAL_DE_LUJO_DECANTS, productoEstrella: ["cedron-17"] } };
-    expect(() => armarMolde(repetida)).toThrow("Molde «decants»: la clave de material «cedron-17» está repetida.");
+    const repetida = { ...MOLDE_DECANTS, material: { ...MATERIAL_DE_LUJO_DECANTS, productoEstrella: ["afnan-9pm"] } };
+    expect(() => armarMolde(repetida)).toThrow("Molde «decants»: la clave de material «afnan-9pm» está repetida.");
   });
 
   it("el molde decants es a medida, con sus tipos y las dos de lujo, portada y qué es un decant primeras y obligatorias, y mínimo 4", () => {
@@ -660,8 +753,10 @@ describe("moldes", () => {
       "portada", "decantsQueEs", "pasarelaDeProductos", "catalogo", "productoEstrella", "decantsCombos", "decantsComoPedir", "promociones",
       "faq", "testimonios", "enlaces",
     ]);
-    // Cada tipo con todas sus variantes, como los otros moldes.
-    for (const tipo of Object.keys(MOLDE_DECANTS.tipos) as TipoDeSeccion[]) expect(MOLDE_DECANTS.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
+    // Cada tipo con todas sus variantes, las nuevas del rediseño incluidas, en el orden del molde (que no es el de `VARIANTES`).
+    for (const tipo of Object.keys(MOLDE_DECANTS.tipos) as TipoDeSeccion[]) {
+      expect([...MOLDE_DECANTS.tipos[tipo]!].sort(), tipo).toEqual([...VARIANTES[tipo]].sort());
+    }
     expect(MOLDE_DECANTS.paletas).toEqual(["decantsBotella", "decantsNoche"]);
     expect(MOLDE_DECANTS.estilos).toEqual(["suave", "sin-animacion"]);
     expect(MOLDE_DECANTS.obligatorias).toEqual(["portada", "decantsQueEs"]);
@@ -670,14 +765,34 @@ describe("moldes", () => {
     expect(MOLDE_DECANTS.material).toBe(MATERIAL_DE_LUJO_DECANTS);
   });
 
-  it("el molde decants ofrece las dos secciones de lujo con su material (D4 del rediseño)", () => {
-    expect(MOLDE_DECANTS.tipos.pasarelaDeProductos).toEqual(["escenario"]);
+  it("el molde de decants ofrece la portada con giro, la vitrina, los giros y los enlaces con foto, y la vitrina va primera (G2)", () => {
+    expect(MOLDE_DECANTS.tipos).toEqual(TIPOS_DEL_MOLDE_DE_DECANTS);
+    // La primera del molde es la de partida de un sitio nuevo: decants arranca en la vitrina y el resto de los moldes, como siempre.
+    expect(MOLDE_DECANTS.tipos.catalogo?.[0]).toBe("vitrina");
+    expect(MOLDES.perfumes.tipos.catalogo?.[0]).toBe("grilla");
+    // `VARIANTES` no se reordena (el panel toma de ahí la variante por defecto de cada bloque y la de Acosta es «Grilla»).
+    expect(VARIANTES.catalogo[0]).toBe("grilla");
+  });
+
+  it("el molde decants conserva «Escenario» junto a «Giros» (G7, D10)", () => {
+    expect(MOLDE_DECANTS.tipos.pasarelaDeProductos).toEqual(["giros", "escenario"]);
     expect(MOLDE_DECANTS.tipos.productoEstrella).toEqual(["secuencia"]);
+  });
+
+  it("el molde decants ofrece las dos secciones de lujo y el giro de la portada con su material (D4 del rediseño, DP18)", () => {
     expect(MATERIAL_DE_LUJO_DECANTS).toEqual({
-      pasarelaDeProductos: ["zahir-noir", "ambar-wadi", "noche-de-oud", "cedron-17"],
+      portada: ["al-haramain-amber-oud-gold-edition"],
+      pasarelaDeProductos: ["afnan-9pm", "rasasi-hawas-ice", "armaf-club-de-nuit-intense-man", "lattafa-asad-bourbon", "al-haramain-amber-oud-gold-edition"],
       productoEstrella: ["zahir-noir-secuencia"],
     });
+    // La portada con giro comparte clave con el quinto tramo de la pasarela (G3, D9): es el único par que puede repetirse.
+    expect(MATERIAL_DE_LUJO_DECANTS.pasarelaDeProductos).toContain(MATERIAL_DE_LUJO_DECANTS.portada[0]);
     expect(armarMolde(MOLDE_DECANTS)).toBe(MOLDE_DECANTS);
+  });
+
+  it("el menú de la cabecera de decants lleva a tres secciones del molde, en este orden (DP2)", () => {
+    expect(MOLDE_DECANTS.menuDeLaCabecera).toEqual(["catalogo", "decantsComoPedir", "faq"]);
+    for (const tipo of MOLDE_DECANTS.menuDeLaCabecera!) expect(Object.keys(MOLDE_DECANTS.tipos), tipo).toContain(tipo);
   });
 
   it("el molde decants no lista marcas, destacados, local, contacto ni sobre mí", () => {
@@ -739,6 +854,133 @@ describe("moldes", () => {
     for (let i = 2; i < familias.length; i += 1) {
       expect(familias[i] === familias[i - 1] && familias[i] === familias[i - 2], `${orden[i - 2]}, ${orden[i - 1]}, ${orden[i]}`).toBe(false);
     }
+  });
+});
+
+describe("las variantes del rediseño de los sitios (DP1 y DP2)", () => {
+  /** El molde de decants con otro material: la base para romper una regla por vez (ya ofrece la portada en giro). */
+  function decantsConGiro(material: NonNullable<Molde["material"]> = MATERIAL_DE_LUJO_DECANTS): Molde {
+    return { ...MOLDE_DECANTS, material };
+  }
+
+  it("cada variante nueva va al final de su lista y tiene su familia, así la de partida de cada tipo no cambia", () => {
+    expect(VARIANTES.portada.at(-1)).toBe("giro");
+    expect(VARIANTES.catalogo.at(-1)).toBe("vitrina");
+    expect(VARIANTES.enlaces.at(-1)).toBe("conFoto");
+    expect(VARIANTES.pasarelaDeProductos.at(-1)).toBe("giros");
+    // La primera de cada lista es la que usa por defecto el panel y la de partida de los sitios que ya existen.
+    expect(VARIANTES.portada[0]).toBe("retratoAlCostado");
+    expect(VARIANTES.catalogo[0]).toBe("grilla");
+    expect(VARIANTES.enlaces[0]).toBe("lista");
+    expect(VARIANTES.pasarelaDeProductos[0]).toBe("escenario");
+    expect(FAMILIAS.portada.giro).toBe("portada");
+    expect(FAMILIAS.catalogo.vitrina).toBe("productos");
+    expect(FAMILIAS.enlaces.conFoto).toBe("enlaces");
+    expect(FAMILIAS.pasarelaDeProductos.giros).toBe("escenario");
+    for (const [tipo, nuevas] of Object.entries(VARIANTES_DEL_REDISENO)) {
+      for (const variante of nuevas) expect(esVarianteDe(tipo as TipoDeSeccion, variante), `${tipo}.${variante}`).toBe(true);
+    }
+  });
+
+  it("la portada con giro es la única variante de lujo de un tipo de catálogo", () => {
+    expect(VARIANTES_DE_LUJO).toEqual({ portada: ["giro"] });
+    expect(esTipoDeLujo("portada")).toBe(false);
+  });
+
+  it("ningún molde fuera del de decants y del de Axs cambia sus variantes", () => {
+    const losDeHoy = Object.entries(MOLDES).filter(([clave]) => clave !== "decants" && clave !== "axs");
+    expect(Object.fromEntries(losDeHoy.map(([clave, molde]) => [clave, molde.tipos]))).toEqual(TIPOS_DE_LOS_MOLDES_DE_HOY);
+    for (const [, molde] of losDeHoy) {
+      for (const [tipo, variantes] of Object.entries(molde.tipos)) {
+        for (const nueva of (VARIANTES_DEL_REDISENO as Partial<Record<string, readonly string[]>>)[tipo] ?? []) {
+          expect(variantes, `${molde.clave}.${tipo}`).not.toContain(nueva);
+        }
+      }
+      expect(molde.menuDeLaCabecera, molde.clave).toBeUndefined();
+      expect(molde.material?.portada, molde.clave).toBeUndefined();
+    }
+  });
+
+  it("armarMolde rechaza un molde genérico con la portada en giro", () => {
+    const conGiro = { ...MOLDE_PERFUMES, tipos: { ...MOLDE_PERFUMES.tipos, portada: ["retratoAlCostado", "fotoCompleta", "giro"] } } as Molde;
+
+    expect(() => armarMolde(conGiro)).toThrow("Molde «perfumes»: un molde genérico no puede usar la variante de lujo «giro» de «portada».");
+    // Tampoco con el material puesto: el genérico no tiene lujo.
+    expect(() => armarMolde({ ...conGiro, material: { portada: ["al-haramain-amber-oud-gold-edition"] } })).toThrow(
+      "Molde «perfumes»: un molde genérico no puede usar la variante de lujo «giro» de «portada».",
+    );
+  });
+
+  it("armarMolde rechaza un molde a medida con la portada en giro sin material de portada", () => {
+    const { portada: _portada, ...sinElDeLaPortada } = MATERIAL_DE_LUJO_DECANTS;
+    const sinMaterial = decantsConGiro(sinElDeLaPortada);
+
+    expect(() => armarMolde(sinMaterial)).toThrow("Molde «decants»: la variante de lujo «giro» de «portada» no tiene material de portada.");
+    expect(() => armarMolde(decantsConGiro({ ...MATERIAL_DE_LUJO_DECANTS, portada: [] }))).toThrow(
+      "Molde «decants»: la variante de lujo «giro» de «portada» no tiene material de portada.",
+    );
+  });
+
+  it("armarMolde acepta un molde a medida con la portada en giro y su material", () => {
+    const molde = decantsConGiro();
+
+    expect(armarMolde(molde)).toBe(molde);
+  });
+
+  it("el material de la portada es de un molde que lista la portada", () => {
+    const sinPortada = { ...MOLDE_SABRINA, material: { portada: ["al-haramain-amber-oud-gold-edition"] } };
+
+    expect(() => armarMolde(sinPortada)).toThrow("Molde «sabrina»: tiene material de «portada», que no lista.");
+  });
+
+  it("armarMolde rechaza un menuDeLaCabecera con un tipo que el molde no ofrece", () => {
+    expect(() => armarMolde({ ...MOLDE_DECANTS, menuDeLaCabecera: ["catalogo", "marcas"] })).toThrow(
+      "Molde «decants»: el tipo del menú de la cabecera «marcas» no está entre los tipos del molde.",
+    );
+  });
+
+  it("armarMolde rechaza un menuDeLaCabecera con un tipo repetido", () => {
+    expect(() => armarMolde({ ...MOLDE_DECANTS, menuDeLaCabecera: ["catalogo", "faq", "catalogo"] })).toThrow(
+      "Molde «decants»: el tipo del menú de la cabecera «catalogo» está repetido.",
+    );
+  });
+
+  it("armarMolde acepta un menuDeLaCabecera de tipos del molde, y lo deja como está", () => {
+    const molde = { ...MOLDE_DECANTS, menuDeLaCabecera: ["catalogo", "decantsComoPedir", "faq"] } as Molde;
+
+    expect(armarMolde(molde)).toBe(molde);
+    expect(molde.menuDeLaCabecera).toEqual(["catalogo", "decantsComoPedir", "faq"]);
+  });
+
+  it("una clave de material puede repetirse solo entre la portada y la pasarela de productos (D9)", () => {
+    const clave = "al-haramain-amber-oud-gold-edition";
+    const pasarela = [...MATERIAL_DE_LUJO_DECANTS.pasarelaDeProductos];
+
+    // El par permitido, en cualquier orden de las dos listas.
+    const delPar = decantsConGiro({ ...MATERIAL_DE_LUJO_DECANTS, portada: [clave], pasarelaDeProductos: pasarela });
+    expect(armarMolde(delPar)).toBe(delPar);
+    const alReves = decantsConGiro({ portada: [clave], pasarelaDeProductos: pasarela, productoEstrella: MATERIAL_DE_LUJO_DECANTS.productoEstrella });
+    expect(armarMolde(alReves)).toBe(alReves);
+  });
+
+  it("ninguna otra repetición de una clave de material se acepta", () => {
+    const clave = "al-haramain-amber-oud-gold-edition";
+    const pasarela = [...MATERIAL_DE_LUJO_DECANTS.pasarelaDeProductos];
+    const repetida = (otra: string) => `Molde «decants»: la clave de material «${otra}» está repetida.`;
+
+    // La portada con la estrella.
+    expect(() => armarMolde(decantsConGiro({ ...MATERIAL_DE_LUJO_DECANTS, portada: ["zahir-noir-secuencia"] }))).toThrow(repetida("zahir-noir-secuencia"));
+    // Las tres juntas: el par permitido no se extiende a la estrella.
+    expect(() =>
+      armarMolde(decantsConGiro({ portada: [clave], pasarelaDeProductos: pasarela, productoEstrella: [clave] })),
+    ).toThrow(repetida(clave));
+    // La pasarela con la estrella sigue prohibida, como antes.
+    expect(() => armarMolde(decantsConGiro({ ...MATERIAL_DE_LUJO_DECANTS, portada: [clave], productoEstrella: ["afnan-9pm"] }))).toThrow(repetida("afnan-9pm"));
+    // Dos veces dentro de una misma lista.
+    expect(() => armarMolde(decantsConGiro({ ...MATERIAL_DE_LUJO_DECANTS, portada: [clave, clave] }))).toThrow(repetida(clave));
+    expect(() =>
+      armarMolde(decantsConGiro({ portada: [clave], pasarelaDeProductos: [...pasarela, clave], productoEstrella: MATERIAL_DE_LUJO_DECANTS.productoEstrella })),
+    ).toThrow(repetida(clave));
   });
 });
 
@@ -820,5 +1062,86 @@ describe("vocabulario de producto", () => {
     expect(normalizarNumeroDeBotella("B07")).toBe("B07");
     expect(normalizarNumeroDeBotella("")).toBeNull();
     expect(normalizarNumeroDeBotella("   ")).toBeNull();
+  });
+});
+
+describe("las anclas de los perfumes (G4 y DP9 del rediseño)", () => {
+  it("el ancla es «<casa> <nombre>» en minúscula, sin tildes y con guiones: las diez de decants son sus slugs", () => {
+    expect(anclaDeProducto("Afnan", "9pm")).toBe("afnan-9pm");
+    expect(anclaDeProducto("Al Haramain", "Amber Oud Gold Edition")).toBe("al-haramain-amber-oud-gold-edition");
+    expect(anclaDeProducto("Armaf", "Club de Nuit Intense Man")).toBe("armaf-club-de-nuit-intense-man");
+    expect(anclaDeProducto("Lattafa", "Khamrah Waha")).toBe("lattafa-khamrah-waha");
+  });
+
+  it("anclaDe no sirve para un perfume: deja el espacio y las mayúsculas (por eso hay un slugificador propio)", () => {
+    expect(anclaDe("Afnan 9pm" as TipoDeSeccion)).toBe("Afnan 9pm");
+  });
+
+  it("quita las tildes y pasa la ñ a n", () => {
+    expect(anclaDeProducto("Maison Alhambra", "Éclat d'Ambré")).toBe("maison-alhambra-eclat-d-ambre");
+    expect(anclaDeProducto("Piñón", "Año Nuevo")).toBe("pinon-ano-nuevo");
+    expect(anclaDeProducto("Peñaflor", "NIÑO")).toBe("penaflor-nino");
+    expect(anclaDeProducto("An\u0303o", "Viejo"), "la ñ con la tilde suelta").toBe("ano-viejo");
+  });
+
+  it("cada tramo de símbolos, espacios o signos es un solo guion, y los extremos no llevan", () => {
+    expect(anclaDeProducto("Dior", "J'adore (Eau)!")).toBe("dior-j-adore-eau");
+    expect(anclaDeProducto("  Zahir  ", "  Noir -- N°5 ")).toBe("zahir-noir-n-5");
+    expect(anclaDeProducto("¡Casa!", "...Nombre...")).toBe("casa-nombre");
+  });
+
+  it("un nombre de puros símbolos no deja el ancla vacía", () => {
+    expect(anclaDeProducto("***", "???")).toBe("perfume");
+  });
+
+  it("anclasDeProductos da una por producto, con el id como clave y por id ascendente, no por el orden de la lista", () => {
+    const anclas = anclasDeProductos([
+      { id: 7, casa: "Afnan", nombre: "9pm" },
+      { id: 3, casa: "Lattafa", nombre: "Asad Bourbon" },
+    ]);
+    expect([...anclas]).toEqual([
+      [3, "lattafa-asad-bourbon"],
+      [7, "afnan-9pm"],
+    ]);
+  });
+
+  it("dos perfumes con la misma casa y el mismo nombre dan dos anclas distintas: la repetida suma su id", () => {
+    const anclas = anclasDeProductos([
+      { id: 4, casa: "Afnan", nombre: "9pm" },
+      { id: 9, casa: "afnan", nombre: "9PM" },
+      { id: 12, casa: "Afnan", nombre: "9pm" },
+    ]);
+    expect(anclas.get(4)).toBe("afnan-9pm");
+    expect(anclas.get(9)).toBe("afnan-9pm-9");
+    expect(anclas.get(12)).toBe("afnan-9pm-12");
+    expect(new Set(anclas.values()).size).toBe(3);
+  });
+
+  it("el id más bajo se queda con el ancla sin sufijo, esté donde esté en la lista: la lista al revés da las mismas anclas (I1 de la ronda 1)", () => {
+    const perfumes = [
+      { id: 4, casa: "Afnan", nombre: "9pm" },
+      { id: 9, casa: "Afnan", nombre: "9pm" },
+      { id: 12, casa: "Afnan", nombre: "9pm" },
+      { id: 5, casa: "Lattafa", nombre: "Asad Bourbon" },
+    ];
+
+    const derecha = anclasDeProductos(perfumes);
+    const alReves = anclasDeProductos([...perfumes].reverse());
+
+    expect(Object.fromEntries(alReves)).toEqual(Object.fromEntries(derecha));
+    expect(Object.fromEntries(derecha)).toEqual({ 4: "afnan-9pm", 9: "afnan-9pm-9", 12: "afnan-9pm-12", 5: "lattafa-asad-bourbon" });
+  });
+
+  it("un perfume cuyo ancla con el id choca con la de otro sigue siendo único", () => {
+    const anclas = anclasDeProductos([
+      { id: 5, casa: "Afnan", nombre: "9pm" },
+      { id: 6, casa: "Afnan", nombre: "9pm" },
+      { id: 7, casa: "Afnan", nombre: "9pm 6" },
+    ]);
+    expect([...anclas.values()]).toEqual(["afnan-9pm", "afnan-9pm-6", "afnan-9pm-6-7"]);
+  });
+
+  it("sin perfumes no hay anclas", () => {
+    expect(anclasDeProductos([]).size).toBe(0);
   });
 });

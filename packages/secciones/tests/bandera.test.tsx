@@ -56,6 +56,34 @@ describe("el botón de una acción, descrito por otro elemento", () => {
   });
 });
 
+describe("el tamaño del botón de una acción", () => {
+  const BOTON: Boton = { texto: "WhatsApp", accion: { tipo: "whatsapp", mensaje: "Hola" } };
+  const NORMAL = renderToStaticMarkup(<BotonDeAccion boton={BOTON} ajustes={AJUSTES} variante="principal" />);
+
+  it("por omisión es el de siempre: pedir `normal` no cambia nada", () => {
+    expect(renderToStaticMarkup(<BotonDeAccion boton={BOTON} ajustes={AJUSTES} variante="principal" tamano="normal" />)).toBe(NORMAL);
+    expect(NORMAL).not.toMatch(/min-height|font-size:1\.375rem/);
+    expect(NORMAL).toContain("font-size:19px");
+  });
+
+  it("`grande` agranda el botón y su ícono (los de la sección de enlaces con foto); no cambia su color ni su forma", () => {
+    const grande = renderToStaticMarkup(<BotonDeAccion boton={BOTON} ajustes={AJUSTES} variante="principal" tamano="grande" />);
+
+    expect(grande).toMatch(/style="[^"]*min-height:56px/);
+    expect(grande).toMatch(/style="[^"]*font-size:1\.375rem/);
+    expect(grande).toMatch(/style="[^"]*padding-inline:1\.6em/);
+    expect(grande).toContain("font-size:1.25em");
+    expect(grande).toContain("background:var(--acento-texto)");
+    expect(grande).toContain("border-radius:var(--radio-pill, 999px)");
+  });
+
+  it("un `estilo` del lugar sigue ganando sobre el tamaño", () => {
+    const html = renderToStaticMarkup(<BotonDeAccion boton={BOTON} ajustes={AJUSTES} variante="principal" tamano="grande" estilo={{ minHeight: 60 }} />);
+    expect(html).toMatch(/style="[^"]*min-height:60px/);
+    expect(html).not.toContain("min-height:56px");
+  });
+});
+
 describe("la bandera", () => {
   it("la bandera muestra su texto y su acción", () => {
     const whatsapp = bandera({ tipo: "whatsapp", mensaje: "Hola, vi la promo" });

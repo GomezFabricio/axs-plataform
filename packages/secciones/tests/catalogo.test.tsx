@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Icono, PALETAS, Reveal, REGISTRO_DE_CATALOGO, TOKENS_QUE_PONE_EL_SITIO, variablesDePaleta, type ComponenteDeSeccion } from "../src";
+import { variantesDelRegistroComun } from "./soporte/variantesDelRediseno";
 
 const AJUSTES: Ajustes = contenidoDeSabrina.ajustes;
 const RAIZ_DEL_PAQUETE = fileURLToPath(new URL("..", import.meta.url));
@@ -134,7 +135,8 @@ describe("el registro de catálogo", () => {
   it("todo tipo de catálogo tiene componente, con todas sus variantes", () => {
     expect(TIPOS_DE_CATALOGO.filter((tipo) => !Object.hasOwn(REGISTRO_DE_CATALOGO, tipo))).toEqual([]);
     for (const tipo of TIPOS_DE_CATALOGO) {
-      for (const variante of VARIANTES[tipo]) expect(typeof (REGISTRO_DE_CATALOGO[tipo] as Record<string, unknown>)[variante], `${tipo}.${variante}`).toBe("function");
+      // Todas las del registro común: no las de lujo (`portada.giro` sale por `@axs/secciones/lujo`) ni las que aún no tienen componente.
+      for (const variante of variantesDelRegistroComun(tipo)) expect(typeof (REGISTRO_DE_CATALOGO[tipo] as Record<string, unknown>)[variante], `${tipo}.${variante}`).toBe("function");
     }
     expect(TIPOS_CON_COMPONENTE).toEqual([...TIPOS_DE_CATALOGO]);
   });
@@ -152,7 +154,9 @@ describe("el registro de catálogo", () => {
       for (const [tipo, variantes] of Object.entries(molde.tipos)) {
         // Las exclusivas de un sitio (`sabrinaHero`, ...) las registra el sitio: acá, solo las de catálogo.
         if (!(TIPOS_DE_CATALOGO as readonly string[]).includes(tipo)) continue;
-        for (const variante of variantes) {
+        // El molde de decants lista las variantes del rediseño: las de lujo salen por otra entrada y las que aún no tienen componente
+        // llegan en las tareas 10 y 12 (`variantesDelRegistroComun`).
+        for (const variante of variantes.filter((candidata) => variantesDelRegistroComun(tipo as TipoDeSeccion).includes(candidata))) {
           const componente = (REGISTRO_DE_CATALOGO as Record<string, Record<string, unknown> | undefined>)[tipo]?.[variante];
           if (typeof componente !== "function") sinComponente.push(`${molde.clave}: ${tipo}.${variante}`);
         }
@@ -182,7 +186,7 @@ describe("cada sección de catálogo se arma con el contenido de referencia", ()
   });
 
   for (const tipo of TIPOS_CON_COMPONENTE) {
-    for (const variante of VARIANTES[tipo]) {
+    for (const variante of variantesDelRegistroComun(tipo)) {
       it(`${tipo}.${variante} dibuja su ancla y muestra sus textos`, () => {
         const html = dibujar(tipo, variante);
         const textos = (TEXTOS_A_LA_VISTA[tipo] as (seccion: Seccion) => string[])(seccionDe(tipo));
@@ -257,7 +261,7 @@ describe("cada sección de cada molde se arma con cada paleta de su molde", () =
         const sinValor: string[] = [];
         for (const [tipo, variantes] of Object.entries(molde.tipos)) {
           if (!(TIPOS_DE_CATALOGO as readonly string[]).includes(tipo)) continue;
-          for (const variante of variantes) {
+          for (const variante of variantes.filter((candidata) => variantesDelRegistroComun(tipo as TipoDeSeccion).includes(candidata))) {
             const html = dibujar(tipo as TipoDeCatalogo, variante);
             expect(html, `${tipo}.${variante}`).toContain(`id="${tipo}"`);
             for (const variable of variablesPedidas(html)) if (!definidas.has(variable)) sinValor.push(`${tipo}.${variante}: ${variable}`);
@@ -339,7 +343,9 @@ describe("Sobre mí", () => {
 });
 
 describe("la portada", () => {
-  const VARIANTES_DE_PORTADA = VARIANTES.portada;
+  // `portada.giro` es de lujo y no está en el registro común: la regla del hero de la portada con giro (título, bajada, botones y el
+  // control de pausa) la prueba la tarea 8 del rediseño, con su propio componente.
+  const VARIANTES_DE_PORTADA = variantesDelRegistroComun("portada");
   const conVariante = (seccion: SeccionDePortada, variante: string): SeccionDePortada => ({ ...seccion, variante }) as SeccionDePortada;
 
   for (const variante of VARIANTES_DE_PORTADA) {
@@ -377,6 +383,16 @@ describe("la portada", () => {
       expect(botones[0]!.textContent).toBe(seccion.botonPrincipal.texto);
       // El principal lleva su ícono (es el lleno): el que queda no es el secundario.
       expect(botones[0]!.querySelector("i.ph-whatsapp-logo")).not.toBeNull();
+    });
+
+    it(`el principal lleva su ícono también si lleva a una sección: la flecha; el secundario, ninguno (${variante})`, () => {
+      // La portada con giro dibuja los íconos como la maqueta de decants (`icono="soloWhatsApp"`); las del catálogo, como siempre.
+      const seccion = { ...seccionesDeMuestra.portada, botonPrincipal: { texto: "Ver los perfumes", accion: { tipo: "seccion", destino: "catalogo" } } } as SeccionDePortada;
+      const documento = documentoDe(dibujarSeccion(conVariante(seccion, variante)));
+      const [principal, secundario] = documento.querySelectorAll("[data-boton-de-accion]");
+
+      expect(principal!.querySelector("i.ph-arrow-right")).not.toBeNull();
+      expect(secundario!.querySelector("i")).toBeNull();
     });
 
     it(`sin copete, el título va primero (${variante})`, () => {
