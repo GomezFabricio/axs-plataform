@@ -1,0 +1,94 @@
+import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it } from "vitest";
+import { carpetaTemporal, escribirDiapositiva, webp } from "./soporte/material";
+
+/**
+ * `pruebas/lujo/verificar.mjs`, que corre antes de cada build del sitio (también el del `Dockerfile`): comprueba que `public/lujo/`
+ * tenga cada archivo de `lib/lujo/material.sha256` con su suma. Sin eso, un build hecho después de `armarManifiesto` y antes de `traer`
+ * serviría los bytes viejos con la dirección nueva, que el navegador guarda un año (D68).
+ */
+
+const SITIO = fileURLToPath(new URL("..", import.meta.url));
+const ARMAR = join(SITIO, "pruebas", "lujo", "armarManifiesto.mjs");
+const TRAER = join(SITIO, "pruebas", "lujo", "traer.mjs");
+const VERIFICAR = join(SITIO, "pruebas", "lujo", "verificar.mjs");
+
+const temporales: string[] = [];
+function temporal(prefijo: string): string {
+  const carpeta = carpetaTemporal(prefijo);
+  temporales.push(carpeta);
+  return carpeta;
+}
+afterEach(() => {
+  for (const carpeta of temporales.splice(0)) rmSync(carpeta, { recursive: true, force: true });
+});
+
+function correr(...argumentos: string[]) {
+  const corrida = spawnSync(process.execPath, argumentos, { encoding: "utf8" });
+  return { estado: corrida.status, salida: corrida.stdout, errores: corrida.stderr };
+}
+
+/** Un sitio de prueba con el manifiesto de una diapositiva y su material ya traído a `public/lujo/`. */
+function conElMaterialTraido(): string {
+  const material = temporal("material");
+  escribirDiapositiva(material, "lapacho");
+  const sitio = temporal("sitio");
+  expect(correr(ARMAR, material, "--sitio", sitio).estado).toBe(0);
+  expect(correr(TRAER, material, "--sitio", sitio).estado).toBe(0);
+  return sitio;
+}
+
+describe("verificar.mjs, antes del build", () => {
+  it("con cada archivo de public/lujo/ igual a su suma, deja construir", () => {
+    const { estado, salida } = correr(VERIFICAR, "--sitio", conElMaterialTraido());
+
+    expect(estado).toBe(0);
+    expect(salida).toContain("8 archivos");
+  });
+
+  it("si falta un archivo en public/lujo/, frena el build y dice cuál y qué correr", () => {
+    const sitio = conElMaterialTraido();
+    rmSync(join(sitio, "public", "lujo", "lapacho", "giro-720.mp4"));
+
+    const { estado, errores } = correr(VERIFICAR, "--sitio", sitio);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("lapacho/giro-720.mp4: falta en public/lujo/");
+    expect(errores).toContain("lujo:traer");
+  });
+
+  it("si un archivo de public/lujo/ tiene otra suma (material viejo), frena el build", () => {
+    const sitio = conElMaterialTraido();
+    writeFileSync(join(sitio, "public", "lujo", "lapacho", "poster-720.webp"), webp(720, 50_001));
+
+    const { estado, errores } = correr(VERIFICAR, "--sitio", sitio);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("lapacho/poster-720.webp: tiene otra suma que la del manifiesto");
+  });
+
+  it("sin material en el manifiesto (como hoy) deja construir, haya o no public/lujo/", () => {
+    const sitio = temporal("sitio");
+    mkdirSync(join(sitio, "lib", "lujo"), { recursive: true });
+    copyFileSync(join(SITIO, "lib", "lujo", "material.sha256"), join(sitio, "lib", "lujo", "material.sha256"));
+
+    const { estado, salida } = correr(VERIFICAR, "--sitio", sitio);
+
+    expect(estado).toBe(0);
+    expect(salida).toContain("no tiene material");
+  });
+
+  it("corre antes de cada build del sitio, también el de la imagen de Docker", () => {
+    const paquete = JSON.parse(readFileSync(join(SITIO, "package.json"), "utf8")) as { scripts: Record<string, string> };
+    const dockerfile = readFileSync(join(SITIO, "Dockerfile"), "utf8");
+
+    // pnpm corre `prebuild` antes de `build`, también con `--filter` (lo que hace el Dockerfile).
+    expect(paquete.scripts["prebuild"]).toBe("node pruebas/lujo/verificar.mjs");
+    expect(paquete.scripts["build"]).toBe("next build");
+    expect(dockerfile).toContain("RUN pnpm --filter @axs/casa-benitez build\n");
+    expect(dockerfile).toContain("COPY sites/perfumerias/casa-benitez sites/perfumerias/casa-benitez\n");
+  });
+});

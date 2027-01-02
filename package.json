@@ -12,7 +12,7 @@
     "sabrina:build": "pnpm --filter @axs/sabrina build",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
-    "test": "pnpm -r test",
+    "test": "pnpm -r --workspace-concurrency=1 test",
     "audit": "pnpm audit"
   },
   "devDependencies": {

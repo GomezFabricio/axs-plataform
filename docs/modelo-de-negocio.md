@@ -197,6 +197,9 @@ Sin decidir: [Abierto]
 al sitio entero. Las secciones pueden alternar fondos dentro de la paleta, pero no tienen color
 libre por sección. [Propuesta]
 
+**Paleta oscura en todos los sitios:** cada molde genérico y cada sitio a medida ofrecen al menos una
+paleta oscura entre las suyas. Un test lo hace cumplir. [Decidido por Fabricio el 2026-12-20]
+
 Lo que la clienta no puede hacer: colores o tipografías libres, mover elementos dentro de una
 sección, ni crear secciones que no estén en su catálogo.
 

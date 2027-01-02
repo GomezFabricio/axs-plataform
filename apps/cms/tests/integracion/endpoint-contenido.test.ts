@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { Payload } from "payload";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ContenidoDeSitioSchema } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import type { Sitio } from "@/payload-types";
@@ -8,6 +8,7 @@ import { cargarContenidoDeSabrina } from "@/seed/contenidoDeSabrina";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { imagenesDe, sinDatosDelArchivo, sinIdDeSecciones, videosDe } from "../soporte/contrato";
 import {
+  contenidoMinimoDeMarcaPersonal,
   contenidoMinimoDeSitio,
   crearAdministradorAxs,
   crearClienta,
@@ -89,7 +90,8 @@ describe("endpoint del contenido de un sitio", () => {
   it("no filtra ningún dato interno del cliente, del documento ni de los archivos", async () => {
     const texto = JSON.stringify(await (await desde("sabrina")).json());
 
-    for (const interno of ["createdAt", "updatedAt", "_status", "blockType", "blockName", "filename", "mimeType", "filesize", "maximoDePersonas", "estaActiva", "molde"]) {
+    // `molde` no está en la lista: desde el molde de marca personal es parte de los ajustes del contrato.
+    for (const interno of ["createdAt", "updatedAt", "_status", "blockType", "blockName", "filename", "mimeType", "filesize", "maximoDePersonas", "estaActiva", "generacion"]) {
       expect(texto, interno).not.toContain(`"${interno}"`);
     }
     // El `id` solo lo llevan las secciones: nada más del contrato tiene identificador.
@@ -273,6 +275,33 @@ describe("endpoint del contenido de un sitio", () => {
       expect(JSON.stringify(despues).match(/\/(medios|videos)\/file\//g)).toHaveLength(1);
     });
 
+    it("lo publicado nunca trae una foto nula", async () => {
+      // Una foto de una sección de catálogo puede ser nula en el contrato, pero solo la arma así la vista previa (DP11):
+      // lo publicado con un archivo que cambió de dueño sale con la dirección vacía, como hoy (D74), nunca con `null`.
+      const duenia = await crearClienta();
+      const foto = await subirMedio(duenia, "Retrato");
+      const datos = await contenidoMinimoDeSitio(duenia);
+      datos["secciones"] = [
+        ...seccionesDe(datos),
+        {
+          blockType: "sobreMi",
+          variante: "fotoAlCostado",
+          visible: true,
+          copete: "Sobre mí",
+          titulo: "Hola, soy Ana",
+          parrafos: [{ texto: "Cuento lo que pasa en Formosa." }],
+          imagen: foto.id,
+        },
+      ];
+      await crearSitio(duenia, { datos });
+      const sobreMiDe = async () => (await contenidoDe(duenia.slug)).secciones.find((s) => s.tipo === "sobreMi");
+      expect(await sobreMiDe()).toMatchObject({ imagen: { url: expect.stringContaining("/medios/file/") } });
+
+      await pasarA("medios", foto.id, (await crearClienta()).id);
+
+      expect(await sobreMiDe()).toMatchObject({ imagen: { url: "", textoAlternativo: "" } });
+    });
+
     it("los archivos que siguen siendo del cliente se sirven igual", async () => {
       const { duenia, foto, video } = await sitioConArchivos();
       const otra = await crearClienta();
@@ -355,6 +384,49 @@ describe("endpoint del contenido de un sitio", () => {
 
         expect((await contenidoDe(clienta.slug)).ajustes.urlDelSitio, dominio).toBeNull();
       }
+    });
+
+    describe("de un sitio genérico", () => {
+      let n = 0;
+
+      afterEach(() => {
+        vi.unstubAllEnvs();
+      });
+
+      async function genericoPublicado(dominio?: string) {
+        n += 1;
+        const clienta = await crearClienta({ slug: `ana-gauna-${n}`, ...(dominio === undefined ? {} : { dominio }) });
+        await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
+        return clienta;
+      }
+
+      it("sin dominio es su subdominio", async () => {
+        vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+        const clienta = await genericoPublicado();
+
+        expect((await contenidoDe(clienta.slug)).ajustes.urlDelSitio).toBe(`https://${clienta.slug}.sitios.axs.test`);
+      });
+
+      it("con dominio propio es el dominio", async () => {
+        vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+        const clienta = await genericoPublicado("anagauna.com.ar");
+
+        expect((await contenidoDe(clienta.slug)).ajustes.urlDelSitio).toBe("https://anagauna.com.ar");
+      });
+
+      it("sin la variable de entorno ni dominio es nula", async () => {
+        vi.stubEnv("DOMINIO_DE_SITIOS", "");
+        const clienta = await genericoPublicado();
+
+        expect((await contenidoDe(clienta.slug)).ajustes.urlDelSitio).toBeNull();
+      });
+
+      it("Sabrina sin dominio sigue sin dirección, aunque haya variable", async () => {
+        vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+        const { clienta } = await sitioPublicadoCon(() => undefined);
+
+        expect((await contenidoDe(clienta.slug)).ajustes.urlDelSitio).toBeNull();
+      });
     });
 
     it("un dominio con el protocolo, o con un camino, es una URL que new URL lee", async () => {

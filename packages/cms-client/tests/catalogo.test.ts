@@ -2,20 +2,36 @@ import { describe, expect, it } from "vitest";
 import {
   CLAVES_DE_ESTILO,
   CLAVES_DE_MOLDE,
+  CLAVES_DE_MOLDE_GENERICO,
   CLAVES_DE_PALETA,
   ETIQUETAS_DE_ESTILO,
+  ETIQUETAS_DE_FAMILIA_OLFATIVA,
+  ETIQUETAS_DE_GENERO,
   ETIQUETAS_DE_PALETA,
   ETIQUETAS_DE_TIPO,
   FAMILIAS,
+  FAMILIAS_OLFATIVAS,
+  GENEROS,
   ICONOS,
+  MATERIAL_DE_LUJO_CASA_BENITEZ,
   MOLDES,
+  MOLDE_CASA_BENITEZ,
+  MOLDE_MARCA_PERSONAL,
+  MOLDE_PERFUMES,
   MOLDE_SABRINA,
+  REDES,
+  SLUGS_RESERVADOS,
   TIPOS_DE_CATALOGO,
+  TIPOS_DE_LUJO,
   TIPOS_DE_SABRINA,
   TIPOS_DE_SECCION,
   VARIANTES,
   anclaDe,
   armarMolde,
+  esMoldeGenerico,
+  esSlugReservado,
+  esTipoDeLujo,
+  esTipoExclusivo,
   esVarianteDe,
   type Molde,
   type TipoDeSeccion,
@@ -23,6 +39,16 @@ import {
 import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
 
 const RAYA_LARGA = String.fromCharCode(0x2014);
+
+/** Los 16 tipos que ofrece hoy el molde de Sabrina: no ofrece `portada` ni `propuestas` (diseño, sección 12). */
+const TIPOS_DE_SABRINA_HOY: readonly TipoDeSeccion[] = [
+  "faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito",
+  "galeria", "contenidos", "cifras", "enlaces",
+  "sabrinaHero", "sabrinaPilares", "sabrinaExperiencias", "sabrinaPack", "sabrinaReels",
+];
+
+/** Los seis tipos de catálogo que suma el molde de marca personal, en su orden. */
+const TIPOS_NUEVOS = ["portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos"] as const;
 
 /** Una copia editable del molde de Sabrina, para romper una regla por vez. */
 function moldeCon(cambios: Partial<Molde>): Molde {
@@ -54,10 +80,15 @@ describe("catálogo de claves", () => {
     }
   });
 
-  it("los tipos son los de catálogo y después las exclusivas de Sabrina, sin repetir", () => {
-    expect(TIPOS_DE_SECCION).toEqual([...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA]);
+  it("los tipos son los de catálogo, después las exclusivas de Sabrina y al final las de lujo, sin repetir", () => {
+    expect(TIPOS_DE_SECCION).toEqual([...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_LUJO]);
+    expect(TIPOS_DE_LUJO).toEqual(["pasarelaDeProductos", "productoEstrella"]);
     expect(new Set(TIPOS_DE_SECCION).size).toBe(TIPOS_DE_SECCION.length);
-    expect(TIPOS_DE_CATALOGO).toEqual(["faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito"]);
+    expect(TIPOS_DE_CATALOGO).toEqual([
+      "faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito",
+      "portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos",
+      "catalogo", "destacados", "promociones", "local",
+    ]);
     expect(TIPOS_DE_SABRINA).toEqual(["sabrinaHero", "sabrinaPilares", "sabrinaExperiencias", "sabrinaPack", "sabrinaReels"]);
   });
 
@@ -70,11 +101,23 @@ describe("catálogo de claves", () => {
       marcas: ["franja"],
       comoTrabajo: ["pasos"],
       proposito: ["frase"],
+      portada: ["retratoAlCostado", "fotoCompleta"],
+      galeria: ["mosaico", "tira"],
+      enlaces: ["lista", "columnas"],
+      cifras: ["franja", "destacada"],
+      propuestas: ["destacadaYLista", "filas"],
+      contenidos: ["tira", "cuadricula"],
+      catalogo: ["grilla", "lista"],
+      destacados: ["protagonista", "tira"],
+      promociones: ["precios", "vitrina"],
+      local: ["fotoYDatos", "datos"],
       sabrinaHero: ["escenas"],
       sabrinaPilares: ["mosaico"],
       sabrinaExperiencias: ["galeria"],
       sabrinaPack: ["destacado"],
       sabrinaReels: ["pasarela"],
+      pasarelaDeProductos: ["escenario"],
+      productoEstrella: ["secuencia"],
     });
   });
 
@@ -87,12 +130,76 @@ describe("catálogo de claves", () => {
       marcas: { franja: "franja" },
       comoTrabajo: { pasos: "pasos" },
       proposito: { frase: "frase" },
+      portada: { retratoAlCostado: "portada", fotoCompleta: "portada" },
+      galeria: { mosaico: "galeria", tira: "tira" },
+      enlaces: { lista: "enlaces", columnas: "enlaces" },
+      cifras: { franja: "cifras", destacada: "cifras" },
+      propuestas: { destacadaYLista: "ofertas", filas: "ofertas" },
+      contenidos: { tira: "tira", cuadricula: "galeria" },
+      catalogo: { grilla: "productos", lista: "listaDePrecios" },
+      destacados: { protagonista: "imagenYTexto", tira: "tira" },
+      promociones: { precios: "listaDePrecios", vitrina: "galeria" },
+      local: { fotoYDatos: "imagenYTexto", datos: "datos" },
       sabrinaHero: { escenas: "portada" },
       sabrinaPilares: { mosaico: "mosaico" },
       sabrinaExperiencias: { galeria: "galeria" },
       sabrinaPack: { destacado: "imagenYTexto" },
       sabrinaReels: { pasarela: "video" },
+      pasarelaDeProductos: { escenario: "escenario" },
+      productoEstrella: { secuencia: "escenario" },
     });
+  });
+
+  it("las variantes y familias nuevas son las de DP1 y DP2", () => {
+    const nuevas = Object.fromEntries(TIPOS_NUEVOS.map((tipo) => [tipo, [VARIANTES[tipo], FAMILIAS[tipo]]]));
+    expect(nuevas).toEqual({
+      portada: [["retratoAlCostado", "fotoCompleta"], { retratoAlCostado: "portada", fotoCompleta: "portada" }],
+      galeria: [["mosaico", "tira"], { mosaico: "galeria", tira: "tira" }],
+      enlaces: [["lista", "columnas"], { lista: "enlaces", columnas: "enlaces" }],
+      cifras: [["franja", "destacada"], { franja: "cifras", destacada: "cifras" }],
+      propuestas: [["destacadaYLista", "filas"], { destacadaYLista: "ofertas", filas: "ofertas" }],
+      contenidos: [["tira", "cuadricula"], { tira: "tira", cuadricula: "galeria" }],
+    });
+    expect(Object.fromEntries(TIPOS_NUEVOS.map((tipo) => [tipo, ETIQUETAS_DE_TIPO[tipo]]))).toEqual({
+      portada: "Portada",
+      galeria: "Galería",
+      enlaces: "Enlaces",
+      cifras: "Cifras",
+      propuestas: "Propuestas",
+      contenidos: "Contenidos",
+    });
+  });
+
+  it("las cuatro secciones de productos tienen sus etiquetas y sus familias nuevas (DP1 y DP2 del molde de perfumerías)", () => {
+    expect(Object.fromEntries(["catalogo", "destacados", "promociones", "local"].map((tipo) => [tipo, ETIQUETAS_DE_TIPO[tipo as TipoDeSeccion]]))).toEqual({
+      catalogo: "Catálogo",
+      destacados: "Destacados",
+      promociones: "Promociones",
+      local: "Local",
+    });
+    // Ninguna es exclusiva: son de catálogo y cualquier molde las puede ofrecer.
+    for (const tipo of ["catalogo", "destacados", "promociones", "local"] as const) expect(esTipoExclusivo(tipo), tipo).toBe(false);
+  });
+
+  it("esTipoExclusivo distingue las de catálogo de las de un sitio", () => {
+    for (const tipo of TIPOS_DE_CATALOGO) expect(esTipoExclusivo(tipo), tipo).toBe(false);
+    for (const tipo of TIPOS_DE_SABRINA) expect(esTipoExclusivo(tipo), tipo).toBe(true);
+  });
+
+  it("las dos de lujo tienen su etiqueta, su variante y la familia escenario, y no son de catálogo (diseño del molde de perfumerías, sección 8)", () => {
+    expect(ETIQUETAS_DE_TIPO.pasarelaDeProductos).toBe("Pasarela de productos");
+    expect(ETIQUETAS_DE_TIPO.productoEstrella).toBe("Producto estrella");
+    for (const tipo of TIPOS_DE_LUJO) {
+      expect(TIPOS_DE_CATALOGO as readonly string[], tipo).not.toContain(tipo);
+      expect(esTipoExclusivo(tipo), tipo).toBe(true);
+      expect(ETIQUETAS_DE_TIPO[tipo], tipo).not.toContain(RAYA_LARGA);
+    }
+  });
+
+  it("esTipoDeLujo reconoce solo las dos de lujo", () => {
+    for (const tipo of TIPOS_DE_LUJO) expect(esTipoDeLujo(tipo), tipo).toBe(true);
+    for (const tipo of [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA]) expect(esTipoDeLujo(tipo), tipo).toBe(false);
+    for (const otro of [undefined, null, "", "pasarela", "toString", 3]) expect(esTipoDeLujo(otro), String(otro)).toBe(false);
   });
 
   it("esVarianteDe distingue las variantes de un tipo", () => {
@@ -138,8 +245,36 @@ describe("catálogo de claves", () => {
     for (const icono of ICONOS) expect(icono, icono).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
   });
 
+  it("la lista suma los íconos que eligen las secciones nuevas", () => {
+    for (const icono of [
+      "calendar-blank", "chart-line-up", "eye", "play", "shopping-bag",
+      "instagram-logo", "tiktok-logo", "youtube-logo", "spotify-logo", "facebook-logo", "link", "storefront",
+      "microphone", "camera", "map-pin", "envelope-simple", "image",
+    ]) {
+      expect(ICONOS, icono).toContain(icono);
+    }
+    // Los que solo dibujan los componentes no se eligen (D49).
+    for (const fijo of ["user", "caret-left", "caret-right", "arrow-up-right", "warning-circle"]) expect(ICONOS, fijo).not.toContain(fijo);
+    expect(ICONOS).toHaveLength(54);
+  });
+
+  it("las redes de una pieza de contenidos son las del diseño", () => {
+    expect(REDES).toEqual(["instagram", "tiktok", "youtube", "otra"]);
+  });
+
+  it("los slugs reservados se reconocen sin importar mayúsculas", () => {
+    expect(SLUGS_RESERVADOS).toEqual(["www", "api", "cms", "panel", "admin", "app", "axs", "mail", "static", "vista-previa", "s", "muestrario"]);
+    for (const slug of ["WWW", "Panel", "vista-previa", "S", "muestrario", "Admin"]) expect(esSlugReservado(slug), slug).toBe(true);
+    for (const slug of ["rocio-villalba", "sabrina", "ss", "www2", "panel-de-ana", ""]) expect(esSlugReservado(slug), slug).toBe(false);
+  });
+
   it("las paletas y los estilos reservados están desde el principio, con su etiqueta", () => {
-    expect(CLAVES_DE_PALETA).toEqual(["sabrinaRosa", "sabrinaAlternativa"]);
+    expect(CLAVES_DE_PALETA).toEqual([
+      "sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud", "casaBenitezPiedra", "casaBenitezNoche",
+      "sabrinaCacao",
+    ]);
+    expect([ETIQUETAS_DE_PALETA.casaBenitezPiedra, ETIQUETAS_DE_PALETA.casaBenitezNoche]).toEqual(["Piedra", "Noche"]);
+    expect(ETIQUETAS_DE_PALETA.sabrinaCacao).toBe("Cacao");
     expect(CLAVES_DE_ESTILO).toEqual(["suave", "sin-animacion"]);
     for (const clave of CLAVES_DE_PALETA) expect(ETIQUETAS_DE_PALETA[clave], clave).toBeTruthy();
     for (const clave of CLAVES_DE_ESTILO) expect(ETIQUETAS_DE_ESTILO[clave], clave).toBeTruthy();
@@ -153,6 +288,32 @@ describe("catálogo de claves", () => {
     ];
     expect(etiquetas.length).toBeGreaterThan(0);
     for (const etiqueta of etiquetas) expect(etiqueta).not.toContain(RAYA_LARGA);
+  });
+
+  it("ninguna etiqueta nueva tiene em-dash", () => {
+    const nuevas = [
+      ...TIPOS_NUEVOS.map((tipo) => ETIQUETAS_DE_TIPO[tipo]),
+      ETIQUETAS_DE_PALETA.lapacho,
+      ETIQUETAS_DE_PALETA.banado,
+      ETIQUETAS_DE_PALETA.laguna,
+      ETIQUETAS_DE_PALETA.noche,
+      ETIQUETAS_DE_PALETA.azahar,
+      ETIQUETAS_DE_PALETA.iris,
+      ETIQUETAS_DE_PALETA.oud,
+    ];
+    expect([ETIQUETAS_DE_PALETA.lapacho, ETIQUETAS_DE_PALETA.banado, ETIQUETAS_DE_PALETA.laguna, ETIQUETAS_DE_PALETA.noche]).toEqual([
+      "Lapacho",
+      "Bañado",
+      "Laguna",
+      "Noche",
+    ]);
+    expect([ETIQUETAS_DE_PALETA.azahar, ETIQUETAS_DE_PALETA.iris, ETIQUETAS_DE_PALETA.oud]).toEqual(["Azahar", "Iris", "Oud"]);
+    for (const etiqueta of nuevas) expect(etiqueta, etiqueta).not.toContain(RAYA_LARGA);
+  });
+
+  it("la etiqueta de sobreMi es Presentación", () => {
+    // Una etiqueta de bloque es una por tipo y vale para todos los moldes: «Sobre mí» no le sirve a un negocio (D11).
+    expect(ETIQUETAS_DE_TIPO.sobreMi).toBe("Presentación");
   });
 
   it("ninguna etiqueta dice «clienta»", () => {
@@ -198,6 +359,32 @@ describe("moldes", () => {
     );
   });
 
+  it("un molde con un tipo sin variantes no se arma", () => {
+    const tipos = { ...MOLDE_SABRINA.tipos, faq: [] };
+    expect(() => armarMolde(moldeCon({ tipos }))).toThrow("Molde «sabrina»: el tipo «faq» no tiene variantes.");
+  });
+
+  it("con una obligatoria repetida tampoco", () => {
+    expect(() => armarMolde(moldeCon({ obligatorias: ["sabrinaHero", "sabrinaHero"] }))).toThrow(
+      "Molde «sabrina»: la obligatoria «sabrinaHero» está repetida.",
+    );
+  });
+
+  it("con alPrincipio repetido tampoco", () => {
+    expect(() => armarMolde(moldeCon({ alPrincipio: ["sabrinaHero", "sobreMi", "sabrinaHero"] }))).toThrow(
+      "Molde «sabrina»: el tipo de alPrincipio «sabrinaHero» está repetido.",
+    );
+  });
+
+  it("con un mínimo mayor que sus tipos tampoco", () => {
+    const cantidad = Object.keys(MOLDE_SABRINA.tipos).length;
+    expect(() => armarMolde(moldeCon({ minimoDeVisibles: cantidad + 1 }))).toThrow(
+      `Molde «sabrina»: el mínimo de visibles (${cantidad + 1}) es mayor que la cantidad de tipos (${cantidad}).`,
+    );
+    // Igual a la cantidad de tipos sí se arma: el sitio muestra todo.
+    expect(() => armarMolde(moldeCon({ minimoDeVisibles: cantidad }))).not.toThrow();
+  });
+
   it("armarMolde falla sin paletas", () => {
     expect(() => armarMolde(moldeCon({ paletas: [] }))).toThrow(/necesita al menos una paleta/);
   });
@@ -215,21 +402,200 @@ describe("moldes", () => {
     expect(MOLDE_SABRINA.obligatorias).toEqual(["sabrinaHero"]);
     expect(MOLDE_SABRINA.alPrincipio).toEqual(["sabrinaHero"]);
     expect(MOLDE_SABRINA.minimoDeVisibles).toBe(4);
-    expect(MOLDE_SABRINA.paletas).toEqual(["sabrinaRosa", "sabrinaAlternativa"]);
+    // La Rosa sigue primera: es la de su sitio publicado. Cacao es la oscura (D86).
+    expect(MOLDE_SABRINA.paletas).toEqual(["sabrinaRosa", "sabrinaAlternativa", "sabrinaCacao"]);
     expect(MOLDE_SABRINA.estilos).toEqual(["suave", "sin-animacion"]);
-    expect(Object.keys(MOLDE_SABRINA.tipos).sort()).toEqual([...TIPOS_DE_SECCION].sort());
-    // Ofrece todas las variantes del catálogo (desde la tarea 17, también las preguntas abiertas), y la primera es la
-    // que su sitio usa hoy.
-    for (const tipo of TIPOS_DE_SECCION) {
+    expect(Object.keys(MOLDE_SABRINA.tipos).sort()).toEqual([...TIPOS_DE_SABRINA_HOY].sort());
+    // Ofrece todas las variantes del catálogo de sus tipos (desde la tarea 17, también las preguntas abiertas), y la
+    // primera es la que su sitio usa hoy.
+    for (const tipo of TIPOS_DE_SABRINA_HOY) {
       const variantes = MOLDE_SABRINA.tipos[tipo] as readonly string[];
       expect(variantes, tipo).toEqual([...VARIANTES[tipo]]);
     }
     expect(MOLDE_SABRINA.tipos.faq).toEqual(["acordeon", "abierta"]);
   });
 
+  it("el molde de Sabrina ofrece galería, contenidos, cifras y enlaces, con todas sus variantes", () => {
+    expect(MOLDE_SABRINA.tipos.galeria).toEqual(["mosaico", "tira"]);
+    expect(MOLDE_SABRINA.tipos.contenidos).toEqual(["tira", "cuadricula"]);
+    expect(MOLDE_SABRINA.tipos.cifras).toEqual(["franja", "destacada"]);
+    expect(MOLDE_SABRINA.tipos.enlaces).toEqual(["lista", "columnas"]);
+  });
+
   it("los moldes se buscan por clave", () => {
-    expect(CLAVES_DE_MOLDE).toEqual(["sabrina"]);
+    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez"]);
     expect(MOLDES.sabrina).toBe(MOLDE_SABRINA);
+    expect(MOLDES.marcaPersonal).toBe(MOLDE_MARCA_PERSONAL);
+    expect(MOLDES.perfumes).toBe(MOLDE_PERFUMES);
+    expect(MOLDES.casaBenitez).toBe(MOLDE_CASA_BENITEZ);
+  });
+
+  it("un molde genérico no puede listar una exclusiva", () => {
+    const conExclusiva: Molde = { ...MOLDE_MARCA_PERSONAL, tipos: { ...MOLDE_MARCA_PERSONAL.tipos, sabrinaPilares: ["mosaico"] } };
+    expect(() => armarMolde(conExclusiva)).toThrow(
+      "Molde «marcaPersonal»: un molde genérico no puede usar la sección exclusiva «sabrinaPilares».",
+    );
+    // Uno a medida sí: el de Sabrina lista sus exclusivas, también `sabrinaPilares`.
+    expect(MOLDE_SABRINA.tipos.sabrinaPilares).toEqual(["mosaico"]);
+    expect(() => armarMolde(MOLDE_SABRINA)).not.toThrow();
+  });
+
+  it("el plan del molde coincide con la lista de moldes genéricos", () => {
+    expect(CLAVES_DE_MOLDE_GENERICO).toEqual(["marcaPersonal", "perfumes"]);
+    for (const clave of CLAVES_DE_MOLDE) {
+      expect(MOLDES[clave].plan, clave).toBe((CLAVES_DE_MOLDE_GENERICO as readonly string[]).includes(clave) ? "generico" : "aMedida");
+    }
+    expect(() => armarMolde({ ...MOLDE_MARCA_PERSONAL, plan: "aMedida" })).toThrow(
+      "Molde «marcaPersonal»: el plan no coincide con CLAVES_DE_MOLDE_GENERICO.",
+    );
+    expect(() => armarMolde(moldeCon({ plan: "generico" }))).toThrow("Molde «sabrina»: el plan no coincide con CLAVES_DE_MOLDE_GENERICO.");
+  });
+
+  it("el molde de Sabrina es a medida", () => {
+    expect(MOLDE_SABRINA.plan).toBe("aMedida");
+    expect(esMoldeGenerico("sabrina")).toBe(false);
+  });
+
+  it("el de marca personal es genérico", () => {
+    expect(MOLDE_MARCA_PERSONAL.plan).toBe("generico");
+    expect(esMoldeGenerico("marcaPersonal")).toBe(true);
+    for (const otro of [undefined, null, "", "otro", "toString", 3]) expect(esMoldeGenerico(otro), String(otro)).toBe(false);
+  });
+
+  it("el molde de marca personal queda con los 13 tipos, el parámetro de lugares admite hasta 13, y tiene la portada obligatoria y primera, sus cuatro paletas y mínimo 3", () => {
+    expect(MOLDE_MARCA_PERSONAL.clave).toBe("marcaPersonal");
+    expect(MOLDE_MARCA_PERSONAL.tipos).toEqual({
+      portada: ["retratoAlCostado", "fotoCompleta"],
+      sobreMi: ["fotoAlCostado"],
+      galeria: ["mosaico", "tira"],
+      cifras: ["franja", "destacada"],
+      faq: ["acordeon", "abierta"],
+      testimonios: ["destacadoYLista"],
+      contacto: ["formulario"],
+      marcas: ["franja"],
+      comoTrabajo: ["pasos"],
+      proposito: ["frase"],
+      enlaces: ["lista", "columnas"],
+      propuestas: ["destacadaYLista", "filas"],
+      contenidos: ["tira", "cuadricula"],
+    });
+    // Los trece tipos del diseño (sección 3), cada uno con todas sus variantes: el tope del parámetro de lugares es esa cantidad
+    // (`topesDeLugares`, `globals/Parametros.ts`).
+    expect(Object.keys(MOLDE_MARCA_PERSONAL.tipos)).toHaveLength(13);
+    for (const tipo of Object.keys(MOLDE_MARCA_PERSONAL.tipos) as TipoDeSeccion[]) expect(MOLDE_MARCA_PERSONAL.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
+    expect(MOLDE_MARCA_PERSONAL.paletas).toEqual(["lapacho", "banado", "laguna", "noche"]);
+    expect(MOLDE_MARCA_PERSONAL.estilos).toEqual(["suave", "sin-animacion"]);
+    expect(MOLDE_MARCA_PERSONAL.obligatorias).toEqual(["portada"]);
+    expect(MOLDE_MARCA_PERSONAL.alPrincipio).toEqual(["portada"]);
+    expect(MOLDE_MARCA_PERSONAL.minimoDeVisibles).toBe(3);
+    expect(armarMolde(MOLDE_MARCA_PERSONAL)).toBe(MOLDE_MARCA_PERSONAL);
+  });
+
+  it("el molde de perfumes es genérico", () => {
+    expect(MOLDE_PERFUMES.plan).toBe("generico");
+    expect(esMoldeGenerico("perfumes")).toBe(true);
+    expect(() => armarMolde({ ...MOLDE_PERFUMES, plan: "aMedida" })).toThrow("Molde «perfumes»: el plan no coincide con CLAVES_DE_MOLDE_GENERICO.");
+  });
+
+  it("el molde de perfumes queda con 14 tipos y el parámetro admite hasta 14: suma los enlaces y lleva azahar, iris y oud, portada primera y mínimo 3", () => {
+    // Los nueve del catálogo que le sirven a una perfumería y ya tenían componente (D10), el catálogo de la tarea 8, los
+    // destacados y las promociones de la 9, el local de la 10 y los enlaces de la 7. El tope del parámetro de lugares es la
+    // cantidad de tipos del molde (`topesDeLugares`, `globals/Parametros.ts`): 14.
+    expect(MOLDE_PERFUMES.clave).toBe("perfumes");
+    expect(MOLDE_PERFUMES.tipos).toEqual({
+      portada: ["retratoAlCostado", "fotoCompleta"],
+      sobreMi: ["fotoAlCostado"],
+      galeria: ["mosaico", "tira"],
+      testimonios: ["destacadoYLista"],
+      comoTrabajo: ["pasos"],
+      marcas: ["franja"],
+      proposito: ["frase"],
+      faq: ["acordeon", "abierta"],
+      contacto: ["formulario"],
+      catalogo: ["grilla", "lista"],
+      destacados: ["protagonista", "tira"],
+      promociones: ["precios", "vitrina"],
+      local: ["fotoYDatos", "datos"],
+      enlaces: ["lista", "columnas"],
+    });
+    expect(Object.keys(MOLDE_PERFUMES.tipos)).toHaveLength(14);
+    for (const tipo of Object.keys(MOLDE_PERFUMES.tipos) as TipoDeSeccion[]) {
+      expect(MOLDE_PERFUMES.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
+    }
+    expect(MOLDE_PERFUMES.paletas).toEqual(["azahar", "iris", "oud"]);
+    expect(MOLDE_PERFUMES.estilos).toEqual(["suave", "sin-animacion"]);
+    expect(MOLDE_PERFUMES.obligatorias).toEqual(["portada"]);
+    expect(MOLDE_PERFUMES.alPrincipio).toEqual(["portada"]);
+    expect(MOLDE_PERFUMES.minimoDeVisibles).toBe(3);
+    expect(armarMolde(MOLDE_PERFUMES)).toBe(MOLDE_PERFUMES);
+  });
+
+  it("un molde genérico no puede usar una sección de lujo", () => {
+    // Las secciones de lujo son solo del plan a medida (CLAUDE.md; `docs/anti-ia-principios.md`, sección 5). El mensaje dice
+    // «de lujo» y no «exclusiva»: `armarMolde` mira el lujo antes que las exclusivas.
+    for (const tipo of TIPOS_DE_LUJO) {
+      const variantes = { pasarelaDeProductos: ["escenario"], productoEstrella: ["secuencia"] }[tipo];
+      const conLujo = {
+        ...MOLDE_PERFUMES,
+        tipos: { ...MOLDE_PERFUMES.tipos, [tipo]: variantes },
+        material: MATERIAL_DE_LUJO_CASA_BENITEZ,
+      } as Molde;
+      expect(() => armarMolde(conLujo), tipo).toThrow(`Molde «perfumes»: un molde genérico no puede usar la sección de lujo «${tipo}».`);
+    }
+  });
+
+  it("uno a medida sí", () => {
+    expect(MOLDE_CASA_BENITEZ.plan).toBe("aMedida");
+    expect(MOLDE_CASA_BENITEZ.tipos.pasarelaDeProductos).toEqual(["escenario"]);
+    expect(MOLDE_CASA_BENITEZ.tipos.productoEstrella).toEqual(["secuencia"]);
+    expect(armarMolde(MOLDE_CASA_BENITEZ)).toBe(MOLDE_CASA_BENITEZ);
+  });
+
+  it("ningún molde genérico lista una sección de lujo ni trae material", () => {
+    for (const clave of CLAVES_DE_MOLDE_GENERICO) {
+      expect(Object.keys(MOLDES[clave].tipos).filter((tipo) => esTipoDeLujo(tipo)), clave).toEqual([]);
+      expect(MOLDES[clave].material, clave).toBeUndefined();
+    }
+  });
+
+  it("un molde que lista una sección de lujo sin su material no se arma", () => {
+    const { material: _material, ...sinMaterial } = MOLDE_CASA_BENITEZ;
+    expect(() => armarMolde(sinMaterial)).toThrow("Molde «casaBenitez»: la sección de lujo «pasarelaDeProductos» no tiene material.");
+    const sinElDeLaEstrella = { ...MOLDE_CASA_BENITEZ, material: { pasarelaDeProductos: MATERIAL_DE_LUJO_CASA_BENITEZ.pasarelaDeProductos } };
+    expect(() => armarMolde(sinElDeLaEstrella)).toThrow("Molde «casaBenitez»: la sección de lujo «productoEstrella» no tiene material.");
+    const conListaVacia = { ...MOLDE_CASA_BENITEZ, material: { ...MATERIAL_DE_LUJO_CASA_BENITEZ, productoEstrella: [] } };
+    expect(() => armarMolde(conListaVacia)).toThrow("Molde «casaBenitez»: la sección de lujo «productoEstrella» no tiene material.");
+  });
+
+  it("el material es de las secciones de lujo que el molde lista, sin repetir claves", () => {
+    const deMas = { ...MOLDE_SABRINA, material: { pasarelaDeProductos: ["ambar-zarqa"] } };
+    expect(() => armarMolde(deMas)).toThrow("Molde «sabrina»: tiene material de «pasarelaDeProductos», que no lista.");
+    const repetida = { ...MOLDE_CASA_BENITEZ, material: { ...MATERIAL_DE_LUJO_CASA_BENITEZ, productoEstrella: ["lapacho"] } };
+    expect(() => armarMolde(repetida)).toThrow("Molde «casaBenitez»: la clave de material «lapacho» está repetida.");
+  });
+
+  it("el molde de Casa Benítez es el de la sección 11 del diseño: a medida, sin exclusivas, con sus dos paletas y su material", () => {
+    expect(MOLDE_CASA_BENITEZ.clave).toBe("casaBenitez");
+    expect(Object.keys(MOLDE_CASA_BENITEZ.tipos)).toEqual([
+      "portada", "pasarelaDeProductos", "catalogo", "productoEstrella", "promociones", "local",
+      "sobreMi", "testimonios", "marcas", "faq", "contacto",
+    ]);
+    for (const tipo of Object.keys(MOLDE_CASA_BENITEZ.tipos) as TipoDeSeccion[]) {
+      expect(MOLDE_CASA_BENITEZ.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
+      expect(TIPOS_DE_SABRINA as readonly string[], tipo).not.toContain(tipo);
+    }
+    expect(MOLDE_CASA_BENITEZ.paletas).toEqual(["casaBenitezPiedra", "casaBenitezNoche"]);
+    expect(MOLDE_CASA_BENITEZ.estilos).toEqual(["suave", "sin-animacion"]);
+    expect(MOLDE_CASA_BENITEZ.obligatorias).toEqual(["portada"]);
+    expect(MOLDE_CASA_BENITEZ.alPrincipio).toEqual(["portada"]);
+    expect(MOLDE_CASA_BENITEZ.material).toBe(MATERIAL_DE_LUJO_CASA_BENITEZ);
+  });
+
+  it("el material de la demo: la pasarela con los cinco de la sección 11 y el producto estrella con Lapacho", () => {
+    expect(MATERIAL_DE_LUJO_CASA_BENITEZ).toEqual({
+      pasarelaDeProductos: ["ambar-zarqa", "midad-noir", "patio-de-azahar", "lapacho", "monte-adentro"],
+      productoEstrella: ["lapacho-secuencia"],
+    });
   });
 
   it("el orden de hoy de Sabrina no junta tres secciones de la misma familia", () => {
@@ -237,13 +603,47 @@ describe("moldes", () => {
       "sabrinaHero", "sobreMi", "proposito", "sabrinaPilares", "sabrinaReels", "sabrinaPack",
       "comoTrabajo", "sabrinaExperiencias", "testimonios", "marcas", "faq", "contacto",
     ];
-    expect([...orden].sort()).toEqual([...TIPOS_DE_SECCION].sort());
+    // Su sitio publicado no usa las cuatro secciones de catálogo que su molde sumó después: el orden es el de las doce de hoy.
+    const sumadas: readonly TipoDeSeccion[] = ["galeria", "contenidos", "cifras", "enlaces"];
+    expect([...orden].sort()).toEqual(TIPOS_DE_SABRINA_HOY.filter((tipo) => !sumadas.includes(tipo)).sort());
     const familias = orden.map((tipo) => {
       const variantes = MOLDE_SABRINA.tipos[tipo] as readonly string[];
       return (FAMILIAS[tipo] as Record<string, string>)[variantes[0] as string];
     });
     for (let i = 2; i < familias.length; i += 1) {
       expect(familias[i] === familias[i - 1] && familias[i] === familias[i - 2], `${orden[i - 2]}, ${orden[i - 1]}, ${orden[i]}`).toBe(false);
+    }
+  });
+});
+
+describe("vocabulario de producto", () => {
+  it("los géneros y las familias olfativas son los del diseño", () => {
+    expect(GENEROS).toEqual(["femenino", "masculino", "unisex"]);
+    expect(FAMILIAS_OLFATIVAS).toEqual([
+      "floral", "frutal", "citrica", "amaderada", "oriental", "gourmand", "aromatica", "acuatica", "chipre",
+    ]);
+  });
+
+  it("cada género y familia tiene etiqueta sin em-dash", () => {
+    for (const genero of GENEROS) expect(ETIQUETAS_DE_GENERO[genero], genero).toBeTruthy();
+    for (const familia of FAMILIAS_OLFATIVAS) expect(ETIQUETAS_DE_FAMILIA_OLFATIVA[familia], familia).toBeTruthy();
+    expect(Object.keys(ETIQUETAS_DE_GENERO)).toEqual([...GENEROS]);
+    expect(Object.keys(ETIQUETAS_DE_FAMILIA_OLFATIVA)).toEqual([...FAMILIAS_OLFATIVAS]);
+    expect(ETIQUETAS_DE_GENERO).toEqual({ femenino: "Femenino", masculino: "Masculino", unisex: "Unisex" });
+    expect(ETIQUETAS_DE_FAMILIA_OLFATIVA).toEqual({
+      floral: "Floral",
+      frutal: "Frutal",
+      citrica: "Cítrica",
+      amaderada: "Amaderada",
+      oriental: "Oriental",
+      gourmand: "Gourmand",
+      aromatica: "Aromática",
+      acuatica: "Acuática",
+      chipre: "Chipre",
+    });
+    for (const etiqueta of [...Object.values(ETIQUETAS_DE_GENERO), ...Object.values(ETIQUETAS_DE_FAMILIA_OLFATIVA)]) {
+      expect(etiqueta, etiqueta).not.toContain(RAYA_LARGA);
+      expect(etiqueta, etiqueta).not.toMatch(/clienta/i);
     }
   });
 });

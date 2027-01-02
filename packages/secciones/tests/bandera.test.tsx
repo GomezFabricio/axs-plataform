@@ -3,7 +3,7 @@ import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Bandera, BotonDeAccion, hayBandera } from "../src/basicos";
-import { PALETAS, type TokenDePaleta } from "../src/paletas";
+import { PALETAS, type TokenDelCatalogo } from "../src/paletas";
 import { contraste } from "./soporte/contraste";
 
 /**
@@ -22,12 +22,12 @@ function boton(datos: Boton, variante: "principal" | "secundario"): string {
 }
 
 /** El nombre del token de paleta de una variable CSS (`--texto-sobre-acento` -> `textoSobreAcento`). */
-function tokenDe(variable: string): TokenDePaleta {
-  return variable.slice(2).replace(/-([a-z])/g, (_, letra: string) => letra.toUpperCase()) as TokenDePaleta;
+function tokenDe(variable: string): TokenDelCatalogo {
+  return variable.slice(2).replace(/-([a-z])/g, (_, letra: string) => letra.toUpperCase()) as TokenDelCatalogo;
 }
 
 /** El token del fondo y el del texto del primer elemento con `data-<marca>`. */
-function coloresDe(html: string, marca: string): { fondo: TokenDePaleta; texto: TokenDePaleta } {
+function coloresDe(html: string, marca: string): { fondo: TokenDelCatalogo; texto: TokenDelCatalogo } {
   const estilo = new RegExp(`data-${marca}=""[^>]*? style="([^"]*)"`).exec(html)?.[1];
   const fondo = /background:var\((--[a-z-]+)\)/.exec(estilo ?? "")?.[1];
   const texto = /(?:^|;)color:var\((--[a-z-]+)\)/.exec(estilo ?? "")?.[1];

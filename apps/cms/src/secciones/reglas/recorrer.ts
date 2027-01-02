@@ -127,6 +127,17 @@ export function recorrerCampos(
   return salida;
 }
 
+/** El nombre de un campo como lo ve la persona; sin etiqueta de texto, el nombre del campo. */
+export function etiquetaDelCampo(campo: Field): string {
+  const etiqueta = "label" in campo ? campo.label : undefined;
+  if (typeof etiqueta === "string" && etiqueta !== "") return etiqueta;
+  if (esRegistro(etiqueta)) {
+    const texto = etiqueta["es"] ?? Object.values(etiqueta).find((valor) => typeof valor === "string");
+    if (typeof texto === "string" && texto !== "") return texto;
+  }
+  return "name" in campo && campo.name ? campo.name : "campo";
+}
+
 /**
  * Los campos del primer nivel del documento tal como los ve el dato: los que están dentro de una pestaña sin nombre,
  * una fila o un plegable suben a este nivel (no suman uno), y un grupo o una pestaña con nombre quedan como están. Es

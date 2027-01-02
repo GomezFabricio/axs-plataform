@@ -36,3 +36,25 @@ export async function argumentosDeMigracion(payload: Payload): Promise<MigrateUp
   const req = await createLocalReq({}, payload);
   return { db: payload.db.drizzle, payload, req } as unknown as MigrateUpArgs & MigrateDownArgs;
 }
+
+/** El código de Postgres de un error, venga suelto o envuelto por drizzle o por Payload. */
+function codigoDePostgres(error: unknown): string | undefined {
+  for (let actual = error; typeof actual === "object" && actual !== null; actual = (actual as { cause?: unknown }).cause) {
+    const codigo = (actual as { code?: unknown }).code;
+    if (typeof codigo === "string") return codigo;
+  }
+  return undefined;
+}
+
+/**
+ * Corre la limpieza del `finally` de un test de vuelta atrás. Si la vuelta atrás no se negó (la regla que el test fija está
+ * rota), la tabla que la limpieza toca ya no existe y Postgres responde 42P01: ese error taparía el fallo de verdad del test,
+ * así que se descarta y queda el del test. Cualquier otro error de la limpieza sale.
+ */
+export async function limpiarSinTaparElFallo(limpieza: () => Promise<unknown>): Promise<void> {
+  try {
+    await limpieza();
+  } catch (error) {
+    if (codigoDePostgres(error) !== "42P01") throw error;
+  }
+}

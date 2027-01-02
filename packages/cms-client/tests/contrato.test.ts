@@ -3,12 +3,35 @@ import {
   AjustesSchema,
   ContenidoDeSitioSchema,
   ICONOS,
+  PrecioSchema,
+  ProductoSchema,
   SeccionSchema,
   TIPOS_DE_SECCION,
   VARIANTES,
+  esSlugDeSubdominio,
+  PLANTILLAS,
   type ContenidoDeSitio,
+  type Seccion,
 } from "../src";
 import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
+import {
+  contenidoDeRocio,
+  seccionesDeMuestra,
+  seccionesMaximas,
+  seccionesMinimas,
+  seccionesSinFotos,
+  TIPOS_CON_FIXTURE_DE_MARCA_PERSONAL,
+} from "../src/fixtures/marcaPersonal";
+import {
+  contenidoDeAcosta,
+  PRODUCTOS_DE_DEMOSTRACION,
+  TIPOS_CON_FIXTURE_DE_PERFUMES,
+  seccionesDeMuestraDePerfumes,
+  seccionesMaximasDePerfumes,
+  seccionesMinimasDePerfumes,
+  seccionesSinFotosDePerfumes,
+} from "../src/fixtures/perfumes";
+import * as fixtures from "../src/fixtures";
 
 const RAYA_LARGA = String.fromCharCode(0x2014);
 
@@ -24,6 +47,17 @@ function textosDe(valor: unknown, encontrados: string[] = []): string[] {
   else if (typeof valor === "object" && valor !== null) {
     for (const hijo of Object.values(valor)) textosDe(hijo, encontrados);
   }
+  return encontrados;
+}
+
+/** Los textos a reemplazar de una plantilla (los marcados con `reemplazar`), sin los marcadores puestos. */
+function textosAReemplazarDe(valor: unknown, encontrados: string[] = []): string[] {
+  if (typeof valor !== "object" || valor === null) return encontrados;
+  if (!Array.isArray(valor) && typeof (valor as { aReemplazar?: unknown }).aReemplazar === "string") {
+    encontrados.push((valor as { aReemplazar: string }).aReemplazar);
+    return encontrados;
+  }
+  for (const hijo of Object.values(valor)) textosAReemplazarDe(hijo, encontrados);
   return encontrados;
 }
 
@@ -47,6 +81,20 @@ describe("contrato de sitios", () => {
 
     const { urlDelSitio: _urlDelSitio, ...sinUrl } = contenido.ajustes;
     expect(AjustesSchema.safeParse(sinUrl).success).toBe(false);
+  });
+
+  it("un contenido de antes de los moldes (sin el logo de la cabecera ni los textos de precios) se lee con sus valores vacíos", () => {
+    // P12 de la revisión final: un sitio con contenido en caché de antes del despliegue respondía 500. El molde sí es obligatorio:
+    // no hay uno que valga por omisión, y por eso el CMS se despliega primero (README de la aplicación genérica, «Despliegue»).
+    const contenido = copia() as unknown as { ajustes: Record<string, unknown> & { cabecera: Record<string, unknown> } };
+    delete contenido.ajustes["textosDePrecios"];
+    delete contenido.ajustes.cabecera["logo"];
+
+    const leido = ContenidoDeSitioSchema.parse(contenido);
+    expect(leido.ajustes.cabecera.logo).toBeNull();
+    expect(leido.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "", promocionHasta: "" });
+    const { molde: _molde, ...sinMolde } = copia().ajustes;
+    expect(AjustesSchema.safeParse(sinMolde).success).toBe(false);
   });
 
   it("la URL del sitio es una dirección https:// que new URL puede leer, o nula", () => {
@@ -231,8 +279,8 @@ describe("contrato de sitios", () => {
     expect(ContenidoDeSitioSchema.safeParse({ ...contenido, avisos: [1] }).success).toBe(false);
   });
 
-  it("los ajustes exigen todos sus campos", () => {
-    for (const campo of Object.keys(contenidoDeSabrina.ajustes)) {
+  it("los ajustes exigen todos sus campos, menos los textos de precios, que sin el campo quedan vacíos (P12)", () => {
+    for (const campo of Object.keys(contenidoDeSabrina.ajustes).filter((campo) => campo !== "textosDePrecios")) {
       const ajustes = { ...contenidoDeSabrina.ajustes } as Record<string, unknown>;
       delete ajustes[campo];
       expect(AjustesSchema.safeParse(ajustes).success, campo).toBe(false);
@@ -243,6 +291,27 @@ describe("contrato de sitios", () => {
     const textos = textosDe(contenidoDeSabrina);
     expect(textos.length).toBeGreaterThan(100);
     for (const texto of textos) expect(texto.includes(RAYA_LARGA), texto).toBe(false);
+  });
+
+  it("los ajustes dicen el molde", () => {
+    expect(contenidoDeSabrina.ajustes.molde).toBe("sabrina");
+    expect(contenidoDeRocio.ajustes.molde).toBe("marcaPersonal");
+    const contenido = copia();
+    (contenido.ajustes as Record<string, unknown>)["molde"] = "moldeInventado";
+    expect(() => ContenidoDeSitioSchema.parse(contenido)).toThrow();
+  });
+
+  it("el logo de la cabecera es una foto o nulo, y los textos de precios son tres textos", () => {
+    expect(contenidoDeSabrina.ajustes.cabecera.logo).toBeNull();
+    expect(contenidoDeSabrina.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "", promocionHasta: "" });
+    const contenido = copia();
+    contenido.ajustes.cabecera.logo = { url: "/logo.png", textoAlternativo: "Rocío por el Norte" };
+    expect(ContenidoDeSitioSchema.safeParse(contenido).success).toBe(true);
+    (contenido.ajustes.textosDePrecios as Record<string, unknown>)["desde"] = null;
+    expect(ContenidoDeSitioSchema.safeParse(contenido).success).toBe(false);
+    const sinElTextoDeLaFecha = copia();
+    delete (sinElTextoDeLaFecha.ajustes.textosDePrecios as Record<string, unknown>)["promocionHasta"];
+    expect(ContenidoDeSitioSchema.safeParse(sinElTextoDeLaFecha).success).toBe(false);
   });
 
   it("los textos que hoy escribe el sitio están en el contenido de referencia", () => {
@@ -261,5 +330,359 @@ describe("contrato de sitios", () => {
     ]) {
       expect(nuevos, texto).toContain(texto);
     }
+  });
+});
+
+/** La sección de ese tipo en una de las colecciones de fixtures del molde, como `Seccion` para romperla. */
+function deFixture(coleccion: Readonly<Record<string, Seccion>>, tipo: string): Record<string, unknown> {
+  return structuredClone(coleccion[tipo]) as unknown as Record<string, unknown>;
+}
+
+describe("las secciones de catálogo del molde de marca personal", () => {
+  it("cada sección nueva cumple su esquema con muestra, mínimo, máximo y sin fotos", () => {
+    // Las seis nuevas y también las siete de catálogo que ya existían: el muestrario las dibuja a todas.
+    const colecciones = { seccionesDeMuestra, seccionesMinimas, seccionesMaximas, seccionesSinFotos };
+    for (const [nombre, coleccion] of Object.entries(colecciones)) {
+      expect(Object.keys(coleccion).sort(), nombre).toEqual([...TIPOS_CON_FIXTURE_DE_MARCA_PERSONAL].sort());
+      for (const tipo of TIPOS_CON_FIXTURE_DE_MARCA_PERSONAL) {
+        const seccion = coleccion[tipo];
+        expect(seccion.tipo, `${nombre}.${tipo}`).toBe(tipo);
+        const resultado = SeccionSchema.safeParse(seccion);
+        expect(resultado.success, `${nombre}.${tipo}: ${JSON.stringify(resultado.error?.issues)}`).toBe(true);
+      }
+    }
+  });
+
+  it("sin fotos, toda foto de una sección de catálogo es nula", () => {
+    expect(deFixture(seccionesSinFotos, "portada")["imagen"]).toBeNull();
+    expect(deFixture(seccionesSinFotos, "sobreMi")["imagen"]).toBeNull();
+    for (const foto of deFixture(seccionesSinFotos, "galeria")["fotos"] as Array<Record<string, unknown>>) expect(foto["imagen"]).toBeNull();
+    for (const pieza of deFixture(seccionesSinFotos, "contenidos")["piezas"] as Array<Record<string, unknown>>) expect(pieza["portada"]).toBeNull();
+  });
+
+  it("una sección de catálogo acepta una foto nula y una exclusiva no", () => {
+    const sobreMi = { ...deFixture(seccionesDeMuestra, "sobreMi"), imagen: null };
+    expect(SeccionSchema.safeParse(sobreMi).success).toBe(true);
+
+    const pack = { ...(structuredClone(contenidoDeSabrina.secciones.find((s) => s.tipo === "sabrinaPack")) as Record<string, unknown>), imagen: null };
+    expect(SeccionSchema.safeParse(pack).success).toBe(false);
+  });
+
+  it("una acción de contenidos solo puede ser un enlace https", () => {
+    const conAccion = (accion: unknown) => {
+      const contenidos = deFixture(seccionesDeMuestra, "contenidos");
+      (contenidos["piezas"] as Array<Record<string, unknown>>)[0]!["accion"] = accion;
+      return SeccionSchema.safeParse(contenidos).success;
+    };
+    expect(conAccion({ tipo: "enlace", url: "https://www.instagram.com/p/abc" })).toBe(true);
+    expect(conAccion({ tipo: "enlace", url: "http://www.instagram.com/p/abc" })).toBe(false);
+    expect(conAccion({ tipo: "enlace", url: "javascript:alert(1)" })).toBe(false);
+    expect(conAccion({ tipo: "whatsapp", mensaje: null })).toBe(false);
+    expect(conAccion({ tipo: "seccion", destino: "contacto" })).toBe(false);
+    expect(conAccion(null)).toBe(false);
+  });
+
+  it("una red de contenidos es una de las cuatro", () => {
+    const contenidos = deFixture(seccionesDeMuestra, "contenidos");
+    (contenidos["piezas"] as Array<Record<string, unknown>>)[0]!["red"] = "otra";
+    expect(SeccionSchema.safeParse(contenidos).success).toBe(true);
+    (contenidos["piezas"] as Array<Record<string, unknown>>)[0]!["red"] = "twitch";
+    expect(SeccionSchema.safeParse(contenidos).success).toBe(false);
+  });
+
+  it("un precio sin monto es a consultar", () => {
+    const sinPromocion = { promocional: null, promocionHasta: null };
+    expect(PrecioSchema.safeParse({ monto: null, desde: false, ...sinPromocion }).success).toBe(true);
+    expect(PrecioSchema.safeParse({ monto: 85000, desde: true, ...sinPromocion }).success).toBe(true);
+    expect(PrecioSchema.safeParse({ monto: 0, desde: false, ...sinPromocion }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ monto: 1.5, desde: false, ...sinPromocion }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ monto: -100, desde: false, ...sinPromocion }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ monto: null }).success).toBe(false);
+    // Una propuesta puede ir sin precio.
+    const propuestas = deFixture(seccionesDeMuestra, "propuestas");
+    (propuestas["propuestas"] as Array<Record<string, unknown>>)[0]!["precio"] = null;
+    expect(SeccionSchema.safeParse(propuestas).success).toBe(true);
+  });
+
+  it("un precio con promoción lleva el monto de promoción y el día en que vence, como AAAA-MM-DD", () => {
+    const base = { monto: 85000, desde: false };
+    expect(PrecioSchema.safeParse({ ...base, promocional: 68000, promocionHasta: "2027-01-31" }).success).toBe(true);
+    // Sin fecha, la promoción vale hasta que el cliente la quite.
+    expect(PrecioSchema.safeParse({ ...base, promocional: 68000, promocionHasta: null }).success).toBe(true);
+    expect(PrecioSchema.safeParse({ ...base, promocional: 0, promocionHasta: null }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ ...base, promocional: 67999.5, promocionHasta: null }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ ...base, promocional: -5, promocionHasta: null }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ ...base, promocionHasta: null }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ ...base, promocional: null }).success).toBe(false);
+    // El día es de calendario: ni un instante ni una fecha que no existe ni otro orden.
+    for (const dia of ["2027-01-31T00:00:00.000Z", "2027-02-30", "31/01/2027", "2027-1-31", ""]) {
+      expect(PrecioSchema.safeParse({ ...base, promocional: 68000, promocionHasta: dia }).success, dia).toBe(false);
+    }
+  });
+
+  it("los enlaces pueden ir sin título", () => {
+    const enlaces = { ...deFixture(seccionesDeMuestra, "enlaces"), titulo: null, bajada: null };
+    expect(SeccionSchema.safeParse(enlaces).success).toBe(true);
+    // El título de las propuestas y el de los contenidos, en cambio, no son opcionales.
+    expect(SeccionSchema.safeParse({ ...deFixture(seccionesDeMuestra, "propuestas"), titulo: null }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...deFixture(seccionesDeMuestra, "contenidos"), titulo: null }).success).toBe(false);
+  });
+
+  it("los íconos de las secciones nuevas son de la lista; el de una cifra puede faltar", () => {
+    const enlaces = deFixture(seccionesDeMuestra, "enlaces");
+    (enlaces["enlaces"] as Array<Record<string, unknown>>)[0]!["icono"] = "unicornio";
+    expect(SeccionSchema.safeParse(enlaces).success).toBe(false);
+
+    const cifras = deFixture(seccionesDeMuestra, "cifras");
+    (cifras["cifras"] as Array<Record<string, unknown>>)[0]!["icono"] = null;
+    expect(SeccionSchema.safeParse(cifras).success).toBe(true);
+  });
+
+  it("el sitio de muestra cumple el contrato y es de marca personal", () => {
+    const resultado = ContenidoDeSitioSchema.safeParse(contenidoDeRocio);
+    expect(resultado.success, JSON.stringify(resultado.error?.issues)).toBe(true);
+    expect(contenidoDeRocio.slug).toBe("rocio-villalba");
+    expect(contenidoDeRocio.ajustes.paleta).toBe("lapacho");
+    expect(contenidoDeRocio.ajustes.cabecera.logo).toBeNull();
+  });
+
+  it("los fixtures no tienen em-dash", () => {
+    const textos = textosDe([seccionesDeMuestra, seccionesMinimas, seccionesMaximas, seccionesSinFotos, contenidoDeRocio]);
+    expect(textos.length).toBeGreaterThan(100);
+    for (const texto of textos) expect(texto.includes(RAYA_LARGA), texto).toBe(false);
+  });
+});
+
+describe("las secciones de productos del molde de perfumes", () => {
+  const COLECCIONES = {
+    seccionesDeMuestraDePerfumes,
+    seccionesMinimasDePerfumes,
+    seccionesMaximasDePerfumes,
+    seccionesSinFotosDePerfumes,
+  };
+
+  it("cada sección cumple su esquema con muestra, mínimo, máximo y sin fotos", () => {
+    expect([...TIPOS_CON_FIXTURE_DE_PERFUMES]).toEqual([
+      "catalogo",
+      "destacados",
+      "promociones",
+      "local",
+      "portada",
+      "sobreMi",
+      "galeria",
+      "testimonios",
+      "comoTrabajo",
+      "marcas",
+      "proposito",
+      "faq",
+      "contacto",
+      "enlaces",
+    ]);
+    for (const [nombre, coleccion] of Object.entries(COLECCIONES)) {
+      expect(Object.keys(coleccion).sort(), nombre).toEqual([...TIPOS_CON_FIXTURE_DE_PERFUMES].sort());
+      for (const tipo of TIPOS_CON_FIXTURE_DE_PERFUMES) {
+        const seccion = coleccion[tipo];
+        expect(seccion.tipo, `${nombre}.${tipo}`).toBe(tipo);
+        const resultado = SeccionSchema.safeParse(seccion);
+        expect(resultado.success, `${nombre}.${tipo}: ${JSON.stringify(resultado.error?.issues)}`).toBe(true);
+      }
+    }
+  });
+
+  it("los fixtures de perfumes salen del barril con su sufijo, sin pisar los de marca personal", () => {
+    expect(fixtures.seccionesDeMuestra).toBe(seccionesDeMuestra);
+    expect(fixtures.seccionesDeMuestraDePerfumes).toBe(seccionesDeMuestraDePerfumes);
+    expect(fixtures.seccionesMinimasDePerfumes).toBe(seccionesMinimasDePerfumes);
+    expect(fixtures.seccionesMaximasDePerfumes).toBe(seccionesMaximasDePerfumes);
+    expect(fixtures.seccionesSinFotosDePerfumes).toBe(seccionesSinFotosDePerfumes);
+    expect(fixtures.PRODUCTOS_DE_DEMOSTRACION).toBe(PRODUCTOS_DE_DEMOSTRACION);
+  });
+
+  it("sin fotos, la foto de cada producto y la del local son nulas", () => {
+    const sinFotos = seccionesSinFotosDePerfumes;
+    const productos = [...sinFotos.catalogo.productos, ...sinFotos.destacados.productos, ...sinFotos.promociones.productos];
+    expect(productos.length).toBeGreaterThan(0);
+    for (const producto of productos) expect(producto.imagen, producto.nombre).toBeNull();
+    expect(sinFotos.local.imagen).toBeNull();
+  });
+
+  it("un producto lleva su género y su familia con la etiqueta, y de una a seis presentaciones", () => {
+    const producto = structuredClone(seccionesDeMuestraDePerfumes.catalogo.productos[0]!);
+    expect(ProductoSchema.safeParse(producto).success).toBe(true);
+    expect(ProductoSchema.safeParse({ ...producto, genero: { clave: "otro", etiqueta: "Otro" } }).success).toBe(false);
+    expect(ProductoSchema.safeParse({ ...producto, familia: "floral" }).success).toBe(false);
+    expect(ProductoSchema.safeParse({ ...producto, presentaciones: [] }).success).toBe(false);
+    const presentacion = producto.presentaciones[0]!;
+    expect(ProductoSchema.safeParse({ ...producto, presentaciones: Array(7).fill(presentacion) }).success).toBe(false);
+    expect(ProductoSchema.safeParse({ ...producto, imagen: null }).success).toBe(true);
+  });
+
+  it("unas promociones sin productos cumplen el contrato: la sección no se dibuja, no se cae", () => {
+    expect(SeccionSchema.safeParse({ ...structuredClone(seccionesDeMuestraDePerfumes.promociones), productos: [] }).success).toBe(true);
+  });
+
+  it("los textos del catálogo y de los destacados traen el de cerrar la ficha; los de las promociones, el de consultar", () => {
+    expect(Object.keys(seccionesDeMuestraDePerfumes.catalogo.textos).sort()).toEqual(
+      ["cerrar", "consultar", "corazon", "fondo", "salida", "sinResultados", "todos", "verMas"],
+    );
+    expect(Object.keys(seccionesDeMuestraDePerfumes.destacados.textos).sort()).toEqual(["cerrar", "consultar", "corazon", "fondo", "salida"]);
+    expect(Object.keys(seccionesDeMuestraDePerfumes.promociones.textos)).toEqual(["consultar"]);
+  });
+
+  it("los productos de demostración son los 18 de la sección 11 del diseño, con sus precios", () => {
+    const resumen = PRODUCTOS_DE_DEMOSTRACION.map((producto) => [
+      producto.nombre,
+      producto.casa,
+      producto.genero.clave,
+      producto.familia.clave,
+      producto.presentaciones.map(({ etiqueta, precio }) => [etiqueta, precio.monto, precio.promocional, precio.promocionHasta]),
+    ]);
+    expect(resumen).toEqual([
+      ["Ámbar Zarqa", "Dar Al Rimal", "unisex", "oriental", [["100 ml", 82400, null, null], ["Decant 10 ml", 10900, null, null]]],
+      ["Midad Noir", "Dar Al Rimal", "masculino", "amaderada", [["100 ml", 89900, 76400, "2027-01-31"], ["Decant 10 ml", 11700, null, null]]],
+      ["Ward Saffron", "Dar Al Rimal", "femenino", "oriental", [["100 ml", 79300, null, null]]],
+      ["Oud Sahili", "Dar Al Rimal", "unisex", "amaderada", [["100 ml", 96400, null, null], ["Decant 5 ml", 6200, null, null]]],
+      ["Sahra Blanc", "Dar Al Rimal", "femenino", "floral", [["100 ml", 74900, null, null]]],
+      ["Bakhoor Rouge", "Dar Al Rimal", "unisex", "gourmand", [["100 ml", 91800, null, null], ["Decant 10 ml", 12300, null, null]]],
+      ["Velarde 17", "Velarde", "unisex", "citrica", [["50 ml", 58700, null, null], ["100 ml", 87300, null, null]]],
+      ["Patio de Azahar", "Velarde", "femenino", "floral", [["50 ml", 61200, null, null], ["100 ml", 92600, null, null]]],
+      ["Tabaco Criollo", "Velarde", "masculino", "gourmand", [["100 ml", 94100, null, null]]],
+      ["Brisa de Junio", "Velarde", "masculino", "acuatica", [["100 ml", 83500, 71900, null]]],
+      ["Flor de Mburucuyá", "Velarde", "femenino", "frutal", [["50 ml", 57400, null, null]]],
+      ["Lapacho", "Atelier Pirané", "femenino", "floral", [["50 ml", 112500, null, null]]],
+      ["Monte Adentro", "Atelier Pirané", "unisex", "amaderada", [["50 ml", 118900, null, null]]],
+      ["Estero", "Atelier Pirané", "unisex", "aromatica", [["50 ml", 109700, null, null]]],
+      ["Algarrobo", "Atelier Pirané", "unisex", "chipre", [["50 ml", 115200, null, null]]],
+      ["Nordeste Fresh", "Nordeste", "masculino", "citrica", [["100 ml", 24600, null, null]]],
+      ["Nordeste Rosé", "Nordeste", "femenino", "frutal", [["100 ml", 26300, 21900, "2027-02-15"]]],
+      ["Nordeste Sport", "Nordeste", "masculino", "aromatica", [["100 ml", 23900, null, null]]],
+    ]);
+  });
+
+  it("cada producto de demostración tiene un slug único que es una etiqueta de subdominio", () => {
+    // `fotoDeProducto` vuelve a la foto de prueba en silencio si el slug no es una etiqueta: uno con tilde nunca tomaría la
+    // foto fija del producto (M2, D42).
+    const slugs = PRODUCTOS_DE_DEMOSTRACION.map((producto) => producto.slug);
+    expect(slugs).toHaveLength(18);
+    for (const slug of slugs) expect(esSlugDeSubdominio(slug), slug).toBe(true);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    expect(PRODUCTOS_DE_DEMOSTRACION.find((producto) => producto.nombre === "Nordeste Rosé")?.slug).toBe("nordeste-rose");
+  });
+
+  it("cada producto de demostración tiene notas y descripción", () => {
+    for (const producto of PRODUCTOS_DE_DEMOSTRACION) {
+      expect(producto.descripcion, producto.nombre).toBeTruthy();
+      expect([producto.notas.salida, producto.notas.corazon, producto.notas.fondo].every(Boolean), producto.nombre).toBe(true);
+    }
+  });
+
+  it("las promociones de muestra son las de los productos con una promoción, y los destacados, hasta cuatro", () => {
+    const enPromocion = PRODUCTOS_DE_DEMOSTRACION.filter((producto) => producto.presentaciones.some(({ precio }) => precio.promocional !== null)).map(
+      (producto) => producto.nombre,
+    );
+    expect(seccionesDeMuestraDePerfumes.promociones.productos.map((producto) => producto.nombre)).toEqual(enPromocion);
+    expect(seccionesMaximasDePerfumes.destacados.productos).toHaveLength(4);
+    expect(seccionesMaximasDePerfumes.promociones.productos).toHaveLength(8);
+    for (const producto of seccionesMaximasDePerfumes.promociones.productos) {
+      expect(producto.presentaciones.some(({ precio }) => precio.promocional !== null), producto.nombre).toBe(true);
+    }
+  });
+
+  it("el sitio de muestra de perfumes cumple el contrato, con el molde de perfumes, su paleta y sus seis secciones", () => {
+    const resultado = ContenidoDeSitioSchema.safeParse(contenidoDeAcosta);
+    expect(resultado.success, JSON.stringify(resultado.error?.issues)).toBe(true);
+    expect(contenidoDeAcosta.slug).toBe("perfumeria-acosta");
+    expect(esSlugDeSubdominio(contenidoDeAcosta.slug)).toBe(true);
+    expect(contenidoDeAcosta.ajustes.nombre).toBe("Perfumería Acosta");
+    expect(contenidoDeAcosta.ajustes.molde).toBe("perfumes");
+    expect(contenidoDeAcosta.ajustes.paleta).toBe("azahar");
+    expect(contenidoDeAcosta.secciones.map((seccion) => seccion.tipo)).toEqual(["portada", "destacados", "catalogo", "promociones", "local", "contacto"]);
+    // Dice que es una muestra (D22): la nota del pie, ningún enlace a una red y una dirección sin número.
+    expect(contenidoDeAcosta.ajustes.pie.nota).toBe("Sitio de muestra de Axs. Perfumería Acosta es una perfumería inventada.");
+    expect(contenidoDeAcosta.ajustes.pie.enlaces).toEqual([]);
+    expect(contenidoDeAcosta.ajustes.datosDeContacto.ubicacion).toBe("Centro de Formosa");
+    expect(contenidoDeAcosta.ajustes.datosDeContacto.whatsapp).not.toBe(contenidoDeRocio.ajustes.datosDeContacto.whatsapp);
+  });
+
+  it("ningún texto de Acosta repite un texto a reemplazar de una plantilla", () => {
+    // Acosta se publica con su `generacion` y la regla del texto de ejemplo lo mira (D42, M9): un texto de la plantilla que se
+    // colara en el fixture haría fallar la carga. Mira toda plantilla que exista, así la de perfumes (tarea 5) entra sola.
+    const generacion = { nombre: contenidoDeAcosta.ajustes.nombre, marca: contenidoDeAcosta.ajustes.pie.nombre };
+    const deAcosta = new Set(textosDe([contenidoDeAcosta]).map((texto) => texto.trim()));
+    const plantillas = Object.values(PLANTILLAS);
+    expect(plantillas.length).toBeGreaterThan(0);
+    const repetidos = plantillas.flatMap((plantilla) =>
+      textosAReemplazarDe(plantilla!)
+        .map((texto) => texto.replace(/\{nombre\}/g, generacion.nombre).replace(/\{marca\}/g, generacion.marca).trim())
+        .filter((texto) => deAcosta.has(texto)),
+    );
+    expect(repetidos).toEqual([]);
+    // El detector ve uno: el primer texto a reemplazar de marca personal, puesto en Acosta, aparece.
+    const deEjemplo = textosAReemplazarDe(PLANTILLAS.marcaPersonal!)[0]!.replace(/\{nombre\}/g, generacion.nombre).replace(/\{marca\}/g, generacion.marca);
+    const conUnoDeEjemplo = new Set(textosDe([{ ...contenidoDeAcosta, otro: deEjemplo }]));
+    expect(conUnoDeEjemplo.has(deEjemplo)).toBe(true);
+  });
+
+  it("los fixtures de perfumes no tienen em-dash", () => {
+    const textos = textosDe([COLECCIONES, PRODUCTOS_DE_DEMOSTRACION, contenidoDeAcosta]);
+    expect(textos.length).toBeGreaterThan(100);
+    for (const texto of textos) expect(texto.includes(RAYA_LARGA), texto).toBe(false);
+  });
+});
+
+describe("las secciones de lujo (diseño del molde de perfumerías, secciones 8 y 9)", () => {
+  const producto = seccionesDeMuestraDePerfumes.catalogo.productos[0]!;
+  const CONSULTA = { accion: { tipo: "whatsapp" as const, mensaje: null }, mensajeDeConsulta: "Hola, ¿tienen {producto} en {presentacion}?" };
+
+  function pasarela(): Record<string, unknown> {
+    return {
+      id: "pasarela",
+      tipo: "pasarelaDeProductos",
+      variante: "escenario",
+      titulo: "Los cinco que más se llevan",
+      diapositivas: [
+        { producto, material: "ambar-zarqa" },
+        { producto, material: "lapacho" },
+      ],
+      ...CONSULTA,
+      textos: { consultar: "Consultar", anterior: "Anterior", siguiente: "Siguiente" },
+    };
+  }
+
+  function estrella(): Record<string, unknown> {
+    return {
+      id: "estrella",
+      tipo: "productoEstrella",
+      variante: "secuencia",
+      titulo: "Lapacho, de Atelier Pirané",
+      producto,
+      material: "lapacho-secuencia",
+      momentos: [
+        { titulo: "Salida de pimienta rosa", texto: "Lo primero que se siente al abrir el frasco." },
+        { titulo: "Corazón de flor de lapacho", texto: "La flor rosada de agosto, con peonía." },
+      ],
+      boton: { texto: "Consultar", accion: { tipo: "whatsapp", mensaje: null } },
+    };
+  }
+
+  it("una pasarela trae cada diapositiva con su producto armado y su clave de material, y los textos de sus controles", () => {
+    const resultado = SeccionSchema.safeParse(pasarela());
+    expect(resultado.success, JSON.stringify(resultado.error?.issues)).toBe(true);
+    // El título es opcional (diseño, sección 8.1).
+    expect(SeccionSchema.safeParse({ ...pasarela(), titulo: null }).success).toBe(true);
+    // Los `aria-label` de anterior y siguiente vienen de `textos` (D50): sin ellos no pasa.
+    expect(SeccionSchema.safeParse({ ...pasarela(), textos: { consultar: "Consultar" } }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...pasarela(), diapositivas: [{ producto, material: 3 }] }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...pasarela(), diapositivas: [{ producto: { id: 1 }, material: "lapacho" }] }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...pasarela(), variante: "secuencia" }).success).toBe(false);
+  });
+
+  it("un producto estrella trae su producto, su material, sus momentos y su botón; sin producto que mostrar, el producto llega nulo", () => {
+    const resultado = SeccionSchema.safeParse(estrella());
+    expect(resultado.success, JSON.stringify(resultado.error?.issues)).toBe(true);
+    expect(SeccionSchema.safeParse({ ...estrella(), producto: null }).success).toBe(true);
+    expect(SeccionSchema.safeParse({ ...estrella(), momentos: [{ titulo: "Salida" }] }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...estrella(), boton: null }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...estrella(), variante: "escenario" }).success).toBe(false);
   });
 });

@@ -1,14 +1,18 @@
-import type { ArrayField, Block, CheckboxField, GroupField, SelectField, TextField, UploadField, Where } from "payload";
+import type { ArrayField, Block, CheckboxField, GroupField, NumberField, SelectField, TextField, UploadField, Where } from "payload";
 import {
   ETIQUETAS_DE_TIPO,
   ICONOS,
   MENSAJE_ENLACE_INVALIDO,
+  MOLDES,
   TIPOS_DE_SECCION,
   UrlHttpsSchema,
   VARIANTES,
   type Accion,
+  type ClaveMolde,
   type TipoDeSeccion,
 } from "@axs/cms-client";
+import { upload } from "payload/shared";
+import type { UploadFieldValidation } from "payload/shared";
 import { idDeRelacion } from "../../permisos/persona";
 
 /**
@@ -31,6 +35,23 @@ const ETIQUETAS_DE_VARIANTE: Record<string, string> = {
   galeria: "Galería",
   destacado: "Destacado",
   pasarela: "Pasarela",
+  retratoAlCostado: "Retrato al costado",
+  fotoCompleta: "Foto completa",
+  tira: "Tira",
+  lista: "Lista",
+  columnas: "Columnas",
+  destacada: "Destacada",
+  destacadaYLista: "Destacada y lista",
+  filas: "Filas",
+  cuadricula: "Cuadrícula",
+  grilla: "Grilla",
+  protagonista: "Protagonista",
+  precios: "Precios",
+  vitrina: "Vitrina",
+  fotoYDatos: "Foto y datos",
+  datos: "Datos",
+  escenario: "Escenario",
+  secuencia: "Secuencia",
 };
 
 const ETIQUETAS_DE_ACCION: Record<Accion["tipo"], string> = {
@@ -51,6 +72,33 @@ const ENUM_DE_DESTINO_DE_ACCION = "enum_accion_destino";
 
 /** Todas las acciones que existen, en el orden en que se ofrecen. */
 const TODAS_LAS_ACCIONES: Array<Accion["tipo"]> = ["whatsapp", "enlace", "seccion"];
+
+/**
+ * Los tipos de sección que ofrece el molde, en el orden del catálogo (`TIPOS_DE_SECCION`). Sin un molde que exista, ninguno.
+ * La usan la lista de secciones de `sitios` (qué bloques se ofrecen) y el destino de una acción (adónde puede llevar).
+ */
+export function tiposDelMolde(molde: unknown): TipoDeSeccion[] {
+  if (typeof molde !== "string" || !Object.hasOwn(MOLDES, molde)) return [];
+  const tipos = MOLDES[molde as ClaveMolde].tipos;
+  return TIPOS_DE_SECCION.filter((tipo) => Object.hasOwn(tipos, tipo));
+}
+
+function moldeDelDocumento(datos: unknown): unknown {
+  return typeof datos === "object" && datos !== null ? (datos as Record<string, unknown>)["molde"] : undefined;
+}
+
+/**
+ * Las secciones a las que puede llevar una acción: las del molde del documento (D55). Sin el filtro, «Lleva a» ofrecía
+ * los 18 tipos, con dos «Portada» (`portada` y `sabrinaHero`), y una sección fuera del molde no se puede publicar.
+ * Payload 3.93.0 aplica `filterOptions` de un `select` en el panel (con el documento entero,
+ * `@payloadcms/ui/dist/forms/fieldSchemasToFormState/addFieldStatePromise.js:546-552`) y al validar lo que se publica
+ * (`payload/dist/fields/validations.js:625-658`, `invalidSelection`). Un borrador no se valida: lo que no se puede publicar
+ * lo rechaza al publicar, además, la regla de las acciones hacia secciones (tienen que estar visibles).
+ */
+export function soloLasSeccionesDelMolde({ data, options }: { data: unknown; options: SelectField["options"] }): SelectField["options"] {
+  const tipos: readonly string[] = tiposDelMolde(moldeDelDocumento(data));
+  return options.filter((opcion) => tipos.includes(typeof opcion === "string" ? opcion : opcion.value));
+}
 
 /**
  * El enlace de un campo termina en un `href` del sitio: solo se acepta vacío o una dirección
@@ -167,6 +215,35 @@ export function campoImagen(nombre = "imagen", obligatorio = true): UploadField 
   };
 }
 
+/** La marca de los campos de foto que Payload no pide si su sección está oculta: la lee el aviso de la vista previa. */
+export const SOLO_SI_LA_SECCION_SE_VE = "soloSiLaSeccionSeVe";
+
+/**
+ * Una foto obligatoria de una sección de catálogo: la pide Payload (`upload`) y la regla de la foto faltante, pero solo si
+ * la sección se ve. Una sección oculta no se publica y puede quedar sin sus fotos: quien la oculta a medio cargar tiene que
+ * poder publicar el resto. `blockData` es el bloque más cercano (también para una foto dentro de una lista), con `visible`
+ * tal como se guardó. Sigue siendo `required`: el tipo generado y la regla de la foto no cambian.
+ */
+export function campoFotoDeCatalogo(nombre = "imagen"): UploadField {
+  const validate: UploadFieldValidation = (valor, opciones) => {
+    const bloque = opciones.blockData as Record<string, unknown> | undefined;
+    return bloque?.["visible"] === false ? true : upload(valor, opciones);
+  };
+  return { ...campoImagen(nombre, true), validate, custom: { [SOLO_SI_LA_SECCION_SE_VE]: true } };
+}
+
+/**
+ * La marca de una foto que la sección pide solo en una de sus variantes (la foto del local, solo en `fotoYDatos`; D44 del
+ * molde de perfumerías): el campo no es `required` (en las demás variantes puede faltar) y la regla de la foto faltante la
+ * pide al publicar cuando la sección se ve con esa variante. Una sección oculta no la pide en ninguna.
+ */
+export const SOLO_EN_LA_VARIANTE = "soloEnLaVariante";
+
+/** Una foto que se pide solo en la variante `variante` de su sección y solo si la sección se ve (`SOLO_EN_LA_VARIANTE`). */
+export function campoFotoDeLaVariante(variante: string, nombre = "imagen"): UploadField {
+  return { ...campoImagen(nombre, false), custom: { [SOLO_EN_LA_VARIANTE]: variante } };
+}
+
 /** Un video de la biblioteca de videos. */
 export function campoVideo(nombre = "video"): UploadField {
   return {
@@ -266,6 +343,7 @@ export function campoAccion(
               required: true,
               enumName: ENUM_DE_DESTINO_DE_ACCION,
               options: TIPOS_DE_SECCION.map((tipo) => ({ label: ETIQUETAS_DE_TIPO[tipo], value: tipo })),
+              filterOptions: soloLasSeccionesDelMolde,
               admin: {
                 description: "La sección tiene que estar visible en el sitio.",
                 condition: (_: unknown, hermanos: Record<string, unknown>) => elegida(hermanos, "seccion"),
@@ -292,6 +370,63 @@ export function campoBoton(nombre: string, opcional = false, maximo = MAXIMO_DEL
     fields: [
       campoTexto("texto", "Texto del botón", maximo, { obligatorio: !opcional }),
       campoAccion("accion", undefined, !opcional),
+    ],
+  };
+}
+
+/** El monto de un precio: un número entero de pesos, mayor que cero, o vacío (el sitio dice «A consultar»). */
+export function validarMonto(valor: unknown): true | string {
+  if (valor === undefined || valor === null) return true;
+  return typeof valor === "number" && Number.isInteger(valor) && valor > 0 ? true : "El monto tiene que ser un número entero de pesos, mayor que cero.";
+}
+
+/** El monto de la promoción: un número entero de pesos, mayor que cero, o vacío (sin él no hay promoción). */
+export function validarPromocional(valor: unknown): true | string {
+  if (valor === undefined || valor === null) return true;
+  return typeof valor === "number" && Number.isInteger(valor) && valor > 0
+    ? true
+    : "El precio de promoción tiene que ser un número entero de pesos, mayor que cero.";
+}
+
+/**
+ * Un precio (D19): el monto en pesos, opcional (sin monto el sitio dice «A consultar»), y si es un precio «desde». Los
+ * textos que lo acompañan los pone el sitio en `textosDePrecios`. Puede traer una promoción: su monto, que tiene que ser
+ * menor que el precio, y el día en que vence (diseño del molde de perfumerías, sección 4). Lo comparten las propuestas de
+ * marca personal y los productos del molde de perfumerías. La marca `custom.esPrecio` la leen las reglas de cada guardado.
+ */
+export function campoPrecio(nombre = "precio"): GroupField {
+  return {
+    name: nombre,
+    type: "group",
+    label: "Precio",
+    custom: { esPrecio: true },
+    fields: [
+      {
+        name: "monto",
+        type: "number",
+        label: "Monto en pesos",
+        min: 1,
+        validate: validarMonto,
+        admin: { step: 1, description: "Sin centavos. Si lo dejás vacío, el sitio dice que es a consultar." },
+      } satisfies NumberField,
+      { name: "desde", type: "checkbox", label: "Es un precio «desde»", defaultValue: false } satisfies CheckboxField,
+      {
+        name: "promocional",
+        type: "number",
+        label: "Precio de promoción",
+        min: 1,
+        validate: validarPromocional,
+        admin: { step: 1, description: "Opcional. Sin centavos. Tiene que ser menor que el precio." },
+      } satisfies NumberField,
+      {
+        name: "promocionHasta",
+        type: "date",
+        label: "La promoción vence el",
+        admin: {
+          description: "Se ve hasta el final de ese día. Sin fecha, la promoción vale hasta que la quites.",
+          date: { pickerAppearance: "dayOnly", displayFormat: "dd/MM/yyyy" },
+        },
+      },
     ],
   };
 }

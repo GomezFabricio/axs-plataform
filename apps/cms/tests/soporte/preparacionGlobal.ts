@@ -94,8 +94,9 @@ export default async function preparacionGlobal(proyecto: TestProject): Promise<
   }
 
   /**
-   * Cierre de la corrida. Cada archivo borra lo suyo en su `afterAll`; esto es la red para lo que
-   * quedó, por ejemplo de un archivo que no llegó a cargar. Solo toca lo de esta corrida.
+   * Cierre de la corrida: borra las bases de todos los archivos y las que armaron los tests, con
+   * la suite ya parada. Durante la corrida no se borra ninguna, porque cada `DROP DATABASE` espera
+   * un checkpoint de todo el servidor (ver preparacionArchivo.ts, D74). Solo toca lo de esta corrida.
    */
   return async () => {
     dejarDeEscuchar();

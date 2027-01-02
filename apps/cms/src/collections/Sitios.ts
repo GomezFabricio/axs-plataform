@@ -1,12 +1,6 @@
 import type { CollectionBeforeChangeHook, CollectionConfig, Field } from "payload";
-import {
-  CLAVES_DE_MOLDE,
-  MOLDES,
-  TIPOS_DE_SECCION,
-  type ClaveMolde,
-  type TipoDeSeccion,
-} from "@axs/cms-client";
-import { ETIQUETAS_DE_LAS_PARTES, PARTES_DEL_EDITOR, type ParteDelEditor } from "../panel/editorDelSitio";
+import { CLAVES_DE_MOLDE, type ClaveMolde } from "@axs/cms-client";
+import { CAMPOS_DE_CADA_PARTE, ETIQUETAS_DE_LAS_PARTES, PARTES_DEL_EDITOR } from "../panel/editorDelSitio";
 import { filtroDelEspacio } from "../panel/filtroDelEspacio";
 import { TEXTOS_DEL_PANEL } from "../panel/textos";
 import { ocultarSinPermiso, regla, reglaConPermisoExtra, reglaDeCampo } from "../permisos/acceso";
@@ -15,11 +9,15 @@ import { puede } from "../permisos/motor";
 import { idDeRelacion, resolverPersona } from "../permisos/persona";
 import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
 import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
+import { tiposDelMolde } from "../secciones/bloques/comunes";
+import { llenarConLaPlantilla } from "../secciones/plantilla";
 import { anotarEfecto, exigirPermisoDePublicar, rechazarDespublicarSinPedirlo } from "../secciones/publicacion";
+import { conservarElLujoAlRestaurar, soloAxsSumaOQuitaElLujo } from "../secciones/reglas/lujo";
 import { restaurarVersionDelSitio } from "../secciones/restaurarVersion";
 import { direccionDeLaVistaEnVivo, direccionDeLaVistaPrevia } from "../secciones/vistaPrevia/direccion";
 import {
   archivosDeLaClientaDelSitio,
+  productosDeLaClientaDelSitio,
   rechazarDatosMalFormados,
   reglasDeCadaGuardado,
   reglasDePublicacion,
@@ -42,25 +40,18 @@ import {
  *   regla no distingue de un borrador. Bajar el sitio pide `clientas.editar` y solo se hace pidiéndolo.
  */
 
-const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = { sabrina: "Sabrina" };
+const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = {
+  sabrina: "Sabrina",
+  marcaPersonal: "Marca personal",
+  perfumes: "Perfumería",
+  casaBenitez: "Casa Benítez",
+};
 
 const MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE = "Solo Axs cambia el molde o el cliente de un sitio.";
 
 const MENSAJE_SOLO_PUBLICADO =
   "El cliente y el molde de un sitio solo se cambian al guardarlo publicado, no como borrador.";
 
-/**
- * Los tipos de sección que el panel le ofrece a un sitio: los de su molde, en el orden del catálogo.
- * Lo usa el panel para decidir qué se ofrece, y Payload lo hace cumplir también al guardar algo que
- * no es un borrador (`validateBlocksFilterOptions`, con su mensaje `invalidBlock`); un borrador no
- * pasa por esa validación, así que la regla 1 de la tarea 6 es la barrera que cubre los borradores.
- * Sin un molde que exista no se ofrece nada.
- */
-function tiposDelMolde(molde: unknown): TipoDeSeccion[] {
-  if (typeof molde !== "string" || !Object.hasOwn(MOLDES, molde)) return [];
-  const tipos = MOLDES[molde as ClaveMolde].tipos;
-  return TIPOS_DE_SECCION.filter((tipo) => Object.hasOwn(tipos, tipo));
-}
 
 /**
  * Cambiar el cliente o el molde de un sitio es solo de Axs (`clientas.editar`, de plataforma). El
@@ -98,7 +89,8 @@ export const soloAxsCambiaMoldeYClienta: CollectionBeforeChangeHook = async ({ d
 };
 
 /**
- * Restaurar una versión no cambia de quién es el sitio cuando quien restaura no puede escribir `clienta` ni `molde`.
+ * Restaurar una versión no cambia de quién es el sitio cuando quien restaura no puede escribir `clienta` ni `molde`
+ * (ni con qué se generó: `generacion`).
  * Su acceso de campo (solo Axs) los quita de lo que se restaura y Payload 3.93.0, al restaurar, no los vuelve a
  * completar con lo guardado (`fields/hooks/beforeValidate/promise.js:219-240`, por `req.context.isRestoringVersion`):
  * la versión nueva quedaba sin cliente y el sitio dejaba de aparecerle a su propio cliente (las versiones se leen por
@@ -112,19 +104,11 @@ export const conservarDuenoAlRestaurar: CollectionBeforeChangeHook = ({ data, or
   for (const campo of ["clienta", "molde"] as const) {
     if (data[campo] === undefined || data[campo] === null) data[campo] = originalDoc[campo];
   }
+  // `generacion` tampoco la puede escribir una persona del cliente, y al restaurar llega vacía (`{}`): sin esto, el sitio la
+  // perdería y la regla del texto de ejemplo dejaría de compararlo, también la de esta misma restauración (D60).
+  const generacion = data["generacion"] as { nombre?: unknown } | null | undefined;
+  if (typeof generacion?.nombre !== "string") data["generacion"] = originalDoc["generacion"];
   return data;
-};
-
-/**
- * Las pestañas del editor (DP28): qué campos van en cada parte, en el orden de `PARTES_DEL_EDITOR`. `clienta`, `molde`
- * y `nombre` quedan arriba, fuera de las pestañas.
- */
-const CAMPOS_DE_CADA_PARTE: Record<ParteDelEditor, readonly string[]> = {
-  secciones: ["secciones"],
-  contacto: ["datosDeContacto", "cabecera", "pie", "botonFlotante"],
-  colores: ["paleta", "estiloDeAnimacion"],
-  bandera: ["bandera"],
-  buscadores: ["seo"],
 };
 
 const AJUSTES_DE_ARRIBA = ["nombre"];
@@ -145,6 +129,13 @@ const ubicados = new Set([...AJUSTES_DE_ARRIBA, ...Object.values(CAMPOS_DE_CADA_
 const sinLugar = CAMPOS_DE_AJUSTES.map(nombreDe).filter((nombre) => nombre !== undefined && !ubicados.has(nombre));
 if (sinLugar.length > 0) throw new Error(`Ajustes del sitio sin lugar en el editor: ${sinLugar.join(", ")}.`);
 
+/**
+ * La lista de secciones le ofrece a un sitio los tipos de su molde, en el orden del catálogo (`tiposDelMolde`).
+ * Lo usa el panel para decidir qué se ofrece, y Payload lo hace cumplir también al guardar algo que
+ * no es un borrador (`validateBlocksFilterOptions`, con su mensaje `invalidBlock`); un borrador no
+ * pasa por esa validación, así que la regla 1 de la tarea 6 es la barrera que cubre los borradores.
+ * Sin un molde que exista no se ofrece nada.
+ */
 const CAMPO_SECCIONES: Field = {
   name: "secciones",
   type: "blocks",
@@ -224,7 +215,28 @@ const ARRIBA_DE_LAS_PESTANAS: Field = {
   },
 };
 
-const CAMPOS: Field[] = [...CAMPOS_DE_IDENTIDAD, ARRIBA_DE_LAS_PESTANAS, PESTANAS];
+/**
+ * Con qué nombre y qué marca se generó el sitio desde la plantilla de su molde (DP9): la regla del texto de ejemplo
+ * compara contra la plantilla con estos datos puestos en sus marcadores. Lo escribe el hook de la plantilla al crear el
+ * sitio (tarea 6); ninguna persona del cliente lo cambia y no se ve en el panel. Va al final, después de las pestañas,
+ * así `INDICE_DE_LAS_PESTANAS` no cambia.
+ */
+const CAMPO_GENERACION: Field = {
+  name: "generacion",
+  type: "group",
+  label: "Generación",
+  admin: { hidden: true },
+  access: {
+    create: reglaDeCampo("clientas.crear"),
+    update: reglaDeCampo("clientas.editar"),
+  },
+  fields: [
+    { name: "nombre", type: "text", label: "Nombre", maxLength: 60 },
+    { name: "marca", type: "text", label: "Marca", maxLength: 60 },
+  ],
+};
+
+const CAMPOS: Field[] = [...CAMPOS_DE_IDENTIDAD, ARRIBA_DE_LAS_PESTANAS, PESTANAS, CAMPO_GENERACION];
 
 export const Sitios: CollectionConfig = {
   slug: "sitios",
@@ -306,21 +318,31 @@ export const Sitios: CollectionConfig = {
     // única barrera del `PATCH` sin `draft=true`.
     //
     // Después, al restaurar, el cliente y el molde que el acceso de campo quitó vuelven a ser los guardados
-    // (`conservarDuenoAlRestaurar`). Después, quién puede cambiar el cliente y el molde, y recién después lo que protege el dato (tarea 6:
+    // (`conservarDuenoAlRestaurar`), y lo que arma Axs en una sección de lujo, el de la misma sección guardada
+    // (`conservarElLujoAlRestaurar`). Después, quién puede cambiar el cliente y el molde, y quién puede sumar, quitar o armar una
+    // sección de lujo (`soloAxsSumaOQuitaElLujo`: un 403 antes que el error de un campo), y recién después lo que protege el dato (tarea 6:
     // vale para todos y también en un borrador). Al revés, quien no puede cambiar el cliente recibiría
     // el error de sus archivos (que ya no son de ese cliente) en lugar del 403, y un cambio de cliente
     // en un borrador, el error de los archivos en lugar del suyo.
     //
+    // Un sitio nuevo sin secciones se llena con la plantilla de su molde (`llenarConLaPlantilla`, solo al crearlo) antes de
+    // las reglas de cada guardado, así lo que juzgan es el sitio ya lleno.
+    //
     // `reglasDePublicacion` va justo después de las que protegen el dato: es una función pura y el hook de
-    // archivos lee la base. Solo corre cuando la operación publica.
+    // archivos lee la base. Solo corre cuando la operación publica. La de los productos (los destacados son del cliente del
+    // sitio) va con la de archivos: las dos leen la base y valen en cada guardado.
     beforeChange: [
       exigirPermisoDePublicar,
       rechazarDespublicarSinPedirlo,
       conservarDuenoAlRestaurar,
+      conservarElLujoAlRestaurar,
       soloAxsCambiaMoldeYClienta,
+      soloAxsSumaOQuitaElLujo,
+      llenarConLaPlantilla,
       reglasDeCadaGuardado,
       reglasDePublicacion,
       archivosDeLaClientaDelSitio,
+      productosDeLaClientaDelSitio,
     ],
   },
   fields: CAMPOS,

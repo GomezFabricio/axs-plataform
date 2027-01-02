@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 import { ErrorCms, TOPE_DEL_CUERPO_EN_VIVO, type ContenidoDeSitio } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
-import { PALETAS, variablesDePaleta } from "@axs/secciones/paletas";
+import { PALETAS_DE_SABRINA, variablesDePaleta } from "@axs/secciones/paletas";
+import { paletaDe } from "@/lib/metadatos";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -40,23 +41,12 @@ afterEach(() => {
 });
 
 describe("origenDelPanel", () => {
-  it("es el origen de URL_DEL_PANEL, sin ruta ni barra final", async () => {
+  it("el sitio sigue importándolo de `@/lib/panel`, que es el del paquete (DP15): sus casos viven en `packages/secciones/tests/panel.test.ts`", async () => {
     const { origenDelPanel } = await import("@/lib/panel");
+    const delPaquete = await import("@axs/secciones/panel");
 
+    expect(origenDelPanel).toBe(delPaquete.origenDelPanel);
     expect(origenDelPanel()).toBe(PANEL);
-    vi.stubEnv("URL_DEL_PANEL", "https://panel.prueba.test/admin/");
-    expect(origenDelPanel()).toBe(PANEL);
-    vi.stubEnv("URL_DEL_PANEL", "http://localhost:3101");
-    expect(origenDelPanel()).toBe("http://localhost:3101");
-  });
-
-  it("no hay panel si la variable falta o no sirve: ni `*`, ni http fuera de localhost, ni usuario", async () => {
-    const { origenDelPanel } = await import("@/lib/panel");
-
-    for (const valor of ["", "   ", "*", "no es una dirección", "http://panel.prueba.test", "http://localhost.otro.test", "https://usuario:clave@panel.prueba.test", "javascript:alert(1)", "ftp://panel.prueba.test"]) {
-      vi.stubEnv("URL_DEL_PANEL", valor);
-      expect(origenDelPanel(), valor).toBeUndefined();
-    }
   });
 });
 
@@ -292,7 +282,7 @@ describe("lo que dibuja la vista al costado", () => {
   it("la vista en vivo pone en su contenedor las variables de la paleta del contenido que recibe", async () => {
     const html = await dibujar(contenidoDeSabrina);
 
-    const variables = variablesDePaleta(PALETAS[contenidoDeSabrina.ajustes.paleta]!);
+    const variables = variablesDePaleta(paletaDe(contenidoDeSabrina.ajustes));
     for (const [variable, valor] of Object.entries(variables)) expect(html, variable).toContain(`${variable}:${valor}`);
     // Y el contenedor pinta su fondo y su texto con ellas: el `<html>` tiene la paleta guardada, no esta.
     expect(html).toMatch(/<div style="[^"]*--fondo:[^"]*background:var\(--fondo\);color:var\(--texto\)/);
@@ -301,12 +291,11 @@ describe("lo que dibuja la vista al costado", () => {
   it("la vista en vivo con sabrinaAlternativa lleva sus variables, no las de la paleta guardada", async () => {
     const html = await dibujar(conAjustes({ paleta: "sabrinaAlternativa" }));
 
-    const alternativa = PALETAS.sabrinaAlternativa;
-    expect(alternativa, "sabrinaAlternativa no tiene valores").toBeDefined();
-    for (const [variable, valor] of Object.entries(variablesDePaleta(alternativa!))) expect(html, variable).toContain(`${variable}:${valor}`);
+    const alternativa = PALETAS_DE_SABRINA.sabrinaAlternativa;
+    for (const [variable, valor] of Object.entries(variablesDePaleta(alternativa))) expect(html, variable).toContain(`${variable}:${valor}`);
     // La guardada (rosa) no se cuela en el contenedor: su fondo es otro.
-    expect(alternativa!.fondo).not.toBe(PALETAS.sabrinaRosa!.fondo);
-    expect(html).not.toContain(`--fondo:${PALETAS.sabrinaRosa!.fondo}`);
+    expect(alternativa.fondo).not.toBe(PALETAS_DE_SABRINA.sabrinaRosa.fondo);
+    expect(html).not.toContain(`--fondo:${PALETAS_DE_SABRINA.sabrinaRosa.fondo}`);
   });
 
   it("el movimiento es el del estilo que recibe: el `<html>` tiene el guardado y la página no monta el proveedor", async () => {

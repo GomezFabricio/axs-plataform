@@ -155,8 +155,24 @@ describe("la migración que quita el global de Sabrina (paso 4)", () => {
 // ─── Paso 1: la migración que suma `sitios` ──────────────────────────────────────────────────────────
 
 const MIGRACION_SITIOS = migracionDelTramo(migracionesEntre("_sitios", "_sitios"), "_sitios");
-// La que suma una columna a las tablas de `sitios`: va antes al revertir y después al aplicar.
+// Las que cambian las tablas de `sitios` después: van antes al revertir y después al aplicar, en orden inverso al bajar.
 const MIGRACION_DE_TEXTOS = migracionDelTramo(migracionesEntre("_textos_de_reels", "_textos_de_reels"), "_textos_de_reels");
+const MIGRACIONES_DE_MARCA_PERSONAL = migracionesEntre("_marca_personal_valores", "_marca_personal_bloques");
+// Las del molde de perfumes que tocan los tipos y las tablas de `sitios` (H2 del molde de perfumerías): la de valores rearma el
+// molde y la paleta sin los valores de después, y la del precio promocional suma columnas a las tablas de las propuestas y de
+// los ajustes. Se revierten antes que las de marca personal, la última primero, y se aplican después, en su orden. No es un
+// tramo seguido: entre las dos están las de los lugares y los productos, que no tocan `sitios`.
+// Las dos de las secciones de productos (tarea 4) suman un valor a `enum_accion_destino` y las tablas de sus bloques, que cuelgan
+// de `sitios`: van al final de la lista, en su orden. Las dos de las secciones de lujo (tarea 6) suman el molde `casaBenitez`, sus
+// paletas y dos destinos, y las tablas de sus bloques: van después, en su orden. La de la paleta oscura de Sabrina (tarea 15b del
+// molde de marca personal) suma un valor a la paleta: va al final.
+const MIGRACIONES_DE_PERFUMES = [
+  ...migracionesEntre("_perfumes_valores", "_perfumes_valores"),
+  ...migracionesEntre("_precio_promocional", "_precio_promocional"),
+  ...migracionesEntre("_perfumes_secciones_valores", "_perfumes_secciones_bloques"),
+  ...migracionesEntre("_lujo_valores", "_lujo_bloques"),
+  ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
+];
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */
 async function tablasDeSitios(): Promise<number> {
@@ -172,11 +188,15 @@ describe("la migración que suma la colección de sitios (paso 1)", () => {
 
   beforeAll(async () => {
     const argumentos = await argumentosDeMigracion(payload);
+    for (const migracion of [...MIGRACIONES_DE_PERFUMES].reverse()) await migracion.down(argumentos);
+    for (const migracion of [...MIGRACIONES_DE_MARCA_PERSONAL].reverse()) await migracion.down(argumentos);
     await MIGRACION_DE_TEXTOS.down(argumentos);
     await MIGRACION_SITIOS.down(argumentos);
     tablasTrasRevertir = await tablasDeSitios();
     await MIGRACION_SITIOS.up(argumentos);
     await MIGRACION_DE_TEXTOS.up(argumentos);
+    for (const migracion of MIGRACIONES_DE_MARCA_PERSONAL) await migracion.up(argumentos);
+    for (const migracion of MIGRACIONES_DE_PERFUMES) await migracion.up(argumentos);
     tablasTrasAplicar = await tablasDeSitios();
   });
 
@@ -189,5 +209,21 @@ describe("la migración que suma la colección de sitios (paso 1)", () => {
     const sitio = await crearSitio(await crearClienta());
 
     expect((await publicadoDe(sitio))?.id).toBe(sitio.id);
+  });
+
+  it("y los moldes y las paletas de después siguen en sus tipos", async () => {
+    const { rows } = await payload.db.drizzle.execute(sql`
+      SELECT t.typname, string_agg(e.enumlabel, ',' ORDER BY e.enumsortorder) AS valores FROM pg_enum e
+      JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname IN ('enum_sitios_molde', 'enum__sitios_v_version_paleta')
+      GROUP BY t.typname ORDER BY t.typname`);
+
+    // Cada tanda posterior suma los suyos al final: el test mira que estén los de marca personal y los del molde de perfumes, no
+    // la lista entera, así una tanda nueva no lo cambia.
+    const valoresDe = (tipo: string) => String(rows.find((fila) => fila["typname"] === tipo)?.["valores"] ?? "").split(",");
+    expect(rows.map((fila) => fila["typname"])).toEqual(["enum__sitios_v_version_paleta", "enum_sitios_molde"]);
+    for (const paleta of ["sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud"]) {
+      expect(valoresDe("enum__sitios_v_version_paleta")).toContain(paleta);
+    }
+    for (const molde of ["sabrina", "marcaPersonal", "perfumes"]) expect(valoresDe("enum_sitios_molde")).toContain(molde);
   });
 });

@@ -3,6 +3,7 @@ import { PERMISOS_FOTOS } from "./modulos/fotos";
 import { PERMISOS_PARAMETROS } from "./modulos/parametros";
 import { PERMISOS_PERFILES } from "./modulos/perfiles";
 import { PERMISOS_PERSONAS } from "./modulos/personas";
+import { PERMISOS_PRODUCTOS } from "./modulos/productos";
 import { PERMISOS_REGISTRO } from "./modulos/registro";
 import { PERMISOS_SITIO } from "./modulos/sitio";
 import { PERMISOS_VIDEOS } from "./modulos/videos";
@@ -15,6 +16,7 @@ export type ClavePermiso =
   | (typeof PERMISOS_FOTOS)[number]["clave"]
   | (typeof PERMISOS_VIDEOS)[number]["clave"]
   | (typeof PERMISOS_SITIO)[number]["clave"]
+  | (typeof PERMISOS_PRODUCTOS)[number]["clave"]
   | (typeof PERMISOS_REGISTRO)[number]["clave"]
   | (typeof PERMISOS_PARAMETROS)[number]["clave"];
 
@@ -92,6 +94,7 @@ export const CATALOGO: Catalogo = armarCatalogo([
   PERMISOS_FOTOS,
   PERMISOS_VIDEOS,
   PERMISOS_SITIO,
+  PERMISOS_PRODUCTOS,
   PERMISOS_REGISTRO,
   PERMISOS_PARAMETROS,
 ]);

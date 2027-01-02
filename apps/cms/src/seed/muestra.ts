@@ -1,0 +1,331 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import type { Payload } from "payload";
+import { PLANTILLA_MARCA_PERSONAL, type ContenidoDeSitio, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
+import { esSlugDeSubdominio } from "@axs/cms-client/claves";
+import { contenidoDeAcosta, contenidoDeRocio, PRODUCTOS_DE_DEMOSTRACION, type ProductoDeDemostracion } from "@axs/cms-client/fixtures";
+import { MAXIMO_DE_PERSONAS_INICIAL } from "../collections/Clientas";
+import { LUGARES_INICIALES } from "../globals/Parametros";
+import type { Clienta, Sitio } from "../payload-types";
+import { ACTOR_DE_SISTEMA } from "../permisos/actorDeSistema";
+import { enFormaDePayload, esFoto, type ArchivoDelContrato } from "../secciones/formaDePayload";
+import { datosDeLaPlantilla } from "../secciones/plantilla";
+import { subirArchivosA, type DestinoDeLaCarga } from "./contenidoDeSabrina";
+
+/**
+ * La carga de los sitios de muestra de los moldes genéricos (diseño, sección 13), después de la de Sabrina en `cms:seed`:
+ *
+ * - **Rocío Villalba** (`rocio-villalba`), del molde de marca personal, publicado con `contenidoDeRocio`: el sitio entero para
+ *   las capturas de punta a punta y la base de la vidriera (proyecto 7). Muestra todas sus secciones, más de los lugares del
+ *   plan, así que su cliente lleva los lugares adicionales que hacen falta (D51).
+ * - **Lucía Benítez** (`muestra-en-blanco`), un sitio recién nacido de la plantilla, en borrador: para capturar la vista
+ *   previa con siluetas tal como la verá el alta.
+ * - **Perfumería Acosta** (`perfumeria-acosta`), del molde de perfumes, publicado con `contenidoDeAcosta` y los 18 productos de
+ *   demostración (diseño del molde de perfumerías, sección 7, D34 y D42).
+ *
+ * Corre como el actor de sistema y pasa por las mismas reglas que cualquier guardado. Idempotente como la de Sabrina: repetirla
+ * no duplica clientes, archivos ni sitios, y vuelve los dos al contenido de referencia (lo que se cambió en el panel se pierde;
+ * las versiones anteriores quedan). Con `NODE_ENV=production` la carga inicial se niega salvo con `-- --forzar` (D112).
+ */
+
+/** La carpeta `public/` de la aplicación genérica: las fotos del muestrario (`/muestrario/foto-<n>.png`, DP8) son relativas a ella. */
+export const DIR_PUBLIC_GENERICOS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../sites/genericos/public");
+
+/**
+ * La foto de un producto de un sitio de muestra: `/muestrario/perfumes/<slug>.webp` si Fabricio ya la dejó en la carpeta y, si
+ * no, la de prueba (`respaldo`). La usa la muestra de perfumes (`cargarElSitioDeAcosta`): así el sitio se carga igual antes y después de
+ * que estén las fotos reales. Un slug que no es una etiqueta de subdominio no arma una ruta: no puede salir de la carpeta.
+ */
+export function fotoDeProducto(slug: string, respaldo: string, carpeta: string = DIR_PUBLIC_GENERICOS): string {
+  const ruta = `/muestrario/perfumes/${slug}.webp`;
+  return esSlugDeSubdominio(slug) && existsSync(path.join(carpeta, ruta)) ? ruta : respaldo;
+}
+
+export const OPCIONES_DEL_SISTEMA = { depth: 0, overrideAccess: true, user: ACTOR_DE_SISTEMA } as const;
+
+/** El cliente de un sitio de muestra: lo crea si no existe y deja sus lugares adicionales como la carga los pide. */
+export async function asegurarCliente(payload: Payload, datos: { slug: string; nombre: string; lugaresAdicionales: number }): Promise<Clienta> {
+  const { docs } = await payload.find({ collection: "clientas", where: { slug: { equals: datos.slug } }, limit: 1, depth: 0, overrideAccess: true });
+  const existente = docs[0];
+  if (!existente) {
+    return payload.create({
+      collection: "clientas",
+      data: { ...datos, estaActiva: true, maximoDePersonas: MAXIMO_DE_PERSONAS_INICIAL },
+      ...OPCIONES_DEL_SISTEMA,
+    });
+  }
+  if (existente.lugaresAdicionales === datos.lugaresAdicionales) return existente;
+  return payload.update({ collection: "clientas", id: existente.id, data: { lugaresAdicionales: datos.lugaresAdicionales }, ...OPCIONES_DEL_SISTEMA });
+}
+
+/** El sitio del cliente con su último borrador (es lo que Payload toma como lo guardado al escribir encima), o nada. */
+export async function sitioDe(payload: Payload, clienta: Clienta): Promise<Sitio | undefined> {
+  const { docs } = await payload.find({ collection: "sitios", where: { clienta: { equals: clienta.id } }, limit: 1, depth: 0, draft: true, overrideAccess: true });
+  return docs[0];
+}
+
+/** Cuántas secciones muestra un contenido: las que el contrato trae (solo trae las visibles). */
+function visiblesDe(contenido: ContenidoDeSitio): number {
+  return contenido.secciones.length;
+}
+
+/**
+ * El sitio de Rocío, publicado con el contenido de referencia. Lleva `generacion` con su nombre y su marca aunque no nació de
+ * la plantilla: sin ella la regla del texto de ejemplo no tendría con qué comparar, y un texto de la plantilla que se colara en
+ * `contenidoDeRocio` se publicaría (revisión de la tarea 6, M4; D64). Con ella, la carga misma falla si pasa.
+ */
+async function cargarElSitioDeRocio(payload: Payload): Promise<Sitio> {
+  const { ajustes: deReferencia, secciones: deReferenciaSecciones } = contenidoDeRocio;
+  const clienta = await asegurarCliente(payload, {
+    slug: contenidoDeRocio.slug,
+    nombre: deReferencia.nombre,
+    lugaresAdicionales: Math.max(0, visiblesDe(contenidoDeRocio) - LUGARES_INICIALES.marcaPersonal),
+  });
+  const existente = await sitioDe(payload, clienta);
+
+  // Como en la carga de Sabrina: `urlDelSitio` sale del cliente y `molde` se escribe abajo; las secciones pierden su `id` y
+  // su tipo pasa a `blockType`, todas visibles.
+  const { urlDelSitio: _urlDelSitio, molde: _molde, ...ajustes } = deReferencia;
+  const archivo = subirArchivosA({ payload, clientaId: clienta.id, carpeta: DIR_PUBLIC_GENERICOS });
+  const ajustesGuardados = (await enFormaDePayload(ajustes, { archivo, nombre: ajustes.nombre, guardado: existente })) as Record<string, unknown>;
+  const secciones: unknown[] = [];
+  for (const { id: _id, tipo, ...resto } of deReferenciaSecciones) {
+    secciones.push({ blockType: tipo, visible: true, ...((await enFormaDePayload(resto, { archivo, nombre: tipo })) as Record<string, unknown>) });
+  }
+  const datos = {
+    clienta: clienta.id,
+    molde: deReferencia.molde,
+    ...ajustesGuardados,
+    secciones,
+    generacion: { nombre: deReferencia.nombre, marca: deReferencia.pie.nombre },
+    _status: "published",
+  };
+  if (existente) return payload.update({ collection: "sitios", id: existente.id, data: datos as never, ...OPCIONES_DEL_SISTEMA });
+  return payload.create({ collection: "sitios", data: datos as never, ...OPCIONES_DEL_SISTEMA });
+}
+
+/** El cliente del sitio en blanco: «Lucía Benítez». */
+const EN_BLANCO = { slug: "muestra-en-blanco", nombre: "Lucía Benítez" } as const;
+
+/**
+ * El sitio en blanco, en borrador. La primera vez lo crea sin secciones y la plantilla lo llena (el hook de la colección,
+ * como cuando Axs crea un sitio desde el panel); las siguientes lo vuelve a la plantilla con un borrador nuevo. Nunca se
+ * publica: tiene los textos de ejemplo y le faltan las fotos.
+ */
+async function cargarElSitioEnBlanco(payload: Payload): Promise<Sitio> {
+  const clienta = await asegurarCliente(payload, { ...EN_BLANCO, lugaresAdicionales: 0 });
+  const existente = await sitioDe(payload, clienta);
+  const generacion = { nombre: EN_BLANCO.nombre, marca: EN_BLANCO.nombre };
+  const opciones = { ...OPCIONES_DEL_SISTEMA, draft: true } as const;
+  if (!existente) {
+    const datos = { clienta: clienta.id, molde: PLANTILLA_MARCA_PERSONAL.molde, nombre: EN_BLANCO.nombre, _status: "draft" };
+    return payload.create({ collection: "sitios", data: datos as never, ...opciones });
+  }
+  const datos = { ...(await datosDeLaPlantilla(PLANTILLA_MARCA_PERSONAL, generacion)), nombre: EN_BLANCO.nombre, generacion, _status: "draft" };
+  return payload.update({ collection: "sitios", id: existente.id, data: datos as never, ...opciones });
+}
+
+/** El tipo de archivo de una foto de la carga, por su extensión: las de prueba son PNG y las fijas de los productos, WebP. */
+const TIPOS_DE_FOTO: Readonly<Record<string, string>> = { ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg" };
+
+/**
+ * El id de una foto de la carga subida con un nombre de archivo propio (`nombre` más la extensión de `ruta`), subiéndola si ese
+ * cliente todavía no tiene una con ese nombre. Así cada producto tiene su medio con su texto alternativo aunque varios usen la
+ * misma foto de prueba, y la muestra de perfumes no comparte nombre con la de Rocío: Payload le cambia el nombre a un archivo
+ * que ya existe en la colección (de cualquier cliente) y `asegurarMedio`, que busca por nombre, no lo volvería a encontrar.
+ */
+export async function asegurarFotoConNombre(destino: DestinoDeLaCarga, ruta: string, nombre: string, textoAlternativo: string): Promise<number> {
+  const { payload, clientaId, carpeta } = destino;
+  const extension = path.extname(ruta).toLowerCase();
+  const archivo = `${nombre}${extension}`;
+  const { docs } = await payload.find({
+    collection: "medios",
+    where: { filename: { equals: archivo }, clienta: { equals: clientaId } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  });
+  const existente = docs[0];
+  if (existente) {
+    if (existente.textoAlternativo === textoAlternativo) return existente.id;
+    await payload.update({ collection: "medios", id: existente.id, data: { textoAlternativo }, ...OPCIONES_DEL_SISTEMA });
+    return existente.id;
+  }
+  const contenido = readFileSync(path.join(carpeta, ruta));
+  const medio = await payload.create({
+    collection: "medios",
+    data: { textoAlternativo, clienta: clientaId },
+    file: { data: contenido, mimetype: TIPOS_DE_FOTO[extension] ?? "application/octet-stream", name: archivo, size: contenido.length },
+    ...OPCIONES_DEL_SISTEMA,
+  });
+  payload.logger.info(`Medio subido: ${archivo} (id: ${medio.id})`);
+  return medio.id;
+}
+
+/**
+ * Los precios y las promociones de los productos de demostración son de diciembre de 2026 (diseño del molde de perfumerías,
+ * sección 11). La carga mueve cada día de promoción tantos días después del de hoy como los que tenía después de este, así
+ * siempre están vigentes (el 31 de enero queda 61 días después de la carga).
+ */
+const DIA_DE_LOS_PRECIOS = "2026-12-01";
+const UN_DIA_EN_MS = 24 * 60 * 60 * 1000;
+
+/** El día de hoy en Argentina, `AAAA-MM-DD`. */
+function hoyEnArgentina(ahora: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit" }).format(ahora);
+}
+
+/**
+ * El día de promoción del fixture (`AAAA-MM-DD`) corrido desde el día de la carga, guardado como lo guarda el panel (a las 12:00
+ * UTC de ese día, D41).
+ */
+export function diaDePromocionDesde(ahora: Date, dia: string): string {
+  const corrimiento = Date.parse(`${dia}T00:00:00Z`) - Date.parse(`${DIA_DE_LOS_PRECIOS}T00:00:00Z`);
+  const desde = Date.parse(`${hoyEnArgentina(ahora)}T12:00:00Z`);
+  return new Date(desde + Math.round(corrimiento / UN_DIA_EN_MS) * UN_DIA_EN_MS).toISOString();
+}
+
+/** Cómo identifica la carga a un producto de un cliente: por su nombre y su casa. */
+export function claveDeProducto(nombre: string, casa: string): string {
+  return `${nombre}|${casa}`;
+}
+
+/** Un producto de demostración en la forma de la colección: activo, con su foto y sus promociones corridas al día de la carga. */
+function productoEnFormaDePayload(producto: ProductoDeDemostracion, imagen: number, clienta: number, ahora: Date) {
+  return {
+    nombre: producto.nombre,
+    casa: producto.casa,
+    descripcion: producto.descripcion,
+    genero: producto.genero.clave,
+    familia: producto.familia.clave,
+    notas: { ...producto.notas },
+    presentaciones: producto.presentaciones.map(({ etiqueta, precio }) => ({
+      etiqueta,
+      precio: { ...precio, promocionHasta: precio.promocionHasta === null ? null : diaDePromocionDesde(ahora, precio.promocionHasta) },
+    })),
+    imagen,
+    activo: true,
+    clienta,
+  };
+}
+
+/**
+ * Crea o actualiza los 18 productos de demostración del cliente (idempotente por cliente, nombre y casa), en el orden del
+ * fixture, y devuelve el id de cada uno por su nombre y su casa. La foto de cada uno es la fija de la carpeta del muestrario si
+ * ya está (`fotoDeProducto`) o una de las seis de prueba, subida con el slug del producto como nombre y el texto alternativo
+ * `Frasco de {nombre}, de {casa}` (D42). `carpeta` es la `public/` de donde salen las fotos (la de la aplicación genérica;
+ * otra solo en los tests).
+ *
+ * `prefijo` va delante del nombre de cada foto (`casa-benitez-lapacho.png`). Lo pide un segundo cliente con los mismos productos
+ * (Casa Benítez, D67): Payload le cambia el nombre a un archivo que ya existe en la colección, de cualquier cliente, y la búsqueda
+ * por nombre de `asegurarFotoConNombre` no lo volvería a encontrar, así que cada carga subiría las 18 otra vez. Perfumería Acosta
+ * sigue sin prefijo: sus fotos ya se cargaron con ese nombre.
+ */
+export async function asegurarProductos(payload: Payload, clienta: Clienta, ahora: Date, carpeta: string, prefijo = ""): Promise<Map<string, number>> {
+  const destino = { payload, clientaId: clienta.id, carpeta };
+  const ids = new Map<string, number>();
+  for (const [posicion, producto] of PRODUCTOS_DE_DEMOSTRACION.entries()) {
+    const ruta = fotoDeProducto(producto.slug, `/muestrario/foto-${(posicion % 6) + 1}.png`, carpeta);
+    const imagen = await asegurarFotoConNombre(destino, ruta, `${prefijo}${producto.slug}`, `Frasco de ${producto.nombre}, de ${producto.casa}`);
+    const datos = productoEnFormaDePayload(producto, imagen, clienta.id, ahora);
+    const { docs } = await payload.find({
+      collection: "productos",
+      where: { clienta: { equals: clienta.id }, nombre: { equals: producto.nombre }, casa: { equals: producto.casa } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    });
+    const guardado = docs[0]
+      ? await payload.update({ collection: "productos", id: docs[0].id, data: datos, ...OPCIONES_DEL_SISTEMA })
+      : await payload.create({ collection: "productos", data: datos, ...OPCIONES_DEL_SISTEMA });
+    ids.set(claveDeProducto(producto.nombre, producto.casa), guardado.id);
+  }
+  return ids;
+}
+
+/**
+ * Una sección del contrato lista para `enFormaDePayload`, para una carga con productos (H5): el catálogo y las promociones
+ * pierden sus `productos` (los arma el endpoint con los del cliente) y los de los destacados pasan a los ids de `productos`
+ * (por nombre y casa); el tipo va en `blockType` y la sección, visible. Un destacado que no está entre los creados es un
+ * defecto del fixture: lanza.
+ */
+export function seccionParaPayload(seccion: Seccion, productos: ReadonlyMap<string, number>): { blockType: TipoDeSeccion; visible: true } & Record<string, unknown> {
+  const { id: _id, tipo, ...resto } = seccion;
+  const datos: Record<string, unknown> = { ...resto };
+  if (tipo === "catalogo" || tipo === "promociones") delete datos["productos"];
+  if (seccion.tipo === "destacados") {
+    datos["productos"] = seccion.productos.map((producto) => {
+      const id = productos.get(claveDeProducto(producto.nombre, producto.casa));
+      if (id === undefined) throw new Error(`El destacado «${producto.nombre}» de ${producto.casa} no está entre los productos de la carga.`);
+      return id;
+    });
+  }
+  return { blockType: tipo, visible: true, ...datos };
+}
+
+/**
+ * Cómo sube la muestra de perfumes las fotos de sus secciones: cada una con el nombre del sitio y de la sección delante
+ * (`perfumeria-acosta-portada-foto-2.png`), por lo mismo que las de los productos (`asegurarFotoConNombre`).
+ */
+export function subirFotosDeLaSeccion(destino: DestinoDeLaCarga, prefijo: string): (archivo: ArchivoDelContrato) => Promise<number> {
+  return (archivo) => {
+    if (!esFoto(archivo)) throw new Error(`La muestra de perfumes no sube videos (${archivo.url}).`);
+    return asegurarFotoConNombre(destino, archivo.url, `${prefijo}-${path.basename(archivo.url, path.extname(archivo.url))}`, archivo.textoAlternativo);
+  };
+}
+
+/**
+ * El sitio de Perfumería Acosta, publicado (D42): primero los productos y después el sitio, con `generacion` para que la regla
+ * del texto de ejemplo lo mire, como el de Rocío. Sus secciones entran en los lugares del molde: sin lugares adicionales.
+ */
+async function cargarElSitioDeAcosta(payload: Payload, ahora: Date, carpetaDeLosProductos: string): Promise<Sitio> {
+  const { ajustes: deReferencia, secciones: deReferenciaSecciones } = contenidoDeAcosta;
+  const clienta = await asegurarCliente(payload, {
+    slug: contenidoDeAcosta.slug,
+    nombre: deReferencia.nombre,
+    lugaresAdicionales: Math.max(0, visiblesDe(contenidoDeAcosta) - LUGARES_INICIALES.perfumes),
+  });
+  const productos = await asegurarProductos(payload, clienta, ahora, carpetaDeLosProductos);
+  const existente = await sitioDe(payload, clienta);
+
+  const { urlDelSitio: _urlDelSitio, molde: _molde, ...ajustes } = deReferencia;
+  const destino = { payload, clientaId: clienta.id, carpeta: DIR_PUBLIC_GENERICOS };
+  const ajustesGuardados = (await enFormaDePayload(ajustes, { archivo: subirFotosDeLaSeccion(destino, contenidoDeAcosta.slug), nombre: ajustes.nombre, guardado: existente })) as Record<string, unknown>;
+  const secciones: unknown[] = [];
+  for (const seccion of deReferenciaSecciones) {
+    const archivo = subirFotosDeLaSeccion(destino, `${contenidoDeAcosta.slug}-${seccion.tipo}`);
+    secciones.push(await enFormaDePayload(seccionParaPayload(seccion, productos), { archivo, nombre: seccion.tipo }));
+  }
+  const datos = {
+    clienta: clienta.id,
+    molde: deReferencia.molde,
+    ...ajustesGuardados,
+    secciones,
+    generacion: { nombre: deReferencia.nombre, marca: deReferencia.pie.nombre },
+    _status: "published",
+  };
+  if (existente) return payload.update({ collection: "sitios", id: existente.id, data: datos as never, ...OPCIONES_DEL_SISTEMA });
+  return payload.create({ collection: "sitios", data: datos as never, ...OPCIONES_DEL_SISTEMA });
+}
+
+/** Lo que una carga puede cambiar: el día desde el que se corren las promociones y la carpeta de las fotos de los productos. */
+export interface OpcionesDeLaMuestra {
+  ahora?: Date;
+  /** La `public/` de donde salen las fotos de los productos (la de prueba y la fija). Por omisión, la de la aplicación genérica. */
+  carpetaDeLosProductos?: string;
+}
+
+/** Carga los sitios de muestra de los moldes genéricos y devuelve lo guardado de cada uno. */
+export async function cargarSitiosDeMuestra(
+  payload: Payload,
+  { ahora = new Date(), carpetaDeLosProductos = DIR_PUBLIC_GENERICOS }: OpcionesDeLaMuestra = {},
+): Promise<{ deMuestra: Sitio; enBlanco: Sitio; dePerfumes: Sitio }> {
+  const deMuestra = await cargarElSitioDeRocio(payload);
+  payload.logger.info(`Sitio de muestra de Rocío Villalba publicado (sitio ${deMuestra.id})`);
+  const enBlanco = await cargarElSitioEnBlanco(payload);
+  payload.logger.info(`Sitio en blanco de Lucía Benítez en borrador (sitio ${enBlanco.id})`);
+  const dePerfumes = await cargarElSitioDeAcosta(payload, ahora, carpetaDeLosProductos);
+  payload.logger.info(`Sitio de muestra de Perfumería Acosta publicado (sitio ${dePerfumes.id})`);
+  return { deMuestra, enBlanco, dePerfumes };
+}

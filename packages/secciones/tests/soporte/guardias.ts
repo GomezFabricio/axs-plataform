@@ -24,12 +24,39 @@ export function archivosDe(carpeta: string, extensiones: readonly string[]): str
 // Colores escritos
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Un color escrito: `#` con 3, 4, 6 u 8 dígitos hexadecimales, o `rgb(`, `rgba(`, `hsl(`, `hsla(`. */
-export const COLOR_ESCRITO = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|\b(?:rgba?|hsla?)\(/g;
+/**
+ * Un color escrito: `#` con 3, 4, 6 u 8 dígitos hexadecimales; una función de color (`rgb(`, `rgba(`, `hsl(`, `hsla(`,
+ * `oklch(`, `oklab(`, `lab(`, `lch(`, `hwb(`, `color(`); o los nombres `white` y `black` donde solo pueden ser un color:
+ * - como valor entero de una cadena (`"white"`) o de una declaración de CSS (`color: white;`);
+ * - dentro de un `color-mix(`, un degradé (`linear-gradient(`, `radial-gradient(`, `conic-gradient(` y sus `repeating-`) o
+ *   un `drop-shadow(`, que aceptan un nivel de paréntesis adentro, el de un `var(--x)`;
+ * - en un borde o una sombra: después de un largo o de un estilo de borde (`1px black`, `solid white`), o antes de un largo
+ *   (`black 0 1px`).
+ * Un `color-mix(` de variables no es un color escrito: mezcla dos de la paleta. `whiteSpace`, `text-white` y una frase con
+ * «white» tampoco.
+ */
+export const COLOR_ESCRITO = new RegExp(
+  [
+    /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/.source,
+    /\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\(/.source,
+    /(["'`])(?:white|black)\1/.source,
+    /:[ \t]*(?:white|black)[ \t]*(?=[;!}])/.source,
+    /\b(?:color-mix|(?:repeating-)?(?:linear|radial|conic)-gradient|drop-shadow)\((?:[^()]|\([^()]*\))*?\b(?:white|black)\b/.source,
+    /(?:\d(?:px|rem|em|%)?|\b(?:solid|dashed|dotted|double|groove|ridge|inset|outset))[ \t]+(?:white|black)\b/.source,
+    /\b(?:white|black)[ \t]+-?\d/.source,
+  ].join("|"),
+  "g",
+);
 
-/** Los colores escritos de un código, cada uno como «<línea> <color>». */
+/**
+ * Los colores escritos de un código, cada uno como «<línea> <color>». Se busca en el código entero, no línea por línea, así
+ * un `color-mix(` partido en varias líneas también se ve; la línea es la de donde empieza, y el color sale en una sola línea.
+ */
 export function coloresEscritosEn(codigo: string): string[] {
-  return codigo.split("\n").flatMap((linea, i) => [...linea.matchAll(COLOR_ESCRITO)].map((coincidencia) => `${i + 1} ${coincidencia[0]}`));
+  return [...codigo.matchAll(COLOR_ESCRITO)].map((coincidencia) => {
+    const linea = codigo.slice(0, coincidencia.index).split("\n").length;
+    return `${linea} ${coincidencia[0].replace(/\s+/g, " ")}`;
+  });
 }
 
 // ---------------------------------------------------------------------------------------------------------------

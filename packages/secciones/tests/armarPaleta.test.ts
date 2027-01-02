@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   DERIVACIONES_DE_PALETA,
   PALETA_SABRINA_ROSA,
+  TOKENS_DEL_CATALOGO,
   TOKENS_DE_PALETA,
   armarPaleta,
+  armarPaletaDelCatalogo,
   type BaseDePaleta,
+  type BaseDelCatalogo,
   type TokenDerivado,
 } from "../src/paletas";
 
@@ -133,5 +136,67 @@ describe("armarPaleta", () => {
       'La base "fondo" tiene que ser un color hexadecimal de 6 dígitos en mayúsculas: rgba(252,249,248,1)',
     );
     expect(() => armarPaleta({ ...baseDeSabrina(), tinteDeSombra: "#6e4b3a" })).toThrow(/"tinteDeSombra"/);
+  });
+});
+
+/** La base del catálogo de la Rosa: los 23 tokens del catálogo que no se derivan y el tinte de sombra (24 valores). */
+function baseDelCatalogoDeLaRosa(): BaseDelCatalogo {
+  const base: Record<string, string> = { tinteDeSombra: "#6E4B3A" };
+  for (const token of TOKENS_DEL_CATALOGO) {
+    if (!(token in DERIVACIONES_DE_PALETA)) base[token] = PALETA_SABRINA_ROSA[token];
+  }
+  return base as BaseDelCatalogo;
+}
+
+describe("armarPaletaDelCatalogo", () => {
+  it("una paleta del catálogo se arma con su base", () => {
+    const base = baseDelCatalogoDeLaRosa();
+    expect(Object.keys(base)).toHaveLength(24);
+
+    const paleta = armarPaletaDelCatalogo(base);
+
+    expect(Object.keys(paleta)).toEqual([...TOKENS_DEL_CATALOGO]);
+    // Todo igual que en la Rosa salvo la sombra de los botones, que en el catálogo sale del tinte de las sombras (D70).
+    for (const token of TOKENS_DEL_CATALOGO.filter((token) => token !== "sombraAcento")) expect(paleta[token], token).toBe(PALETA_SABRINA_ROSA[token]);
+    expect(paleta.sombraAcento).not.toBe(PALETA_SABRINA_ROSA.sombraAcento);
+  });
+
+  it("deriva los mismos 9 tokens que armarPaleta, de la misma base; la sombra de los botones, del tinte de las sombras", () => {
+    const derivados = TOKENS_DEL_CATALOGO.filter((token) => token in DERIVACIONES_DE_PALETA);
+    expect(derivados).toEqual([
+      "sombraCard",
+      "sombraFigura",
+      "sombraAcento",
+      "botonSecundarioFondo",
+      "aroSobreMi",
+      "sombraFotoSobreMi",
+      "sombraDestacado",
+      "sombraTestimonio",
+      "sombraFormulario",
+    ]);
+
+    const paleta = armarPaletaDelCatalogo({ ...baseDelCatalogoDeLaRosa(), tinteDeSombra: "#102030", acento: "#010203" });
+    expect(paleta.sombraCard).toBe("0 24px 56px -34px rgba(16, 32, 48, 0.4)");
+    // La geometría de siempre, con el tinte de las sombras y no con el acento: un acento claro sobre un fondo oscuro, o uno
+    // violeta, dejaba un halo de luz bajo cada botón (D70). El aro de la foto sigue siendo del acento.
+    expect(paleta.sombraAcento).toBe("0 16px 34px -14px rgba(16, 32, 48, 0.35)");
+    expect(paleta.aroSobreMi).toBe("rgba(1,2,3,.5)");
+    // El armado de Sabrina no cambia: sus botones siguen con la sombra del acento.
+    expect(armarPaleta({ ...PALETA_SABRINA_ROSA, tinteDeSombra: "#102030", acento: "#010203" } as BaseDePaleta).sombraAcento).toBe(
+      "0 16px 34px -14px rgba(1, 2, 3, 0.85)",
+    );
+  });
+
+  it("rechaza una base que no está en hexadecimal de 6 dígitos", () => {
+    expect(() => armarPaletaDelCatalogo({ ...baseDelCatalogoDeLaRosa(), superficie: "#fff" })).toThrow('La base "superficie" tiene que ser un color hexadecimal');
+  });
+
+  it("rechaza una base a la que le falta un token, con su nombre", () => {
+    // Un token base que no se deriva y que ninguna derivación lee: sin la comprobación, la paleta saldría con él vacío.
+    const { campoFondo: _campoFondo, ...sinCampoFondo } = baseDelCatalogoDeLaRosa();
+    expect(() => armarPaletaDelCatalogo(sinCampoFondo as BaseDelCatalogo)).toThrow('La base de la paleta no tiene el token "campoFondo".');
+
+    const { tinteDeSombra: _tinte, ...sinTinte } = baseDelCatalogoDeLaRosa();
+    expect(() => armarPaletaDelCatalogo(sinTinte as BaseDelCatalogo)).toThrow('La base de la paleta no tiene el token "tinteDeSombra".');
   });
 });

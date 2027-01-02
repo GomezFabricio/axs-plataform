@@ -9,7 +9,7 @@ export function Footer({ ajustes }: { ajustes: Ajustes }) {
         position: "relative",
         padding: "clamp(64px,9vw,110px) clamp(20px,5vw,64px) clamp(48px,6vw,72px)",
         background: "var(--pie-fondo)",
-        color: "var(--acento-suave)",
+        color: "var(--banda-acento)",
       }}
     >
       <div
@@ -43,12 +43,12 @@ export function Footer({ ajustes }: { ajustes: Ajustes }) {
                 padding: "12px 22px",
                 borderRadius: "var(--radio-pill)",
                 border: "1px solid var(--pie-borde-enlace)",
-                color: "var(--acento-suave)",
+                color: "var(--banda-acento)",
                 textDecoration: "none",
                 fontSize: 14.5,
               }}
             >
-              <Icono nombre={enlace.icono} size={20} color="var(--acento-suave)" />
+              <Icono nombre={enlace.icono} size={20} color="var(--banda-acento)" />
               {enlace.texto}
             </a>
           ))}

@@ -25,6 +25,13 @@ const MIGRACIONES = migracionesEntre("_permiso_sitio_publicar", "_datos_sitio_pu
 const ESQUEMA = migracionDelTramo(MIGRACIONES, "_permiso_sitio_publicar");
 const DATOS = migracionDelTramo(MIGRACIONES, "_datos_sitio_publicar");
 
+/**
+ * Las migraciones que vinieron después y también tocan el tipo de los permisos: las de `productos.*` (tarea 2 del molde de
+ * perfumerías). El `down()` de `permiso_sitio_publicar` rearma el tipo con una lista fija y falla si alguna fila guarda un
+ * valor de después: en una reversión de verdad se deshacen primero las más nuevas, y este test lo hace igual.
+ */
+const POSTERIORES_DEL_TIPO = migracionesEntre("_productos_permisos_valores", "_productos_permisos_datos");
+
 let payload: Payload;
 
 beforeAll(async () => {
@@ -37,6 +44,7 @@ beforeAll(async () => {
  */
 async function conLasMigracionesRevertidas(durante: () => Promise<void>): Promise<void> {
   const argumentos = await argumentosDeMigracion(payload);
+  for (const posterior of [...POSTERIORES_DEL_TIPO].reverse()) await posterior.down(argumentos);
   await DATOS.down(argumentos);
   await ESQUEMA.down(argumentos);
   try {
@@ -44,6 +52,7 @@ async function conLasMigracionesRevertidas(durante: () => Promise<void>): Promis
   } finally {
     if (!(await valoresDelTipo()).includes("sitio.publicar")) await ESQUEMA.up(argumentos);
     await DATOS.up(argumentos);
+    for (const posterior of POSTERIORES_DEL_TIPO) await posterior.up(argumentos);
   }
 }
 
@@ -126,18 +135,20 @@ describe("el permiso sitio.publicar", () => {
   });
 
   it("las filas de un perfil que la recibe quedan en el orden alfabético que deja el hook de perfiles", async () => {
-    let nombre = "";
+    let filas: string[] = [];
     await conLasMigracionesRevertidas(async () => {
-      nombre = `Orden de ${Date.now()}`;
+      const nombre = `Orden de ${Date.now()}`;
       await perfilGuardado(nombre, ["videos.ver", "sitio.editar", "fotos.ver", "sitio.ver"]);
       await aplicarLasDos();
+      // Se lee antes de que vuelvan las posteriores, que le suman las suyas.
+      const { rows } = await payload.db.drizzle.execute(sql`
+        SELECT perfiles_permisos.value::text AS permiso FROM perfiles_permisos
+        JOIN perfiles ON perfiles.id = perfiles_permisos.parent_id
+        WHERE perfiles.nombre = ${nombre} ORDER BY perfiles_permisos."order"`);
+      filas = rows.map((fila) => String(fila["permiso"]));
     });
 
-    const { rows } = await payload.db.drizzle.execute(sql`
-      SELECT perfiles_permisos.value::text AS permiso FROM perfiles_permisos
-      JOIN perfiles ON perfiles.id = perfiles_permisos.parent_id
-      WHERE perfiles.nombre = ${nombre} ORDER BY perfiles_permisos."order"`);
-    expect(rows.map((fila) => String(fila["permiso"]))).toEqual(["fotos.ver", "sitio.editar", "sitio.publicar", "sitio.ver", "videos.ver"]);
+    expect(filas).toEqual(["fotos.ver", "sitio.editar", "sitio.publicar", "sitio.ver", "videos.ver"]);
   });
 
   it("los perfiles dueños no guardan permisos, y la Titular lo tiene por su clave", async () => {

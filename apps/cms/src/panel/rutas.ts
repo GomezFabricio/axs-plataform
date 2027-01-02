@@ -12,6 +12,9 @@ export const RUTA_DE_FOTOS_Y_VIDEOS = "/fotos-y-videos";
 /** El equipo del espacio de una clienta. */
 export const RUTA_DE_EQUIPO = "/equipo";
 
+/** La lista de productos del espacio de un cliente: la colección de Payload, filtrada por el espacio (`baseFilter`). */
+export const RUTA_DE_PRODUCTOS = "/collections/productos";
+
 /** Todas las personas del panel, para el espacio Axs. */
 export const RUTA_DE_PERSONAS = "/personas";
 

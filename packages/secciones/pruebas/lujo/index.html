@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prueba de las secciones de lujo</title>
+    <!-- Solo la página de prueba pide las fuentes a Google: el sitio de la demo las sirve con next/font (tarea 13). -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600&family=Libre+Caslon+Display&display=swap" />
+    <style>
+      :root {
+        --fuente-titulos: "Libre Caslon Display", Georgia, serif;
+        --fuente-texto: "Hanken Grotesk", system-ui, sans-serif;
+        --radio-sm: 6px;
+        --radio-lg: 14px;
+        --radio-pill: 999px;
+      }
+      body {
+        margin: 0;
+        -webkit-font-smoothing: antialiased;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="raiz"></div>
+    <script type="module" src="./pagina.tsx"></script>
+  </body>
+</html>

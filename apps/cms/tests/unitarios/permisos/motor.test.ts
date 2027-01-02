@@ -133,14 +133,14 @@ describe("permisosEfectivos", () => {
     expect([...permisosEfectivos(p)]).toEqual(["fotos.ver"]);
   });
 
-  it("el perfil dueño de Axs tiene los 27 permisos", () => {
-    expect(permisosEfectivos(dueno()).size).toBe(27);
+  it("el perfil dueño de Axs tiene todos los permisos del catálogo", () => {
+    expect(permisosEfectivos(dueno()).size).toBe(CATALOGO.claves().length);
     for (const clave of TODAS_LAS_CLAVES) expect(puede(dueno(), clave), clave).toBe(true);
   });
 
-  it("el perfil dueña tiene los 18 de nivel clienta y ninguno de plataforma", () => {
+  it("el perfil dueña tiene todos los de nivel clienta y ninguno de plataforma", () => {
     const efectivos = permisosEfectivos(duena());
-    expect(efectivos.size).toBe(18);
+    expect(efectivos.size).toBe(CATALOGO.delNivel("clienta").length);
     for (const clave of CATALOGO.delNivel("clienta")) expect(efectivos.has(clave as ClavePermiso), clave).toBe(true);
     for (const clave of CATALOGO.delNivel("plataforma")) expect(efectivos.has(clave as ClavePermiso), clave).toBe(false);
   });
@@ -594,20 +594,22 @@ describe("el estado compartido no se puede cambiar", () => {
   });
 
   it("el mapa del catálogo es de solo lectura", () => {
+    const cantidad = CATALOGO.claves().length;
     const mapa = CATALOGO.permisos as unknown as Map<string, Permiso>;
     expect(() => mapa.set("fotos.ver", { ...(CATALOGO.permisos.get("fotos.ver") as Permiso), nivel: "plataforma" })).toThrow(
       TypeError,
     );
     expect(() => mapa.delete("fotos.ver")).toThrow(TypeError);
     expect(CATALOGO.permisos.get("fotos.ver")?.nivel).toBe("clienta");
-    expect(CATALOGO.permisos.size).toBe(27);
+    expect(CATALOGO.permisos.size).toBe(cantidad);
   });
 
   it("las listas que devuelve el catálogo son copias", () => {
+    const cantidad = CATALOGO.permisos.size;
     CATALOGO.claves().length = 0;
     CATALOGO.delNivel("plataforma").length = 0;
     CATALOGO.reservados().length = 0;
-    expect(CATALOGO.claves()).toHaveLength(27);
+    expect(CATALOGO.claves()).toHaveLength(cantidad);
     expect(CATALOGO.delNivel("plataforma")).toHaveLength(9);
     expect(CATALOGO.reservados()).toHaveLength(5);
   });

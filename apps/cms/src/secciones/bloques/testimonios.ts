@@ -14,7 +14,7 @@ export const BLOQUE_TESTIMONIOS: Block = bloqueDe("testimonios", [
     labels: { singular: "Testimonio", plural: "Testimonios" },
     fields: [
       campoTexto("cita", "Cita", 260),
-      campoTexto("nombre", "Nombre", 10),
+      campoTexto("nombre", "Nombre", 20),
       campoTexto("rol", "Rol o marca", 30),
       { name: "destacado", type: "checkbox", label: "Destacado", defaultValue: false },
     ],

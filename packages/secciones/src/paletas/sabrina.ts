@@ -1,4 +1,4 @@
-import { armarPaleta } from "./armarPaleta";
+import { armarPaleta, armarPaletaOscura } from "./armarPaleta";
 
 /**
  * La paleta de hoy del sitio de Sabrina: rosa empolvado con marrones cálidos, un solo acento y
@@ -133,4 +133,78 @@ export const PALETA_SABRINA_ALTERNATIVA = armarPaleta({
   pieTitulo: "#FEF1F2",
   pieTexto: "#D6B4B5",
   pieTextoTenue: "#B79495",
+});
+
+/**
+ * La oscura de Sabrina: cacao. El fondo es un marrón muy oscuro de su propia familia (OKLCH, matiz 32: entre el marrón de la Rosa,
+ * 45, y el cacao de Frambuesa, 19) y el acento es su rosa llevado a claro (matiz 2, el de su marca), el único acento de la página.
+ * Los textos son claros con un poco de su rosa, nunca un blanco crema; las tarjetas y los fondos tenidos suben de a un paso desde el
+ * fondo, hacia el rosa. Las sombras salen de un cacao casi negro (`armarPaletaOscura`: ninguna del acento, sin resplandor).
+ *
+ * El acento suave es un rosa hondo, casi palo de rosa, y no un velo claro: pinta la selección (con el texto claro encima), el halo
+ * detrás de la foto de la portada y el marco de los reels, que en una página oscura no pueden ser una mancha de luz. El pie es lo
+ * más hondo de la página, como en la Rosa; sus enlaces van en el acento de las bandas (`bandaAcento`, el rosa claro de lo que va
+ * sobre un fondo oscuro), igual que el ícono y la frase de la banda de los pilares.
+ *
+ * Contraste WCAG medido (`decisiones.md` del molde de marca personal, D89): todo texto sobre todo fondo, la banda de los pilares y
+ * el pie pasan 4,5:1; el par más justo es `textoTenue` sobre el acento suave (la selección), con 6,05:1.
+ */
+export const PALETA_SABRINA_CACAO = armarPaletaOscura({
+  fondo: "#1F1411",
+  fondoAlterno: "#261917",
+  superficie: "#2F201F",
+  acento: "#EFA6B9",
+  acentoSuave: "#472D2F",
+  acentoTexto: "#F5B9C8",
+  texto: "#F6E9E9",
+  textoSecundario: "#E1C9C6",
+  textoTenue: "#CBAEAB",
+  borde: "#402F2E",
+  bordeTenue: "#372827",
+  // Un cacao casi negro: tintado, nunca negro puro.
+  tinteDeSombra: "#090403",
+
+  textoSobreAcento: "#271216",
+  textoDeTarjeta: "#EEDFDE",
+
+  fondoTenido: "#2B191B",
+  fondoTenidoIntenso: "#331C20",
+  fondoProposito: "#2E1A1D",
+  fondoReels: "#281819",
+
+  portadaBrillo: "#331D21",
+  portadaOrilla: "#1B100E",
+  haloCentro: "#3C2627",
+  // El fondo de la página con la transparencia de la rosa.
+  flechaFondo: "rgba(31,20,17,.72)",
+
+  botonSecundarioBorde: "#614447",
+
+  marcoFotoFin: "#301D1E",
+
+  // La banda de los pilares: un vino cacao un poco más claro que la página, con el texto claro.
+  bandaInicio: "#3C1C24",
+  bandaFin: "#4F2732",
+  bandaTitulo: "#F9ECEE",
+  bandaTexto: "#E9CED0",
+  bandaAcento: "#F4B7C7",
+
+  packFotoInicio: "#392326",
+  packFotoFin: "#2C1B1C",
+
+  chipBorde: "#50383A",
+
+  destacadoInicio: "#381E24",
+  destacadoFin: "#2A1A1B",
+
+  franjaBorde: "#392928",
+
+  campoFondo: "#251917",
+  // 3,18:1 sobre el campo: el borde de un campo se ve (WCAG pide 3:1 para lo que no es texto).
+  campoBorde: "#7F6465",
+
+  pieFondo: "#120A08",
+  pieTitulo: "#F8EBEC",
+  pieTexto: "#D1B7B5",
+  pieTextoTenue: "#B29795",
 });

@@ -44,16 +44,25 @@ function ids(items: readonly ItemDelMenu[]): string[] {
 }
 
 describe("el menú en el espacio de una clienta", () => {
-  it("con los permisos de ver sitio, fotos, videos y personas, una persona de la clienta ve Inicio, Mi sitio, Fotos y videos, Mi equipo y Ver el sitio, en ese orden", () => {
+  it("con los permisos de ver sitio, productos, fotos, videos y personas, una persona de la clienta ve Inicio, Mi sitio, Productos, Fotos y videos, Mi equipo y Ver el sitio, en ese orden", () => {
     const persona = deClienta([], { perfiles: [perfil("clienta", [], CLAVE_DUENA_CLIENTA)] });
     const items = itemsDelMenu(persona, CONTEXTO_DE_CLIENTA);
     expect(items).toEqual([
       { id: "inicio", etiqueta: "Inicio", icono: "house", ruta: "/admin", grupo: null, externo: false },
       { id: "sitio", etiqueta: "Mi sitio", icono: "browser", ruta: "/admin/collections/sitios/7", grupo: null, externo: false },
+      { id: "productos", etiqueta: "Productos", icono: "package", ruta: "/admin/collections/productos", grupo: null, externo: false },
       { id: "archivos", etiqueta: "Fotos y videos", icono: "images-square", ruta: "/admin/fotos-y-videos", grupo: null, externo: false },
       { id: "equipo", etiqueta: "Mi equipo", icono: "users", ruta: "/admin/equipo", grupo: null, externo: false },
       { id: "verSitio", etiqueta: "Ver el sitio", icono: "globe", ruta: "https://sabrina.example.com", grupo: null, externo: true },
     ]);
+  });
+
+  it("Productos pide productos.ver, y aparece aunque la clienta todavía no tenga sitio", () => {
+    expect(ids(itemsDelMenu(deClienta(TODO_LO_DE_UNA_CLIENTA), CONTEXTO_DE_CLIENTA))).not.toContain("productos");
+    const sinSitio: ContextoDelMenu = { ...CONTEXTO_DE_CLIENTA, rutaDelSitio: null };
+    expect(etiquetas(itemsDelMenu(deClienta(["productos.ver"]), sinSitio))).toEqual(["Inicio", "Productos", "Ver el sitio"]);
+    expect(etiquetas(itemsDelMenu(deAxs(["productos.ver"]), CONTEXTO_DE_CLIENTA))).toEqual(["Resumen", "Productos", "Ver el sitio"]);
+    expect(ids(itemsDelMenu(deAxs(["productos.ver"]), CONTEXTO_DE_AXS))).not.toContain("productos");
   });
 
   it("sin personas.ver no ve Mi equipo", () => {
@@ -207,6 +216,13 @@ describe("idDelItemActual", () => {
   it("la ficha de una persona marca Personas en el espacio Axs y el equipo en el de una clienta", () => {
     expect(idDelItemActual(deAxsEnAxs, "/admin/collections/usuarios/7")).toBe("personas");
     expect(idDelItemActual(deLaClienta, "/admin/collections/usuarios/7")).toBe("equipo");
+  });
+
+  it("la lista y la ficha de un producto marcan Productos", () => {
+    const conProductos = itemsDelMenu(deClienta([...TODO_LO_DE_UNA_CLIENTA, "productos.ver"]), CONTEXTO_DE_CLIENTA);
+    expect(idDelItemActual(conProductos, "/admin/collections/productos")).toBe("productos");
+    expect(idDelItemActual(conProductos, "/admin/collections/productos/12")).toBe("productos");
+    expect(idDelItemActual(conProductos, "/admin/collections/productos/create")).toBe("productos");
   });
 
   it("la ficha de una clienta marca Clientas", () => {

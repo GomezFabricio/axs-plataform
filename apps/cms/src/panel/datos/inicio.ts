@@ -1,5 +1,6 @@
 import type { PayloadRequest } from "payload";
 import { formatAdminURL } from "payload/shared";
+import type { ClaveMolde } from "@axs/cms-client";
 import type { Perfil, Usuario } from "../../payload-types";
 import { puede } from "../../permisos/motor";
 import { resolverPersona } from "../../permisos/persona";
@@ -89,12 +90,14 @@ export interface SitioDelResumen {
   ruta: string;
   /** Cuándo se editó por última vez, en ISO. */
   actualizado: string | null;
+  /** El molde del sitio: decide si un cliente sin dominio tiene un subdominio donde verlo. */
+  molde: ClaveMolde;
   /** La primera foto que usa el sitio, si quien mira puede ver las fotos. */
   foto: FotoDelSitio | null;
 }
 
 export interface ResumenDeLaClienta {
-  clienta: { id: number; nombre: string; activa: boolean; dominio: string | null };
+  clienta: { id: number; nombre: string; activa: boolean; dominio: string | null; slug: string | null };
   /** Null si la clienta no tiene sitio, o quien mira no puede verlo (`sitio.ver`). */
   sitio: SitioDelResumen | null;
   /** «¿Qué querés hacer?»: los atajos que el permiso de quien mira permite, cada uno a su parte del editor. */
@@ -146,6 +149,7 @@ async function sitioDelResumen(req: PayloadRequest, persona: Persona, idClienta:
   return {
     ruta: rutaDelEditorDelSitio(formatAdminURL({ adminRoute: req.payload.config.routes.admin, path: "" }), sitio),
     actualizado: sitio.actualizado,
+    molde: sitio.contenido.molde,
     foto: await fotoDelSitio(req, persona, sitio.contenido),
   };
 }
@@ -165,7 +169,7 @@ export async function resumenDeLaClienta(req: PayloadRequest): Promise<ResumenDe
   if (!opcion) return null;
   const sitio = await sitioDelResumen(req, persona, espacio.clienta);
   return {
-    clienta: { id: espacio.clienta, nombre: opcion.nombre, activa: opcion.activa, dominio: opcion.dominio },
+    clienta: { id: espacio.clienta, nombre: opcion.nombre, activa: opcion.activa, dominio: opcion.dominio, slug: opcion.slug },
     sitio,
     atajos: atajosDelResumen(req, persona, sitio),
   };

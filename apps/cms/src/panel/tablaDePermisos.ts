@@ -35,6 +35,7 @@ export interface FilaDePermisos {
 /** En el orden en que salen las filas. */
 const MODULOS: readonly { modulo: string; nombre: string }[] = [
   { modulo: "sitio", nombre: "Contenido del sitio" },
+  { modulo: "productos", nombre: "Productos" },
   { modulo: "fotos", nombre: "Fotos" },
   { modulo: "videos", nombre: "Videos" },
   { modulo: "personas", nombre: "Personas" },

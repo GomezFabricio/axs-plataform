@@ -21,7 +21,7 @@ function NombreDelEspacio({ espacio }: { espacio: EspacioDelMenu }): React.React
   return (
     <span className="axs-menu__texto">
       <span className="axs-menu__nombre">{espacio.nombre}</span>
-      <span className="axs-menu__detalle">{espacio.detalle}</span>
+      {espacio.detalle === null ? null : <span className="axs-menu__detalle">{espacio.detalle}</span>}
     </span>
   );
 }

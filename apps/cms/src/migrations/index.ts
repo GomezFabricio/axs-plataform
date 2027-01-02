@@ -16,6 +16,20 @@ import * as migration_20261217_060621_datos_sitio_publicar from './20261217_0606
 import * as migration_20261217_084743_textos_de_reels from './20261217_084743_textos_de_reels';
 import * as migration_20261217_222736_miniatura_de_videos from './20261217_222736_miniatura_de_videos';
 import * as migration_20261217_230302_quitar_sitio_sabrina from './20261217_230302_quitar_sitio_sabrina';
+import * as migration_20261218_072932_marca_personal_valores from './20261218_072932_marca_personal_valores';
+import * as migration_20261218_072933_marca_personal_bloques from './20261218_072933_marca_personal_bloques';
+import * as migration_20261218_204428_lugares from './20261218_204428_lugares';
+import * as migration_20261219_195242_perfumes_valores from './20261219_195242_perfumes_valores';
+import * as migration_20261219_195243_perfumes_lugares from './20261219_195243_perfumes_lugares';
+import * as migration_20261219_202150_productos_permisos_valores from './20261219_202150_productos_permisos_valores';
+import * as migration_20261219_202151_productos_permisos_datos from './20261219_202151_productos_permisos_datos';
+import * as migration_20261219_202152_productos from './20261219_202152_productos';
+import * as migration_20261219_210146_precio_promocional from './20261219_210146_precio_promocional';
+import * as migration_20261219_214626_perfumes_secciones_valores from './20261219_214626_perfumes_secciones_valores';
+import * as migration_20261219_214627_perfumes_secciones_bloques from './20261219_214627_perfumes_secciones_bloques';
+import * as migration_20261220_014226_lujo_valores from './20261220_014226_lujo_valores';
+import * as migration_20261220_014227_lujo_bloques from './20261220_014227_lujo_bloques';
+import * as migration_20261221_161718_paleta_oscura_de_sabrina from './20261221_161718_paleta_oscura_de_sabrina';
 
 export const migrations = [
   {
@@ -107,5 +121,75 @@ export const migrations = [
     up: migration_20261217_230302_quitar_sitio_sabrina.up,
     down: migration_20261217_230302_quitar_sitio_sabrina.down,
     name: '20261217_230302_quitar_sitio_sabrina',
+  },
+  {
+    up: migration_20261218_072932_marca_personal_valores.up,
+    down: migration_20261218_072932_marca_personal_valores.down,
+    name: '20261218_072932_marca_personal_valores',
+  },
+  {
+    up: migration_20261218_072933_marca_personal_bloques.up,
+    down: migration_20261218_072933_marca_personal_bloques.down,
+    name: '20261218_072933_marca_personal_bloques',
+  },
+  {
+    up: migration_20261218_204428_lugares.up,
+    down: migration_20261218_204428_lugares.down,
+    name: '20261218_204428_lugares',
+  },
+  {
+    up: migration_20261219_195242_perfumes_valores.up,
+    down: migration_20261219_195242_perfumes_valores.down,
+    name: '20261219_195242_perfumes_valores',
+  },
+  {
+    up: migration_20261219_195243_perfumes_lugares.up,
+    down: migration_20261219_195243_perfumes_lugares.down,
+    name: '20261219_195243_perfumes_lugares',
+  },
+  {
+    up: migration_20261219_202150_productos_permisos_valores.up,
+    down: migration_20261219_202150_productos_permisos_valores.down,
+    name: '20261219_202150_productos_permisos_valores',
+  },
+  {
+    up: migration_20261219_202151_productos_permisos_datos.up,
+    down: migration_20261219_202151_productos_permisos_datos.down,
+    name: '20261219_202151_productos_permisos_datos',
+  },
+  {
+    up: migration_20261219_202152_productos.up,
+    down: migration_20261219_202152_productos.down,
+    name: '20261219_202152_productos',
+  },
+  {
+    up: migration_20261219_210146_precio_promocional.up,
+    down: migration_20261219_210146_precio_promocional.down,
+    name: '20261219_210146_precio_promocional',
+  },
+  {
+    up: migration_20261219_214626_perfumes_secciones_valores.up,
+    down: migration_20261219_214626_perfumes_secciones_valores.down,
+    name: '20261219_214626_perfumes_secciones_valores',
+  },
+  {
+    up: migration_20261219_214627_perfumes_secciones_bloques.up,
+    down: migration_20261219_214627_perfumes_secciones_bloques.down,
+    name: '20261219_214627_perfumes_secciones_bloques',
+  },
+  {
+    up: migration_20261220_014226_lujo_valores.up,
+    down: migration_20261220_014226_lujo_valores.down,
+    name: '20261220_014226_lujo_valores',
+  },
+  {
+    up: migration_20261220_014227_lujo_bloques.up,
+    down: migration_20261220_014227_lujo_bloques.down,
+    name: '20261220_014227_lujo_bloques',
+  },
+  {
+    up: migration_20261221_161718_paleta_oscura_de_sabrina.up,
+    down: migration_20261221_161718_paleta_oscura_de_sabrina.down,
+    name: '20261221_161718_paleta_oscura_de_sabrina',
   },
 ];

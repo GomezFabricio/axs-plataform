@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContenidoDeSitioSchema, type ContenidoDeSitio } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
-import type { Clienta, Sitio } from "@/payload-types";
-import { armarContenidoDeSitio, direccionPublicaDelSitio, urlDelSitioDe } from "@/secciones/contrato/armarContenido";
+import type { Clienta, Producto, Sitio } from "@/payload-types";
+import { armarContenidoDeSitio, direccionPublicaDelSitio, urlDelSitioDe, urlDelSitioDeLaClienta } from "@/secciones/contrato/armarContenido";
 import { aAccion, aBotonOpcional, aMedioDto, aMedioOpcional, aVideoDto } from "@/secciones/contrato/comunes";
+import { aProducto, productosDelContexto, productosElegidos, productosEnPromocion } from "@/secciones/contrato/productos";
 import { documentoDeSabrinaPoblado } from "../../soporte/documentoDeSabrina";
 
 /**
@@ -317,6 +318,79 @@ describe("urlDelSitioDe", () => {
   });
 });
 
+describe("urlDelSitioDeLaClienta", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const SIN_DOMINIO = { dominio: null, slug: "ana-gauna" };
+
+  it("un sitio genérico sin dominio usa su subdominio", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+
+    expect(urlDelSitioDeLaClienta(SIN_DOMINIO, "marcaPersonal")).toBe("https://ana-gauna.sitios.axs.test");
+    expect(urlDelSitioDeLaClienta({ dominio: "", slug: "r2d2" }, "marcaPersonal")).toBe("https://r2d2.sitios.axs.test");
+    expect(urlDelSitioDeLaClienta({ dominio: "   ", slug: "r2d2" }, "marcaPersonal")).toBe("https://r2d2.sitios.axs.test");
+  });
+
+  it("con dominio propio usa el dominio", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+
+    expect(urlDelSitioDeLaClienta({ dominio: "anagauna.com.ar", slug: "ana-gauna" }, "marcaPersonal")).toBe("https://anagauna.com.ar");
+    expect(urlDelSitioDeLaClienta({ dominio: "https://anagauna.com.ar", slug: "ana-gauna" }, "marcaPersonal")).toBe("https://anagauna.com.ar");
+  });
+
+  it("un dominio propio que no sirve de dirección deja el subdominio, que sí es de ese cliente", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+
+    expect(urlDelSitioDeLaClienta({ dominio: "http://sin-candado.com", slug: "ana-gauna" }, "marcaPersonal")).toBe("https://ana-gauna.sitios.axs.test");
+  });
+
+  it("Sabrina sin dominio sigue sin dirección", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+
+    expect(urlDelSitioDeLaClienta({ dominio: null, slug: "sabrina" }, "sabrina")).toBeNull();
+    expect(urlDelSitioDeLaClienta({ dominio: "sabrinabaez.com.ar", slug: "sabrina" }, "sabrina")).toBe("https://sabrinabaez.com.ar");
+  });
+
+  it("sin la variable de entorno, sin dirección", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "");
+
+    expect(urlDelSitioDeLaClienta(SIN_DOMINIO, "marcaPersonal")).toBeNull();
+    expect(urlDelSitioDeLaClienta({ dominio: "anagauna.com.ar", slug: "ana-gauna" }, "marcaPersonal")).toBe("https://anagauna.com.ar");
+  });
+
+  it("la variable tiene que ser un nombre de host: con protocolo, camino, puerto o espacios se ignora", () => {
+    for (const mal of ["https://sitios.axs.test", "sitios.axs.test/", "sitios.axs.test/ana", "sitios.axs.test:3000", "sitios axs.test", "sitios..axs.test", ".axs.test", "-sitios.axs.test", "sitios-.axs.test", "sitios.axs.test.", "usuario@sitios.axs.test"]) {
+      vi.stubEnv("DOMINIO_DE_SITIOS", mal);
+
+      expect(urlDelSitioDeLaClienta(SIN_DOMINIO, "marcaPersonal"), mal).toBeNull();
+    }
+  });
+
+  it("el nombre de host se escribe en minúsculas y sin espacios en las puntas", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "  Sitios.AXS.test ");
+
+    expect(urlDelSitioDeLaClienta(SIN_DOMINIO, "marcaPersonal")).toBe("https://ana-gauna.sitios.axs.test");
+  });
+
+  it("un slug que no es una etiqueta de dominio no arma un subdominio", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+
+    for (const slug of ["Ana", "ana gauna", "ana.gauna", "-ana", "ana-", "a".repeat(64), "", "ana/otro", "ana@otro"]) {
+      expect(urlDelSitioDeLaClienta({ dominio: null, slug }, "marcaPersonal"), slug).toBeNull();
+    }
+  });
+
+  it("la dirección que arma se puede abrir con new URL y no lleva nada de más", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+
+    const url = new URL(urlDelSitioDeLaClienta(SIN_DOMINIO, "marcaPersonal")!);
+
+    expect([url.protocol, url.host, url.pathname, url.search, url.hash, url.username]).toEqual(["https:", "ana-gauna.sitios.axs.test", "/", "", "", ""]);
+  });
+});
+
 describe("los ayudantes de forma", () => {
   it("una foto sin poblar sale con url y texto vacíos, y sin medidas si no las tiene", () => {
     expect(aMedioDto(7, ID_DE_LA_CLIENTA)).toEqual({ url: "", textoAlternativo: "" });
@@ -357,5 +431,125 @@ describe("los ayudantes de forma", () => {
     expect(aBotonOpcional({ texto: "Quiero", accion: { tipo: null } })).toBeNull();
     expect(aBotonOpcional({ texto: "", accion: { tipo: "whatsapp" } })).toBeNull();
     expect(aBotonOpcional({ texto: "Quiero", accion: { tipo: "whatsapp" } })).toEqual({ texto: "Quiero", accion: { tipo: "whatsapp", mensaje: null } });
+  });
+});
+
+describe("los productos del armado", () => {
+  /** Un producto guardado del cliente del sitio, poblado como lo busca `productosDelSitio`, con un cambio. */
+  function producto(id: number, datos: Partial<Producto> = {}): Producto {
+    return {
+      id,
+      nombre: `Perfume ${id}`,
+      casa: "Velarde",
+      descripcion: null,
+      genero: "unisex",
+      familia: "citrica",
+      notas: { salida: "Lima", corazon: null, fondo: "" },
+      presentaciones: [{ etiqueta: "100 ml", precio: { monto: 87300, desde: false, promocional: null, promocionHasta: null } }],
+      imagen: { id: 1000 + id, url: `/api/medios/file/${id}.png`, textoAlternativo: `Frasco ${id}`, clienta: ID_DE_LA_CLIENTA },
+      activo: true,
+      deEjemplo: false,
+      clienta: ID_DE_LA_CLIENTA,
+      updatedAt: "2026-12-01T00:00:00.000Z",
+      createdAt: "2026-12-01T00:00:00.000Z",
+      ...datos,
+    } as Producto;
+  }
+
+  function contexto(productos: Producto[], vistaPrevia = false) {
+    return { ...CONTEXTO_DE_ARMADO, vistaPrevia, productos };
+  }
+
+  const ids = (lista: ReadonlyArray<{ id: number }>) => lista.map((elemento) => elemento.id);
+
+  it("un producto sale con su género y su familia con etiqueta, sus notas y su foto", () => {
+    expect(aProducto(producto(1), contexto([]))).toEqual({
+      id: 1,
+      nombre: "Perfume 1",
+      casa: "Velarde",
+      descripcion: null,
+      genero: { clave: "unisex", etiqueta: "Unisex" },
+      familia: { clave: "citrica", etiqueta: "Cítrica" },
+      notas: { salida: "Lima", corazon: null, fondo: null },
+      presentaciones: [{ etiqueta: "100 ml", precio: { monto: 87300, desde: false, promocional: null, promocionHasta: null } }],
+      imagen: { url: "/api/medios/file/1.png", textoAlternativo: "Frasco 1" },
+    });
+  });
+
+  it("un producto de otro cliente no sale, aunque llegue en el contexto", () => {
+    expect(aProducto(producto(1, { clienta: OTRA_CLIENTA }), contexto([]))).toBeNull();
+    expect(aProducto(producto(1, { clienta: null }), contexto([]))).toBeNull();
+    expect(aProducto(producto(1, { clienta: OTRA_CLIENTA }), contexto([], true))).toBeNull();
+  });
+
+  it("uno inactivo no sale, tampoco en la vista previa", () => {
+    expect(aProducto(producto(1, { activo: false }), contexto([]))).toBeNull();
+    expect(aProducto(producto(1, { activo: false }), contexto([], true))).toBeNull();
+  });
+
+  it("en lo publicado, uno de ejemplo o sin foto no sale; en la vista previa sí, con la foto nula si falta", () => {
+    expect(aProducto(producto(1, { deEjemplo: true }), contexto([]))).toBeNull();
+    expect(aProducto(producto(1, { imagen: null }), contexto([]))).toBeNull();
+    expect(aProducto(producto(1, { deEjemplo: true, imagen: null }), contexto([], true))?.imagen).toBeNull();
+  });
+
+  it("una foto que se mudó a otro cliente no se sirve: en lo publicado el producto no sale y en la vista previa sale con silueta", () => {
+    const mudada = producto(1, { imagen: { id: 9, url: "/x.png", textoAlternativo: "Ajena", clienta: OTRA_CLIENTA } as Producto["imagen"] });
+
+    expect(aProducto(mudada, contexto([]))).toBeNull();
+    expect(aProducto(mudada, contexto([], true))?.imagen).toBeNull();
+  });
+
+  it("una promoción vencida no llega: cada precio pasa por aPrecio con el instante del armado", () => {
+    const conPromocion = (promocionHasta: string) =>
+      producto(1, { presentaciones: [{ etiqueta: "100 ml", precio: { monto: 89900, desde: false, promocional: 76400, promocionHasta } }] });
+
+    expect(aProducto(conPromocion("2026-12-01T00:00:00.000Z"), contexto([]))?.presentaciones[0]?.precio).toEqual({
+      monto: 89900,
+      desde: false,
+      promocional: null,
+      promocionHasta: null,
+    });
+    expect(aProducto(conPromocion("2027-01-31T00:00:00.000Z"), contexto([]))?.presentaciones[0]?.precio).toEqual({
+      monto: 89900,
+      desde: false,
+      promocional: 76400,
+      promocionHasta: "2027-01-31",
+    });
+  });
+
+  it("un producto que el contrato no acepta no sale y no se lleva puesto al resto", () => {
+    const roto = producto(2, { presentaciones: [] });
+    const desconocido = producto(3, { genero: "otro" as Producto["genero"] });
+
+    expect(ids(productosDelContexto(contexto([producto(1), roto, desconocido, producto(4)])))).toEqual([1, 4]);
+  });
+
+  it("el catálogo trae los del contexto en su orden, sin los que no pueden salir", () => {
+    const productos = [producto(3), producto(1, { activo: false }), producto(2, { clienta: OTRA_CLIENTA }), producto(5)];
+
+    expect(ids(productosDelContexto(contexto(productos)))).toEqual([3, 5]);
+    expect(ids(productosDelContexto({ ...CONTEXTO_DE_ARMADO }))).toEqual([]);
+  });
+
+  it("los destacados salen en el orden elegido, sin repetir, sin lo que no es un id ni lo que no está, y hasta el máximo", () => {
+    const disponibles = contexto([producto(1), producto(2), producto(3), producto(4), producto(5)]);
+
+    expect(ids(productosElegidos([3, 1, 3, "abc", null, 99, { id: 2 }], disponibles, 4))).toEqual([3, 1, 2]);
+    expect(ids(productosElegidos([5, 4, 3, 2, 1], disponibles, 4))).toEqual([5, 4, 3, 2]);
+    expect(productosElegidos(undefined, disponibles, 4)).toEqual([]);
+  });
+
+  it("las promociones son las que tienen alguna vigente, en el orden del contexto y hasta 8", () => {
+    const enPromocion = (id: number, promocionHasta: string | null = null) =>
+      producto(id, {
+        presentaciones: [
+          { etiqueta: "50 ml", precio: { monto: 58700, desde: false, promocional: null, promocionHasta: null } },
+          { etiqueta: "100 ml", precio: { monto: 87300, desde: false, promocional: 79900, promocionHasta } },
+        ],
+      });
+    const productos = [producto(1), enPromocion(2), enPromocion(3, "2026-12-16T00:00:00.000Z"), ...[4, 5, 6, 7, 8, 9, 10, 11, 12].map((id) => enPromocion(id))];
+
+    expect(ids(productosEnPromocion(contexto(productos)))).toEqual([2, 4, 5, 6, 7, 8, 9, 10]);
   });
 });

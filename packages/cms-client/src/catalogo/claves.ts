@@ -6,6 +6,8 @@ import {
 } from "./sabrina/claves";
 
 export { TIPOS_DE_SABRINA } from "./sabrina/claves";
+export { SLUGS_RESERVADOS, esSlugDeSubdominio, esSlugReservado } from "./reservados";
+export { ETIQUETAS_DE_LOS_FILTROS } from "./productos";
 
 /**
  * Las claves de lo que un sitio puede usar: tipos de sección, variantes, familias de diseño,
@@ -14,11 +16,45 @@ export { TIPOS_DE_SABRINA } from "./sabrina/claves";
  * `cms-client`, así lo usan el CMS (para restringir el panel) y el contrato (para tipar).
  */
 
-/** Las secciones de catálogo: las que cualquier molde puede ofrecer. */
-export const TIPOS_DE_CATALOGO = ["faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito"] as const;
+/**
+ * Las secciones de catálogo: las que cualquier molde puede ofrecer. Las siete del proyecto 3, las seis que suma el molde de
+ * marca personal (diseño, sección 8) y las cuatro de productos que suma el de perfumes (catálogo, destacados, promociones y
+ * local; diseño del molde de perfumerías, sección 6). Un molde lista una recién cuando tiene componente.
+ */
+export const TIPOS_DE_CATALOGO = [
+  "faq",
+  "testimonios",
+  "sobreMi",
+  "contacto",
+  "marcas",
+  "comoTrabajo",
+  "proposito",
+  "portada",
+  "galeria",
+  "enlaces",
+  "cifras",
+  "propuestas",
+  "contenidos",
+  "catalogo",
+  "destacados",
+  "promociones",
+  "local",
+] as const;
 
-/** Catálogo y después exclusivas, en ese orden. */
-export const TIPOS_DE_SECCION = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA] as const;
+export type TipoDeCatalogo = (typeof TIPOS_DE_CATALOGO)[number];
+
+/**
+ * Las secciones de lujo (diseño del molde de perfumerías, sección 8): video por tramos y secuencia de imágenes, solo para los
+ * moldes a medida (CLAUDE.md; `docs/anti-ia-principios.md`, sección 5). No son de catálogo, así que para `armarMolde` un molde
+ * genérico no las puede usar, y no las dibuja la aplicación genérica. Las arma Axs (`clientas.editar`): el cliente las muestra,
+ * las oculta, las mueve y edita sus textos.
+ */
+export const TIPOS_DE_LUJO = ["pasarelaDeProductos", "productoEstrella"] as const;
+
+export type TipoDeLujo = (typeof TIPOS_DE_LUJO)[number];
+
+/** Catálogo, después las exclusivas de Sabrina y al final las de lujo, en ese orden. */
+export const TIPOS_DE_SECCION = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_LUJO] as const;
 
 export type TipoDeSeccion = (typeof TIPOS_DE_SECCION)[number];
 
@@ -30,7 +66,19 @@ export const VARIANTES = {
   marcas: ["franja"],
   comoTrabajo: ["pasos"],
   proposito: ["frase"],
+  portada: ["retratoAlCostado", "fotoCompleta"],
+  galeria: ["mosaico", "tira"],
+  enlaces: ["lista", "columnas"],
+  cifras: ["franja", "destacada"],
+  propuestas: ["destacadaYLista", "filas"],
+  contenidos: ["tira", "cuadricula"],
+  catalogo: ["grilla", "lista"],
+  destacados: ["protagonista", "tira"],
+  promociones: ["precios", "vitrina"],
+  local: ["fotoYDatos", "datos"],
   ...VARIANTES_DE_SABRINA,
+  pasarelaDeProductos: ["escenario"],
+  productoEstrella: ["secuencia"],
 } as const satisfies Record<TipoDeSeccion, readonly string[]>;
 
 export type VarianteDe<T extends TipoDeSeccion> = (typeof VARIANTES)[T][number];
@@ -51,7 +99,15 @@ export type Familia =
   | "citas"
   | "franja"
   | "preguntas"
-  | "formulario";
+  | "formulario"
+  | "tira"
+  | "enlaces"
+  | "cifras"
+  | "ofertas"
+  | "productos"
+  | "listaDePrecios"
+  | "datos"
+  | "escenario";
 
 export const FAMILIAS = {
   faq: { acordeon: "preguntas", abierta: "preguntas" },
@@ -61,18 +117,56 @@ export const FAMILIAS = {
   marcas: { franja: "franja" },
   comoTrabajo: { pasos: "pasos" },
   proposito: { frase: "frase" },
+  portada: { retratoAlCostado: "portada", fotoCompleta: "portada" },
+  galeria: { mosaico: "galeria", tira: "tira" },
+  enlaces: { lista: "enlaces", columnas: "enlaces" },
+  cifras: { franja: "cifras", destacada: "cifras" },
+  propuestas: { destacadaYLista: "ofertas", filas: "ofertas" },
+  contenidos: { tira: "tira", cuadricula: "galeria" },
+  catalogo: { grilla: "productos", lista: "listaDePrecios" },
+  destacados: { protagonista: "imagenYTexto", tira: "tira" },
+  promociones: { precios: "listaDePrecios", vitrina: "galeria" },
+  local: { fotoYDatos: "imagenYTexto", datos: "datos" },
   ...FAMILIAS_DE_SABRINA,
+  pasarelaDeProductos: { escenario: "escenario" },
+  productoEstrella: { secuencia: "escenario" },
 } as const satisfies { readonly [T in TipoDeSeccion]: { readonly [V in VarianteDe<T>]: Familia } };
 
-export const CLAVES_DE_PALETA = ["sabrinaRosa", "sabrinaAlternativa"] as const;
+/**
+ * Las de Sabrina, las cuatro del molde de marca personal, las tres del de perfumes y las dos de Casa Benítez; una paleta sin
+ * valores todavía no la lista ningún molde. `sabrinaCacao`, la oscura de Sabrina (D86), va al final: es el orden de los valores en
+ * la base, donde Postgres suma cada valor nuevo de un tipo enumerado al final.
+ */
+export const CLAVES_DE_PALETA = [
+  "sabrinaRosa",
+  "sabrinaAlternativa",
+  "lapacho",
+  "banado",
+  "laguna",
+  "noche",
+  "azahar",
+  "iris",
+  "oud",
+  "casaBenitezPiedra",
+  "casaBenitezNoche",
+  "sabrinaCacao",
+] as const;
 export type ClavePaleta = (typeof CLAVES_DE_PALETA)[number];
 
 export const CLAVES_DE_ESTILO = ["suave", "sin-animacion"] as const;
 export type ClaveEstilo = (typeof CLAVES_DE_ESTILO)[number];
 
 /** Los moldes que existen. Cada exclusiva lleva como prefijo la clave de su molde (`anclaDe`). */
-export const CLAVES_DE_MOLDE = ["sabrina"] as const;
+export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes", "casaBenitez"] as const;
 export type ClaveMolde = (typeof CLAVES_DE_MOLDE)[number];
+
+/**
+ * Los moldes del plan genérico (`docs/modelo-de-negocio.md`, sección 2.1): los dibuja la aplicación genérica por su
+ * subdominio y no pueden usar una exclusiva. Los demás son a medida. `armarMolde` exige que el `plan` de cada molde
+ * coincida con esta lista.
+ */
+export const CLAVES_DE_MOLDE_GENERICO = ["marcaPersonal", "perfumes"] as const satisfies readonly ClaveMolde[];
+export type ClaveMoldeGenerico = (typeof CLAVES_DE_MOLDE_GENERICO)[number];
 
 /**
  * Los íconos que la clienta puede elegir: nombres de `@phosphor-icons/web` 2.1.2, en orden
@@ -82,14 +176,17 @@ export type ClaveMolde = (typeof CLAVES_DE_MOLDE)[number];
 export const ICONOS = [
   "arrow-right",
   "briefcase",
+  "calendar-blank",
   "calendar-check",
   "camera",
   "chalkboard-simple",
+  "chart-line-up",
   "chat-circle-text",
   "check-circle",
   "coffee",
   "confetti",
   "envelope-simple",
+  "eye",
   "facebook-logo",
   "flower",
   "flower-lotus",
@@ -112,9 +209,11 @@ export const ICONOS = [
   "palette",
   "phone",
   "pinterest-logo",
+  "play",
   "presentation-chart",
   "quotes",
   "rocket",
+  "shopping-bag",
   "smiley",
   "sparkle",
   "spotify-logo",
@@ -133,15 +232,39 @@ export const ICONOS = [
 
 export type Icono = (typeof ICONOS)[number];
 
+/** La red de una pieza de contenidos: dice qué ícono va debajo de su portada (`otra` lleva el de un enlace). */
+export const REDES = ["instagram", "tiktok", "youtube", "otra"] as const;
+export type Red = (typeof REDES)[number];
+
+/**
+ * El nombre de cada red: el que muestra el panel al elegirla y el que el sitio anuncia, oculto a la vista, en cada pieza (el ícono
+ * no se lee). `otra` dice «Otra red» y no solo «Otra», que leído suelto no dice de qué.
+ */
+export const ETIQUETAS_DE_RED = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", otra: "Otra red" } as const satisfies Record<Red, string>;
+
 export const ETIQUETAS_DE_TIPO = {
   faq: "Preguntas frecuentes",
   testimonios: "Opiniones",
-  sobreMi: "Sobre mí",
+  // Una etiqueta de bloque es una por tipo y vale para todos los moldes: «Sobre mí» no le sirve a un negocio (D11 del
+  // molde de perfumerías).
+  sobreMi: "Presentación",
   contacto: "Contacto",
   marcas: "Marcas",
   comoTrabajo: "Cómo trabajo",
   proposito: "Propósito",
+  portada: "Portada",
+  galeria: "Galería",
+  enlaces: "Enlaces",
+  cifras: "Cifras",
+  propuestas: "Propuestas",
+  contenidos: "Contenidos",
+  catalogo: "Catálogo",
+  destacados: "Destacados",
+  promociones: "Promociones",
+  local: "Local",
   ...ETIQUETAS_DE_SABRINA,
+  pasarelaDeProductos: "Pasarela de productos",
+  productoEstrella: "Producto estrella",
 } as const satisfies Record<TipoDeSeccion, string>;
 
 /**
@@ -151,6 +274,18 @@ export const ETIQUETAS_DE_TIPO = {
 export const ETIQUETAS_DE_PALETA = {
   sabrinaRosa: "Rosa",
   sabrinaAlternativa: "Frambuesa",
+  lapacho: "Lapacho",
+  banado: "Bañado",
+  laguna: "Laguna",
+  noche: "Noche",
+  azahar: "Azahar",
+  iris: "Iris",
+  oud: "Oud",
+  // Se leen dentro del panel de su sitio, que solo ofrece las suyas: «Noche» no choca con la de marca personal.
+  casaBenitezPiedra: "Piedra",
+  casaBenitezNoche: "Noche",
+  // La oscura de Sabrina, por su color, como Rosa y Frambuesa (D89, a confirmar por Fabricio).
+  sabrinaCacao: "Cacao",
 } as const satisfies Record<ClavePaleta, string>;
 
 export const ETIQUETAS_DE_ESTILO = {

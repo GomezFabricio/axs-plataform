@@ -3,12 +3,14 @@ import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { es } from "@payloadcms/translations/languages/es";
 import path from "path";
+import sharp from "sharp";
 import { fileURLToPath } from "url";
 import { CambiosDeAcceso } from "./src/collections/CambiosDeAcceso";
 import { Clientas } from "./src/collections/Clientas";
 import { Usuarios } from "./src/collections/Usuarios";
 import { Medios } from "./src/collections/Medios";
 import { Perfiles } from "./src/collections/Perfiles";
+import { Productos } from "./src/collections/Productos";
 import { Sitios } from "./src/collections/Sitios";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { Parametros } from "./src/globals/Parametros";
@@ -107,7 +109,7 @@ export default buildConfig({
     fallbackLanguage: "es",
     translations: { es: TEXTOS_DEL_PANEL },
   },
-  collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos, Sitios],
+  collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos, Sitios, Productos],
   // Las definiciones de los bloques de sección, que el campo `secciones` de `sitios` nombra.
   blocks: BLOQUES,
   globals: [Parametros],
@@ -137,6 +139,8 @@ export default buildConfig({
     push: process.env["NODE_ENV"] !== "production" && process.env["NODE_ENV"] !== "test",
     migrationDir: path.resolve(__dirname, "src/migrations"),
   }),
+  // Procesa las fotos al subirlas (el tamaño y los metadatos, en `Medios`).
+  sharp,
   secret: process.env["PAYLOAD_SECRET"] ?? "",
   typescript: {
     outputFile: path.resolve(__dirname, "src/payload-types.ts"),

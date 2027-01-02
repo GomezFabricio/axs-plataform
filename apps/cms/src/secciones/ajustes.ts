@@ -1,15 +1,65 @@
-import type { Field } from "payload";
+import type { Condition, Field, TextField } from "payload";
 import {
   CLAVES_DE_ESTILO,
   CLAVES_DE_PALETA,
   ETIQUETAS_DE_ESTILO,
   ETIQUETAS_DE_PALETA,
+  MOLDES,
+  esMoldeGenerico,
+  type ClaveMolde,
+  type TipoDeSeccion,
 } from "@axs/cms-client";
+import { text } from "payload/shared";
+import type { TextFieldSingleValidation } from "payload/shared";
 import { TEXTOS_DEL_PANEL } from "../panel/textos";
 import { campoAccion, campoBoton, campoEnlace, campoIcono, campoImagen, campoTexto } from "./bloques/comunes";
 
 /** El grupo y la pestaña del editor que lo contiene se llaman igual: una sola fuente (`TEXTOS_DEL_PANEL`). */
 const PARTES = TEXTOS_DEL_PANEL.axs.editor.partes;
+
+function moldeDelDocumento(datos: unknown): unknown {
+  return typeof datos === "object" && datos !== null ? (datos as Record<string, unknown>)["molde"] : undefined;
+}
+
+/**
+ * El logo de la cabecera solo lo dibujan los sitios de un molde genérico (D40): el de Sabrina no lo ofrece. Es
+ * presentación, y es opcional: sin logo, la cabecera genérica escribe el nombre del sitio.
+ */
+const soloEnUnMoldeGenerico: Condition = (datos) => esMoldeGenerico(moldeDelDocumento(datos));
+
+/**
+ * Los tipos de sección que muestran precios (DP11 del molde de perfumerías): si el molde del sitio ofrece alguno, el sitio
+ * muestra precios y sus textos se ven y se piden. Las secciones de productos y de lujo se suman a esta lista cuando nacen.
+ */
+export const TIPOS_CON_PRECIO: readonly TipoDeSeccion[] = ["propuestas", "catalogo", "destacados", "promociones", "pasarelaDeProductos", "productoEstrella"];
+
+const MARCADOR_DE_LA_FECHA = "{fecha}";
+
+/**
+ * El texto de la fecha de la promoción tiene que llevar `{fecha}`, el lugar donde el sitio pone el día: sin el marcador se
+ * dibujaría sin día. Lo demás (obligatorio, largo) lo valida Payload. Se pide al publicar, como el resto de los obligatorios.
+ */
+const validarTextoDeLaFecha: TextFieldSingleValidation = (valor, opciones) => {
+  const resultado = text(valor, opciones);
+  if (resultado !== true) return resultado;
+  return typeof valor === "string" && valor !== "" && !valor.includes(MARCADOR_DE_LA_FECHA)
+    ? `Tiene que incluir ${MARCADOR_DE_LA_FECHA}, el lugar donde va el día en que vence la promoción. Por ejemplo: Hasta el ${MARCADOR_DE_LA_FECHA}`
+    : true;
+};
+
+/**
+ * Los textos de los precios se ven y se piden solo si el molde ofrece una sección con precio (D40 del proyecto 4 y D32 del
+ * molde de perfumerías). Payload no valida un campo cuya condición no se cumple, así que un sitio cuyo molde no ofrece
+ * ninguna (Sabrina) publica sin ellos.
+ */
+const soloSiElMoldeMuestraPrecios: Condition = (datos) => {
+  const molde = moldeDelDocumento(datos);
+  return (
+    typeof molde === "string" &&
+    Object.hasOwn(MOLDES, molde) &&
+    TIPOS_CON_PRECIO.some((tipo) => Object.hasOwn(MOLDES[molde as ClaveMolde].tipos, tipo))
+  );
+};
 
 /**
  * Los ajustes del sitio: todo lo que no es una sección ni la identidad del documento (`clienta`,
@@ -52,7 +102,7 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
         label: "Vence el",
         admin: {
           description: "Se ve hasta el final de ese día. Sin fecha, no vence.",
-          date: { pickerAppearance: "dayOnly" },
+          date: { pickerAppearance: "dayOnly", displayFormat: "dd/MM/yyyy" },
         },
       },
     ],
@@ -75,7 +125,17 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
     name: "cabecera",
     type: "group",
     label: "Cabecera",
-    fields: [campoBoton("boton", false, 20)],
+    fields: [
+      campoBoton("boton", false, 20),
+      {
+        ...campoImagen("logo", false),
+        label: "Logo",
+        admin: {
+          description: "Opcional. Sin logo, la cabecera escribe el nombre del sitio. Formatos: JPG, PNG, WebP o AVIF.",
+          condition: soloEnUnMoldeGenerico,
+        },
+      },
+    ],
   },
   {
     name: "pie",
@@ -112,5 +172,25 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
     type: "group",
     label: "Botón flotante de WhatsApp",
     fields: [campoAccion("accion", ["whatsapp"])],
+  },
+  {
+    // Lo que el sitio escribe junto a un precio (D19): ningún componente lo escribe.
+    name: "textosDePrecios",
+    type: "group",
+    label: "Textos de los precios",
+    admin: {
+      description: "Lo que el sitio escribe junto a un precio.",
+      condition: soloSiElMoldeMuestraPrecios,
+    },
+    fields: [
+      campoTexto("desde", "Desde", 20, { descripcion: "Va antes de un precio «desde». Ej: Desde" }),
+      campoTexto("aConsultar", "A consultar", 20, { descripcion: "Va en lugar de un precio sin monto. Ej: A consultar" }),
+      {
+        ...campoTexto("promocionHasta", "Fecha de la promoción", 40, {
+          descripcion: "Va debajo de un precio en promoción. «{fecha}» se cambia por el día en que vence. Ej: Hasta el {fecha}",
+        }),
+        validate: validarTextoDeLaFecha,
+      } as TextField,
+    ],
   },
 ];

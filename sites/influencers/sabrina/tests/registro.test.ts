@@ -3,11 +3,12 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MOLDE_SABRINA, anclaDe, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
-import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
+import { MOLDE_SABRINA, TIPOS_DE_CATALOGO, TIPOS_DE_SABRINA, VARIANTES, anclaDe, esVarianteDe, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
+import { contenidoDeSabrina, seccionesDeMuestra } from "@axs/cms-client/fixtures";
 import { TOKENS_QUE_PONE_EL_SITIO, type ComponenteDeSeccion } from "@axs/secciones";
-import { PALETAS, variablesDePaleta } from "@axs/secciones/paletas";
+import { variablesDePaleta } from "@axs/secciones/paletas";
 import { describe, expect, it } from "vitest";
+import { paletaDe } from "@/lib/metadatos";
 import { REGISTRO_DE_SABRINA } from "@/lib/registro";
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
@@ -33,16 +34,37 @@ describe("registro de Sabrina", () => {
     expect(sinComponente).toEqual([]);
   });
 
-  it("el registro no dibuja nada que el molde no ofrezca", () => {
-    const deMas: string[] = [];
-    for (const [tipo, variantes] of Object.entries(REGISTRO_DE_SABRINA)) {
-      for (const variante of Object.keys(variantes ?? {})) {
-        const ofrecidas = (MOLDE_SABRINA.tipos as Record<string, readonly string[] | undefined>)[tipo];
-        if (!ofrecidas?.includes(variante)) deMas.push(`${tipo}.${variante}`);
+  it("el molde de Sabrina ofrece galería, contenidos, cifras y enlaces, y cada variante tiene componente en su registro", () => {
+    for (const tipo of ["galeria", "contenidos", "cifras", "enlaces"] as const) {
+      expect(Object.keys(MOLDE_SABRINA.tipos), tipo).toContain(tipo);
+      expect(MOLDE_SABRINA.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
+      for (const variante of VARIANTES[tipo]) {
+        const componente = (REGISTRO_DE_SABRINA as Record<string, Record<string, unknown> | undefined>)[tipo]?.[variante];
+        expect(typeof componente, `${tipo}.${variante}`).toBe("function");
       }
     }
+  });
 
-    expect(deMas).toEqual([]);
+  it("el registro no trae ningún componente de una exclusiva de otro molde", () => {
+    // El registro combina el de catálogo, que trae secciones que el molde de Sabrina no ofrece (la portada genérica
+    // nunca va a estar en él, diseño, sección 12): el registro puede tener más que el molde. Lo que no puede traer es la
+    // exclusiva de otro sitio. Toda clave es de catálogo o una exclusiva de Sabrina, y nada más.
+    const ajenas = Object.keys(REGISTRO_DE_SABRINA).filter(
+      (tipo) => !(TIPOS_DE_CATALOGO as readonly string[]).includes(tipo) && !(TIPOS_DE_SABRINA as readonly string[]).includes(tipo),
+    );
+
+    expect(ajenas).toEqual([]);
+    expect(Object.keys(REGISTRO_DE_SABRINA)).toEqual(expect.arrayContaining([...TIPOS_DE_SABRINA]));
+  });
+
+  it("toda variante del registro existe en las claves", () => {
+    const desconocidas = Object.entries(REGISTRO_DE_SABRINA).flatMap(([tipo, variantes]) =>
+      Object.keys(variantes ?? {})
+        .filter((variante) => !esVarianteDe(tipo as TipoDeSeccion, variante))
+        .map((variante) => `${tipo}.${variante}`),
+    );
+
+    expect(desconocidas).toEqual([]);
   });
 });
 
@@ -51,13 +73,17 @@ describe("cada sección del molde de Sabrina se arma con cada paleta de su molde
   // cada variante que el molde ofrece, piden solo variables que la paleta define o que pone el sitio.
   for (const clavePaleta of MOLDE_SABRINA.paletas) {
     it(`con la paleta ${clavePaleta}`, () => {
-      const paleta = PALETAS[clavePaleta];
-      expect(paleta, `${clavePaleta} no tiene valores`).toBeDefined();
-      const definidas = new Set([...Object.keys(variablesDePaleta(paleta!)), ...DEL_SITIO]);
+      // La que dibuja el sitio, con sus 76 tokens: una clave del molde que no fuera de Sabrina lanzaría acá, no pasaría
+      // en silencio con los tokens del catálogo.
+      const paleta = paletaDe({ paleta: clavePaleta });
+      const definidas = new Set([...Object.keys(variablesDePaleta(paleta)), ...DEL_SITIO]);
 
       const sinValor: string[] = [];
       for (const [tipo, variantes] of Object.entries(MOLDE_SABRINA.tipos)) {
-        const deReferencia = contenidoDeSabrina.secciones.find((seccion) => seccion.tipo === tipo);
+        // Sus exclusivas y las siete de siempre salen de su contenido; las que suma después (galería, contenidos, cifras y
+        // enlaces) no están en él: salen de la muestra del catálogo.
+        const deReferencia =
+          contenidoDeSabrina.secciones.find((seccion) => seccion.tipo === tipo) ?? (seccionesDeMuestra as Record<string, Seccion>)[tipo];
         expect(deReferencia, tipo).toBeDefined();
         for (const variante of variantes) {
           const componente = (REGISTRO_DE_SABRINA as Record<string, Record<string, ComponenteDeSeccion<Seccion> | undefined> | undefined>)[tipo]?.[variante];

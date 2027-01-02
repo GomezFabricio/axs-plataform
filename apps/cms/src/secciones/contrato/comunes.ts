@@ -1,5 +1,7 @@
-import { TIPOS_DE_SECCION, type Accion, type Boton, type Medio, type TipoDeSeccion } from "@axs/cms-client";
+import { TIPOS_DE_SECCION, type Accion, type Boton, type Medio, type Precio, type TipoDeSeccion } from "@axs/cms-client";
+import type { Producto } from "../../payload-types";
 import { idDeRelacion } from "../../permisos/persona";
+import { diaDeCalendario, promocionVigente } from "./promocion";
 
 /**
  * Lo que comparten el armado del contenido, la bandera y el mapeador de cada bloque: pasar a la
@@ -11,14 +13,16 @@ import { idDeRelacion } from "../../permisos/persona";
  */
 
 /**
- * Lo que sabe quien arma el contenido: el instante en que se pide (para decidir si una bandera venció), si
- * es una vista previa, que no es lo publicado, y de qué cliente es el sitio (un archivo de otro cliente no
- * se sirve).
+ * Lo que sabe quien arma el contenido: el instante en que se pide (para decidir si una bandera o una promoción venció), si
+ * es una vista previa, que no es lo publicado, de qué cliente es el sitio (un archivo de otro cliente no se sirve) y los
+ * productos que pueden mostrar sus secciones. Los productos los busca antes quien arma (`productosDelSitio`, con el cliente
+ * del sitio leído de la base): el armado es síncrono y no lee la base (D33 del molde de perfumerías). Sin productos, ninguno.
  */
 export interface ContextoDeArmado {
   ahora: Date;
   vistaPrevia: boolean;
   clientaId: number;
+  productos?: readonly Producto[];
 }
 
 /** Forma del medio poblado por Payload en un campo `upload` (solo lo que el contrato necesita). */
@@ -68,6 +72,16 @@ export function aMedioDto(imagen: unknown, clientaId: number): Medio {
 /** Una foto opcional: nula si no hay archivo (un campo vacío, un archivo que ya no existe o uno de otro cliente). */
 export function aMedioOpcional(imagen: unknown, clientaId: number): Medio | null {
   return archivoDelCliente(imagen, clientaId) === undefined ? null : aMedioDto(imagen, clientaId);
+}
+
+/**
+ * La foto de una sección de catálogo (DP11). En la vista previa, una foto que falta sale nula y el sitio dibuja su
+ * silueta; en lo publicado, como siempre (`aMedioDto`): un archivo que cambió de dueño después de publicar sale con la
+ * dirección vacía (D74), nunca nulo, así una silueta no llega al público ni por ese camino. Publicar sin la foto lo
+ * rechaza la regla de la foto faltante y, si esa no estuviera, Payload (la foto es obligatoria).
+ */
+export function aMedioOSilueta(imagen: unknown, contexto: ContextoDeArmado): Medio | null {
+  return contexto.vistaPrevia ? aMedioOpcional(imagen, contexto.clientaId) : aMedioDto(imagen, contexto.clientaId);
 }
 
 /** Convierte un campo `upload` de videos a `{ url }`. Sin poblar o de otro cliente, la url sale vacía, como `aMedioDto`. */
@@ -123,4 +137,29 @@ export function aBotonOpcional(boton: { texto?: string | null; accion?: AccionDe
 /** Lo que Payload guarda como lista de textos sueltos: filas `{ texto }`. */
 export function aListaDeTextos(filas: ReadonlyArray<{ texto: string }> | null | undefined): string[] {
   return (filas ?? []).map((fila) => fila.texto);
+}
+
+/**
+ * El precio guardado (`campoPrecio`), en la forma del contrato. Payload guarda siempre el grupo, así que lo que llega
+ * siempre es un precio: sin monto es «a consultar» (D19). Solo un grupo que ni viajó es `null`. El monto no se corrige:
+ * uno que no es entero y positivo lo rechaza el contrato.
+ *
+ * La promoción sale solo si vale en `ahora` (el CMS decide con la fecha, el sitio no calcula nada) y, con ella, el día
+ * en que vence como `AAAA-MM-DD`. Una promoción que no es menor que el precio, o que no tiene precio, solo llega de un
+ * dato guardado saltando la regla de cada guardado: no sale (falla cerrado), así el sitio nunca tacha un precio menor.
+ */
+export function aPrecio(
+  precio: { monto?: number | null; desde?: boolean | null; promocional?: number | null; promocionHasta?: string | null } | null | undefined,
+  ahora: Date,
+): Precio | null {
+  if (precio === null || precio === undefined) return null;
+  const monto = precio.monto ?? null;
+  const promocional = precio.promocional ?? null;
+  const enPromocion = monto !== null && promocional !== null && promocional < monto && promocionVigente(precio, ahora);
+  return {
+    monto,
+    desde: precio.desde === true,
+    promocional: enPromocion ? promocional : null,
+    promocionHasta: enPromocion && precio.promocionHasta ? diaDeCalendario(precio.promocionHasta) : null,
+  };
 }

@@ -395,12 +395,13 @@ describe("migración de datos de perfiles", () => {
       }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre));
     // Este tramo termina antes de la migración que renombra el perfil de quien es titular de un cliente y antes
-    // de la que le da `sitio.publicar` a quien edita el sitio: la de datos de perfiles todavía deja las cosas
-    // como estaban entonces.
+    // de las que le dan `sitio.publicar` y `productos.*` a quien edita el sitio: la de datos de perfiles todavía
+    // deja las cosas como estaban entonces.
+    const posteriores = ["sitio.publicar", "productos.ver", "productos.editar"];
     const esperados = PERFILES_INICIALES_ESPERADOS.map((perfil) => ({
       ...perfil,
       nombre: perfil.clave === CLAVE_DUENA_CLIENTA ? NOMBRE_ANTERIOR_DE_LA_TITULAR : perfil.nombre,
-      permisos: perfil.permisos.filter((clave) => clave !== "sitio.publicar").sort(),
+      permisos: perfil.permisos.filter((clave) => !posteriores.includes(clave)).sort(),
     })).sort((a, b) => a.nombre.localeCompare(b.nombre));
     expect(guardados).toEqual(esperados);
   });

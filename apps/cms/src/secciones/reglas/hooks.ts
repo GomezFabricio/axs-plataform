@@ -5,8 +5,9 @@ import { BLOQUES } from "../bloques";
 import { efectoDeLaOperacion } from "../publicacion";
 import { incumplimientosDeCadaGuardado, moldeDe, type Incumplimiento } from "./cadaGuardado";
 import { incumplimientosDeForma } from "./forma";
+import { armarContextoDePublicacion } from "./contexto";
 import { incumplimientosDePublicacion } from "./publicacion";
-import { BIBLIOTECAS, referenciasDe, type Biblioteca } from "./referencias";
+import { BIBLIOTECAS, MENSAJE_DEL_ARCHIVO_AJENO, productosQueNombra, referenciasDe, type Biblioteca } from "./referencias";
 
 /**
  * Los hooks de `sitios` que protegen el dato en cada guardado, borradores incluidos. Payload no valida
@@ -15,7 +16,7 @@ import { BIBLIOTECAS, referenciasDe, type Biblioteca } from "./referencias";
  * para el actor de sistema y con `overrideAccess: true`.
  */
 
-const MENSAJE_ARCHIVO_AJENO = "Ese archivo no es del cliente de este sitio.";
+const MENSAJE_PRODUCTO_AJENO = "Ese producto no es del cliente de este sitio.";
 
 function rechazar(req: PayloadRequest, incumplimientos: Incumplimiento[]): ValidationError {
   return new ValidationError(
@@ -58,8 +59,8 @@ export const reglasDeCadaGuardado: CollectionBeforeChangeHook = ({ collection, d
 };
 
 /**
- * Las reglas de publicación (2 a 6 y 10 de la sección 6 del diseño, las acciones hacia una sección y el botón
- * del pack): corren solo cuando la operación publica. Lo decide el efecto que anotó `anotarEfecto` y no el
+ * Las reglas de publicación (2 a 6 y 10 de la sección 6 del diseño, los lugares del plan, las acciones hacia una
+ * sección y el botón del pack): corren solo cuando la operación publica. Lo decide el efecto que anotó `anotarEfecto` y no el
  * `data`: restaurar como borrador una versión publicada trae `_status: "published"` y solo escribe un
  * borrador (DP10). Sin efecto anotado, corren: fallan cerradas. Valen para todos, también para el actor de
  * sistema y con `overrideAccess: true`.
@@ -67,14 +68,15 @@ export const reglasDeCadaGuardado: CollectionBeforeChangeHook = ({ collection, d
  * Sin un molde que exista no hay con qué comparar: lo rechaza Payload al publicar (`molde` es obligatorio y
  * su valor tiene que ser una de sus opciones), y la regla 1 de cada guardado ya rechaza toda sección.
  */
-export const reglasDePublicacion: CollectionBeforeChangeHook = ({ data, operation, originalDoc, req }) => {
+export const reglasDePublicacion: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
   if (operation !== "create" && operation !== "update") return data;
   const efecto = efectoDeLaOperacion(req);
   if (efecto !== undefined && efecto !== "publica") return data;
   const datos = documentoResultante(data, originalDoc);
   const molde = moldeDe(datos["molde"]);
   if (!molde) return data;
-  const incumplimientos = incumplimientosDePublicacion(datos, molde);
+  const contexto = await armarContextoDePublicacion(req.payload, datos, req);
+  const incumplimientos = incumplimientosDePublicacion(datos, molde, contexto);
   if (incumplimientos.length > 0) throw rechazar(req, incumplimientos);
   return data;
 };
@@ -120,7 +122,45 @@ export const archivosDeLaClientaDelSitio: CollectionBeforeChangeHook = async ({ 
     return clientaDelSitio === undefined || clienta === undefined || clienta !== clientaDelSitio;
   });
   if (ajenos.length > 0) {
-    throw rechazar(req, ajenos.map((referencia) => ({ ruta: referencia.ruta, mensaje: MENSAJE_ARCHIVO_AJENO })));
+    throw rechazar(req, ajenos.map((referencia) => ({ ruta: referencia.ruta, mensaje: MENSAJE_DEL_ARCHIVO_AJENO })));
   }
+  return data;
+};
+
+/**
+ * Regla de los productos (diseño del molde de perfumerías, sección 10): todo producto que nombra una sección (los destacados)
+ * es del cliente del sitio, en cada guardado y para todos, borradores incluidos: Payload no valida un borrador y el
+ * `filterOptions` del campo solo decide qué ofrece el panel. Uno que no existe, uno de otro cliente y algo que no es un id se
+ * rechazan con el mismo mensaje: la respuesta no dice qué ids existen (como la regla de archivos). Los productos se buscan con
+ * `overrideAccess: true` y la petición de la operación (misma transacción).
+ */
+export const productosDeLaClientaDelSitio: CollectionBeforeChangeHook = async ({ collection, data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const datos = documentoResultante(data, originalDoc);
+  const referencias = productosQueNombra(datos, collection.fields);
+  if (referencias.length === 0) return data;
+
+  const clientaDelSitio = idDeRelacion(datos["clienta"]);
+  const ids = [...new Set(referencias.map((referencia) => referencia.id))].filter((id) => !Number.isNaN(id));
+  const { docs } =
+    ids.length === 0
+      ? { docs: [] }
+      : await req.payload.find({
+          collection: "productos",
+          where: { id: { in: ids } },
+          depth: 0,
+          limit: ids.length,
+          pagination: false,
+          overrideAccess: true,
+          req,
+        });
+  const clientaDe = new Map(docs.map((doc) => [doc.id, idDeRelacion(doc.clienta)]));
+
+  const ajenas = new Set(
+    referencias
+      .filter((referencia) => clientaDelSitio === undefined || clientaDe.get(referencia.id) !== clientaDelSitio)
+      .map((referencia) => referencia.ruta),
+  );
+  if (ajenas.size > 0) throw rechazar(req, [...ajenas].map((ruta) => ({ ruta, mensaje: MENSAJE_PRODUCTO_AJENO })));
   return data;
 };

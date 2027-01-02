@@ -12,7 +12,13 @@ lo pone el sitio. Los tests lo hacen cumplir.
 2. **Los radios.** `--radio-sm`, `--radio-lg` y `--radio-pill` en `:root`. Si falta alguno, la sección usa el
    respaldo de hoy (`RESPALDO_DE_LOS_RADIOS`: 12px, 20px y 999px), nunca esquinas cuadradas. Un sitio con otro
    carácter los define distinto.
-3. **La paleta.** `variablesDePaleta(paleta)` en el `style` de `<html>` (`@axs/secciones/paletas`).
+3. **La paleta.** `variablesDePaleta(paleta)` en el `style` de `<html>` (`@axs/secciones/paletas`). Un sitio de un
+   molde genérico toma la paleta de `PALETAS[ajustes.paleta]`: trae solo los tokens del catálogo
+   (`TOKENS_DEL_CATALOGO`, los que piden las secciones de catálogo y los básicos) y sale de una base de 24 valores con
+   `armarPaletaDelCatalogo`; si la clave no tiene valores, no dibuja. El sitio de Sabrina toma la suya de
+   `PALETAS_DE_SABRINA`, con los 76 tokens, porque sus exclusivas pintan con el resto. Todo molde ofrece al menos una
+   paleta oscura (en marca personal, `noche`; en Sabrina, `sabrinaCacao`) y un test lo exige: ninguna sección puede
+   suponer un fondo claro.
 4. **Los íconos.** `Icono` solo escribe las clases `ph-<peso> ph-<nombre>`: el sitio instala `@phosphor-icons/web`
    (no `@phosphor-icons/react`) y carga la hoja de cada peso que use: `@phosphor-icons/web/light`, `/regular` y
    `/fill` (`Icono` acepta los tres).
@@ -39,8 +45,53 @@ lo pone el sitio. Los tests lo hacen cumplir.
    `--acento-texto` con `--texto-sobre-acento`, que pasa AA en cada paleta (un test lo mide).
 
 `TOKENS_QUE_PONE_EL_SITIO` lista las variables de los puntos 1, 2 y 6. El test `tokensDelSitio.test.ts` exige que
-todo `var(--x)` de las secciones sea de la paleta o esté en esa lista; cada sitio comprueba que define las suyas
+todo `var(--x)` de las secciones de catálogo y los básicos sea un token del catálogo o esté en esa lista; cada sitio comprueba que define las suyas
 (el de Sabrina: `tests/tokensDelPaquete.test.ts`).
+
+## Lo que pone un sitio genérico
+
+La aplicación `sites/genericos/` dibuja todos los sitios de los moldes genéricos con una sola instalación. Pone lo
+mismo que la lista de arriba, una vez para todos:
+
+- **Las fuentes del molde.** `lib/tipografias.ts` declara con `next/font/google` una pareja por molde genérico
+  (marca personal: Newsreader y Schibsted Grotesk; perfumes: Bodoni Moda y Jost) y el layout pone sus clases en `<html>`. El cliente no la elige y un
+  molde genérico nuevo sin su tipografía no compila.
+- **Los radios y el alto de la cabecera,** en `app/globals.css` (6px, 14px y 999px; la cabecera va en el flujo de la
+  página, así que `--alto-de-cabecera` es solo el aire: 2rem). El margen de los saltos es de 1.5rem.
+- **La paleta del sitio,** `PALETAS[ajustes.paleta]` en el `style` de `<html>`, también en la vista previa y en el
+  contenedor de la vista al costado. Solo trae los tokens del catálogo.
+- **Los íconos** con las tres hojas de `@phosphor-icons/web`, en `app/globals.css`.
+- **El movimiento:** `ProveedorDeMovimiento` con `ajustes.estiloDeAnimacion`, y Lenis solo si algo se mueve.
+- **La página entera** con los básicos del paquete, sin nada propio: `Bandera` (si viene), `CabeceraGenerica`, las
+  secciones con el `Renderizador`, `PieGenerico` y `BotonFlotante` (`components/PaginaGenerica.tsx`). Las fotos que
+  faltan las dibuja `ImagenOSilueta` con la silueta, que pinta con la paleta; el sitio no pone nada para eso.
+- **`transpilePackages`** con los dos paquetes, como cualquier sitio.
+
+`tests/tokensDelPaquete.test.ts` de la aplicación comprueba que define los tokens de `TOKENS_QUE_PONE_EL_SITIO`.
+
+La aplicación genérica **no importa las secciones de lujo**: `tests/sinLujo.test.ts` falla si un archivo suyo importa
+`@axs/secciones/lujo` o si `REGISTRO_GENERICO` tiene un tipo de lujo.
+
+## Las secciones de lujo
+
+La pasarela de productos (`pasarelaDeProductos`, variante `escenario`: video por tramos, entrada, giro y salida de cada
+producto) y el producto estrella (`productoEstrella`, variante `secuencia`: cuadros que avanzan con el scroll) viven en
+`src/lujo/` y son solo del plan a medida. **Salen por su propia entrada, `@axs/secciones/lujo`**, fuera de la entrada
+principal y de `REGISTRO_DE_CATALOGO`: un molde genérico no las puede usar (`armarMolde`) y la aplicación genérica no las
+puede importar. Un sitio a medida que las muestra pone, además de la lista de arriba:
+
+- **El registro,** con `crearRegistroDeLujo(manifiesto)` sumado al del catálogo con `combinarRegistros` (en Casa Benítez,
+  `lib/registro.ts`).
+- **El manifiesto del material** (`ManifiestoDeLujo`, una entrada por clave de material, `MaterialDePasarela` o
+  `MaterialDeSecuencia`, con rutas relativas a `/lujo/`) y el material en `public/lujo/`, fuera de git. El CMS guarda
+  solo la clave; el manifiesto dice dónde está cada archivo (ADR-007 y `sites/perfumerias/casa-benitez/pruebas/lujo/`).
+- **Nada para la versión estática:** `debeSerEstatica` decide sola, con `useSeMueve`, el ahorro de datos, el tipo de
+  conexión (`CONEXIONES_LENTAS`) y si la clave tiene material, y el componente le suma la espera de
+  `ESPERA_DEL_PRIMER_VIDEO` (4 segundos). Lo que arranca solo dura `LIMITE_DEL_MOVIMIENTO_SOLO` (5 segundos) o menos.
+- **Un sticky que funcione** para el producto estrella: ningún contenedor de la sección hasta `<html>` puede tener un
+  `overflow` que haga scroll (Casa Benítez usa `overflow-x: clip` en `body`).
+- **Los textos de los controles** llegan en los `textos` de la sección (`consultar`, `anterior`, `siguiente`); el sitio
+  no escribe ninguno.
 
 ## Qué ruta importar
 
@@ -49,6 +100,7 @@ todo `var(--x)` de las secciones sea de la paleta o esté en esa lista; cada sit
   `useSeMueve`). No arrastran Zod ni el renderizador.
 - `@axs/secciones`: la entrada completa (renderizador, registro de catálogo, paletas), solo en el servidor.
 - `@axs/secciones/paletas`: las paletas, sin React.
+- `@axs/secciones/lujo`: las secciones de lujo, su registro y los tipos del manifiesto. Solo un sitio a medida.
 - `@axs/secciones/guardias`: los detectores de los tests de cada sitio (texto escrito, color escrito, lo que llega
   al navegador). Un sitio nuevo escribe su `describe` con ellos y no copia ninguno.
 - `@axs/secciones/dispositivo`: un `matchMedia` de mentira para los tests con DOM (`happy-dom`) de un sitio: el test

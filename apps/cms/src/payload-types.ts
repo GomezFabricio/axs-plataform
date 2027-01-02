@@ -73,11 +73,23 @@ export interface Config {
     marcas: Marcas;
     comoTrabajo: ComoTrabajo;
     proposito: Proposito;
+    portada: Portada;
+    galeria: Galeria;
+    enlaces: Enlaces;
+    cifras: Cifras;
+    propuestas: Propuestas;
+    contenidos: Contenidos;
+    catalogo: Catalogo;
+    destacados: Destacados;
+    promociones: Promociones;
+    local: Local;
     sabrinaHero: SabrinaHero;
     sabrinaPilares: SabrinaPilares;
     sabrinaExperiencias: SabrinaExperiencias;
     sabrinaPack: SabrinaPack;
     sabrinaReels: SabrinaReels;
+    pasarelaDeProductos: PasarelaDeProductos;
+    productoEstrella: ProductoEstrella;
   };
   collections: {
     clientas: Clienta;
@@ -87,6 +99,7 @@ export interface Config {
     medios: Medio;
     videos: Video;
     sitios: Sitio;
+    productos: Producto;
     'payload-kv': PayloadKv;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -100,6 +113,7 @@ export interface Config {
     medios: MediosSelect<false> | MediosSelect<true>;
     videos: VideosSelect<false> | VideosSelect<true>;
     sitios: SitiosSelect<false> | SitiosSelect<true>;
+    productos: ProductosSelect<false> | ProductosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -248,6 +262,10 @@ export interface Clienta {
    * Cuántas personas del cliente puede tener asignadas. Lo edita Axs.
    */
   maximoDePersonas: number;
+  /**
+   * Lugares que suma este cliente a los de su molde. Lo edita Axs.
+   */
+  lugaresAdicionales?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -324,14 +342,17 @@ export interface Proposito {
   icono:
     | 'arrow-right'
     | 'briefcase'
+    | 'calendar-blank'
     | 'calendar-check'
     | 'camera'
     | 'chalkboard-simple'
+    | 'chart-line-up'
     | 'chat-circle-text'
     | 'check-circle'
     | 'coffee'
     | 'confetti'
     | 'envelope-simple'
+    | 'eye'
     | 'facebook-logo'
     | 'flower'
     | 'flower-lotus'
@@ -354,9 +375,11 @@ export interface Proposito {
     | 'palette'
     | 'phone'
     | 'pinterest-logo'
+    | 'play'
     | 'presentation-chart'
     | 'quotes'
     | 'rocket'
+    | 'shopping-bag'
     | 'smiley'
     | 'sparkle'
     | 'spotify-logo'
@@ -375,6 +398,836 @@ export interface Proposito {
   id?: string | null;
   blockName?: string | null;
   blockType: 'proposito';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "portada".
+ */
+export interface Portada {
+  variante: 'retratoAlCostado' | 'fotoCompleta';
+  visible?: boolean | null;
+  /**
+   * Una línea chica arriba del título. Puede quedar vacía.
+   */
+  copete?: string | null;
+  titulo: string;
+  bajada: string;
+  botonPrincipal: {
+    texto: string;
+    accion: {
+      tipo: 'whatsapp' | 'enlace' | 'seccion';
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+      /**
+       * Empieza con https://
+       */
+      url?: string | null;
+      /**
+       * La sección tiene que estar visible en el sitio.
+       */
+      destino?:
+        | (
+            | 'faq'
+            | 'testimonios'
+            | 'sobreMi'
+            | 'contacto'
+            | 'marcas'
+            | 'comoTrabajo'
+            | 'proposito'
+            | 'portada'
+            | 'galeria'
+            | 'enlaces'
+            | 'cifras'
+            | 'propuestas'
+            | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
+            | 'sabrinaHero'
+            | 'sabrinaPilares'
+            | 'sabrinaExperiencias'
+            | 'sabrinaPack'
+            | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
+          )
+        | null;
+    };
+  };
+  botonSecundario?: {
+    texto?: string | null;
+    accion?: {
+      tipo?: ('whatsapp' | 'enlace' | 'seccion') | null;
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+      /**
+       * Empieza con https://
+       */
+      url?: string | null;
+      /**
+       * La sección tiene que estar visible en el sitio.
+       */
+      destino?:
+        | (
+            | 'faq'
+            | 'testimonios'
+            | 'sobreMi'
+            | 'contacto'
+            | 'marcas'
+            | 'comoTrabajo'
+            | 'proposito'
+            | 'portada'
+            | 'galeria'
+            | 'enlaces'
+            | 'cifras'
+            | 'propuestas'
+            | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
+            | 'sabrinaHero'
+            | 'sabrinaPilares'
+            | 'sabrinaExperiencias'
+            | 'sabrinaPack'
+            | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
+          )
+        | null;
+    };
+  };
+  /**
+   * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen: number | Medio;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'portada';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "galeria".
+ */
+export interface Galeria {
+  variante: 'mosaico' | 'tira';
+  visible?: boolean | null;
+  titulo?: string | null;
+  /**
+   * Hasta 12 fotos, en el orden en que se ven.
+   */
+  fotos?:
+    | {
+        /**
+         * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+         */
+        imagen: number | Medio;
+        /**
+         * Va debajo de la foto. Puede quedar vacía.
+         */
+        leyenda?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'galeria';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enlaces".
+ */
+export interface Enlaces {
+  variante: 'lista' | 'columnas';
+  visible?: boolean | null;
+  titulo?: string | null;
+  bajada?: string | null;
+  /**
+   * Hasta 10 enlaces, en el orden en que se ven.
+   */
+  enlaces?:
+    | {
+        texto: string;
+        icono:
+          | 'arrow-right'
+          | 'briefcase'
+          | 'calendar-blank'
+          | 'calendar-check'
+          | 'camera'
+          | 'chalkboard-simple'
+          | 'chart-line-up'
+          | 'chat-circle-text'
+          | 'check-circle'
+          | 'coffee'
+          | 'confetti'
+          | 'envelope-simple'
+          | 'eye'
+          | 'facebook-logo'
+          | 'flower'
+          | 'flower-lotus'
+          | 'gift'
+          | 'globe'
+          | 'hand-heart'
+          | 'handshake'
+          | 'heart'
+          | 'heart-straight'
+          | 'house'
+          | 'image'
+          | 'instagram-logo'
+          | 'lightbulb'
+          | 'link'
+          | 'linkedin-logo'
+          | 'map-pin'
+          | 'megaphone'
+          | 'microphone'
+          | 'music-notes'
+          | 'palette'
+          | 'phone'
+          | 'pinterest-logo'
+          | 'play'
+          | 'presentation-chart'
+          | 'quotes'
+          | 'rocket'
+          | 'shopping-bag'
+          | 'smiley'
+          | 'sparkle'
+          | 'spotify-logo'
+          | 'star'
+          | 'storefront'
+          | 'sun'
+          | 'target'
+          | 'tiktok-logo'
+          | 'users'
+          | 'users-three'
+          | 'video-camera'
+          | 'whatsapp-logo'
+          | 'x-logo'
+          | 'youtube-logo';
+        accion: {
+          tipo: 'whatsapp' | 'enlace' | 'seccion';
+          /**
+           * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+           */
+          mensaje?: string | null;
+          /**
+           * Empieza con https://
+           */
+          url?: string | null;
+          /**
+           * La sección tiene que estar visible en el sitio.
+           */
+          destino?:
+            | (
+                | 'faq'
+                | 'testimonios'
+                | 'sobreMi'
+                | 'contacto'
+                | 'marcas'
+                | 'comoTrabajo'
+                | 'proposito'
+                | 'portada'
+                | 'galeria'
+                | 'enlaces'
+                | 'cifras'
+                | 'propuestas'
+                | 'contenidos'
+                | 'catalogo'
+                | 'destacados'
+                | 'promociones'
+                | 'local'
+                | 'sabrinaHero'
+                | 'sabrinaPilares'
+                | 'sabrinaExperiencias'
+                | 'sabrinaPack'
+                | 'sabrinaReels'
+                | 'pasarelaDeProductos'
+                | 'productoEstrella'
+              )
+            | null;
+        };
+        destacado?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'enlaces';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cifras".
+ */
+export interface Cifras {
+  variante: 'franja' | 'destacada';
+  visible?: boolean | null;
+  titulo?: string | null;
+  /**
+   * Hasta 5 cifras, en el orden en que se ven.
+   */
+  cifras?:
+    | {
+        /**
+         * Como lo decís vos. Ej: 12,8 mil
+         */
+        valor: string;
+        etiqueta: string;
+        icono?:
+          | (
+              | 'arrow-right'
+              | 'briefcase'
+              | 'calendar-blank'
+              | 'calendar-check'
+              | 'camera'
+              | 'chalkboard-simple'
+              | 'chart-line-up'
+              | 'chat-circle-text'
+              | 'check-circle'
+              | 'coffee'
+              | 'confetti'
+              | 'envelope-simple'
+              | 'eye'
+              | 'facebook-logo'
+              | 'flower'
+              | 'flower-lotus'
+              | 'gift'
+              | 'globe'
+              | 'hand-heart'
+              | 'handshake'
+              | 'heart'
+              | 'heart-straight'
+              | 'house'
+              | 'image'
+              | 'instagram-logo'
+              | 'lightbulb'
+              | 'link'
+              | 'linkedin-logo'
+              | 'map-pin'
+              | 'megaphone'
+              | 'microphone'
+              | 'music-notes'
+              | 'palette'
+              | 'phone'
+              | 'pinterest-logo'
+              | 'play'
+              | 'presentation-chart'
+              | 'quotes'
+              | 'rocket'
+              | 'shopping-bag'
+              | 'smiley'
+              | 'sparkle'
+              | 'spotify-logo'
+              | 'star'
+              | 'storefront'
+              | 'sun'
+              | 'target'
+              | 'tiktok-logo'
+              | 'users'
+              | 'users-three'
+              | 'video-camera'
+              | 'whatsapp-logo'
+              | 'x-logo'
+              | 'youtube-logo'
+            )
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Por ejemplo, de cuándo son los datos.
+   */
+  nota?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'cifras';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "propuestas".
+ */
+export interface Propuestas {
+  variante: 'destacadaYLista' | 'filas';
+  visible?: boolean | null;
+  titulo: string;
+  bajada?: string | null;
+  /**
+   * Hasta 4 propuestas, en el orden en que se ven.
+   */
+  propuestas?:
+    | {
+        nombre: string;
+        descripcion: string;
+        /**
+         * Hasta 6 ítems. Puede quedar vacía.
+         */
+        incluye?:
+          | {
+              texto: string;
+              id?: string | null;
+            }[]
+          | null;
+        precio?: {
+          /**
+           * Sin centavos. Si lo dejás vacío, el sitio dice que es a consultar.
+           */
+          monto?: number | null;
+          desde?: boolean | null;
+          /**
+           * Opcional. Sin centavos. Tiene que ser menor que el precio.
+           */
+          promocional?: number | null;
+          /**
+           * Se ve hasta el final de ese día. Sin fecha, la promoción vale hasta que la quites.
+           */
+          promocionHasta?: string | null;
+        };
+        destacada?: boolean | null;
+        boton?: {
+          texto?: string | null;
+          accion?: {
+            tipo?: ('whatsapp' | 'enlace' | 'seccion') | null;
+            /**
+             * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+             */
+            mensaje?: string | null;
+            /**
+             * Empieza con https://
+             */
+            url?: string | null;
+            /**
+             * La sección tiene que estar visible en el sitio.
+             */
+            destino?:
+              | (
+                  | 'faq'
+                  | 'testimonios'
+                  | 'sobreMi'
+                  | 'contacto'
+                  | 'marcas'
+                  | 'comoTrabajo'
+                  | 'proposito'
+                  | 'portada'
+                  | 'galeria'
+                  | 'enlaces'
+                  | 'cifras'
+                  | 'propuestas'
+                  | 'contenidos'
+                  | 'catalogo'
+                  | 'destacados'
+                  | 'promociones'
+                  | 'local'
+                  | 'sabrinaHero'
+                  | 'sabrinaPilares'
+                  | 'sabrinaExperiencias'
+                  | 'sabrinaPack'
+                  | 'sabrinaReels'
+                  | 'pasarelaDeProductos'
+                  | 'productoEstrella'
+                )
+              | null;
+          };
+        };
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'propuestas';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contenidos".
+ */
+export interface Contenidos {
+  variante: 'tira' | 'cuadricula';
+  visible?: boolean | null;
+  titulo: string;
+  bajada?: string | null;
+  /**
+   * Hasta 8 publicaciones, en el orden en que se ven.
+   */
+  piezas?:
+    | {
+        /**
+         * Una foto vertical de la publicación. Formatos: JPG, PNG, WebP o AVIF.
+         */
+        portada: number | Medio;
+        titulo: string;
+        red: 'instagram' | 'tiktok' | 'youtube' | 'otra';
+        accion: {
+          tipo: 'enlace';
+          /**
+           * Empieza con https://
+           */
+          url?: string | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'contenidos';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "catalogo".
+ */
+export interface Catalogo {
+  variante: 'grilla' | 'lista';
+  visible?: boolean | null;
+  titulo: string;
+  bajada?: string | null;
+  /**
+   * Los filtros de género y de familia se ven con 9 productos o más.
+   */
+  mostrarFiltros?: boolean | null;
+  accion: {
+    tipo: 'whatsapp' | 'enlace' | 'seccion';
+    /**
+     * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+     */
+    mensaje?: string | null;
+    /**
+     * Empieza con https://
+     */
+    url?: string | null;
+    /**
+     * La sección tiene que estar visible en el sitio.
+     */
+    destino?:
+      | (
+          | 'faq'
+          | 'testimonios'
+          | 'sobreMi'
+          | 'contacto'
+          | 'marcas'
+          | 'comoTrabajo'
+          | 'proposito'
+          | 'portada'
+          | 'galeria'
+          | 'enlaces'
+          | 'cifras'
+          | 'propuestas'
+          | 'contenidos'
+          | 'catalogo'
+          | 'destacados'
+          | 'promociones'
+          | 'local'
+          | 'sabrinaHero'
+          | 'sabrinaPilares'
+          | 'sabrinaExperiencias'
+          | 'sabrinaPack'
+          | 'sabrinaReels'
+          | 'pasarelaDeProductos'
+          | 'productoEstrella'
+        )
+      | null;
+  };
+  /**
+   * El mensaje que abre el chat de cada producto. {producto} y {presentacion} se cambian por el nombre y la presentación.
+   */
+  mensajeDeConsulta: string;
+  /**
+   * Lo que dicen los botones y los rótulos de la sección.
+   */
+  textos: {
+    todos: string;
+    verMas: string;
+    sinResultados: string;
+    consultar: string;
+    salida: string;
+    corazon: string;
+    fondo: string;
+    cerrar: string;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'catalogo';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "destacados".
+ */
+export interface Destacados {
+  variante: 'protagonista' | 'tira';
+  visible?: boolean | null;
+  titulo: string;
+  bajada?: string | null;
+  /**
+   * Hasta 4, en el orden en que se ven. Uno desactivado deja de mostrarse.
+   */
+  productos?: (number | Producto)[] | null;
+  accion: {
+    tipo: 'whatsapp' | 'enlace' | 'seccion';
+    /**
+     * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+     */
+    mensaje?: string | null;
+    /**
+     * Empieza con https://
+     */
+    url?: string | null;
+    /**
+     * La sección tiene que estar visible en el sitio.
+     */
+    destino?:
+      | (
+          | 'faq'
+          | 'testimonios'
+          | 'sobreMi'
+          | 'contacto'
+          | 'marcas'
+          | 'comoTrabajo'
+          | 'proposito'
+          | 'portada'
+          | 'galeria'
+          | 'enlaces'
+          | 'cifras'
+          | 'propuestas'
+          | 'contenidos'
+          | 'catalogo'
+          | 'destacados'
+          | 'promociones'
+          | 'local'
+          | 'sabrinaHero'
+          | 'sabrinaPilares'
+          | 'sabrinaExperiencias'
+          | 'sabrinaPack'
+          | 'sabrinaReels'
+          | 'pasarelaDeProductos'
+          | 'productoEstrella'
+        )
+      | null;
+  };
+  /**
+   * El mensaje que abre el chat de cada producto. {producto} y {presentacion} se cambian por el nombre y la presentación.
+   */
+  mensajeDeConsulta: string;
+  /**
+   * Lo que dicen los botones y los rótulos de la sección.
+   */
+  textos: {
+    consultar: string;
+    salida: string;
+    corazon: string;
+    fondo: string;
+    cerrar: string;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'destacados';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "productos".
+ */
+export interface Producto {
+  id: number;
+  _order?: string | null;
+  nombre: string;
+  /**
+   * La marca del perfume.
+   */
+  casa: string;
+  descripcion?: string | null;
+  genero: 'femenino' | 'masculino' | 'unisex';
+  familia:
+    | 'floral'
+    | 'frutal'
+    | 'citrica'
+    | 'amaderada'
+    | 'oriental'
+    | 'gourmand'
+    | 'aromatica'
+    | 'acuatica'
+    | 'chipre';
+  notas?: {
+    salida?: string | null;
+    corazon?: string | null;
+    fondo?: string | null;
+  };
+  presentaciones: {
+    /**
+     * Por ejemplo, «100 ml» o «Decant 10 ml».
+     */
+    etiqueta: string;
+    precio?: {
+      /**
+       * Sin centavos. Si lo dejás vacío, el sitio dice que es a consultar.
+       */
+      monto?: number | null;
+      desde?: boolean | null;
+      /**
+       * Opcional. Sin centavos. Tiene que ser menor que el precio.
+       */
+      promocional?: number | null;
+      /**
+       * Se ve hasta el final de ese día. Sin fecha, la promoción vale hasta que la quites.
+       */
+      promocionHasta?: string | null;
+    };
+    id?: string | null;
+  }[];
+  /**
+   * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen?: (number | null) | Medio;
+  /**
+   * Desmarcalo para sacarlo del sitio sin borrarlo.
+   */
+  activo?: boolean | null;
+  deEjemplo?: boolean | null;
+  /**
+   * Cliente al que pertenece este producto.
+   */
+  clienta?: (number | null) | Clienta;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promociones".
+ */
+export interface Promociones {
+  variante: 'precios' | 'vitrina';
+  visible?: boolean | null;
+  titulo: string;
+  bajada?: string | null;
+  accion: {
+    tipo: 'whatsapp' | 'enlace' | 'seccion';
+    /**
+     * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+     */
+    mensaje?: string | null;
+    /**
+     * Empieza con https://
+     */
+    url?: string | null;
+    /**
+     * La sección tiene que estar visible en el sitio.
+     */
+    destino?:
+      | (
+          | 'faq'
+          | 'testimonios'
+          | 'sobreMi'
+          | 'contacto'
+          | 'marcas'
+          | 'comoTrabajo'
+          | 'proposito'
+          | 'portada'
+          | 'galeria'
+          | 'enlaces'
+          | 'cifras'
+          | 'propuestas'
+          | 'contenidos'
+          | 'catalogo'
+          | 'destacados'
+          | 'promociones'
+          | 'local'
+          | 'sabrinaHero'
+          | 'sabrinaPilares'
+          | 'sabrinaExperiencias'
+          | 'sabrinaPack'
+          | 'sabrinaReels'
+          | 'pasarelaDeProductos'
+          | 'productoEstrella'
+        )
+      | null;
+  };
+  /**
+   * El mensaje que abre el chat de cada producto. {producto} y {presentacion} se cambian por el nombre y la presentación.
+   */
+  mensajeDeConsulta: string;
+  /**
+   * Lo que dicen los botones y los rótulos de la sección.
+   */
+  textos: {
+    consultar: string;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'promociones';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "local".
+ */
+export interface Local {
+  variante: 'fotoYDatos' | 'datos';
+  visible?: boolean | null;
+  titulo: string;
+  direccion: string;
+  /**
+   * Por ejemplo, «frente a la plaza San Martín». Puede quedar vacía.
+   */
+  referencia?: string | null;
+  /**
+   * Hasta 7 filas, en el orden en que se ven.
+   */
+  horarios?:
+    | {
+        dias: string;
+        horas: string;
+        id?: string | null;
+      }[]
+    | null;
+  boton: {
+    texto: string;
+    accion: {
+      tipo: 'whatsapp' | 'enlace' | 'seccion';
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+      /**
+       * Empieza con https://
+       */
+      url?: string | null;
+      /**
+       * La sección tiene que estar visible en el sitio.
+       */
+      destino?:
+        | (
+            | 'faq'
+            | 'testimonios'
+            | 'sobreMi'
+            | 'contacto'
+            | 'marcas'
+            | 'comoTrabajo'
+            | 'proposito'
+            | 'portada'
+            | 'galeria'
+            | 'enlaces'
+            | 'cifras'
+            | 'propuestas'
+            | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
+            | 'sabrinaHero'
+            | 'sabrinaPilares'
+            | 'sabrinaExperiencias'
+            | 'sabrinaPack'
+            | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
+          )
+        | null;
+    };
+  };
+  /**
+   * Se ve en el diseño «Foto y datos». Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen?: (number | null) | Medio;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'local';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -407,11 +1260,23 @@ export interface SabrinaHero {
             | 'marcas'
             | 'comoTrabajo'
             | 'proposito'
+            | 'portada'
+            | 'galeria'
+            | 'enlaces'
+            | 'cifras'
+            | 'propuestas'
+            | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
             | 'sabrinaHero'
             | 'sabrinaPilares'
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
           )
         | null;
     };
@@ -440,11 +1305,23 @@ export interface SabrinaHero {
             | 'marcas'
             | 'comoTrabajo'
             | 'proposito'
+            | 'portada'
+            | 'galeria'
+            | 'enlaces'
+            | 'cifras'
+            | 'propuestas'
+            | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
             | 'sabrinaHero'
             | 'sabrinaPilares'
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
           )
         | null;
     };
@@ -480,14 +1357,17 @@ export interface SabrinaPilares {
         icono:
           | 'arrow-right'
           | 'briefcase'
+          | 'calendar-blank'
           | 'calendar-check'
           | 'camera'
           | 'chalkboard-simple'
+          | 'chart-line-up'
           | 'chat-circle-text'
           | 'check-circle'
           | 'coffee'
           | 'confetti'
           | 'envelope-simple'
+          | 'eye'
           | 'facebook-logo'
           | 'flower'
           | 'flower-lotus'
@@ -510,9 +1390,11 @@ export interface SabrinaPilares {
           | 'palette'
           | 'phone'
           | 'pinterest-logo'
+          | 'play'
           | 'presentation-chart'
           | 'quotes'
           | 'rocket'
+          | 'shopping-bag'
           | 'smiley'
           | 'sparkle'
           | 'spotify-logo'
@@ -564,14 +1446,17 @@ export interface SabrinaExperiencias {
         icono:
           | 'arrow-right'
           | 'briefcase'
+          | 'calendar-blank'
           | 'calendar-check'
           | 'camera'
           | 'chalkboard-simple'
+          | 'chart-line-up'
           | 'chat-circle-text'
           | 'check-circle'
           | 'coffee'
           | 'confetti'
           | 'envelope-simple'
+          | 'eye'
           | 'facebook-logo'
           | 'flower'
           | 'flower-lotus'
@@ -594,9 +1479,11 @@ export interface SabrinaExperiencias {
           | 'palette'
           | 'phone'
           | 'pinterest-logo'
+          | 'play'
           | 'presentation-chart'
           | 'quotes'
           | 'rocket'
+          | 'shopping-bag'
           | 'smiley'
           | 'sparkle'
           | 'spotify-logo'
@@ -667,11 +1554,23 @@ export interface SabrinaPack {
             | 'marcas'
             | 'comoTrabajo'
             | 'proposito'
+            | 'portada'
+            | 'galeria'
+            | 'enlaces'
+            | 'cifras'
+            | 'propuestas'
+            | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
             | 'sabrinaHero'
             | 'sabrinaPilares'
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
           )
         | null;
     };
@@ -748,6 +1647,157 @@ export interface Video {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pasarelaDeProductos".
+ */
+export interface PasarelaDeProductos {
+  variante: 'escenario';
+  visible?: boolean | null;
+  titulo?: string | null;
+  /**
+   * De 2 a 6, en el orden en que se ven. Las arma Axs: cada una es un producto con su material.
+   */
+  diapositivas?:
+    | {
+        producto: number | Producto;
+        /**
+         * La clave del material de lujo de este producto. La elige Axs.
+         */
+        material: string;
+        id?: string | null;
+      }[]
+    | null;
+  accion: {
+    tipo: 'whatsapp' | 'enlace' | 'seccion';
+    /**
+     * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+     */
+    mensaje?: string | null;
+    /**
+     * Empieza con https://
+     */
+    url?: string | null;
+    /**
+     * La sección tiene que estar visible en el sitio.
+     */
+    destino?:
+      | (
+          | 'faq'
+          | 'testimonios'
+          | 'sobreMi'
+          | 'contacto'
+          | 'marcas'
+          | 'comoTrabajo'
+          | 'proposito'
+          | 'portada'
+          | 'galeria'
+          | 'enlaces'
+          | 'cifras'
+          | 'propuestas'
+          | 'contenidos'
+          | 'catalogo'
+          | 'destacados'
+          | 'promociones'
+          | 'local'
+          | 'sabrinaHero'
+          | 'sabrinaPilares'
+          | 'sabrinaExperiencias'
+          | 'sabrinaPack'
+          | 'sabrinaReels'
+          | 'pasarelaDeProductos'
+          | 'productoEstrella'
+        )
+      | null;
+  };
+  /**
+   * El mensaje que abre el chat de cada producto. {producto} y {presentacion} se cambian por el nombre y la presentación.
+   */
+  mensajeDeConsulta: string;
+  /**
+   * Lo que dicen los botones y los rótulos de la sección.
+   */
+  textos: {
+    consultar: string;
+    anterior: string;
+    siguiente: string;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'pasarelaDeProductos';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "productoEstrella".
+ */
+export interface ProductoEstrella {
+  variante: 'secuencia';
+  visible?: boolean | null;
+  titulo: string;
+  producto: number | Producto;
+  /**
+   * La clave del material de lujo de este producto. La elige Axs.
+   */
+  material: string;
+  /**
+   * De 2 a 4. Pasan al costado de la secuencia mientras se baja.
+   */
+  momentos?:
+    | {
+        titulo: string;
+        texto: string;
+        id?: string | null;
+      }[]
+    | null;
+  boton: {
+    texto: string;
+    accion: {
+      tipo: 'whatsapp' | 'enlace' | 'seccion';
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+      /**
+       * Empieza con https://
+       */
+      url?: string | null;
+      /**
+       * La sección tiene que estar visible en el sitio.
+       */
+      destino?:
+        | (
+            | 'faq'
+            | 'testimonios'
+            | 'sobreMi'
+            | 'contacto'
+            | 'marcas'
+            | 'comoTrabajo'
+            | 'proposito'
+            | 'portada'
+            | 'galeria'
+            | 'enlaces'
+            | 'cifras'
+            | 'propuestas'
+            | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
+            | 'sabrinaHero'
+            | 'sabrinaPilares'
+            | 'sabrinaExperiencias'
+            | 'sabrinaPack'
+            | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
+          )
+        | null;
+    };
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'productoEstrella';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "usuarios".
  */
 export interface Usuario {
@@ -821,6 +1871,8 @@ export interface Perfil {
         | 'sitio.ver'
         | 'sitio.editar'
         | 'sitio.publicar'
+        | 'productos.ver'
+        | 'productos.editar'
         | 'registro.ver'
         | 'parametros.ver'
         | 'parametros.editar'
@@ -894,7 +1946,7 @@ export interface Sitio {
   /**
    * Qué secciones, diseños y colores puede usar este sitio. Lo fija Axs.
    */
-  molde: 'sabrina';
+  molde: 'sabrina' | 'marcaPersonal' | 'perfumes' | 'casaBenitez';
   nombre: string;
   secciones?:
     | (
@@ -905,13 +1957,42 @@ export interface Sitio {
         | Marcas
         | ComoTrabajo
         | Proposito
+        | Portada
+        | Galeria
+        | Enlaces
+        | Cifras
+        | Propuestas
+        | Contenidos
+        | Catalogo
+        | Destacados
+        | Promociones
+        | Local
         | SabrinaHero
         | SabrinaPilares
         | SabrinaExperiencias
         | SabrinaPack
         | SabrinaReels
+        | PasarelaDeProductos
+        | ProductoEstrella
       )[]
     | null;
+  /**
+   * Lo que el sitio escribe junto a un precio.
+   */
+  textosDePrecios?: {
+    /**
+     * Va antes de un precio «desde». Ej: Desde
+     */
+    desde: string;
+    /**
+     * Va en lugar de un precio sin monto. Ej: A consultar
+     */
+    aConsultar: string;
+    /**
+     * Va debajo de un precio en promoción. «{fecha}» se cambia por el día en que vence. Ej: Hasta el {fecha}
+     */
+    promocionHasta: string;
+  };
   datosDeContacto: {
     /**
      * Número completo sin + ni espacios. Ej: 5493704000000
@@ -949,15 +2030,31 @@ export interface Sitio {
               | 'marcas'
               | 'comoTrabajo'
               | 'proposito'
+              | 'portada'
+              | 'galeria'
+              | 'enlaces'
+              | 'cifras'
+              | 'propuestas'
+              | 'contenidos'
+              | 'catalogo'
+              | 'destacados'
+              | 'promociones'
+              | 'local'
               | 'sabrinaHero'
               | 'sabrinaPilares'
               | 'sabrinaExperiencias'
               | 'sabrinaPack'
               | 'sabrinaReels'
+              | 'pasarelaDeProductos'
+              | 'productoEstrella'
             )
           | null;
       };
     };
+    /**
+     * Opcional. Sin logo, la cabecera escribe el nombre del sitio. Formatos: JPG, PNG, WebP o AVIF.
+     */
+    logo?: (number | null) | Medio;
   };
   pie: {
     nombre: string;
@@ -971,14 +2068,17 @@ export interface Sitio {
           icono:
             | 'arrow-right'
             | 'briefcase'
+            | 'calendar-blank'
             | 'calendar-check'
             | 'camera'
             | 'chalkboard-simple'
+            | 'chart-line-up'
             | 'chat-circle-text'
             | 'check-circle'
             | 'coffee'
             | 'confetti'
             | 'envelope-simple'
+            | 'eye'
             | 'facebook-logo'
             | 'flower'
             | 'flower-lotus'
@@ -1001,9 +2101,11 @@ export interface Sitio {
             | 'palette'
             | 'phone'
             | 'pinterest-logo'
+            | 'play'
             | 'presentation-chart'
             | 'quotes'
             | 'rocket'
+            | 'shopping-bag'
             | 'smiley'
             | 'sparkle'
             | 'spotify-logo'
@@ -1036,7 +2138,19 @@ export interface Sitio {
       mensaje?: string | null;
     };
   };
-  paleta: 'sabrinaRosa' | 'sabrinaAlternativa';
+  paleta:
+    | 'sabrinaRosa'
+    | 'sabrinaAlternativa'
+    | 'lapacho'
+    | 'banado'
+    | 'laguna'
+    | 'noche'
+    | 'azahar'
+    | 'iris'
+    | 'oud'
+    | 'casaBenitezPiedra'
+    | 'casaBenitezNoche'
+    | 'sabrinaCacao';
   estiloDeAnimacion: 'suave' | 'sin-animacion';
   bandera?: {
     texto?: string | null;
@@ -1062,11 +2176,23 @@ export interface Sitio {
             | 'marcas'
             | 'comoTrabajo'
             | 'proposito'
+            | 'portada'
+            | 'galeria'
+            | 'enlaces'
+            | 'cifras'
+            | 'propuestas'
+            | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
             | 'sabrinaHero'
             | 'sabrinaPilares'
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
           )
         | null;
     };
@@ -1086,6 +2212,10 @@ export interface Sitio {
      * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
      */
     imagen?: (number | null) | Medio;
+  };
+  generacion?: {
+    nombre?: string | null;
+    marca?: string | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -1152,6 +2282,7 @@ export interface ClientasSelect<T extends boolean = true> {
   dominio?: T;
   estaActiva?: T;
   maximoDePersonas?: T;
+  lugaresAdicionales?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1266,6 +2397,13 @@ export interface SitiosSelect<T extends boolean = true> {
   molde?: T;
   nombre?: T;
   secciones?: T | {};
+  textosDePrecios?:
+    | T
+    | {
+        desde?: T;
+        aConsultar?: T;
+        promocionHasta?: T;
+      };
   datosDeContacto?:
     | T
     | {
@@ -1290,6 +2428,7 @@ export interface SitiosSelect<T extends boolean = true> {
                     destino?: T;
                   };
             };
+        logo?: T;
       };
   pie?:
     | T
@@ -1340,9 +2479,54 @@ export interface SitiosSelect<T extends boolean = true> {
         descripcionAlCompartir?: T;
         imagen?: T;
       };
+  generacion?:
+    | T
+    | {
+        nombre?: T;
+        marca?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "productos_select".
+ */
+export interface ProductosSelect<T extends boolean = true> {
+  _order?: T;
+  nombre?: T;
+  casa?: T;
+  descripcion?: T;
+  genero?: T;
+  familia?: T;
+  notas?:
+    | T
+    | {
+        salida?: T;
+        corazon?: T;
+        fondo?: T;
+      };
+  presentaciones?:
+    | T
+    | {
+        etiqueta?: T;
+        precio?:
+          | T
+          | {
+              monto?: T;
+              desde?: T;
+              promocional?: T;
+              promocionHasta?: T;
+            };
+        id?: T;
+      };
+  imagen?: T;
+  activo?: T;
+  deEjemplo?: T;
+  clienta?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1380,6 +2564,20 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 export interface Parametro {
   id: number;
   horasDeClaveProvisoria: number;
+  /**
+   * Cuántos productos puede cargar cada cliente, activos o no. Al llegar, el panel no deja crear otro.
+   */
+  maximoDeProductos: number;
+  lugaresPorMolde: {
+    /**
+     * Cuántas secciones puede mostrar a la vez. Un cliente suma más con sus lugares adicionales.
+     */
+    marcaPersonal: number;
+    /**
+     * Cuántas secciones puede mostrar a la vez. Un cliente suma más con sus lugares adicionales.
+     */
+    perfumes: number;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1389,6 +2587,13 @@ export interface Parametro {
  */
 export interface ParametrosSelect<T extends boolean = true> {
   horasDeClaveProvisoria?: T;
+  maximoDeProductos?: T;
+  lugaresPorMolde?:
+    | T
+    | {
+        marcaPersonal?: T;
+        perfumes?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

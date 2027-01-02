@@ -3,13 +3,16 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   ETIQUETAS_DE_TIPO,
+  ICONOS,
   MENSAJE_ENLACE_INVALIDO,
   SeccionSchema,
+  TIPOS_DE_LUJO,
   TIPOS_DE_SECCION,
   VARIANTES,
 } from "@axs/cms-client";
 import { BLOQUES, SLUGS_DE_BLOQUE } from "@/secciones/bloques";
 import { campoAccion, campoBoton, campoEnlace, campoIcono, campoVariante, validarEnlace } from "@/secciones/bloques/comunes";
+import { ACCESO_DE_AXS, CAMPOS_QUE_ARMA_AXS, ES_MATERIAL_DE_LUJO } from "@/secciones/bloques/lujo/comunes";
 import { MAXIMO_DE_REELS } from "@/secciones/bloques/sabrina/reels";
 
 /**
@@ -70,6 +73,12 @@ function diferencias(campos: Field[], esquema: z.ZodObject, ruta: string, omitir
   return problemas;
 }
 
+/**
+ * Lo que el contrato trae y el bloque no guarda, por tipo: los productos del catálogo y de las promociones los busca y los arma
+ * el endpoint con el cliente del sitio (DP9 del molde de perfumerías).
+ */
+const ARMADOS_POR_EL_ENDPOINT: Partial<Record<string, string[]>> = { catalogo: ["productos"], promociones: ["productos"] };
+
 describe("los bloques de las secciones", () => {
   it("hay uno por tipo del catálogo, en el orden de TIPOS_DE_SECCION, y sus claves son las mismas", () => {
     expect(BLOQUES.map((bloque) => bloque.slug)).toEqual([...TIPOS_DE_SECCION]);
@@ -100,7 +109,57 @@ describe("los bloques de las secciones", () => {
     if (!esquema) throw new Error(`El contrato no tiene un esquema para ${tipo}`);
 
     // `id` y `tipo` los pone el endpoint; `visible` es del bloque: el contrato solo trae las visibles.
-    expect(diferencias(bloqueDe(tipo).fields, esquema, tipo, ["id", "tipo", "visible"])).toEqual([]);
+    expect(diferencias(bloqueDe(tipo).fields, esquema, tipo, ["id", "tipo", "visible", ...(ARMADOS_POR_EL_ENDPOINT[tipo] ?? [])])).toEqual([]);
+  });
+
+  it("el catálogo y las promociones no guardan productos: los arma el endpoint; los destacados guardan solo los elegidos", () => {
+    expect(nombresDe(bloqueDe("catalogo").fields)).not.toContain("productos");
+    expect(nombresDe(bloqueDe("promociones").fields)).not.toContain("productos");
+    expect(campoNombrado(bloqueDe("destacados").fields, "productos")).toMatchObject({
+      type: "relationship",
+      relationTo: "productos",
+      hasMany: true,
+      maxRows: 4,
+      maxDepth: 0,
+    });
+  });
+
+  it.each(TIPOS_DE_LUJO)("%s: solo lo que arma Axs tiene acceso de campo, y es el de Axs (D18)", (tipo) => {
+    const conAcceso: string[] = [];
+    const recorrer = (campos: Field[], prefijo: string) => {
+      for (const campo of campos) {
+        const nombre = "name" in campo && campo.name ? `${prefijo}${campo.name}` : prefijo;
+        if ("access" in campo && campo.access) {
+          conAcceso.push(nombre);
+          expect(campo.access, nombre).toBe(ACCESO_DE_AXS);
+        }
+        if ("fields" in campo && Array.isArray(campo.fields)) recorrer(campo.fields, `${nombre}.`);
+      }
+    };
+    recorrer(bloqueDe(tipo).fields, "");
+
+    expect(conAcceso).toEqual([...CAMPOS_QUE_ARMA_AXS[tipo]]);
+  });
+
+  it("la pasarela: de 2 a 6 diapositivas, cada una con un producto (solo su id) y la clave de su material", () => {
+    const diapositivas = campoNombrado(bloqueDe("pasarelaDeProductos").fields, "diapositivas");
+    if (diapositivas.type !== "array") throw new Error("diapositivas no es una lista");
+
+    expect(diapositivas.maxRows).toBe(6);
+    expect(campoNombrado(diapositivas.fields, "producto")).toMatchObject({ type: "relationship", relationTo: "productos", maxDepth: 0, required: true });
+    expect(campoNombrado(diapositivas.fields, "material")).toMatchObject({ type: "text", required: true, custom: { [ES_MATERIAL_DE_LUJO]: true } });
+    // Los `aria-label` de los controles vienen de la sección (D50).
+    const textos = campoNombrado(bloqueDe("pasarelaDeProductos").fields, "textos");
+    expect(textos.type === "group" && nombresDe(textos.fields)).toEqual(["consultar", "anterior", "siguiente"]);
+  });
+
+  it("el producto estrella: un producto (solo su id), su material y de 2 a 4 momentos", () => {
+    const campos = bloqueDe("productoEstrella").fields;
+    const momentos = campoNombrado(campos, "momentos");
+
+    expect(campoNombrado(campos, "producto")).toMatchObject({ type: "relationship", relationTo: "productos", maxDepth: 0, required: true });
+    expect(campoNombrado(campos, "material")).toMatchObject({ type: "text", required: true, custom: { [ES_MATERIAL_DE_LUJO]: true } });
+    expect(momentos.type === "array" && momentos.maxRows).toBe(4);
   });
 
   it("los reels tienen el máximo de ocho", () => {
@@ -172,7 +231,7 @@ describe("los campos que comparten los bloques", () => {
     const campo = campoIcono();
 
     expect(campo.name).toBe("icono");
-    expect(campo.options).toHaveLength(49);
+    expect(campo.options).toHaveLength(ICONOS.length);
     expect(campo.required).toBe(true);
   });
 
