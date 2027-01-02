@@ -508,6 +508,15 @@ describe("aislamiento entre clientas", () => {
         expect(doc).not.toHaveProperty("clienta");
       }
     });
+
+    it("por HTTP, filtrar los medios por clienta se rechaza con 400 y no devuelve ninguno", async () => {
+      // El medio de A existe: si el filtro por clienta se aplicara sin sesión, lo devolvería.
+      const respuesta = await pedir("GET", `/api/medios?where[clienta][equals]=${clientaA.id}`);
+
+      expect(respuesta.status).toBe(400);
+      const cuerpo = (await respuesta.json()) as { docs?: unknown[] };
+      expect(cuerpo.docs ?? []).toHaveLength(0);
+    });
   });
 
   describe("sin sesión, por HTTP, no se puede modificar nada", () => {
@@ -659,6 +668,19 @@ describe("aislamiento del contenido del sitio", () => {
     );
   });
 
+  it("sin sesión no se puede editar el contenido por la API local con acceso activo", async () => {
+    const antes = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
+    await expect(
+      payload.updateGlobal({
+        slug: "sitio-sabrina",
+        data: { config: { nombre: "Nombre pisado sin sesión por la API local" } },
+        ...como(),
+      }),
+    ).rejects.toBeInstanceOf(Forbidden);
+    const despues = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
+    expect(despues.config.nombre).toBe(antes.config.nombre);
+  });
+
   it("sin sesión, POST /api/globals/sitio-sabrina se rechaza con 403 y el contenido queda igual", async () => {
     const antes = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
     expect(antes.config.nombre).toBeTruthy();
@@ -741,5 +763,58 @@ describe("aislamiento del contenido del sitio", () => {
       overrideAccess: true,
     });
     expect(guardado.sobreMi.imagen).toBe(propio.id);
+  });
+
+  // Quien puede leer todos los medios no tiene el límite del acceso de lectura: acá la única
+  // defensa es el filtro de imágenes del campo. Se prueba aparte porque con la editora el acceso
+  // de lectura de medios rechaza la foto por sí solo y las dos defensas se tapan entre sí.
+  it("la administradora de Axs tampoco puede poner en una sección una foto de otra clienta", async () => {
+    const antes = await payload.findGlobal({
+      slug: "sitio-sabrina",
+      depth: 0,
+      overrideAccess: true,
+    });
+    await expect(
+      payload.updateGlobal({
+        slug: "sitio-sabrina",
+        data: { sobreMi: { imagen: medioDeOtra.id } },
+        ...como(administradora),
+      }),
+    ).rejects.toMatchObject({
+      name: "ValidationError",
+      data: { errors: [expect.objectContaining({ path: "sobreMi.imagen" })] },
+    });
+    const despues = await payload.findGlobal({
+      slug: "sitio-sabrina",
+      depth: 0,
+      overrideAccess: true,
+    });
+    expect(despues.sobreMi.imagen).toBe(antes.sobreMi.imagen);
+  });
+
+  it("la administradora de Axs sí puede poner en una sección una foto de la clienta del sitio", async () => {
+    const original = await payload.findGlobal({
+      slug: "sitio-sabrina",
+      depth: 0,
+      overrideAccess: true,
+    });
+    const propio = await subirMedio(sabrina, "Foto de Sabrina para el control de la administradora");
+    await payload.updateGlobal({
+      slug: "sitio-sabrina",
+      data: { sobreMi: { imagen: propio.id } },
+      ...como(administradora),
+    });
+    const guardado = await payload.findGlobal({
+      slug: "sitio-sabrina",
+      depth: 0,
+      overrideAccess: true,
+    });
+    expect(guardado.sobreMi.imagen).toBe(propio.id);
+    // Deja el sitio como estaba para no depender de qué foto lo cierra.
+    await payload.updateGlobal({
+      slug: "sitio-sabrina",
+      data: { sobreMi: { imagen: original.sobreMi.imagen } },
+      ...como(administradora),
+    });
   });
 });

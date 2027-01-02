@@ -19,7 +19,9 @@ async function main(): Promise<void> {
   process.exit(0);
 }
 
-main().catch((err: unknown) => {
+// `payload run` termina el proceso apenas se resuelve la importación de este módulo: sin `await`
+// el seed no llegaría a correr y el comando saldría con 0 sin hacer nada.
+await main().catch((err: unknown) => {
   console.error("Error en el seed:", err);
   process.exit(1);
 });

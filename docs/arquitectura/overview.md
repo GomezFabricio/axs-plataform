@@ -76,13 +76,13 @@ Colecciones previstas en `docs/esquema.sql`, a implementar en Fase 2:
 
 ## Tests y CI
 
-La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son 97 tests en 7 archivos y tardan unos 6 segundos. Detalle y razones en ADR-004.
+La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son 101 tests en 7 archivos y tardan unos 7 segundos. Detalle y razones en ADR-004.
 
 - **Contra un Postgres real.** Al empezar la corrida se crea una base plantilla y se le corren las migraciones reales; cada archivo de test clona su propia base y tiene su propia carpeta de medios. Nunca se toca la base de desarrollo ni `apps/cms/media`.
 - **Dos capas.** La API local de Payload con el control de acceso encendido, y los handlers reales de las rutas llamados sin levantar servidor, para lo que solo vive en HTTP (tope de tamano, formatos, alta de usuarios).
 - **Que cubre.** Aislamiento entre clientas, escrituras sin sesion, medios, alta de usuarios e inicio de sesion, el endpoint publico comparado contra el contenido de referencia, la carga inicial y las migraciones sobre una base vacia.
-- **Que no cubre.** La migracion de una base que ya tiene contenido, el panel en el navegador y el frontend de los sitios.
-- **CI.** `.github/workflows/ci.yml` corre typecheck, lint, tests y build del CMS en cada pull request y en cada push a `develop` y `main`. La auditoria de dependencias corre en un job aparte que por ahora informa sin bloquear.
+- **Que no cubre.** La migracion de una base que ya tiene contenido, el panel en el navegador y el frontend de los sitios. El panel se probo a mano en un navegador el 2026-12-13 (`docs/auditoria/cambios/2026-11-chore-actualizar-dependencias/`).
+- **CI.** `.github/workflows/ci.yml` corre typecheck, lint, tests y build del CMS en cada pull request y en cada push a `develop` y `main`. La auditoria de dependencias corre en un job aparte que tambien bloquea; los avisos aceptados se declaran uno por uno en el `package.json` de la raiz.
 
 ## Restricciones del sistema
 
@@ -92,7 +92,9 @@ La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son
 - **Sin colecciones genericas en runtime:** el panel usa colecciones tipadas, no JSON crudo. Ver ADR-002.
 - **Test primero.** Desde 2026-11-25 todo cambio del CMS se hace con test primero. Los tests describen comportamiento y no nombran roles: los nombres de rol aparecen solo en `apps/cms/tests/soporte/fabricas.ts`.
 - **Formatos de imagen.** La lista de formatos permitidos de `Medios` es la unica barrera contra archivos no validos (SVG, archivos disfrazados). No se quita ni se amplia sin revisar ese punto.
-- **Dependencias.** Versiones exactas y con al menos dos semanas de publicadas.
+- **Dependencias.** Versiones exactas y con al menos dos semanas de publicadas. La auditoria se revisa cada dos semanas.
+- **Operaciones internas.** Desde Payload 3.90, guardar el contenido de un sitio por la API interna valida los filtros de sus campos con el control de acceso encendido. Toda operacion interna que guarde contenido tiene que indicar quien opera (hoy, la carga inicial). El alta automatica de sitios va a necesitar lo mismo.
+- **El panel carga codigo externo.** El editor de JSON del panel se descarga de jsDelivr al abrirse. Importa para la politica de contenido al publicar.
 
 ## Estado actual y roadmap
 
@@ -115,7 +117,7 @@ La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son
 | 7 | Sitio de Axs | Pendiente | Vidriera con planes y embudo. |
 | 8 | Publicacion | Pendiente | Deploy de produccion, subdominios por sitio, dominios propios. Continua `docs/auditoria/cambios/2026-11-chore-deploy-docker/`. |
 
-Antes del proyecto 2 va un cambio corto, `chore: actualizar dependencias`: la auditoria reporta 140 vulnerabilidades previas, 9 criticas, en `next` y `payload`. Al cerrarlo, el job de auditoria del CI pasa a bloquear.
+Entre el proyecto 1 y el 2 se hizo la actualizacion de dependencias (cerrada el 2026-12-13, pendiente de subir): Payload 3.93.0 y Next 16.4.6, auditoria limpia y bloqueando, la carga inicial arreglada y el panel con su hoja de estilos. Expediente: `docs/auditoria/cambios/2026-11-chore-actualizar-dependencias/`.
 
 Regla transversal: las decisiones de negocio (precios, plazos, limites) son parametros editables desde el panel de Axs; cada proyecto declara los suyos.
 

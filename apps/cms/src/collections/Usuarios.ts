@@ -7,20 +7,25 @@ import { accesoPorTenant } from "../access/porTenant";
  * Roles: super_admin (acceso total) | tenant_editor (solo su clienta).
  *
  * Modelo de permisos (ver D6 en decisiones.md para la tabla completa):
- * - create colección: solo super_admin (enforced via beforeChange hook — ver nota abajo).
+ * - create colección: solo super_admin (dos defensas redundantes: access.create y el hook
+ *   beforeChange — ver nota abajo).
  * - read/update colección: accesoPorTenant (super_admin todo; editor solo su doc).
  * - delete colección: solo super_admin.
  * - field rol: create y update solo super_admin; default tenant_editor protege el camino feliz.
  * - field clienta: create y update solo super_admin; bloquea IDOR de reasignación.
  *
- * NOTA sobre auth collections y hooks en Payload 3.x:
- * El endpoint POST /api/usuarios es el handler de registro de auth. En Payload 3.x,
- * este endpoint bypasea tanto access.create a nivel colección como los hooks beforeOperation.
- * La restricción efectiva de create se aplica via hook beforeChange (que SÍ es evaluado
- * por el handler de registro) lanzando APIError(403) si el solicitante no es super_admin.
+ * NOTA sobre el alta de usuarios (comprobado en Payload 3.93.0, con los tests de
+ * tests/integracion/usuarios.test.ts):
+ * El alta por HTTP (POST /api/usuarios) evalúa tanto access.create de la colección como el hook
+ * beforeChange. Son dos defensas redundantes y cualquiera de las dos alcanza para rechazar el
+ * alta de quien no es super_admin:
+ * - Sin el hook, el alta por HTTP sigue rechazada con 403 (la rechaza access.create).
+ * - Con access.create abierto (siempre true), el alta por HTTP sigue rechazada con 403 (la
+ *   rechaza el hook).
+ * Cada defensa tiene su propio test, así que romper una sola no pasa inadvertido.
  * Excepción: registerFirstUser (/api/usuarios/first-register) — Payload lo maneja por
- * separado y bypasea también beforeChange, lo que es el comportamiento correcto para el
- * bootstrap inicial del sistema.
+ * separado y bypasea beforeChange, lo que es el comportamiento correcto para el bootstrap
+ * inicial del sistema (esto no se volvió a comprobar en 3.93.0).
  */
 export const Usuarios: CollectionConfig = {
   slug: "usuarios",
@@ -29,7 +34,8 @@ export const Usuarios: CollectionConfig = {
     useAsTitle: "email",
   },
   access: {
-    // Segunda capa defensiva para la Local API (donde access.create sí se evalúa).
+    // Primera defensa del alta: se evalúa en el alta por HTTP.
+    // Es redundante con el hook beforeChange de abajo (ver la nota de la cabecera).
     create: ({ req: { user } }) => user?.rol === "super_admin",
     read: accesoPorTenant,
     update: accesoPorTenant,
@@ -37,9 +43,8 @@ export const Usuarios: CollectionConfig = {
   },
   hooks: {
     beforeChange: [
-      // Enforce: solo super_admin puede crear usuarios via el endpoint REST de auth.
-      // access.create y beforeOperation no se evalúan en el registro de auth collections;
-      // beforeChange sí es evaluado por ese path.
+      // Segunda defensa del alta: solo super_admin puede crear usuarios, también por el
+      // endpoint REST de auth. Es redundante con access.create (ver la nota de la cabecera).
       ({ operation, req }) => {
         if (operation === "create") {
           if (!req.user || req.user.rol !== "super_admin") {

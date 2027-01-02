@@ -37,13 +37,22 @@ aislamiento entre clientas va aparte y ningún perfil lo saltea.
 - **Next.js (App Router) + TypeScript estricto** en CMS y sitios.
 - **Payload** como CMS headless sobre **PostgreSQL**.
 - **Tailwind + Framer Motion + Lenis** en los sitios. Sin otras libs de animación.
-- **NO usar frame-sequence ni canvas scrubbing.**
+- **Frame-sequence, canvas scrubbing y video por tramos: solo en las secciones de lujo del plan a
+  medida** (`docs/modelo-de-negocio.md`, sección 2.4), que arma Axs. Nunca en los moldes
+  genéricos.
 - **Zod** para validar DTOs en endpoints custom (pagos, mantenimientos).
 
 ## Paquetes
 
 - **pnpm**, nunca npm. `.npmrc` fuerza `save-exact=true`: **versiones pineadas exactas** (sin `^`/`~`).
 - Lockfile commiteado. Revisar cada dependencia nueva antes de sumarla; correr `pnpm audit`.
+- `pnpm audit` se revisa cada dos semanas, no solo cuando cambian las dependencias: un aviso nuevo
+  en un paquete ajeno hace fallar el job `auditoria` en todos los PR (decisión D11 de
+  `docs/auditoria/cambios/2026-11-chore-actualizar-dependencias`).
+- Si el parche de un aviso tiene menos de dos semanas de publicado, el aviso se declara en
+  `pnpm.auditConfig.ignoreGhsas` de forma temporal, con una entrada fechada en el expediente que
+  diga desde qué día se instala. Ese día se instala y se saca de la lista. `minimumReleaseAge`
+  no se baja ni se quita (decisión D17 del mismo expediente).
 
 ## Nomenclatura (resumen de `docs/convenciones.md`)
 
@@ -116,10 +125,11 @@ documentos `odd/tasks/` de gentle-ai): en este repo no se crean.
 
 - `main` = producción, `develop` = staging, ramas cortas `feat/`, `fix/`, `chore/` desde develop.
 - Conventional commits. PRs con CI (`.github/workflows/ci.yml`): typecheck, lint, tests y build del
-  CMS van en el job `verificacion`, que es el que hay que marcar como requerido en la protección
-  de ramas; `pnpm audit` corre en un job aparte que por ahora solo informa (hay
-  vulnerabilidades previas en `next` y `payload`, D13 del expediente de tests). El build del sitio
-  de Sabrina no está en el CI (D8). Sin push directo a main/develop.
+  CMS van en el job `verificacion`; `pnpm audit` corre en un job aparte (`auditoria`) que también
+  falla ante un aviso nuevo, con los avisos aceptados declarados en `pnpm.auditConfig.ignoreGhsas`
+  del `package.json` de la raíz. Un job que falla solo impide fusionar si está marcado como
+  requerido en la protección de ramas: hay que marcar los dos (`verificacion` y `auditoria`). El
+  build del sitio de Sabrina no está en el CI (D8). Sin push directo a main/develop.
 - No hay rama por clienta.
 
 ## Autoría

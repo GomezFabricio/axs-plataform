@@ -2,6 +2,34 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Payload } from "payload";
 import { sitioSabrina } from "@axs/cms-client/fixtures";
+import type { Usuario } from "../payload-types";
+
+/**
+ * Quién opera la carga inicial al guardar el global sitio-sabrina: un actor de sistema con rol
+ * super_admin, que no existe en la colección usuarios.
+ *
+ * Por qué existe: desde Payload 3.90.0, una actualización de global por la Local API valida el
+ * `filterOptions` de los campos imagen con el control de acceso aplicado, porque la operación de
+ * globals no le pasa `overrideAccess` a la validación (la de colecciones sí). Ese filtro consulta
+ * `medios.clienta`, cuyo acceso de lectura rechaza una consulta sin usuario, así que sin actor
+ * cada imagen válida se rechazaba. Visto en 3.93.0 y todavía presente en 3.94.2: al actualizar
+ * Payload, comprobar si la operación de globals ya pasa `overrideAccess` y, si es así, quitarlo.
+ *
+ * Solo lleva los campos que leen las reglas de acceso; el resto del tipo `Usuario` (email,
+ * fechas) no tiene sentido para un actor de sistema.
+ *
+ * Alcance: su `id: 0` no existe en la tabla `usuarios`. El bloqueo de documentos de Payload ya
+ * está activo por defecto y la carga corre con él sin problema, porque comprobar el estado del
+ * bloqueo solo lee y borra bloqueos. El riesgo aparece únicamente si algún día se suma una función
+ * que escriba el id del usuario que actúa en una columna con clave foránea (por ejemplo, versiones
+ * con autor): ahí el actor tendría que pasar a ser un usuario real. En esa llamada `overrideAccess`
+ * conserva su valor por defecto; el actor solo alimenta la validación del filtro de imágenes.
+ */
+const ACTOR_SISTEMA_CARGA_INICIAL: Pick<Usuario, "id" | "rol" | "collection"> = {
+  id: 0,
+  rol: "super_admin",
+  collection: "usuarios",
+};
 
 /**
  * Seed del tenant Sabrina: crea la clienta, sube las imágenes de referencia como medios
@@ -84,6 +112,7 @@ export async function seedSabrina(payload: Payload): Promise<void> {
   // Payload globals son singletons; updateGlobal es idempotente.
   await payload.updateGlobal({
     slug: "sitio-sabrina",
+    user: ACTOR_SISTEMA_CARGA_INICIAL,
     data: {
       config: {
         nombre: sitioSabrina.config.nombre,

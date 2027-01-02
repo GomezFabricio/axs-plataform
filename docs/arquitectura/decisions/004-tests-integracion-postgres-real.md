@@ -31,7 +31,7 @@ En este CMS las reglas que importan no son funciones sueltas: son lo que Payload
 - La suite necesita un Postgres disponible, en local y en CI. En local es el de `apps/cms/docker-compose.yml`; en CI, un servicio del job.
 - Hay dos cambios en el codigo del CMS hechos solo para poder testear, sin efecto en desarrollo ni en produccion: `push` apagado en test y la carpeta de medios configurable con `MEDIA_DIR`.
 - Cambiar los roles por permisos toca las fabricas, no los tests. Eso es lo que permite usar la suite para comprobar que el cambio no rompio nada.
-- Cerrar Payload en los tests exige cortar las conexiones a mano, por un comportamiento de Payload 3.85.1. Hay que revisarlo al actualizar Payload.
+- Cerrar Payload en los tests exige cortar las conexiones a mano, por un comportamiento de Payload 3.85.1. Hay que revisarlo al actualizar Payload. Revisado el 2026-12-13 con Payload 3.93.0: sigue haciendo falta.
 - La suite no prueba la migracion de una base con contenido ya cargado. El proyecto de la biblioteca de secciones tiene que cubrirlo antes de migrar.
 
 ## Referencias
