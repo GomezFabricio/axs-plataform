@@ -207,6 +207,8 @@ export function primeraMarcaDesconocida(texto: string, permitidas: readonly stri
 export function listaDeMarcas(permitidas: readonly string[]): string {
   const nombradas = permitidas.map((permitida) => `{${permitida}}`);
   const ultima = nombradas.pop();
+  // Con una sola marca no hay nada que unir: sin esto sale « y {tope}».
+  if (nombradas.length === 0) return ultima ?? "";
   return `${nombradas.join(", ")} y ${ultima}`;
 }
 
@@ -217,12 +219,14 @@ export function mensajeDeMarcaDesconocida(marca: string, permitidas: readonly st
 
 /**
  * Reemplaza cada marca del texto por su valor, en una sola pasada: un valor que lleve una marca escrita (el nombre de un sitio
- * con llaves, por ejemplo) no se vuelve a reemplazar. Una marca sin valor se deja como está.
+ * con llaves, por ejemplo) no se vuelve a reemplazar. Una marca sin valor se deja como está. Sirve para cualquier marca, no solo las
+ * de los cobros: los correos del alta la usan con las suyas (D72). Qué marcas puede llevar cada tipo lo juzga quien lo guarda.
  */
-export function completarMarcas(texto: string, valores: Partial<Record<MarcaDeCorreo, string>>): string {
-  return texto.replace(/\{([^{}]*)\}/g, (marca, nombre: string) =>
-    Object.hasOwn(valores, nombre) && typeof valores[nombre as MarcaDeCorreo] === "string" ? (valores[nombre as MarcaDeCorreo] as string) : marca,
-  );
+export function completarMarcas(texto: string, valores: Readonly<Partial<Record<string, string>>>): string {
+  return texto.replace(/\{([^{}]*)\}/g, (marca, nombre: string) => {
+    const valor = Object.hasOwn(valores, nombre) ? valores[nombre] : undefined;
+    return typeof valor === "string" ? valor : marca;
+  });
 }
 
 /** Los correos que van a Axs (sección 18), a `correoDeAvisosDeAxs`. Todos los demás van a la clienta. */

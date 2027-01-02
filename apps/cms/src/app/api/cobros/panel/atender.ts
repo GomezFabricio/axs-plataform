@@ -29,7 +29,7 @@ import { esPermisoDenegado, esReglaIncumplida } from "@/permisos/errores";
  * - **Sin sesión**, 401. Un cuerpo de más de 4 KB, 413; uno que no es JSON o no cumple el esquema, 400. Lo que el esquema no nombra se
  *   descarta: ningún monto entra por el pedido.
  * - **Respuestas:** 200 con `{ ok: true }` y lo que devuelva el servicio (el link de pago); un permiso que falta, 403 con su mensaje; una regla del servicio, 400 con su mensaje; un cobro
- *   que no existe (solo lo ve quien alcanza todos), 404; Mercado Pago que no contesta o dice que no, 503 con
+ *   (o lo que nombre `noExiste`: las rutas de las altas lo usan) que no existe (solo lo ve quien alcanza todos), 404; Mercado Pago que no contesta o dice que no, 503 con
  *   `Mercado Pago no respondió. Probá de nuevo en unos minutos.`. Un token de otra cuenta de Mercado Pago que pide confirmación (D95),
  *   409 con `{ error, confirmar: true }`. Cualquier otra cosa, 500 sin el mensaje. Nada se guarda en caché.
  * - Después de responder, con `after()` de Next, entrega los sucesos que el cambio anotó (`suscripcionActivada` o
@@ -45,6 +45,7 @@ const LIMITE = { tope: 30, ventanaMs: 60_000 } as const;
 const BYTES_MAXIMOS_DEL_PEDIDO = 4 * 1024;
 
 const SIN_CACHE = { "Cache-Control": "no-store" };
+const MENSAJE_DE_UN_COBRO_QUE_NO_EXISTE = "Ese cobro no existe.";
 const PEDIDO_NO_VALIDO = { error: "Pedido no válido" };
 
 /** Lo que hace la ruta con el pedido válido. Lo que devuelve va en la respuesta, junto a `ok`. */
@@ -79,6 +80,7 @@ export async function atenderPedidoDelPanel<T>(
   esquema: z.ZodType<T>,
   accion: AccionDelPanel<T>,
   prefijo: string = PREFIJO_DE_LAS_TRANSFERENCIAS,
+  noExiste: string = MENSAJE_DE_UN_COBRO_QUE_NO_EXISTE,
 ): Promise<NextResponse> {
   try {
     const payload = await getPayload({ config: configPromise });
@@ -116,7 +118,7 @@ export async function atenderPedidoDelPanel<T>(
     // Antes que la regla, de la que hereda: no es un error, es una pregunta que el panel le hace a quien guarda (D95).
     if (esCambioDeCuentaSinConfirmar(error)) return responder({ error: error.message, confirmar: true }, 409);
     if (esReglaIncumplida(error)) return responder({ error: error.message }, 400);
-    if (error instanceof NotFound) return responder({ error: "Ese cobro no existe." }, 404);
+    if (error instanceof NotFound) return responder({ error: noExiste }, 404);
     // Mercado Pago no contestó o dijo que no: el pedido queda para reintentar con la misma clave (D58), y quien pide puede volver a probar.
     if (error instanceof ErrorDelProveedor) return responder({ error: MENSAJE_PROVEEDOR_NO_RESPONDIO }, 503);
     if (error instanceof APIError && error.status < 500) return responder(PEDIDO_NO_VALIDO, error.status);

@@ -41,6 +41,8 @@ const TABLA: ReadonlyArray<readonly [string, "clienta" | "plataforma", readonly 
   ["cobros.configurarCredenciales", "plataforma", ["cobros.administrar"], true],
   ["precios.editar", "plataforma", ["parametros.ver"], true],
   ["cupones.editar", "plataforma", ["parametros.ver"], true],
+  ["altas.ver", "plataforma", ["clientas.ver"], false],
+  ["altas.administrar", "plataforma", ["altas.ver", "clientas.crear"], false],
 ];
 
 function permiso(clave: string, sobre: Partial<Permiso> = {}): Permiso {
@@ -78,6 +80,8 @@ describe("CATALOGO", () => {
         "cobros.configurarCredenciales",
         "precios.editar",
         "cupones.editar",
+        "altas.ver",
+        "altas.administrar",
       ].sort(),
     );
     expect(CATALOGO.delNivel("clienta").sort()).toEqual(

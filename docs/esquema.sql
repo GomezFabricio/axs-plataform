@@ -342,6 +342,95 @@ create unique index uq_avisos_enviados_tipo_objeto_momento on avisos_enviados(ti
 -- gracia, de conservacion, de aviso, de arrepentimiento, textos y correos.
 
 
+-- ============================================================
+-- ALTA CON VISTA PREVIA (proyecto 6)
+-- Misma forma real de la base que las tablas de cobros: id enteros (serial)
+-- y claves foraneas a ellos. Detalle y razones:
+-- docs/auditoria/cambios/2027-01-feat-alta-con-vista-previa/
+-- ============================================================
+
+-- ALTAS: cada alta con vista previa y cada consulta del plan a medida. Es de
+-- plataforma (ninguna persona de un cliente la lee). La clave del enlace no se
+-- guarda, solo su huella (HMAC); lo mismo la direccion y el desafio de la
+-- prueba de trabajo (un desafio vale una vez, por el indice unico). Solo la
+-- escribe el sistema; el historial es de solo agregar.
+create table altas (
+  id                  serial primary key,
+  referencia          varchar not null,         -- 24 caracteres base32 (se ve en la vuelta del pago)
+  huella_de_la_clave  varchar,                  -- null en las consultas
+  huella_del_desafio  varchar,                  -- null en las altas de Axs
+  origen              text not null,            -- sola | axs
+  plan                text not null,            -- generico | aMedida
+  estado              text not null default 'vistaPrevia',
+                      -- vistaPrevia | pagando | pagada | vencida | descartada | consulta | contactada
+  rubro               text,                     -- marcaPersonal | perfumes
+  rubro_libre         varchar,                  -- el rubro de una consulta a medida
+  nombre              varchar,
+  marca               varchar,
+  prefiere_oscuro     boolean,
+  correo              varchar,
+  whatsapp            varchar,                  -- solo en las consultas y en las altas de Axs
+  mensaje             varchar,
+  clienta_id          integer references clientas(id) on delete set null,
+  sitio_id            integer references sitios(id) on delete set null,
+  suscripcion_id      integer references suscripciones(id) on delete set null,
+  vence_el            timestamptz,              -- las de Axs no vencen
+  condiciones_aceptadas_en timestamptz,
+  condiciones_version varchar,
+  accesos_envio       text,                     -- pendiente | enviado | fallido | correoEnUso
+  accesos_entregados_en timestamptz,            -- la hora del ultimo intento
+  accesos_persona_id  integer references usuarios(id) on delete set null,
+  accesos_intentos    numeric,
+  huella_de_la_direccion varchar,               -- solo para el limite diario por direccion
+  reabierta_en        timestamptz,
+  intentos_de_pago    numeric default 0,
+  transferencia_rechazada_avisada_en timestamptz,
+  transferencia_rechazada_cobro_id integer references cobros(id) on delete set null,
+  creada_por_id       integer references usuarios(id) on delete set null,
+  saltada_porque      text,                     -- pagoEnCurso | transferenciaInformada | tocadaPorAxs
+  venciendo_desde     timestamptz,
+  updated_at          timestamptz not null default now(),
+  created_at          timestamptz not null default now()
+);
+
+-- Los colores que marco la persona (hasta tres de nueve) van en altas_colores,
+-- una fila por valor.
+create table altas_colores (
+  "order"             integer not null,
+  parent_id           integer not null references altas(id) on delete cascade,
+  value               text,                     -- rosa | rojo | naranja | amarillo | verde | celeste | azul | violeta | gris
+  id                  serial primary key
+);
+
+-- El historial de solo agregar: cada cambio de estado o accion de Axs, con
+-- quien lo hizo (`persona del panel (<id>)`, sin nombre ni correo).
+create table altas_historial (
+  _order              integer not null,
+  _parent_id          integer not null references altas(id) on delete cascade,
+  id                  varchar primary key,
+  en                  timestamptz not null,
+  de                  text,
+  a                   text not null,
+  porque              varchar,
+  quien               varchar
+);
+
+create unique index uq_altas_referencia          on altas(referencia);
+create unique index uq_altas_huella_de_la_clave  on altas(huella_de_la_clave);
+create unique index uq_altas_huella_del_desafio  on altas(huella_del_desafio);
+create index idx_altas_estado                    on altas(estado);
+create index idx_altas_vence_el                  on altas(vence_el);
+-- El limite diario por direccion cuenta por (huella de la direccion, fecha).
+create index idx_altas_direccion_creada          on altas(huella_de_la_direccion, created_at);
+
+-- Ademas: `clientas.en_alta` (boolean, por omision falso): lo fija solo el
+-- sistema desde que `crearAlta` crea el cliente hasta que se entregan los
+-- accesos; un cliente en alta no sale en las listas de cobros del panel.
+-- El grupo `altas` del global `parametros` (alta sola abierta, rubros
+-- abiertos, plazos, limites diarios, condiciones y siete correos) y la accion
+-- `correoDePersona` de `cambios_de_acceso` (el cambio del correo de una
+-- persona despues de entregarle los accesos).
+
 -- INDICES para consultas por clienta
 create index idx_secciones_clienta      on secciones(clienta_id);
 create index idx_medios_clienta         on medios(clienta_id);

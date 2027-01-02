@@ -27,6 +27,12 @@ const VALORES_EN_ORDEN = ["cobros.ver", "cobros.pagar", "cobros.darDeBaja", "cob
  */
 const CREDENCIALES = migracionDelTramo(migracionesEntre("_credenciales_de_mercado_pago", "_credenciales_de_mercado_pago"), "_credenciales_de_mercado_pago");
 const VALOR_DE_LAS_CREDENCIALES = "cobros.configurarCredenciales";
+/**
+ * Los permisos de altas (D71) suman `altas.ver` y `altas.administrar` al mismo tipo, al final: `COBROS.down` lo rearma con la lista de antes, así que esa
+ * baja primera, antes que las credenciales, y sube última.
+ */
+const ALTAS = migracionDelTramo(migracionesEntre("_permisos_de_altas_valores", "_permisos_de_altas_valores"), "_permisos_de_altas_valores");
+const VALORES_DE_ALTAS = ["altas.ver", "altas.administrar"];
 
 let payload: Payload;
 
@@ -62,26 +68,29 @@ async function filasConClavesNuevas(): Promise<number> {
 
 describe("la migración de los permisos de cobros", () => {
   it("va después de la nota de la pasarela y antes de las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros, la resolución de las transferencias, los avisos que no salieron, los intentos de cancelar, el diseño empezado, los pedidos de arrepentimiento y el registro del contenido borrado, que es la última registrada", () => {
-    expect(migrations.at(-15)?.name).toBe(COBROS.name);
-    expect(migrations.at(-16)?.name.endsWith("_decants_pasarela_nota")).toBe(true);
-    expect(migrations.at(-14)?.name.endsWith("_listas_y_cupones")).toBe(true);
-    expect(migrations.at(-13)?.name.endsWith("_parametros_de_cobros")).toBe(true);
-    expect(migrations.at(-12)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
-    expect(migrations.at(-11)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
-    expect(migrations.at(-10)?.name.endsWith("_datos_del_pagador")).toBe(true);
-    expect(migrations.at(-9)?.name.endsWith("_link_de_los_cobros")).toBe(true);
-    expect(migrations.at(-8)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
-    expect(migrations.at(-7)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
-    expect(migrations.at(-6)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_diseno_empezado")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-18)?.name).toBe(COBROS.name);
+    expect(migrations.at(-19)?.name.endsWith("_decants_pasarela_nota")).toBe(true);
+    expect(migrations.at(-17)?.name.endsWith("_listas_y_cupones")).toBe(true);
+    expect(migrations.at(-16)?.name.endsWith("_parametros_de_cobros")).toBe(true);
+    expect(migrations.at(-15)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
+    expect(migrations.at(-14)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+    expect(migrations.at(-13)?.name.endsWith("_datos_del_pagador")).toBe(true);
+    expect(migrations.at(-12)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+    expect(migrations.at(-11)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+    expect(migrations.at(-10)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
+    expect(migrations.at(-9)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+    expect(migrations.at(-8)?.name.endsWith("_diseno_empezado")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_coleccion_de_altas")).toBe(true);
   });
 
   it("el tipo de los permisos tiene los siete valores nuevos, detrás de los que ya tenía", async () => {
-    const valores = (await valoresDelTipo()).filter((valor) => valor !== VALOR_DE_LAS_CREDENCIALES);
+    const valores = (await valoresDelTipo()).filter((valor) => valor !== VALOR_DE_LAS_CREDENCIALES && !VALORES_DE_ALTAS.includes(valor));
 
     expect(valores.slice(-VALORES_EN_ORDEN.length)).toEqual(VALORES_EN_ORDEN);
     expect(valores.slice(0, -VALORES_EN_ORDEN.length).some((valor) => CLAVES_NUEVAS.includes(valor))).toBe(false);
@@ -103,6 +112,7 @@ describe("la migración de los permisos de cobros", () => {
     const antes = await esquema();
     expect(await filasConClavesNuevas()).toBe(0);
 
+    await ALTAS.down(argumentos);
     await CREDENCIALES.down(argumentos);
     await COBROS.down(argumentos);
     let revertido: string[];
@@ -111,6 +121,7 @@ describe("la migración de los permisos de cobros", () => {
     } finally {
       await COBROS.up(argumentos);
       await CREDENCIALES.up(argumentos);
+      await ALTAS.up(argumentos);
     }
 
     expect(revertido.filter((valor) => CLAVES_NUEVAS.includes(valor))).toEqual([]);

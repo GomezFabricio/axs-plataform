@@ -5,6 +5,7 @@ import { es } from "@payloadcms/translations/languages/es";
 import path from "path";
 import sharp from "sharp";
 import { fileURLToPath } from "url";
+import { Altas } from "./src/collections/Altas";
 import { CambiosDeAcceso } from "./src/collections/CambiosDeAcceso";
 import { Clientas } from "./src/collections/Clientas";
 import { AvisosDePago } from "./src/collections/cobros/AvisosDePago";
@@ -26,18 +27,23 @@ import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { CredencialesDeMercadoPago } from "./src/globals/CredencialesDeMercadoPago";
 import { Parametros } from "./src/globals/Parametros";
 import { registrarLosCorreosDeCobros } from "./src/cobros/servicios/avisar";
+import { registrarElOyenteDelAlta } from "./src/altas/servicios/entregarAccesos";
 import { advertirSiNoHayAdaptadorDeCorreo } from "./src/cobros/adaptadores/correoDePayload";
 import { advertirSiNoHayProxiesDeConfianza } from "./src/cobros/servicios/direccion";
 import { BLOQUES } from "./src/secciones/bloques";
 import {
+  RUTA_DE_ALTAS,
   RUTA_DE_CLAVE_NUEVA,
   RUTA_DE_CLIENTAS,
   RUTA_DE_COBROS,
   RUTA_DE_EQUIPO,
   RUTA_DE_FOTOS_Y_VIDEOS,
   RUTA_DE_LA_FICHA,
+  RUTA_DE_LA_FICHA_DEL_ALTA,
   RUTA_DE_MERCADO_PAGO,
+  RUTA_DE_NUEVA_ALTA,
   RUTA_DE_PERSONAS,
+  RUTA_DE_PRIMEROS_PASOS,
   RUTA_DE_SUSCRIPCION,
   RUTA_PARA_REVISAR,
 } from "./src/panel/rutas";
@@ -49,6 +55,8 @@ const __dirname = path.dirname(__filename);
 
 // Los correos de cobros salen de los sucesos (sección 18, D53): el oyente se registra una vez por proceso, como el del proyecto 6.
 registrarLosCorreosDeCobros();
+// Los accesos de un alta pagada salen del mismo suceso (sección 10 del alta, D64): el oyente se registra una vez por proceso, en `globalThis`.
+registrarElOyenteDelAlta();
 
 export default buildConfig({
   admin: {
@@ -113,6 +121,35 @@ export default buildConfig({
           path: RUTA_DE_CLIENTAS,
           exact: true,
           meta: { title: TEXTOS_DEL_PANEL.axs.clientas.titulo },
+        },
+        // Las altas del espacio Axs (diseño del alta con vista previa, sección 12): la lista, «Nueva alta» y la ficha de cada una. La lista y la
+        // ficha piden `altas.ver` con `exigirVista`; «Nueva alta», `altas.administrar`. «Nueva alta» va antes que la ficha: `/altas/:id`
+        // también la cubriría.
+        altas: {
+          Component: "/src/panel/vistas/Altas#Altas",
+          path: RUTA_DE_ALTAS,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.altas.titulo },
+        },
+        nuevaAlta: {
+          Component: "/src/panel/vistas/NuevaAlta#NuevaAlta",
+          path: RUTA_DE_NUEVA_ALTA,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.altas.nuevaTitulo },
+        },
+        fichaDelAlta: {
+          Component: "/src/panel/vistas/FichaDelAlta#FichaDelAlta",
+          path: RUTA_DE_LA_FICHA_DEL_ALTA,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.altas.titulo },
+        },
+        // «Primeros pasos» del cliente del espacio (`/admin/primeros-pasos`, diseño del alta con vista previa, sección 11): pide `sitio.editar` con
+        // `exigirVista`.
+        primerosPasos: {
+          Component: "/src/panel/vistas/PrimerosPasos#PrimerosPasos",
+          path: RUTA_DE_PRIMEROS_PASOS,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.primerosPasos.titulo },
         },
         // La suscripción del cliente del espacio (`/admin/suscripcion`): pide `cobros.ver` con `exigirVista` (sección 11 de cobros).
         suscripcion: {
@@ -188,6 +225,7 @@ export default buildConfig({
     AvisosEnviados,
     SucesosPendientes,
     PedidosDeArrepentimiento,
+    Altas,
   ],
   // Las definiciones de los bloques de sección, que el campo `secciones` de `sitios` nombra.
   blocks: BLOQUES,

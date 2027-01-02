@@ -3,6 +3,7 @@ import { MOLDES, PLANTILLA_MARCA_PERSONAL } from "@axs/cms-client";
 import { datosDeLaPlantilla } from "@/secciones/plantilla";
 import type { ContextoDePublicacion } from "@/secciones/reglas/contexto";
 import { incumplimientosDePublicacion, reglaDelTextoDeEjemplo } from "@/secciones/reglas/publicacion";
+import { sinLaRegla } from "../../soporte/sinLaRegla";
 
 /**
  * Los mensajes de la regla del texto de ejemplo (diseño, sección 7): una sección visible o un ajuste con un texto a
@@ -96,8 +97,9 @@ describe("reglaDelTextoDeEjemplo", () => {
 
   it("es una de las reglas de publicación", () => {
     const incumplimientos = incumplimientosDePublicacion(sitioNuevo(), MOLDES.marcaPersonal, CONTEXTO);
+    const visibles = sinLaRegla(incumplimientos);
 
-    expect(incumplimientos).toContainEqual({ ruta: "seo.titulo", mensaje: "«Buscadores» todavía tiene el texto de ejemplo en «Título»." });
+    expect(visibles).toContainEqual({ ruta: "seo.titulo", mensaje: "«Buscadores» todavía tiene el texto de ejemplo en «Título»." });
     expect(incumplimientos.filter(({ mensaje }) => mensaje.includes("todavía tiene el texto de ejemplo"))).toEqual(reglaDelTextoDeEjemplo(sitioNuevo(), CONTEXTO));
   });
 });

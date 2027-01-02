@@ -13,6 +13,7 @@ describe("fraseDelCambio", () => {
     ["alcanceDePersona", "Fabricio cambió los clientes de Lucía"],
     ["claveProvisoria", "Fabricio restableció la contraseña de Lucía"],
     ["contenidoBorrado", "Fabricio borró el contenido de un cliente"],
+    ["correoDePersona", "Fabricio cambió el correo de Lucía"],
   ] as const)("de la acción %s dice «%s»", (accion, frase) => {
     expect(fraseDelCambio({ ...entrada, accion })).toBe(frase);
   });
@@ -43,7 +44,7 @@ describe("fraseDelCambio", () => {
   });
 
   it("ninguna frase lleva em-dash", () => {
-    const acciones = ["perfilCreado", "perfilEditado", "perfilBorrado", "perfilesDePersona", "alcanceDePersona", "claveProvisoria", "contenidoBorrado"] as const;
+    const acciones = ["perfilCreado", "perfilEditado", "perfilBorrado", "perfilesDePersona", "alcanceDePersona", "claveProvisoria", "contenidoBorrado", "correoDePersona"] as const;
     for (const accion of acciones) {
       expect(fraseDelCambio({ ...entrada, accion, autor: null, persona: null, perfil: null })).not.toContain("—");
     }
@@ -60,6 +61,7 @@ describe("iconoDelCambio", () => {
     ["alcanceDePersona", "storefront"],
     ["claveProvisoria", "key"],
     ["contenidoBorrado", "trash"],
+    ["correoDePersona", "envelope-simple"],
   ] as const)("la acción %s lleva el ícono %s", (accion, icono) => {
     expect(iconoDelCambio(accion)).toBe(icono);
   });

@@ -35,6 +35,8 @@ const POSTERIORES_DEL_TIPO = [
   ...migracionesEntre("_cobros_permisos_valores", "_cobros_permisos_valores"),
   // La de las credenciales de Mercado Pago (tarea 25 del proyecto de cobros, D92) suma `cobros.configurarCredenciales` al mismo tipo.
   ...migracionesEntre("_credenciales_de_mercado_pago", "_credenciales_de_mercado_pago"),
+  // La de los permisos de altas (tarea 3 del proyecto del alta con vista previa, D71) suma `altas.ver` y `altas.administrar` al mismo tipo.
+  ...migracionesEntre("_permisos_de_altas_valores", "_permisos_de_altas_valores"),
 ];
 
 let payload: Payload;

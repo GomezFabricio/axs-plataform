@@ -74,8 +74,11 @@ async function personaGuardada(req: PayloadRequest, id: number | string): Promis
 /** Las personas que se están borrando, como estaban antes de borrarlas, por petición y por id. */
 const PERSONAS_ANTES_DE_BORRAR = new WeakMap<PayloadRequest, Map<string, Persona | null>>();
 
-/** El perfil dueño de esa clave, como lo guarda la base; `undefined` si no existe (una base de `push`). */
-async function perfilDuenoGuardado(
+/**
+ * El perfil dueño de esa clave, como lo guarda la base; `undefined` si no existe (una base de `push`). Lo usa también la entrega de los
+ * accesos del alta, que le da a la persona nueva el perfil Titular de su cliente.
+ */
+export async function perfilDuenoGuardado(
   req: PayloadRequest,
   clave: typeof CLAVE_DUENO_AXS | typeof CLAVE_DUENA_CLIENTA,
 ): Promise<{ id: number; nombre: string } | undefined> {

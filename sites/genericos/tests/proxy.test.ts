@@ -300,6 +300,105 @@ describe("la vista al costado del editor", () => {
   });
 });
 
+/**
+ * La vista del alta (proyecto 6, tarea 15, foco 1): el borrador de un alta sin pagar nunca es público. Solo la enmarca el sitio de
+ * Axs (`URL_DEL_SITIO_DE_AXS`), no se guarda en ningún intermediario, no se indexa y no cuenta de dónde viene el pedido que sigue (la
+ * dirección lleva el token). Es el proxy y no `next.config.ts`: la variable se lee en cada pedido, no al construir.
+ */
+describe("la vista del alta", () => {
+  const AXS = "https://axs.prueba.test";
+  const DEL_ALTA = "http://ana.localhost:3102/vista-previa/alta?token=a.b";
+
+  async function respuestaA(direccion: string) {
+    const { proxy } = await proxyCon();
+    const url = new URL(direccion);
+    return proxy(new NextRequest(url, { headers: { host: url.host } }));
+  }
+
+  it("solo la enmarca el sitio de Axs (`frame-ancestors` con `URL_DEL_SITIO_DE_AXS`) y no lleva `X-Frame-Options`", async () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", AXS);
+
+    const respuesta = await respuestaA(DEL_ALTA);
+
+    expect(respuesta.headers.get("content-security-policy")).toBe(`frame-ancestors ${AXS}`);
+    // `X-Frame-Options: DENY` le ganaría a `frame-ancestors` en los navegadores que lo respetan y el sitio de Axs no podría enmarcarla.
+    expect(respuesta.headers.get("x-frame-options")).toBeNull();
+  });
+
+  it("sin la variable, `frame-ancestors 'none'`: no la enmarca nadie", async () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", "");
+
+    const respuesta = await respuestaA(DEL_ALTA);
+
+    expect(respuesta.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+    expect(respuesta.headers.get("x-frame-options")).toBe("DENY");
+    expect(respuesta.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("una variable que no vale tampoco: nunca un `*` ni una dirección con más que el origen", async () => {
+    for (const valor of ["*", "https://axs.prueba.test; script-src *", "http://axs.prueba.test", "https://usuario:clave@axs.prueba.test"]) {
+      vi.stubEnv("URL_DEL_SITIO_DE_AXS", valor);
+
+      expect((await respuestaA(DEL_ALTA)).headers.get("content-security-policy"), valor).toBe("frame-ancestors 'none'");
+    }
+  });
+
+  it("el panel no la enmarca, y el sitio de Axs no enmarca la vista al costado del editor", async () => {
+    vi.stubEnv("URL_DEL_PANEL", "https://panel.prueba.test");
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", "");
+    expect((await respuestaA(DEL_ALTA)).headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+
+    vi.stubEnv("URL_DEL_PANEL", "");
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", AXS);
+    expect((await respuestaA("http://ana.localhost:3102/vista-previa/en-vivo?token=a.b")).headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+  });
+
+  it("no se guarda en ningún intermediario, no se indexa y no cuenta de dónde viene (el token va en la dirección)", async () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", AXS);
+
+    const respuesta = await respuestaA(DEL_ALTA);
+
+    expect(respuesta.headers.get("cache-control")).toBe("private, no-store");
+    expect(respuesta.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(respuesta.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("la excepción es solo de esa dirección: lo demás de /vista-previa no lo enmarca el sitio de Axs", async () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", AXS);
+
+    for (const direccion of [
+      "http://ana.localhost:3102/vista-previa/alta/",
+      "http://ana.localhost:3102/vista-previa/alta/otra",
+      "http://ana.localhost:3102/vista-previa/alta-falsa",
+      "http://ana.localhost:3102/vista-previa",
+      "http://ana.localhost:3102/vista-previa/cerrar",
+      "http://ana.localhost:3102/vista-previa/no-disponible",
+    ]) {
+      const respuesta = await respuestaA(direccion);
+
+      expect(respuesta.headers.get("content-security-policy"), direccion).toBe("frame-ancestors 'none'");
+      expect(respuesta.headers.get("x-frame-options"), direccion).toBe("DENY");
+    }
+  });
+
+  it("va a la ruta interna del slug del host (el token de otro host no cambia el sitio) y la ruta interna pedida a mano se rechaza", async () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", AXS);
+
+    expect(await destino(DEL_ALTA)).toBe("/s/ana/vista-previa/alta?token=a.b");
+    expect(await destino("http://beto.localhost:3102/vista-previa/alta?token=a.b&slug=ana")).toBe("/s/beto/vista-previa/alta?token=a.b&slug=ana");
+    expect(await destino("http://ana.localhost:3102/s/beto/vista-previa/alta?token=a.b")).toBe(await rutaSinSitio());
+  });
+
+  it("en un host sin sitio no hay vista del alta ni encabezados: es el 404", async () => {
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", AXS);
+
+    const respuesta = await respuestaA("http://localhost:3102/vista-previa/alta?token=a.b");
+
+    expect(respuesta.headers.get("content-security-policy")).toBeNull();
+    expect(await destino("http://localhost:3102/vista-previa/alta?token=a.b")).toBe(await rutaSinSitio());
+  });
+});
+
 describe("el nombre de las cookies de la vista previa está en un solo lugar", () => {
   it("las dos cookies son las que dice `lib/cookiesDeLaVistaPrevia`: el proxy las reconoce por esos nombres", async () => {
     expect(COOKIE_DE_VISTA_PREVIA).toBe("vista-previa");

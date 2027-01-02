@@ -11,9 +11,9 @@ import {
   LISTAS_SIN_MINIMO,
   MENSAJE_FALTA_EL_DISENO,
 } from "@/secciones/reglas/publicacion";
-import type { Incumplimiento } from "@/secciones/reglas/cadaGuardado";
 import { CAMPOS_DEL_SITIO } from "@/secciones/reglas/referencias";
 import { documentoDeSabrina, indiceDe, type DocumentoDeSabrina } from "../../soporte/documentoDeSabrina";
+import { sinLaRegla, type IncumplimientoVisible } from "../../soporte/sinLaRegla";
 
 /**
  * Las reglas que valen solo cuando el resultado queda publicado (2, 3, 4, 5, 6 y 10 de la sección 6 del
@@ -84,8 +84,8 @@ describe("pideBajarElSitio", () => {
 describe("incumplimientosDePublicacion", () => {
   const molde = MOLDES.sabrina;
 
-  function incumplimientos(datos: Record<string, unknown>, delMolde = molde): Incumplimiento[] {
-    return incumplimientosDePublicacion(datos, delMolde, { lugares: null, plantilla: null, generacion: null });
+  function incumplimientos(datos: Record<string, unknown>, delMolde = molde): IncumplimientoVisible[] {
+    return sinLaRegla(incumplimientosDePublicacion(datos, delMolde, { lugares: null, plantilla: null, generacion: null }));
   }
 
   function seccion(tipo: string, variante: string, extra: Record<string, unknown> = {}, visible = true) {
@@ -245,7 +245,7 @@ describe("incumplimientosDePublicacion", () => {
       return seccion("faq", variante, { items: [{}] }, visible);
     }
 
-    function soloRegla5(datos: Record<string, unknown>): Incumplimiento[] {
+    function soloRegla5(datos: Record<string, unknown>): IncumplimientoVisible[] {
       return incumplimientos(datos, conPreguntas).filter((incumplimiento) => incumplimiento.mensaje.startsWith("No pueden ir más de dos"));
     }
 
@@ -710,7 +710,7 @@ describe("incumplimientosDePublicacion", () => {
     }
 
     function incumplimientosCon(datos: Record<string, unknown>, contexto: Parameters<typeof incumplimientosDePublicacion>[2] = CON_PRODUCTOS) {
-      return incumplimientosDePublicacion(datos, delMolde, contexto);
+      return sinLaRegla(incumplimientosDePublicacion(datos, delMolde, contexto));
     }
 
     const SIN_PRODUCTOS = { ruta: `secciones.${LUGAR}`, mensaje: "El catálogo necesita al menos un producto activo." };
@@ -825,7 +825,7 @@ describe("la regla de las fotos ilustrativas", () => {
   }
 
   function incumplimientos(datos: Record<string, unknown>, contexto: Parameters<typeof incumplimientosDePublicacion>[2]) {
-    return incumplimientosDePublicacion(datos, MOLDES.sabrina, contexto);
+    return sinLaRegla(incumplimientosDePublicacion(datos, MOLDES.sabrina, contexto));
   }
 
   it("una foto marcada en una sección visible no se publica, con el lugar de la sección", () => {
@@ -908,7 +908,7 @@ describe("la regla del diseño pagado (sección 8.2 del diseño de cobros, D20, 
   const BASE = { lugares: null, plantilla: null, generacion: null };
 
   function incumplimientos(contexto: Parameters<typeof incumplimientosDePublicacion>[2]) {
-    return incumplimientosDePublicacion(documentoDeSabrina(), MOLDES.sabrina, contexto);
+    return sinLaRegla(incumplimientosDePublicacion(documentoDeSabrina(), MOLDES.sabrina, contexto));
   }
 
   it("la primera publicación de un plan a medida sin el diseño pagado no se publica; sin el dato del diseño, tampoco", () => {

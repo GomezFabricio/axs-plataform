@@ -53,6 +53,9 @@ import * as migration_20261228_201500_pedidos_de_arrepentimiento from './2026122
 import * as migration_20261228_221500_registro_contenido_borrado from './20261228_221500_registro_contenido_borrado';
 import * as migration_20261228_231500_franja_del_debito_sin_autorizar from './20261228_231500_franja_del_debito_sin_autorizar';
 import * as migration_20261228_235500_credenciales_de_mercado_pago from './20261228_235500_credenciales_de_mercado_pago';
+import * as migration_20261229_034427_permisos_de_altas_valores from './20261229_034427_permisos_de_altas_valores';
+import * as migration_20261229_042435_parametros_de_altas from './20261229_042435_parametros_de_altas';
+import * as migration_20261229_045858_coleccion_de_altas from './20261229_045858_coleccion_de_altas';
 
 export const migrations = [
   {
@@ -329,5 +332,20 @@ export const migrations = [
     up: migration_20261228_235500_credenciales_de_mercado_pago.up,
     down: migration_20261228_235500_credenciales_de_mercado_pago.down,
     name: '20261228_235500_credenciales_de_mercado_pago',
+  },
+  {
+    up: migration_20261229_034427_permisos_de_altas_valores.up,
+    down: migration_20261229_034427_permisos_de_altas_valores.down,
+    name: '20261229_034427_permisos_de_altas_valores',
+  },
+  {
+    up: migration_20261229_042435_parametros_de_altas.up,
+    down: migration_20261229_042435_parametros_de_altas.down,
+    name: '20261229_042435_parametros_de_altas',
+  },
+  {
+    up: migration_20261229_045858_coleccion_de_altas.up,
+    down: migration_20261229_045858_coleccion_de_altas.down,
+    name: '20261229_045858_coleccion_de_altas',
   },
 ];

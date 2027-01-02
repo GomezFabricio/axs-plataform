@@ -12,6 +12,7 @@ import {
   TIPOS_DE_CORREO,
   completarMarcas,
   marcasDe,
+  listaDeMarcas,
   mensajeDeMarcaDesconocida,
   marcasPermitidasDe,
   primeraMarcaDesconocida,
@@ -43,6 +44,19 @@ describe("las marcas de un correo", () => {
     expect(mensajeDeMarcaDesconocida("telefono")).toBe(
       "La marca {telefono} no existe. Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.",
     );
+  });
+});
+
+describe("la lista de marcas en castellano", () => {
+  it("con una sola marca es esa marca, sin «y» de más", () => {
+    expect(listaDeMarcas(["tope"])).toBe("{tope}");
+    expect(mensajeDeMarcaDesconocida("otra", ["tope"])).toBe("La marca {otra} no existe. Se pueden usar {tope}.");
+  });
+
+  it("con dos marcas las une con «y», y con más las separa con comas y une la última con «y»", () => {
+    expect(listaDeMarcas(["cantidad", "lista"])).toBe("{cantidad} y {lista}");
+    expect(listaDeMarcas(["cliente", "sitio", "monto"])).toBe("{cliente}, {sitio} y {monto}");
+    expect(listaDeMarcas([...MARCAS_DE_CORREO])).toBe("{cliente}, {sitio}, {monto}, {fecha} y {enlace}");
   });
 });
 
@@ -101,6 +115,13 @@ describe("completarMarcas", () => {
 
   it("una marca con el nombre de una propiedad heredada no lee el prototipo", () => {
     expect(completarMarcas("{constructor} {toString}", {})).toBe("{constructor} {toString}");
+  });
+
+  it("completa cualquier marca, no solo las de los cobros: el alta usa las suyas (D72)", () => {
+    expect(completarMarcas("Hola {nombre}, tu clave es {clave} y vence el {vence}.", { nombre: "Lucía", clave: "Abc-123", vence: "10/01/2027" })).toBe(
+      "Hola Lucía, tu clave es Abc-123 y vence el 10/01/2027.",
+    );
+    expect(completarMarcas("{constructor} {nombre}", { nombre: "Lucía" })).toBe("{constructor} Lucía");
   });
 });
 

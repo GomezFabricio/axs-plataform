@@ -42,6 +42,27 @@ export function rutaDeLaFicha(id: number): string {
 export const RUTA_DE_CLIENTAS = "/clientas";
 
 /**
+ * Las altas del espacio Axs: la lista, la ficha de cada una y «Primeros pasos» del cliente que acaba de pagar (diseño del alta con vista
+ * previa, secciones 11 y 12). Se declaran antes que sus vistas (tareas 18 y 19) porque los correos del alta enlazan estas direcciones
+ * (`{ficha}`, `{primerosPasos}`, D74).
+ */
+export const RUTA_DE_ALTAS = "/altas";
+
+/** La pantalla de «Nueva alta» (el alta hecha por Axs), dentro de las altas. Va antes que la ficha: `/altas/:id` también la cubriría. */
+export const RUTA_DE_NUEVA_ALTA = "/altas/nueva";
+
+/** La ficha de un alta, dentro de las altas. */
+export const RUTA_DE_LA_FICHA_DEL_ALTA = "/altas/:id";
+
+/** La ruta de la ficha del alta `id`, sin la ruta del panel por delante. */
+export function rutaDeLaFichaDelAlta(id: number): string {
+  return `${RUTA_DE_ALTAS}/${id}`;
+}
+
+/** Lo que le falta hacer a un cliente que acaba de recibir sus accesos: el inicio de su espacio. */
+export const RUTA_DE_PRIMEROS_PASOS = "/primeros-pasos";
+
+/**
  * Una ruta del panel con la ruta del panel por delante (`/admin` por defecto, o la que esté configurada).
  * Sin `path` es la del propio panel. Pura, para que la usen también los componentes de cliente.
  */

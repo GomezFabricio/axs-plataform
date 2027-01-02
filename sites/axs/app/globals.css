@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+/*
+  Lo que el sitio de Axs le pone al paquete (`TOKENS_QUE_PONE_EL_SITIO`, packages/secciones/README.md): los radios y el alto de la
+  cabecera. Las fuentes las deja next/font (`lib/fuentes.ts`) en <html>. Los colores y las sombras no viven acá: son la paleta del
+  sitio (`lib/paleta.ts`), que cada layout raíz pone en <html> con variables por función. Valores de partida (D30), que la tarea de
+  diseño ajusta con capturas.
+*/
+:root {
+  --radio-sm: 6px;
+  --radio-lg: 14px;
+  --radio-pill: 999px;
+
+  /* La cabecera va en el flujo de la página, no fija: arriba no tapa nada, solo queda el aire. */
+  --alto-de-cabecera: 2rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+}
+
+body {
+  font-family: var(--fuente-texto), system-ui, sans-serif;
+  color: var(--texto);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+  /* El pie queda abajo también en una página corta, como el 404. */
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+}
+
+::selection {
+  background: var(--acento-suave);
+  color: var(--texto);
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* En la capa base: una regla sin capa le gana a toda utilidad de Tailwind, y el botón azul con su texto blanco quedaba con texto oscuro. */
+@layer base {
+  a {
+    color: inherit;
+  }
+
+  a:focus-visible {
+    outline: 2px solid var(--acento-texto);
+    outline-offset: 3px;
+  }
+}
+
+/* El enlace para saltar la cabecera: fuera de la pantalla hasta que el teclado lo enfoca. */
+.saltar-al-contenido {
+  position: absolute;
+  left: 1rem;
+  top: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radio-sm);
+  background: var(--superficie);
+  color: var(--acento-texto);
+  transform: translateY(-120%);
+}
+
+.saltar-al-contenido:focus {
+  transform: translateY(0.5rem);
+}
+
+/* prefers-reduced-motion: todo el movimiento colapsa a estático. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+  El único movimiento del alta: al cambiar de paso, el paso nuevo entra con opacidad y 8 px de subida, 180 ms, ease-out. Solo `opacity` y
+  `transform`; `prefers-reduced-motion` (abajo) lo apaga.
+*/
+.entrada-de-paso {
+  animation: entrada-de-paso 180ms ease-out;
+}
+
+@keyframes entrada-de-paso {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

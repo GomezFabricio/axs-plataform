@@ -1,5 +1,17 @@
 import { NextRequest } from "next/server";
 import * as rutaRest from "@/app/(payload)/api/[...slug]/route";
+import * as rutaAltasActual from "@/app/api/altas/actual/route";
+import * as rutaAltasPaleta from "@/app/api/altas/actual/paleta/route";
+import * as rutaAltasPagar from "@/app/api/altas/actual/pagar/route";
+import * as rutaAltasTransferencia from "@/app/api/altas/actual/transferencia/route";
+import * as rutaAltasEstado from "@/app/api/altas/estado/[referencia]/route";
+import * as rutaAltasConsultas from "@/app/api/altas/consultas/route";
+import * as rutaAltasDesafio from "@/app/api/altas/desafio/route";
+import * as rutaAltasNueva from "@/app/api/altas/nueva/route";
+import * as rutaAltasOpciones from "@/app/api/altas/opciones/route";
+import * as rutaAltasVistaPrevia from "@/app/api/altas/vista-previa/route";
+import * as rutaAltasPanel from "@/app/api/altas/panel/route";
+import * as rutaAltasPanelAccion from "@/app/api/altas/panel/[id]/[accion]/route";
 import * as rutaAvisosDeMercadoPago from "@/app/api/cobros/avisos/mercado-pago/route";
 import * as rutaCotizar from "@/app/api/cobros/cotizar/route";
 import * as rutaEstadoDelPago from "@/app/api/cobros/estado/[referencia]/route";
@@ -54,8 +66,11 @@ export async function iniciarSesion(usuario: UsuarioDeTest, clave?: string): Pro
  * `/api/sitios/<slug>/contenido`, `/api/sitios/<slug>/abrir-vista-previa` y `/api/sitios/<slug>/vista-previa`
  * van a su handler, con su `slug`; `/api/cobros/avisos/mercado-pago`, `/api/cobros/precios`, `/api/cobros/cotizar` y las tres de
  * `/api/cobros/panel/transferencias/`, las tres de `/api/cobros/panel/pagar/`, la baja, deshacerla, el arrepentimiento, la descarga del
- * panel y las del panel de Axs (`/api/cobros/panel/axs/`), al suyo; el resto de `/api/*` al de
- * `[...slug]` de Payload.
+ * panel y las del panel de Axs (`/api/cobros/panel/axs/`), al suyo; las rutas fijas del formulario del alta
+ * (`/api/altas/opciones`, `desafio`, `nueva` y `consultas`), las de la clave del enlace y de la vista (`actual`, `actual/paleta`,
+ * `actual/pagar`, `actual/transferencia` y `vista-previa`) y la del estado de la vuelta (`/api/altas/estado/<referencia>`), a la suya; el resto de `/api/*` al de `[...slug]` de Payload (también
+ * `/api/altas/<id>`, el REST de la colección: ninguna ruta propia lo usa, D69). Las del panel de Axs para las altas (`/api/altas/panel` y
+ * `/api/altas/panel/<id>/<acción>`) van a las suyas.
  * Con `como`, inicia sesión con ese usuario y manda su token; con `token`, manda ese sin iniciar
  * sesión (por ejemplo, el de una sesión ya cerrada).
  */
@@ -187,6 +202,41 @@ export async function pedir(
   if (delEstado) {
     if (metodo !== "GET") throw new Error(`/api/cobros/estado/<referencia> solo atiende GET, no ${metodo}`);
     return rutaEstadoDelPago.GET(peticion, { params: Promise.resolve({ referencia: decodeURIComponent(delEstado[1]!) }) });
+  }
+  // El panel de Axs para las altas (tarea 18): «Nueva alta» es una ruta fija y cada acción de la ficha lleva su `id` y su acción en la dirección.
+  if (pathname === "/api/altas/panel") {
+    if (metodo !== "POST") throw new Error(`/api/altas/panel solo atiende POST, no ${metodo}`);
+    return rutaAltasPanel.POST(peticion);
+  }
+  const deLaFichaDelAlta = /^\/api\/altas\/panel\/([^/]+)\/([^/]+)$/.exec(pathname);
+  if (deLaFichaDelAlta) {
+    if (metodo !== "POST") throw new Error(`/api/altas/panel/<id>/<acción> solo atiende POST, no ${metodo}`);
+    return rutaAltasPanelAccion.POST(peticion, { params: Promise.resolve({ id: decodeURIComponent(deLaFichaDelAlta[1]!), accion: decodeURIComponent(deLaFichaDelAlta[2]!) }) });
+  }
+  // El formulario público del alta (sección 15): rutas fijas de Next, cada una con su método.
+  const delFormularioDelAlta = {
+    "/api/altas/opciones": { metodo: "GET", ruta: rutaAltasOpciones.GET },
+    "/api/altas/desafio": { metodo: "GET", ruta: rutaAltasDesafio.GET },
+    "/api/altas/nueva": { metodo: "POST", ruta: rutaAltasNueva.POST },
+    "/api/altas/consultas": { metodo: "POST", ruta: rutaAltasConsultas.POST },
+    // Las de la clave del enlace y la vista del borrador (tarea 8): también rutas fijas de Next.
+    "/api/altas/actual": { metodo: "GET", ruta: rutaAltasActual.GET },
+    "/api/altas/actual/paleta": { metodo: "POST", ruta: rutaAltasPaleta.POST },
+    // El pago y la transferencia de la clave del enlace (tarea 10).
+    "/api/altas/actual/pagar": { metodo: "POST", ruta: rutaAltasPagar.POST },
+    "/api/altas/actual/transferencia": { metodo: "POST", ruta: rutaAltasTransferencia.POST },
+    "/api/altas/vista-previa": { metodo: "GET", ruta: rutaAltasVistaPrevia.GET },
+  } as const;
+  if (Object.hasOwn(delFormularioDelAlta, pathname)) {
+    const delAlta = delFormularioDelAlta[pathname as keyof typeof delFormularioDelAlta];
+    if (metodo !== delAlta.metodo) throw new Error(`${pathname} solo atiende ${delAlta.metodo}, no ${metodo}`);
+    return delAlta.ruta(peticion);
+  }
+  // El estado de la vuelta del pago (tarea 10): Next le da a la ruta la `referencia` del segmento dinámico; acá se la arma igual.
+  const delEstadoDelAlta = /^\/api\/altas\/estado\/([^/]+)$/.exec(pathname);
+  if (delEstadoDelAlta) {
+    if (metodo !== "GET") throw new Error(`/api/altas/estado/<referencia> solo atiende GET, no ${metodo}`);
+    return rutaAltasEstado.GET(peticion, { params: Promise.resolve({ referencia: decodeURIComponent(delEstadoDelAlta[1]!) }) });
   }
   if (!pathname.startsWith("/api/")) throw new Error(`Ruta fuera de la API: ${ruta}`);
 

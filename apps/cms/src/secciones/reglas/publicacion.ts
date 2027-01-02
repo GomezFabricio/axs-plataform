@@ -118,7 +118,9 @@ function reglaDeLosTiposRepetidos(secciones: Seccion[]): Incumplimiento[] {
       vistos.add(tipo);
       return [];
     }
-    return [{ ruta: `secciones.${indice}`, mensaje: `«${etiquetaDe(tipo)}» ya está en el sitio: cada sección va una sola vez.` }];
+    return [
+      { ruta: `secciones.${indice}`, mensaje: `«${etiquetaDe(tipo)}» ya está en el sitio: cada sección va una sola vez.`, regla: "tiposRepetidos" },
+    ];
   });
 }
 
@@ -127,12 +129,12 @@ function reglaDeLasObligatorias(visibles: Seccion[], molde: Molde): Incumplimien
   const incumplimientos: Incumplimiento[] = [];
   for (const tipo of molde.obligatorias) {
     if (!visibles.some((seccion) => seccion.tipo === tipo)) {
-      incumplimientos.push({ ruta: "secciones", mensaje: `«${etiquetaDe(tipo)}» no se puede quitar ni ocultar.` });
+      incumplimientos.push({ ruta: "secciones", mensaje: `«${etiquetaDe(tipo)}» no se puede quitar ni ocultar.`, regla: "obligatorias" });
     }
   }
   if (visibles.length < molde.minimoDeVisibles) {
     const cantidad = molde.minimoDeVisibles === 1 ? "1 sección" : `${molde.minimoDeVisibles} secciones`;
-    incumplimientos.push({ ruta: "secciones", mensaje: `El sitio tiene que mostrar al menos ${cantidad}.` });
+    incumplimientos.push({ ruta: "secciones", mensaje: `El sitio tiene que mostrar al menos ${cantidad}.`, regla: "obligatorias" });
   }
   return incumplimientos;
 }
@@ -146,7 +148,7 @@ function reglaDeLoQueVaAlPrincipio(visibles: Seccion[], molde: Molde): Incumplim
   return presentes.flatMap((tipo, posicion): Incumplimiento[] => {
     if (visibles[posicion]?.tipo === tipo) return [];
     const lugar = visibles.find((seccion) => seccion.tipo === tipo);
-    return [{ ruta: `secciones.${lugar?.indice ?? posicion}`, mensaje: `«${etiquetaDe(tipo)}» tiene que ir al principio.` }];
+    return [{ ruta: `secciones.${lugar?.indice ?? posicion}`, mensaje: `«${etiquetaDe(tipo)}» tiene que ir al principio.`, regla: "alPrincipio" }];
   });
 }
 
@@ -172,6 +174,7 @@ function reglaDeLaMismaFamilia(visibles: Seccion[]): Incumplimiento[] {
       incumplimientos.push({
         ruta: `secciones.${tercia[2].indice}`,
         mensaje: `No pueden ir más de dos secciones seguidas con el mismo diseño: ${uno}, ${dos} y ${tres}.`,
+        regla: "mismaFamilia",
       });
     }
   }
@@ -189,23 +192,23 @@ function reglaDelDestacado(visibles: Seccion[]): Incumplimiento[] {
   for (const seccion of visibles) {
     if (seccion.tipo === "testimonios") {
       if (lista(seccion, "testimonios").filter((testimonio) => testimonio["destacado"] === true).length > 1) {
-        incumplimientos.push({ ruta: `secciones.${seccion.indice}.testimonios`, mensaje: "Solo un testimonio puede ir destacado." });
+        incumplimientos.push({ ruta: `secciones.${seccion.indice}.testimonios`, mensaje: "Solo un testimonio puede ir destacado.", regla: "destacado" });
       }
     } else if (seccion.tipo === "propuestas") {
       if (lista(seccion, "propuestas").filter((propuesta) => propuesta["destacada"] === true).length > 1) {
-        incumplimientos.push({ ruta: `secciones.${seccion.indice}.propuestas`, mensaje: "Solo una propuesta puede ir destacada." });
+        incumplimientos.push({ ruta: `secciones.${seccion.indice}.propuestas`, mensaje: "Solo una propuesta puede ir destacada.", regla: "destacado" });
       }
     } else if (seccion.tipo === "enlaces") {
       if (lista(seccion, "enlaces").filter((enlace) => enlace["destacado"] === true).length > 1) {
-        incumplimientos.push({ ruta: `secciones.${seccion.indice}.enlaces`, mensaje: "Solo un enlace puede ir destacado." });
+        incumplimientos.push({ ruta: `secciones.${seccion.indice}.enlaces`, mensaje: "Solo un enlace puede ir destacado.", regla: "destacado" });
       }
     } else if (seccion.tipo === "sabrinaPilares") {
       const pilares = lista(seccion, "pilares");
       if (pilares.filter((pilar) => pilar["lugar"] === "grande").length > 1) {
-        incumplimientos.push({ ruta: `secciones.${seccion.indice}.pilares`, mensaje: "Solo un pilar puede ocupar el lugar grande." });
+        incumplimientos.push({ ruta: `secciones.${seccion.indice}.pilares`, mensaje: "Solo un pilar puede ocupar el lugar grande.", regla: "destacado" });
       }
       if (pilares.filter((pilar) => pilar["lugar"] === "banda").length > 1) {
-        incumplimientos.push({ ruta: `secciones.${seccion.indice}.pilares`, mensaje: "Solo un pilar puede ocupar la banda." });
+        incumplimientos.push({ ruta: `secciones.${seccion.indice}.pilares`, mensaje: "Solo un pilar puede ocupar la banda.", regla: "destacado" });
       }
     }
   }
@@ -222,7 +225,7 @@ function reglaDeLasListasVacias(visibles: Seccion[]): Incumplimiento[] {
     const valor = seccion.datos[lista.campo];
     if (Array.isArray(valor) && valor.length >= lista.minimo) return [];
     const mensaje = lista.minimo === 1 ? "Esta lista necesita al menos un elemento." : `Esta lista necesita al menos ${lista.minimo} elementos.`;
-    return [{ ruta: `secciones.${seccion.indice}.${lista.campo}`, mensaje }];
+    return [{ ruta: `secciones.${seccion.indice}.${lista.campo}`, mensaje, regla: "listaVacia" }];
   });
 }
 
@@ -251,7 +254,7 @@ function reglaDeLaFotoFaltante(visibles: Seccion[]): Incumplimiento[] {
     if (!bloque) return [];
     return recorrerCampos(bloque.fields, BLOQUES, seccion.datos, { ausentes: true })
       .filter(({ campo, valor }) => esFotoObligatoria(campo, seccion.variante) && (valor === undefined || valor === null || valor === ""))
-      .map(({ ruta }) => ({ ruta: `secciones.${seccion.indice}.${ruta}`, mensaje: `Falta la foto en «${etiquetaDe(seccion.tipo)}».` }));
+      .map(({ ruta }): Incumplimiento => ({ ruta: `secciones.${seccion.indice}.${ruta}`, mensaje: `Falta la foto en «${etiquetaDe(seccion.tipo)}».`, regla: "fotoFaltante" }));
   });
 }
 
@@ -266,7 +269,7 @@ function reglaDelCatalogo(visibles: Seccion[], contexto: ContextoDePublicacion):
   return visibles
     .filter((seccion) => seccion.tipo === "catalogo")
     .filter((seccion) => (seccion.datos["presentacionesSinPrecio"] === "ocultar" ? (contexto.productosConPrecio ?? 0) : (contexto.productosActivos ?? 0)) === 0)
-    .map((seccion) => ({ ruta: `secciones.${seccion.indice}`, mensaje: "El catálogo necesita al menos un producto activo." }));
+    .map((seccion): Incumplimiento => ({ ruta: `secciones.${seccion.indice}`, mensaje: "El catálogo necesita al menos un producto activo.", regla: "catalogo" }));
 }
 
 /**
@@ -278,7 +281,7 @@ function reglaDeLosProductosDeEjemplo(contexto: ContextoDePublicacion): Incumpli
   const nombres = contexto.productosDeEjemplo ?? [];
   if (nombres.length === 0) return [];
   const lista = nombres.map((nombre) => `«${nombre}»`).join(", ");
-  return [{ ruta: "secciones", mensaje: `Hay productos de ejemplo activos: ${lista}. Cambialos por los tuyos o borralos.` }];
+  return [{ ruta: "secciones", mensaje: `Hay productos de ejemplo activos: ${lista}. Cambialos por los tuyos o borralos.`, regla: "productoDeEjemplo" }];
 }
 
 /**
@@ -293,9 +296,10 @@ function reglaDeLasFotosIlustrativas(datos: Record<string, unknown>, contexto: C
   if (marcadas === undefined || marcadas.size === 0) return [];
   return referenciasDe(datos, CAMPOS_DEL_SITIO)
     .filter(({ biblioteca, id }) => biblioteca === "medios" && marcadas.has(id))
-    .map(({ ruta, etiqueta }) => ({
+    .map(({ ruta, etiqueta }): Incumplimiento => ({
       ruta,
       mensaje: `«${lugarDe(ruta, datos, CAMPOS_DEL_SITIO) ?? etiqueta}» usa una foto ilustrativa. Las ilustrativas van solo como foto de un producto.`,
+      regla: "fotoIlustrativa",
     }));
 }
 
@@ -314,9 +318,10 @@ const ETIQUETAS_DE_LOS_TEXTOS_DEL_PRODUCTO: Readonly<Record<TextoDeUnProducto, s
  * siguen siendo de ejemplo ya los frena `reglaDeLosProductosDeEjemplo`. Sin el dato, ninguno.
  */
 function reglaDeLosTextosDeEjemploDeLosProductos(contexto: ContextoDePublicacion): Incumplimiento[] {
-  return (contexto.productosConTextoDeEjemplo ?? []).map(({ nombre, texto }) => ({
+  return (contexto.productosConTextoDeEjemplo ?? []).map(({ nombre, texto }): Incumplimiento => ({
     ruta: "secciones",
     mensaje: `El producto «${nombre}» todavía tiene el texto de ejemplo en «${ETIQUETAS_DE_LOS_TEXTOS_DEL_PRODUCTO[texto]}».`,
+    regla: "textoDeEjemploDeUnProducto",
   }));
 }
 
@@ -343,9 +348,10 @@ function reglaDeLasAccionesHaciaSecciones(datos: Record<string, unknown>, visibl
   for (const seccion of visibles) accionesHacia(seccion.datos, `secciones.${seccion.indice}`, acciones);
   return acciones
     .filter(({ destino }) => !visibles.some((seccion) => seccion.tipo === destino))
-    .map(({ ruta, destino }) => ({
+    .map(({ ruta, destino }): Incumplimiento => ({
       ruta,
       mensaje: `El botón lleva a «${etiquetaDe(destino)}», que no está visible en el sitio.`,
+      regla: "accionHaciaSeccion",
     }));
 }
 
@@ -361,6 +367,7 @@ function reglaDeLosLugares(secciones: Seccion[], lugares: number | null): Incump
     {
       ruta: "secciones",
       mensaje: `Tu plan incluye ${lugares} lugares y el sitio muestra ${usados} secciones. Ocultá ${usados - lugares} para publicar.`,
+      regla: "lugares",
     },
   ];
 }
@@ -408,7 +415,7 @@ export function reglaDelTextoDeEjemplo(datos: Record<string, unknown>, contexto:
       lugar = parte ? ETIQUETAS_DE_LAS_PARTES[parte] : etiquetaEnElCamino(CAMPOS_DE_AJUSTES, [primero], primero);
       etiqueta = etiquetaEnElCamino(CAMPOS_DE_AJUSTES, [primero, ...resto], campo);
     }
-    return { ruta, mensaje: `«${lugar}» todavía tiene el texto de ejemplo en «${etiqueta}».` };
+    return { ruta, mensaje: `«${lugar}» todavía tiene el texto de ejemplo en «${etiqueta}».`, regla: "textoDeEjemplo" };
   });
 }
 
@@ -424,7 +431,7 @@ export function reglaDelNombreProvisorio(datos: Record<string, unknown>, context
   const nombre = datos["nombre"];
   if (provisorio === undefined || typeof nombre !== "string") return [];
   if (nombre.trim().toLocaleLowerCase("es-AR") !== provisorio.trim().toLocaleLowerCase("es-AR")) return [];
-  return [{ ruta: "nombre", mensaje: `Falta el nombre del negocio: el sitio todavía se llama «${provisorio}». Cambialo en «Nombre del sitio» antes de publicar.` }];
+  return [{ ruta: "nombre", mensaje: `Falta el nombre del negocio: el sitio todavía se llama «${provisorio}». Cambialo en «Nombre del sitio» antes de publicar.`, regla: "nombreProvisorio" }];
 }
 
 /**
@@ -434,7 +441,7 @@ export function reglaDelNombreProvisorio(datos: Record<string, unknown>, context
  */
 function reglaDelDisenoPagado(contexto: ContextoDePublicacion): Incumplimiento[] {
   if (contexto.primeraPublicacionAMedida !== true || contexto.disenoPagado === true) return [];
-  return [{ ruta: "_status", mensaje: MENSAJE_FALTA_EL_DISENO }];
+  return [{ ruta: "_status", mensaje: MENSAJE_FALTA_EL_DISENO, regla: "disenoPagado" }];
 }
 
 /**

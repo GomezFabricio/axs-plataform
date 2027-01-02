@@ -8,7 +8,6 @@ import type { PedidoDeArrepentimiento } from "@axs/cms-client";
 import { dependenciasDeCobros } from "@/cobros/proveedor";
 import type { DependenciasDeCobros } from "@/cobros/puertos";
 import { LIMITE_POR_PAR, TOPE_DE_TODOS_LOS_PEDIDOS, claveDelPar, pedirArrepentimientoSinSesion } from "@/cobros/servicios/arrepentimientoSinSesion";
-import { origenDelSitioDeAxs } from "@/cobros/servicios/avisar";
 import { CLAVE_PARA_TODOS, direccionDeConfianza } from "@/cobros/servicios/direccion";
 import { respuestaDeDemasiadasSolicitudes } from "@/cobros/servicios/limites";
 import {
@@ -17,6 +16,7 @@ import {
   MENSAJE_DEL_PEDIDO_QUE_NO_ENTRO,
   MENSAJE_DE_DEMASIADOS_PEDIDOS,
 } from "@/cobros/textos";
+import { cabecerasDeCors as cabecerasDeCorsComunes, conCabeceras } from "@/lib/cors";
 import { consultarRateLimit } from "@/lib/rateLimit";
 import type { ResultadoRateLimit } from "@/lib/rateLimit";
 import { respuestaConPagina } from "./pagina";
@@ -58,21 +58,9 @@ function formaDelCuerpo(tipo: string | null): FormaDelCuerpo | null {
   return null;
 }
 
-/** Las cabeceras de CORS si el pedido viene del sitio de Axs; si no, ninguna. `Vary: Origin` siempre: la respuesta depende del origen. */
+/** Las cabeceras de CORS de esta ruta: `POST` y `Content-Type`, sin credenciales (`lib/cors.ts`, D72). */
 function cabecerasDeCors(req: NextRequest, preflight = false): Record<string, string> {
-  const origen = origenDelSitioDeAxs();
-  const pide = req.headers.get("origin");
-  if (origen === null || pide !== origen) return { Vary: "Origin" };
-  return {
-    Vary: "Origin",
-    "Access-Control-Allow-Origin": origen,
-    ...(preflight ? { "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "600" } : {}),
-  };
-}
-
-function conCabeceras<T extends Response>(respuesta: T, cabeceras: Record<string, string>): T {
-  for (const [nombre, valor] of Object.entries(cabeceras)) respuesta.headers.set(nombre, valor);
-  return respuesta;
+  return cabecerasDeCorsComunes(req, { metodos: ["POST"], cabeceras: ["Content-Type"], preflight });
 }
 
 /** Lo que dice la página de un formulario que no validó: un mensaje por campo, sin el detalle de Zod. */

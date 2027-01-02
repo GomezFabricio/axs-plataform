@@ -468,6 +468,96 @@ export const TEXTOS_DEL_PANEL = {
       /** Los atajos de esta sección son los del editor del sitio (`axs.editor.atajos`). */
       queHacer: "¿Qué querés hacer?",
     },
+    /**
+     * «Primeros pasos» (`/primeros-pasos`, diseño del alta con vista previa, sección 11): lo que falta antes de publicar el sitio, que a la vez es
+     * el manual. Cada paso trae su título, una explicación corta, lo que le falta (`uno`, `otros`) y lo que dice cuando está hecho. `{{cantidad}}`
+     * es cuántas cosas faltan. Las claves de los pasos son las de `CLAVES_DE_PASO`.
+     */
+    primerosPasos: {
+      titulo: "Primeros pasos",
+      descripcion: "Lo que falta para publicar el sitio. Cada paso lleva a la parte del editor donde se resuelve.",
+      introduccion:
+        "El sitio nació con un diseño y textos de muestra para que veas cómo queda. Cambiá lo que es de ejemplo por lo tuyo, paso por paso, y publicalo cuando esté todo listo.",
+      /** `{{hechos}}` y `{{total}}`: los pasos que se piden, sin el opcional. */
+      avance: "{{hechos}} de {{total}} pasos listos",
+      avanceCompleto: "Todos los pasos están listos",
+      etiquetaDeLaLista: "Los pasos para publicar el sitio",
+      estados: { hecho: "Hecho", pendiente: "Para hacer", opcional: "Opcional" },
+      /** Lo que ya se publicó: los pasos quedan como el manual del editor. */
+      publicado: "El sitio ya está publicado. Estos pasos quedan acá por si querés repasarlos.",
+      pasos: {
+        textos: {
+          titulo: "Cambiá los textos de ejemplo",
+          explicacion:
+            "Cada sección tiene un texto de muestra. Reemplazalo por el tuyo: lo que quede como ejemplo no deja publicar.",
+          accion: "Ir a las secciones",
+          hecho: "No quedan textos de ejemplo en las secciones.",
+          uno: "Queda 1 texto de ejemplo",
+          otros: "Quedan {{cantidad}} textos de ejemplo",
+        },
+        ajustes: {
+          titulo: "Revisá tus datos de contacto y buscadores",
+          explicacion:
+            "Cargá el WhatsApp, la ubicación y las redes, y escribí cómo querés aparecer en Google. Los datos de ejemplo no se publican.",
+          accion: "Ir a lo que falta",
+          hecho: "Los datos de contacto y de buscadores están completos.",
+          uno: "Queda 1 dato de ejemplo",
+          otros: "Quedan {{cantidad}} datos de ejemplo",
+        },
+        fotos: {
+          titulo: "Subí tus fotos",
+          explicacion: "Cada sección con foto necesita la tuya. Subila a la biblioteca y elegila desde la sección.",
+          accion: "Elegir las fotos",
+          hecho: "Ninguna sección se queda sin foto.",
+          uno: "Falta 1 foto",
+          otros: "Faltan {{cantidad}} fotos",
+        },
+        productos: {
+          titulo: "Cambiá los productos de ejemplo",
+          explicacion:
+            "El catálogo nació con productos de muestra, con siluetas en lugar de fotos. Cargá los tuyos con su foto y su precio, o borrá los de ejemplo.",
+          accion: "Ir a los productos",
+          hecho: "Ya no quedan productos de ejemplo.",
+          uno: "Queda 1 cosa por resolver",
+          otros: "Quedan {{cantidad}} cosas por resolver",
+        },
+        secciones: {
+          titulo: "Elegí qué secciones se ven",
+          explicacion:
+            "Mostrá u ocultá cada sección y cambiá su orden. El plan tiene un máximo de lugares y lo que ocultes no se publica. Las secciones con un ejemplo no se ocultan solas: están marcadas para que las revises.",
+          accion: "Ir a las secciones",
+          hecho: "Las secciones entran en los lugares del plan.",
+          uno: "Queda 1 cosa por resolver",
+          otros: "Quedan {{cantidad}} cosas por resolver",
+        },
+        logo: {
+          titulo: "Subí tu logo",
+          explicacion: "Es opcional. Sin logo, la cabecera escribe el nombre del sitio.",
+          accion: "Subir el logo",
+          hecho: "El logo está cargado.",
+          uno: "Todavía no hay un logo",
+          otros: "Todavía no hay un logo",
+        },
+        publicar: {
+          titulo: "Publicá tu sitio",
+          explicacion: "Hasta que lo publiques, el sitio no sale al público. Se publica desde el botón del editor.",
+          accion: "Ir al editor",
+          hecho: "El sitio ya se publicó.",
+          uno: "Queda 1 cosa por resolver",
+          otros: "Quedan {{cantidad}} cosas por resolver",
+          /** Mientras falta alguno de los pasos de arriba. */
+          bloqueado: "Primero resolvé los pasos de arriba.",
+          /** Con todo lo de arriba hecho. */
+          listo: "Está todo listo: publicalo desde el editor.",
+        },
+      },
+      /** La tarjeta del inicio, hasta la primera publicación. */
+      tarjeta: {
+        titulo: "Primeros pasos",
+        detalle: "Lo que falta para publicar el sitio.",
+        enlace: "Ver los pasos",
+      },
+    },
     /** El menú lateral propio (reemplaza al `Nav` de Payload), con el selector de espacio y el buscador. */
     menu: {
       /** El nombre de la navegación del panel, para un lector de pantalla. */
@@ -858,6 +948,178 @@ export const TEXTOS_DEL_PANEL = {
       linkAyuda: "Copialo y mandáselo: el cliente paga desde ahí. También queda en la ficha de su suscripción.",
       listo: "Listo",
       datosParaTransferir: "Datos para transferir que tenés que mandarle",
+    },
+    /**
+     * «Altas» (`/altas`, diseño del alta con vista previa, secciones 11 y 12): la lista con su embudo, la ficha de cada alta con sus acciones y
+     * «Nueva alta», el alta hecha por Axs. Los textos de las acciones los usa `AccionDeAxs`; los botones de cancelar y de listo son los de cobros.
+     */
+    altas: {
+      titulo: "Altas",
+      descripcion: "Las vistas previas que se armaron, las que ya pagaron y las consultas del plan a medida.",
+      nueva: "Nueva alta",
+      /** El nombre de un cliente que ya no tiene sus datos (una vista previa vencida o descartada). */
+      sinNombre: "Sin nombre",
+      embudoEtiqueta: "Altas de los últimos 30 días",
+      embudo: { creadas: "Vistas previas creadas", pagadas: "Pagadas", vencidas: "Vencidas" },
+      embudoNota: "De las vistas previas que se armaron en los últimos 30 días, cuántas hoy están pagadas y cuántas vencieron.",
+      pestanasEtiqueta: "Altas por etapa",
+      pestanas: { vistasPrevias: "Vistas previas", pagadas: "Pagadas", consultas: "Consultas" },
+      /** El número de una pestaña, para un lector de pantalla: `{{pestana}}` y `{{cantidad}}`. */
+      pestanaEtiqueta: "{{pestana}}: {{cantidad}}",
+      listaEtiqueta: {
+        vistasPrevias: "Vistas previas sin pagar",
+        pagadas: "Altas pagadas",
+        consultas: "Consultas",
+      },
+      vacio: {
+        vistasPrevias: "No hay vistas previas abiertas.",
+        pagadas: "Todavía no hay altas pagadas en los últimos 30 días.",
+        consultas: "No hay consultas.",
+      },
+      /** `{{marca}}` es su nombre: lo lee un lector de pantalla en el enlace de la fila. */
+      verFicha: "Ver el alta de {{marca}}",
+      /** Lo que pide atención en «Pagadas» (D44): los accesos que no llegaron. */
+      atencion: {
+        pendiente: "Los accesos quedaron sin enviar",
+        fallido: "El correo de accesos no salió",
+        correoEnUso: "Ese correo ya tenía una cuenta",
+      },
+      atencionTitulo: "Pide atención",
+      estados: {
+        vistaPrevia: "Vista previa",
+        pagando: "Pagando",
+        pagada: "Pagada",
+        vencida: "Vencida",
+        descartada: "Descartada",
+        consulta: "Consulta",
+        contactada: "Contactada",
+      },
+      origenes: { sola: "La persona sola", axs: "Armada por Axs" },
+      planes: { generico: "Genérico", aMedida: "A medida" },
+      rubros: { marcaPersonal: "Marca personal", perfumes: "Perfumería" },
+      estado: "Estado",
+      origen: "Origen",
+      vence: "Vence",
+      venceEl: "Vence el {{fecha}}",
+      noVence: "No vence sola",
+      creada: "Creada",
+      pagadaEl: "Se pagó",
+      /** La ficha (`/altas/<id>`). */
+      volver: "Altas",
+      datos: "Datos",
+      referencia: "Referencia",
+      plan: "Plan",
+      rubro: "Rubro",
+      rubroLibre: "Rubro (lo que escribió)",
+      nombre: "Nombre",
+      marca: "Marca",
+      correo: "Correo",
+      whatsapp: "WhatsApp",
+      mensaje: "Mensaje",
+      sinDato: "Sin dato",
+      creadaPor: "Creada por",
+      reabierta: "Se volvió a abrir el {{fecha}}",
+      intentosDePago: "Intentos de pago",
+      condiciones: "Condiciones aceptadas",
+      condicionesDe: "El {{fecha}}, versión {{version}}",
+      saltada: {
+        pagoEnCurso: "La limpieza no la venció: hay un pago en curso.",
+        transferenciaInformada: "La limpieza no la venció: hay una transferencia informada esperando la confirmación.",
+        tocadaPorAxs: "La limpieza no la venció: Axs ya tocó este cliente.",
+      },
+      seEstaVenciendo: "La limpieza la está venciendo: las acciones esperan.",
+      accesos: "Accesos",
+      envios: { pendiente: "Pendiente", enviado: "Enviado", fallido: "Fallido", correoEnUso: "Correo ya en uso" },
+      envio: "Correo de accesos",
+      entregadosEn: "Último intento",
+      intentos: "Intentos",
+      enlaces: "Enlaces",
+      enlaceDelCliente: "Ver el cliente",
+      enlaceDelSitio: "Editar el sitio",
+      enlaceDeLaSuscripcion: "Ver la suscripción",
+      acciones: "Acciones",
+      sinAcciones: "Esta alta no admite acciones.",
+      historial: "Historial",
+      historialEtiqueta: "Cambios de la alta",
+      sinHistorial: "Todavía no hay cambios.",
+      quien: "Por: {{quien}}",
+      /** Lo que se muestra cuando una acción devuelve el enlace: una sola vez. */
+      enlaceTitulo: "Enlace de la vista previa",
+      enlaceAyuda: "Copiá el enlace ahora: no se vuelve a mostrar.",
+      /** Las acciones de la ficha: el botón, su formulario o su pregunta, y lo que dice mientras espera o si falla. */
+      enlaceNuevo: {
+        abrir: "Enlace nuevo",
+        enviando: "Armando el enlace…",
+        error: "No se pudo armar el enlace. Probá de nuevo.",
+        pregunta: { texto: "El enlace anterior deja de abrir esta vista previa. ¿Armar uno nuevo?", confirmar: "Armar el enlace", volver: "No, volver" },
+      },
+      extender: {
+        abrir: "Extender",
+        enviando: "Extendiendo…",
+        error: "No se pudo extender. Probá de nuevo.",
+        pregunta: { texto: "Suma los días de la vista previa que fijan los parámetros. ¿Extenderla?", confirmar: "Extender", volver: "No, volver" },
+      },
+      descartar: {
+        abrir: "Descartar",
+        enviando: "Descartando…",
+        error: "No se pudo descartar. Probá de nuevo.",
+        pregunta: {
+          texto: "Se borran el cliente, su sitio y lo que cargó, y no se puede deshacer. ¿Descartar esta vista previa?",
+          confirmar: "Sí, descartar",
+          volver: "No, volver",
+        },
+        preguntaDeUnaConsulta: { texto: "La consulta queda descartada. ¿Seguir?", confirmar: "Sí, descartar", volver: "No, volver" },
+      },
+      cambiarCorreo: {
+        abrir: "Cambiar el correo",
+        correo: "Correo nuevo",
+        enviar: "Cambiar el correo",
+        enviando: "Cambiando…",
+        error: "No se pudo cambiar el correo. Probá de nuevo.",
+        ayuda: "Antes de entregar los accesos cambia solo el del alta. Después, también el de la cuenta de la persona.",
+      },
+      mandarEnlace: {
+        abrir: "Mandar el enlace por correo",
+        enviando: "Mandando…",
+        error: "No se pudo mandar el correo. Probá de nuevo.",
+        pregunta: { texto: "Se arma un enlace nuevo y se manda al correo del alta. El anterior deja de valer. ¿Mandarlo?", confirmar: "Mandar el enlace", volver: "No, volver" },
+      },
+      reenviarAccesos: {
+        abrir: "Reenviar accesos",
+        enviando: "Reenviando…",
+        error: "No se pudieron reenviar los accesos. Probá de nuevo.",
+        pregunta: { texto: "Se cambia la contraseña provisoria y se manda de nuevo. La anterior deja de valer. ¿Reenviar los accesos?", confirmar: "Reenviar los accesos", volver: "No, volver" },
+      },
+      marcarConsulta: {
+        abrir: "Marcar como contactada",
+        enviando: "Marcando…",
+        error: "No se pudo marcar. Probá de nuevo.",
+      },
+      /** «Nueva alta» (`/altas/nueva`). */
+      nuevaTitulo: "Nueva alta",
+      nuevaDescripcion: "Armá la vista previa de una persona que te contactó. Es el mismo cliente y el mismo sitio que arma ella sola, sin vencimiento.",
+      formulario: {
+        etiqueta: "Datos de la nueva alta",
+        rubro: "Rubro",
+        nombre: "Nombre de la persona",
+        marca: "Nombre de la marca",
+        colores: "Colores (hasta tres)",
+        oscuro: "Prefiere el fondo oscuro",
+        correo: "Correo (para mandarle el enlace y entregarle los accesos)",
+        whatsapp: "WhatsApp",
+        crear: "Armar la vista previa",
+        creando: "Armando…",
+        error: "No se pudo armar la vista previa. Probá de nuevo.",
+        cancelar: "Cancelar",
+        listo: "Vista previa armada",
+        copiar: "Copiar el enlace",
+        copiado: "Enlace copiado",
+        mandar: "Mandarlo por correo",
+        mandando: "Mandando…",
+        mandado: "Mandado al correo del alta.",
+        verFicha: "Ver la ficha",
+        otra: "Armar otra",
+      },
     },
     /**
      * «Cobros · Mercado Pago» (`/cobros/mercado-pago`, D92): las credenciales de la cuenta de Mercado Pago de Axs. Nunca se muestra el

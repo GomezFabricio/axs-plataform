@@ -162,12 +162,22 @@ export async function anotarCambioDeCredencial(
   await escribirEntrada(req, quien, { objeto: "credencialesDeMercadoPago", referencia: null, ...cambio });
 }
 
+/**
+ * Dos valores de un parámetro son el mismo: iguales, o dos listas de textos con los mismos elementos en el mismo orden (los rubros
+ * abiertos del alta, un `select` con `hasMany`). Sin lo segundo, guardar la misma lista dejaría una entrada cada vez: cada lectura
+ * de la base arma una lista nueva y `!==` las ve distintas.
+ */
+function mismoValor(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((elemento, indice) => elemento === b[indice]);
+}
+
 /** Los campos de `despues` cuyo valor no es el de `antes`, en el orden de `despues`, más los que se quitaron. */
 function cambiosEntre(antes: Map<string, unknown>, despues: Map<string, unknown>): Cambio[] {
   const cambios: Cambio[] = [];
   for (const [campo, valor] of despues) {
     const anterior = antes.get(campo) ?? null;
-    if (anterior !== valor) cambios.push({ campo, antes: anterior, despues: valor });
+    if (!mismoValor(anterior, valor)) cambios.push({ campo, antes: anterior, despues: valor });
   }
   for (const [campo, valor] of antes) {
     if (!despues.has(campo) && valor !== null) cambios.push({ campo, antes: valor, despues: null });

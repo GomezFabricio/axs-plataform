@@ -5,6 +5,7 @@ export { obtenerSitio, armarVistaEnVivo, ErrorCms, SitioNoDisponible, CABECERA_D
 export type { OpcionesCliente, OpcionesDeObtenerSitio, OpcionesDeArmarVistaEnVivo } from "./cliente";
 export * from "./catalogo";
 export * from "./cobros/claves";
+export * from "./alta";
 export {
   CotizacionSchema,
   ESTADOS_DEL_PAGO,

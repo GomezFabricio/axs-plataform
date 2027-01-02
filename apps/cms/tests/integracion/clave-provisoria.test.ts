@@ -330,6 +330,35 @@ describe("restablecer la contraseña con una provisoria", () => {
     expect(await camposDeLaProvisoria(editora.id)).toEqual({ marca: false, vence: null, huella: null });
   });
 
+  it("aplicarClaveProvisoria sin opciones sigue usando horasDeClaveProvisoria (el panel no cambia)", async () => {
+    const { duena, editora } = await clientaConEquipo();
+    await cambiarHoras(5);
+    const antes = Date.now();
+
+    const { horas, vence } = await aplicarClaveProvisoria(await peticionDe(duena), editora.id);
+
+    expect(horas).toBe(5);
+    expect(vence.getTime()).toBeGreaterThanOrEqual(antes + 5 * UNA_HORA);
+    expect(vence.getTime()).toBeLessThanOrEqual(Date.now() + 5 * UNA_HORA);
+  });
+
+  it("con opciones, usa las horas y la hora que se le pasan, acotadas como siempre", async () => {
+    const { duena, editora } = await clientaConEquipo();
+    await cambiarHoras(5);
+    const ahora = new Date("2027-03-10T15:00:00Z");
+
+    const conHoras = await aplicarClaveProvisoria(await peticionDe(duena), editora.id, { horas: 72, ahora });
+    const sinTope = await aplicarClaveProvisoria(await peticionDe(duena), editora.id, { horas: 100_000, ahora });
+    const conCero = await aplicarClaveProvisoria(await peticionDe(duena), editora.id, { horas: 0, ahora });
+    const soloLaHora = await aplicarClaveProvisoria(await peticionDe(duena), editora.id, { ahora });
+
+    expect(conHoras).toMatchObject({ horas: 72, vence: new Date(ahora.getTime() + 72 * UNA_HORA) });
+    expect(sinTope).toMatchObject({ horas: MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA, vence: new Date(ahora.getTime() + MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA * UNA_HORA) });
+    expect(conCero).toMatchObject({ horas: 1, vence: new Date(ahora.getTime() + UNA_HORA) });
+    // Sin horas, las del parámetro; con la hora que se le pasó.
+    expect(soloLaHora).toMatchObject({ horas: 5, vence: new Date(ahora.getTime() + 5 * UNA_HORA) });
+  });
+
   it("editar el nombre de una persona restablecida conserva la marca, el vencimiento y la huella", async () => {
     const { duena, editora } = await clientaConEquipo();
     await restablecerBien(editora.id, duena);

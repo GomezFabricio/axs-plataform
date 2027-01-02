@@ -137,16 +137,23 @@ export function plazoDeLaProvisoria(horas: number, ahora: Date): { horas: number
  * una, la confirma quien la abrió. Ante cualquier error deshace y relanza: ninguna escritura queda
  * fuera de la transacción, aunque un error de la escritura anidada ya la haya cerrado (hazard «An
  * error inside a nested Local API operation kills the caller's transaction»). Por eso nunca se llama
- * desde un hook: lo llaman el endpoint de restablecer y el comando de servidor, con una petición que
- * no está en medio de otra operación.
+ * desde un hook: lo llaman el endpoint de restablecer, el comando de servidor y la entrega de los accesos del alta, con una petición
+ * que no está en medio de otra operación.
+ *
+ * Sin `opciones`, las horas son las de `horasDeClaveProvisoria` y la hora es la de `new Date()`: el panel no cambia. La entrega de los
+ * accesos pasa sus propias `horas` (un correo se lee más tarde que una provisoria dictada por teléfono) y, en los tests, un `ahora`
+ * del reloj de los cobros (D77). Las horas pasan por `plazoDeLaProvisoria`, así que valen enteras y entre 1 y el máximo, vengan de donde
+ * vengan.
  */
 export async function aplicarClaveProvisoria(
   req: PayloadRequest,
   idPersona: number,
+  opciones?: { horas?: number; ahora?: Date },
 ): Promise<{ clave: string; vence: Date; horas: number }> {
   const abrioLaTransaccion = await initTransaction(req);
   try {
-    const { horas, vence } = plazoDeLaProvisoria(await horasDeClaveProvisoria(req), new Date());
+    const horasPedidas = opciones?.horas ?? (await horasDeClaveProvisoria(req));
+    const { horas, vence } = plazoDeLaProvisoria(horasPedidas, opciones?.ahora ?? new Date());
     const clave = generarClaveProvisoria();
     await req.payload.update({
       collection: "usuarios",

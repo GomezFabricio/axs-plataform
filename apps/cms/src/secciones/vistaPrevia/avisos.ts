@@ -81,7 +81,7 @@ function avisosDeObligatorios(datos: Registro, campos: Field[], bloques: Block[]
     // La foto de una sección de catálogo oculta no se pide (`campoFotoDeCatalogo`): publicar no la reclama.
     if (campo.custom?.[SOLO_SI_LA_SECCION_SE_VE] === true && estaEnUnaSeccionOculta(ruta, datos)) return [];
     const lugar = lugarDe(ruta, datos, campos);
-    return [{ ruta, mensaje: `Falta completar «${etiquetaDelCampo(campo)}»${lugar === undefined ? "" : ` en «${lugar}»`}.` }];
+    return [{ ruta, mensaje: `Falta completar «${etiquetaDelCampo(campo)}»${lugar === undefined ? "" : ` en «${lugar}»`}.`, regla: "campoObligatorio" as const }];
   });
 }
 

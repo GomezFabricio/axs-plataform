@@ -5,6 +5,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { TEXTOS_DEL_PANEL } from "../textos";
 
 const TEXTOS = TEXTOS_DEL_PANEL.axs.cobros;
+const TEXTOS_DE_LAS_ALTAS = TEXTOS_DEL_PANEL.axs.altas;
 
 /**
  * Un campo del formulario de una acción. `pesos` se manda como número entero; los demás, como texto. `secreto` es una credencial (D92): se
@@ -29,10 +30,14 @@ interface EstadoDelPedido {
 
 const SIN_PEDIDO: EstadoDelPedido = { yendo: false, error: null };
 
-/** Lo que devolvió el servidor para mandarle al cliente: el link de pago o los datos para transferir. */
+/**
+ * Lo que devolvió el servidor para mostrar una vez: el link de pago o los datos para transferir que Axs le manda al cliente, o el enlace de
+ * una vista previa (un alta nueva o un enlace nuevo), que no se vuelve a mostrar.
+ */
 interface Resultado {
   link: string | null;
   datos: string | null;
+  enlace: string | null;
 }
 
 /** Con qué arranca cada campo: su valor inicial o, en `opciones`, la primera. */
@@ -124,7 +129,7 @@ export function AccionDeAxs({
     try {
       const cuerpoDelPedido = confirmado ? { ...armarCuerpo(), confirmarCambioDeCuenta: true } : armarCuerpo();
       const respuesta = await fetch(ruta, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpoDelPedido) });
-      const datos = (await respuesta.json().catch(() => ({}))) as { urlDePago?: unknown; datosDeTransferencia?: unknown; error?: unknown; confirmar?: unknown };
+      const datos = (await respuesta.json().catch(() => ({}))) as { urlDePago?: unknown; datosDeTransferencia?: unknown; enlace?: unknown; error?: unknown; confirmar?: unknown };
       if (respuesta.status === 409 && datos.confirmar === true && typeof datos.error === "string" && !confirmado) {
         // No se hizo nada: se pregunta, y si confirma se manda lo mismo con la confirmación. El secreto sigue en el campo hasta entonces.
         setConfirmacion(datos.error);
@@ -136,15 +141,17 @@ export function AccionDeAxs({
       if (respuesta.ok) {
         const link = typeof datos.urlDePago === "string" && datos.urlDePago.startsWith("https://") ? datos.urlDePago : null;
         const paraTransferir = typeof datos.datosDeTransferencia === "string" ? datos.datosDeTransferencia : null;
+        // El enlace de una vista previa lleva la clave del alta, que no se guarda: es la única vez que se ve.
+        const enlace = typeof datos.enlace === "string" && /^https?:\/\//.test(datos.enlace) ? datos.enlace : null;
         setEstado({ yendo: false, error: null });
         setAbierto(false);
         // Con un link o datos para mandarle al cliente, la pantalla se vuelve a leer recién al cerrarlos: leerla antes podría sacar de la
         // lista la fila de esta acción (un cliente sin suscripción deja de serlo) y el link se perdería. La ficha lo sigue mostrando.
-        if (link === null && paraTransferir === null) {
+        if (link === null && paraTransferir === null && enlace === null) {
           setResultado(null);
           router.refresh();
         } else {
-          setResultado({ link, datos: paraTransferir });
+          setResultado({ link, datos: paraTransferir, enlace });
         }
         return;
       }
@@ -177,6 +184,13 @@ export function AccionDeAxs({
           <>
             <p className="axs-aviso__titulo">{TEXTOS.datosParaTransferir}</p>
             <p className="axs-suscripcion__datos">{resultado.datos}</p>
+          </>
+        )}
+        {resultado.enlace === null ? null : (
+          <>
+            <p className="axs-aviso__titulo">{TEXTOS_DE_LAS_ALTAS.enlaceTitulo}</p>
+            <input aria-label={TEXTOS_DE_LAS_ALTAS.enlaceTitulo} className="axs-campo__entrada axs-accion__link" onFocus={(evento) => evento.currentTarget.select()} readOnly value={resultado.enlace} />
+            <p>{TEXTOS_DE_LAS_ALTAS.enlaceAyuda}</p>
           </>
         )}
         <button

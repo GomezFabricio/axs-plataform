@@ -7,6 +7,7 @@ import type { DebitoCreado, PedidoDeDebito, ProveedorDePagos } from "@/cobros/pu
 import { guardarAviso } from "@/cobros/servicios/guardarAviso";
 import {
   completarDebitoCortado,
+  MENSAJE_DE_UNA_TRANSFERENCIA_INFORMADA,
   descartarSuscripcionPendiente,
   iniciarSuscripcion,
   pedirDebito,
@@ -16,6 +17,7 @@ import { conCandado } from "@/cobros/servicios/candado";
 import { DebitoPidiendose, pasarDebitosACancelando } from "@/cobros/servicios/debitos";
 import type { PedidoDeSuscripcion, SuscripcionIniciada } from "@/cobros/servicios/iniciarSuscripcion";
 import { procesarAviso } from "@/cobros/servicios/procesarAviso";
+import { informarTransferencia, rechazarTransferencia } from "@/cobros/servicios/transferencias";
 import { Suscripciones } from "@/collections/cobros/Suscripciones";
 import type { Clienta, Cobro, RevisionDeCobro, Suscripcion } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
@@ -627,6 +629,61 @@ describe("descartar una suscripción pendiente (B3, D62)", () => {
     }
     expect((await suscripcionGuardada(pendiente.id)).estado).toBe("pendiente");
     expect((await suscripcionGuardada(pagada.id)).estado).toBe("activa");
+  });
+
+  it("descartar con una transferencia informada y sin rechazar se niega con su mensaje sin cambiar nada", async () => {
+    await fijarDatosDeTransferencia(DATOS_DE_AXS);
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const req = await comoAxs();
+    // Una suscripción con su débito y, además, el cobro de una transferencia que la persona ya informó (el cambio de medio del alta, D52).
+    const iniciada = automatica(await iniciarSuscripcion(req, pedidoPara(clienta), deps));
+    const cobro = await crearCobro(clienta, {
+      suscripcion: iniciada.suscripcionId,
+      medio: "transferencia",
+      venceEl: new Date(deps.reloj.ahora().getTime() + 72 * MS_DE_UNA_HORA).toISOString(),
+    });
+    await informarTransferencia(await peticionDeSistema(), cobro.id, "Banco de Formosa, el martes", deps);
+    const antes = { suscripcion: await suscripcionGuardada(iniciada.suscripcionId), cobros: await cobrosDe(iniciada.suscripcionId) };
+    const llamadasAntes = deps.proveedor.llamadas.length;
+
+    const error = await rechazo(descartarSuscripcionPendiente(req, iniciada.suscripcionId, deps));
+
+    expect(error).toBeInstanceOf(ReglaIncumplida);
+    expect((error as Error).message).toBe("Hay una transferencia informada esperando la confirmación.");
+    expect(MENSAJE_DE_UNA_TRANSFERENCIA_INFORMADA).toBe("Hay una transferencia informada esperando la confirmación.");
+    expect(await suscripcionGuardada(iniciada.suscripcionId)).toEqual(antes.suscripcion);
+    expect(await cobrosDe(iniciada.suscripcionId)).toEqual(antes.cobros);
+    expect(antes.cobros).toEqual([expect.objectContaining({ estado: "pendiente", transferencia: expect.objectContaining({ informadaEn: expect.any(String) }) })]);
+    expect(antes.suscripcion.debitos).toEqual([expect.objectContaining({ vigente: true })]);
+    expect(deps.proveedor.llamadas).toHaveLength(llamadasAntes);
+  });
+
+  // Regresión: el 5 ya lo hacía y la guarda nueva no lo cambia.
+  it("descartar con la transferencia rechazada, sí", async () => {
+    await fijarDatosDeTransferencia(DATOS_DE_AXS);
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const req = await comoAxs();
+    const iniciada = porTransferencia(await iniciarSuscripcion(req, pedidoPara(clienta, { medio: "transferencia" }), deps));
+    await informarTransferencia(await peticionDeSistema(), iniciada.cobroId, "Banco de Formosa, el martes", deps);
+    await rechazarTransferencia(req, iniciada.cobroId, "No vimos el ingreso.", deps);
+
+    await descartarSuscripcionPendiente(req, iniciada.suscripcionId, deps);
+
+    expect(await suscripcionGuardada(iniciada.suscripcionId)).toMatchObject({ estado: "dadaDeBaja", motivoDeBaja: "descartada" });
+    expect(await cobrosDe(iniciada.suscripcionId)).toEqual([expect.objectContaining({ estado: "rechazado" })]);
+  });
+
+  // Regresión: el 5 ya lo hacía y la guarda nueva no lo cambia.
+  it("descartar con la transferencia pendiente sin informar, sí", async () => {
+    await fijarDatosDeTransferencia(DATOS_DE_AXS);
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const req = await comoAxs();
+    const iniciada = porTransferencia(await iniciarSuscripcion(req, pedidoPara(clienta, { medio: "transferencia" }), deps));
+
+    await descartarSuscripcionPendiente(req, iniciada.suscripcionId, deps);
+
+    expect(await suscripcionGuardada(iniciada.suscripcionId)).toMatchObject({ estado: "dadaDeBaja", motivoDeBaja: "descartada" });
+    expect(await cobrosDe(iniciada.suscripcionId)).toEqual([expect.objectContaining({ estado: "anulado" })]);
   });
 
   it("la Titular no descarta", async () => {

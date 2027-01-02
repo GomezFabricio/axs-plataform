@@ -13,6 +13,7 @@ import {
   crearAvisoDePago,
   crearClienta,
   crearCobro,
+  crearFilaDeAlta,
   crearPerfil,
   crearPersona,
   crearProducto,
@@ -614,6 +615,32 @@ const CASOS_DE_COBROS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   },
 };
 
+const CASOS_DE_ALTAS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+  /** Tarea 5: leer las altas (sección 6 del diseño del alta con vista previa): la colección es de plataforma. */
+  "altas.ver": {
+    tipo: "axs",
+    async intentar(persona) {
+      const alta = await crearFilaDeAlta();
+      const respuesta = await pedir("GET", "/api/altas?limit=100", { como: persona });
+      const ids =
+        respuesta.status === 200 ? ((await respuesta.json()) as { docs: Array<{ id: number }> }).docs.map((doc) => doc.id) : [];
+      return resultadoDe("GET /api/altas", respuesta.status, 200, ids.includes(alta.id));
+    },
+  },
+  /** Tarea 18: una acción de la ficha del alta en el panel de Axs (sección 12): extender el plazo de una vista previa. */
+  "altas.administrar": {
+    tipo: "axs",
+    async intentar(persona) {
+      const venceEl = new Date("2027-03-10T12:00:00-03:00").toISOString();
+      const alta = await crearFilaDeAlta({ venceEl });
+      const respuesta = await pedir("POST", `/api/altas/panel/${alta.id}/extender`, { como: persona, json: {} });
+      const payload = await obtenerPayloadDeTest();
+      const guardada = await payload.findByID({ collection: "altas", id: alta.id, depth: 0, overrideAccess: true });
+      return resultadoDe("POST /api/altas/panel/:id/extender", respuesta.status, 200, guardada.venceEl !== venceEl);
+    },
+  },
+};
+
 /**
  * Todos los casos. Los grupos de arriba son parciales; que juntos cubran el catálogo entero lo
  * comprueba el primer test.
@@ -630,13 +657,14 @@ const CASOS = {
   ...CASOS_DE_PARAMETROS,
   ...CASOS_DE_PRECIOS_Y_CUPONES,
   ...CASOS_DE_COBROS,
+  ...CASOS_DE_ALTAS,
 } as Record<ClavePermiso, CasoDePermiso>;
 
 /**
- * Los permisos de cobros que todavía no tienen su par de tests, cada uno con la tarea del proyecto de cobros que lo agrega: el
- * permiso entra al catálogo en la tarea 3 y su regla aparece con la colección o el endpoint que lo usa. Cuando una tarea suma el
- * caso, saca la clave de acá; la tarea 24 comprueba que esta lista quedó vacía (el patrón de `PENDIENTES` en
- * `reglas-de-aislamiento.test.ts`).
+ * Los permisos que todavía no tienen su par de tests, cada uno con la tarea que lo agrega: el permiso entra al catálogo antes que su
+ * regla, que aparece con la colección o el endpoint que lo usa. Cuando una tarea suma el caso, saca la clave de acá; la última tarea
+ * del proyecto comprueba que esta lista quedó vacía (el patrón de `PENDIENTES` en `reglas-de-aislamiento.test.ts`). Hoy no
+ * espera ninguno (la tarea 3 trajo `altas.ver` y `altas.administrar`; la 5 dio su regla a `altas.ver` y la 18, a `altas.administrar`).
  */
 const CASOS_PENDIENTES: Readonly<Record<string, string>> = {};
 

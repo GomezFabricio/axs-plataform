@@ -11,10 +11,43 @@ import { recorrerCampos } from "./recorrer";
  * No usan Payload más que sus tipos.
  */
 
+/** Las reglas de cada guardado: protegen el dato también en un borrador. */
+export type ReglaDeCadaGuardado = "molde" | "campo" | "promocion" | "material" | "forma" | "archivoAjeno" | "productoAjeno";
+
+/**
+ * Las reglas de publicación, una por cada función de `publicacion.ts`: lo que impide publicar. «Primeros pasos» agrupa los
+ * incumplimientos por esta clave (`pasosDelSitio`), así que una regla nueva tiene que declarar acá a qué paso va.
+ */
+export const REGLAS_DE_PUBLICACION = [
+  "tiposRepetidos",
+  "obligatorias",
+  "alPrincipio",
+  "mismaFamilia",
+  "destacado",
+  "listaVacia",
+  "nombreProvisorio",
+  "textoDeEjemplo",
+  "fotoFaltante",
+  "catalogo",
+  "productoDeEjemplo",
+  "textoDeEjemploDeUnProducto",
+  "fotoIlustrativa",
+  "accionHaciaSeccion",
+  "lugares",
+  "disenoPagado",
+] as const;
+
+export type ReglaDePublicacion = (typeof REGLAS_DE_PUBLICACION)[number];
+
+/** Los avisos de la vista al costado que no son una regla: un campo obligatorio de Payload que está vacío. */
+export type ReglaDeUnAviso = "campoObligatorio";
+
 export interface Incumplimiento {
   /** La ruta del campo, como la usa Payload: `secciones.2.icono`. */
   ruta: string;
   mensaje: string;
+  /** Qué regla lo produjo. El mensaje es para la persona; esta clave es para quien agrupa (los pasos de «Primeros pasos»). */
+  regla: ReglaDeCadaGuardado | ReglaDePublicacion | ReglaDeUnAviso;
 }
 
 function esRegistro(valor: unknown): valor is Record<string, unknown> {
@@ -53,21 +86,22 @@ export function reglaDelMolde(datos: Record<string, unknown>): Incumplimiento[] 
       ? (molde.tipos[tipo as TipoDeSeccion] as readonly string[])
       : undefined;
     if (!variantes) {
-      incumplimientos.push({ ruta: `secciones.${indice}`, mensaje: `«${etiquetaDe(tipo)}» no se puede usar en este sitio.` });
+      incumplimientos.push({ ruta: `secciones.${indice}`, mensaje: `«${etiquetaDe(tipo)}» no se puede usar en este sitio.`, regla: "molde" });
     } else if (estaElegido(seccion["variante"]) && !variantes.includes(seccion["variante"] as string)) {
       incumplimientos.push({
         ruta: `secciones.${indice}.variante`,
         mensaje: `Esa variante no está disponible para «${etiquetaDe(tipo)}».`,
+        regla: "molde",
       });
     }
   });
   const paleta = datos["paleta"];
   if (estaElegido(paleta) && !molde?.paletas.includes(paleta as never)) {
-    incumplimientos.push({ ruta: "paleta", mensaje: "Esa paleta no está disponible para este sitio." });
+    incumplimientos.push({ ruta: "paleta", mensaje: "Esa paleta no está disponible para este sitio.", regla: "molde" });
   }
   const estilo = datos["estiloDeAnimacion"];
   if (estaElegido(estilo) && !molde?.estilos.includes(estilo as never)) {
-    incumplimientos.push({ ruta: "estiloDeAnimacion", mensaje: "Ese estilo de animación no está disponible para este sitio." });
+    incumplimientos.push({ ruta: "estiloDeAnimacion", mensaje: "Ese estilo de animación no está disponible para este sitio.", regla: "molde" });
   }
   return incumplimientos;
 }
@@ -121,8 +155,8 @@ function incumplimientoDeLaPromocion(campo: Extract<Field, { type: "group" }>, v
   const { monto, promocional } = valor;
   if (typeof promocional !== "number") return null;
   const lugar = `${ruta}.promocional`;
-  if (typeof monto !== "number") return { ruta: lugar, mensaje: MENSAJE_PROMOCION_SIN_PRECIO };
-  return promocional < monto ? null : { ruta: lugar, mensaje: MENSAJE_PROMOCION_MAYOR };
+  if (typeof monto !== "number") return { ruta: lugar, mensaje: MENSAJE_PROMOCION_SIN_PRECIO, regla: "promocion" };
+  return promocional < monto ? null : { ruta: lugar, mensaje: MENSAJE_PROMOCION_MAYOR, regla: "promocion" };
 }
 
 /**
@@ -149,35 +183,35 @@ function reglasDeLosCampos(datos: Record<string, unknown>, campos: Field[], bloq
       // aquí, y no solo cuando hay una dirección mal escrita, porque un borrador no pasa por la validación
       // de Payload.
       if (esAccionDeEnlace(campo, valor) && !hayTexto(valor["url"])) {
-        incumplimientos.push({ ruta: `${ruta}.url`, mensaje: MENSAJE_ENLACE_INVALIDO });
+        incumplimientos.push({ ruta: `${ruta}.url`, mensaje: MENSAJE_ENLACE_INVALIDO, regla: "campo" });
       }
     } else if (campo.type === "select" && campo.hasMany === true) {
       const incumplimiento = incumplimientoDeUnaListaDeOpciones(campo, valor);
-      if (incumplimiento !== null) incumplimientos.push({ ruta, mensaje: incumplimiento });
+      if (incumplimiento !== null) incumplimientos.push({ ruta, mensaje: incumplimiento, regla: "campo" });
     } else if (campo.type === "select") {
       if (estaElegido(valor) && !valoresDe(campo.options).includes(valor as string)) {
         const mensaje = campo.enumName === ENUM_DE_ICONO ? "Ese ícono no está en la lista." : "Esa opción no está disponible.";
-        incumplimientos.push({ ruta, mensaje });
+        incumplimientos.push({ ruta, mensaje, regla: "campo" });
       }
     } else if (campo.type === "text" && campo.custom?.["esEnlace"] === true) {
-      if (validarEnlace(valor) !== true) incumplimientos.push({ ruta, mensaje: MENSAJE_ENLACE_INVALIDO });
+      if (validarEnlace(valor) !== true) incumplimientos.push({ ruta, mensaje: MENSAJE_ENLACE_INVALIDO, regla: "campo" });
     }
     // Una lista con una cantidad exacta (los tres perfumes de un combo): una con más o menos se rechaza; la que todavía no se
     // completó (vacía o sin elegir) no incumple, y al publicar la pide la validación del campo.
     const exacta = campo.custom?.["cantidadExacta"];
     if (typeof exacta === "number" && Array.isArray(valor) && valor.length > 0 && valor.length !== exacta) {
-      incumplimientos.push({ ruta, mensaje: String(campo.custom?.["mensajeDeLaCantidad"] ?? `Esta lista lleva ${exacta} elementos.`) });
+      incumplimientos.push({ ruta, mensaje: String(campo.custom?.["mensajeDeLaCantidad"] ?? `Esta lista lleva ${exacta} elementos.`), regla: "campo" });
     }
     // Un texto que tiene que llevar un marcador (`{numero}`): el que escribió algo sin él se rechaza; lo que todavía no se escribió
     // no incumple (un borrador puede quedar a medias, y al publicar lo pide Payload).
     if (campo.type === "text" && typeof campo.custom?.["marcadorObligatorio"] === "string" && hayTexto(valor) && !(valor as string).includes(campo.custom["marcadorObligatorio"])) {
-      incumplimientos.push({ ruta, mensaje: String(campo.custom["mensajeDelMarcador"]) });
+      incumplimientos.push({ ruta, mensaje: String(campo.custom["mensajeDelMarcador"]), regla: "campo" });
     }
     if ((campo.type === "text" || campo.type === "textarea") && typeof campo.maxLength === "number") {
       // El mismo conteo que la validación de Payload (`value.length`), así lo que pasa en un borrador
       // pasa también al publicar.
       if (typeof valor === "string" && valor.length > campo.maxLength) {
-        incumplimientos.push({ ruta, mensaje: `Este texto admite hasta ${campo.maxLength} caracteres.` });
+        incumplimientos.push({ ruta, mensaje: `Este texto admite hasta ${campo.maxLength} caracteres.`, regla: "campo" });
       }
     }
   }

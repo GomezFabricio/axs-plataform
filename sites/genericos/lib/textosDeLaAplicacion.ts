@@ -8,6 +8,9 @@ export const TEXTOS_DE_LA_APLICACION = {
   noEncontrado: "No encontramos este sitio.",
   tituloDeLaVistaPrevia: "La vista previa venció o no se pudo abrir",
   explicacionDeLaVistaPrevia: "Por seguridad, la vista previa dura pocos minutos. Volvé al panel y abrila de nuevo con el botón «Vista previa».",
+  /** Los dos de la vista del alta (`/vista-previa/alta`) cuando no se puede mostrar el borrador (el token no vale, o son demasiados pedidos): la persona no tiene panel, y sin decir cuánto dura la vista previa. */
+  tituloDeLaVistaDelAlta: "No pudimos mostrar la vista previa",
+  explicacionDeLaVistaDelAlta: "Recargá la página para verla de nuevo.",
   /** Los dos de `app/global-error.tsx`, si falla el layout raíz: la excepción de D104 de marca personal, iguales en los tres sitios. */
   errorGlobal: "No pudimos mostrar esta página.",
   volverAIntentar: "Volver a intentar",

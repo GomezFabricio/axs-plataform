@@ -57,6 +57,7 @@ const MODULOS: readonly { modulo: string; nombre: string }[] = [
   { modulo: "videos", nombre: "Videos" },
   { modulo: "personas", nombre: "Personas" },
   { modulo: "clientas", nombre: "Clientes" },
+  { modulo: "altas", nombre: "Altas" },
   { modulo: "perfiles", nombre: "Perfiles" },
   { modulo: "registro", nombre: "Registro de cambios" },
   { modulo: "parametros", nombre: "Parámetros" },

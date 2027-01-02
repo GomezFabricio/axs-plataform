@@ -69,11 +69,26 @@ describe("tabla de permisos de un perfil", () => {
     expect(filaDe(deClienta, "cupones")).toBeUndefined();
   });
 
-  it("las columnas nuevas de cobros las usa solo la fila Cobros", () => {
+  it("el editor de perfiles muestra la fila Altas con Ver y Administrar, solo a un perfil de Axs", () => {
+    const filaDe = (filas: readonly FilaDePermisos[], modulo: string) => filas.find((fila) => fila.modulo === modulo);
+
+    const altas = filaDe(tablaDePermisos("axs"), "altas");
+    expect(altas?.nombre).toBe("Altas");
+    expect(Object.fromEntries(Object.entries(altas?.celdas ?? {}).map(([columna, celda]) => [columna, celda.clave]))).toEqual({
+      ver: "altas.ver",
+      administrar: "altas.administrar",
+    });
+    expect(Object.values(altas?.celdas ?? {}).map((celda) => celda.reservado)).toEqual([false, false]);
+    // Las dos son de plataforma: un perfil de cliente no tiene nada que mostrar en esa fila.
+    expect(filaDe(tablaDePermisos("clienta"), "altas")).toBeUndefined();
+  });
+
+  it("las columnas propias de cobros las usa solo la fila Cobros, y «Administrar» también la fila Altas", () => {
     const filas = tablaDePermisos("axs");
-    for (const columna of ["pagar", "darDeBaja", "administrar", "confirmarTransferencias", "configurarCredenciales"] as const) {
+    for (const columna of ["pagar", "darDeBaja", "confirmarTransferencias", "configurarCredenciales"] as const) {
       expect(filas.filter((fila) => fila.celdas[columna]).map((fila) => fila.modulo), columna).toEqual(["cobros"]);
     }
+    expect(filas.filter((fila) => fila.celdas.administrar).map((fila) => fila.modulo)).toEqual(["altas", "cobros"]);
   });
 
   it("un perfil de clienta no muestra las columnas que ninguna fila suya usa, y uno de Axs las muestra todas", () => {

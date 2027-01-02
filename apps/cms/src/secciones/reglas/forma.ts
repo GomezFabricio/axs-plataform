@@ -31,7 +31,7 @@ function esFechaValida(valor: unknown): boolean {
 
 export function incumplimientosDeForma(datos: unknown, campos: Field[], bloques: Block[]): Incumplimiento[] {
   const incumplimientos: Incumplimiento[] = [];
-  const mal = (ruta: string) => incumplimientos.push({ ruta, mensaje: MENSAJE_DE_FORMA });
+  const mal = (ruta: string) => incumplimientos.push({ ruta, mensaje: MENSAJE_DE_FORMA, regla: "forma" });
   for (const { ruta, campo, valor } of recorrerCampos(campos, bloques, datos, { contenedores: true })) {
     switch (campo.type) {
       case "group":

@@ -10,6 +10,7 @@ import { TEXTOS_DEL_PANEL } from "../textos";
 import { EncabezadoDeLaVista } from "./EncabezadoDeLaVista";
 
 const TEXTOS = TEXTOS_DEL_PANEL.axs.resumen;
+const TEXTOS_DE_LOS_PASOS = TEXTOS_DEL_PANEL.axs.primerosPasos;
 
 /**
  * El resumen de la clienta del espacio: su nombre (con el aviso de dónde está, para alguien de Axs), la
@@ -23,7 +24,7 @@ export async function ResumenDeLaClienta({ initPageResult, persona }: { initPage
   // Dejó de ser un espacio entre que se eligió y se leyó (la clienta se borró): el próximo pedido cae en otro.
   if (!resumen) notFound();
 
-  const { clienta, sitio, atajos } = resumen;
+  const { clienta, sitio, atajos, primerosPasos } = resumen;
   const propia = persona.tipo === "clienta";
   const direccion = direccionDelSitioParaElPanel(clienta, sitio?.molde ?? null);
 
@@ -63,6 +64,29 @@ export async function ResumenDeLaClienta({ initPageResult, persona }: { initPage
               ) : null}
             </div>
           </div>
+        </section>
+      ) : null}
+      {primerosPasos ? (
+        <section aria-labelledby="axs-primeros-pasos" className="axs-pasos-tarjeta">
+          <div className="axs-pasos-tarjeta__texto">
+            <h2 className="axs-seccion__titulo" id="axs-primeros-pasos">
+              {TEXTOS_DE_LOS_PASOS.tarjeta.titulo}
+            </h2>
+            <p className="axs-pasos-tarjeta__detalle">{TEXTOS_DE_LOS_PASOS.tarjeta.detalle}</p>
+            <p className="axs-pasos-tarjeta__avance">
+              {TEXTOS_DE_LOS_PASOS.avance.replace("{{hechos}}", String(primerosPasos.hechos)).replace("{{total}}", String(primerosPasos.total))}
+            </p>
+            <progress
+              aria-label={TEXTOS_DE_LOS_PASOS.avance.replace("{{hechos}}", String(primerosPasos.hechos)).replace("{{total}}", String(primerosPasos.total))}
+              className="axs-pasos__barra"
+              max={primerosPasos.total}
+              value={primerosPasos.hechos}
+            />
+          </div>
+          <a className="axs-boton axs-boton--secundario" href={primerosPasos.ruta}>
+            {TEXTOS_DE_LOS_PASOS.tarjeta.enlace}
+            <i aria-hidden="true" className="ph ph-arrow-right" />
+          </a>
         </section>
       ) : null}
       {atajos.length > 0 ? (

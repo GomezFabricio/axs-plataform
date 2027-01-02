@@ -33,14 +33,23 @@ const MIGRACIONES_POSTERIORES_DEL_TIPO = [
   ...migracionesEntre("_franja_del_debito_sin_autorizar", "_franja_del_debito_sin_autorizar"),
   // Suma `cobros.configurarCredenciales` al tipo de los permisos (tarea 25 del proyecto de cobros, D92).
   ...migracionesEntre("_credenciales_de_mercado_pago", "_credenciales_de_mercado_pago"),
+  // Suma `altas.ver` y `altas.administrar` al mismo tipo (tarea 3 del proyecto del alta con vista previa, D71).
+  ...migracionesEntre("_permisos_de_altas_valores", "_permisos_de_altas_valores"),
+  // Suma las columnas `altas_*` y la tabla de los rubros abiertos, que cuelga de `parametros`: baja antes que ella y sube después (tarea 4 del
+  // proyecto del alta con vista previa, D71).
+  ...migracionesEntre("_parametros_de_altas", "_parametros_de_altas"),
 ];
 
 /**
- * La migración que vino después y suma un valor al tipo de la acción del registro: la del registro del contenido borrado (tarea 22b del
- * proyecto de cobros). Revertir `_panel_personas` rearma ese tipo con una lista fija de antes, sin ese valor: en una reversión de verdad
- * baja antes y sube después, y este test lo hace igual (G8 del preflight de cobros).
+ * Las migraciones que vinieron después y suman un valor al tipo de la acción del registro: la del registro del contenido borrado (tarea
+ * 22b del proyecto de cobros) y la de los permisos de altas, que suma `correoDePersona` (tarea 3 del proyecto del alta con vista previa,
+ * D73). Revertir `_panel_personas` rearma ese tipo con una lista fija de antes, sin esos valores: en una reversión de verdad bajan antes y
+ * suben después, y este test lo hace igual (G8 del preflight de cobros).
  */
-const POSTERIORES_DE_LA_ACCION = migracionesEntre("_registro_contenido_borrado", "_registro_contenido_borrado");
+const POSTERIORES_DE_LA_ACCION = [
+  ...migracionesEntre("_registro_contenido_borrado", "_registro_contenido_borrado"),
+  ...migracionesEntre("_permisos_de_altas_valores", "_permisos_de_altas_valores"),
+];
 
 /** Una migración de este cambio, por el final de su nombre. */
 function migracionDelCambio(sufijo: string) {
@@ -182,7 +191,7 @@ describe("campos de la contraseña provisoria", () => {
 
     expect(await columnasNuevasQueExisten()).toEqual(COLUMNAS_NUEVAS);
     expect(await elTipoTieneLaAccion()).toBe(true);
-    // La del registro del contenido borrado volvió a subir después: el tipo tiene otra vez su valor, al final.
+    // La del registro del contenido borrado y la de los permisos de altas volvieron a subir después: el tipo tiene otra vez sus valores, al final.
     expect(await valoresDeLaAccion()).toEqual([
       "perfilCreado",
       "perfilEditado",
@@ -191,6 +200,7 @@ describe("campos de la contraseña provisoria", () => {
       "alcanceDePersona",
       "claveProvisoria",
       "contenidoBorrado",
+      "correoDePersona",
     ]);
   });
 });
@@ -269,5 +279,7 @@ describe("global de parámetros", () => {
     expect(nombres).toContain("pedidos_de_arrepentimiento");
     expect(nombres).toContain("franja_del_debito_sin_autorizar");
     expect(nombres).toContain("credenciales_de_mercado_pago");
+    expect(nombres).toContain("permisos_de_altas_valores");
+    expect(nombres).toContain("parametros_de_altas");
   });
 });

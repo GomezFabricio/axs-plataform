@@ -3,6 +3,7 @@ import type { Payload } from "payload";
 import { CotizacionSchema, PreciosPublicosSchema } from "@axs/cms-client";
 import { MENSAJE_DE_CUPON_QUE_NO_VALE } from "@/cobros/dominio/cotizacion";
 import { MENSAJE_DE_PRECIOS_NO_DISPONIBLES } from "@/cobros/textos";
+import { probarCupon } from "@/cobros/servicios/cuponesFallidos";
 import { diaArgentino, sumarDias } from "@/cobros/dominio/periodos";
 import type { ListaDePrecios } from "@/payload-types";
 import {
@@ -11,6 +12,7 @@ import {
   crearListaDePrecios,
   crearSuscripcion,
   obtenerPayloadDeTest,
+  peticionDeSistema,
   quitarListaDePrecios,
 } from "../../soporte/fabricas";
 import { pedir } from "../../soporte/http";
@@ -418,5 +420,50 @@ describe("POST /api/cobros/cotizar", () => {
     expect(errores.mock.calls.flat().join(" ")).toContain("SinListaVigente");
     errores.mockRestore();
     expect(MENSAJE_DE_PRECIOS_NO_DISPONIBLES).not.toContain("—");
+  });
+
+  // Estos tres van al final: cada uno mueve la fecha a una hora que ningún test anterior tocó y deja su ventana más adelante que las de los
+  // que lo siguen, así que ninguno puede ir antes de otro que parte de un contador limpio.
+  it("un cupón fallido por probarCupon cuenta para el tope de cotizar", async () => {
+    await lista(dentroDe(-1));
+    const bueno = await crearCupon();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(Date.now() + 12 * MS_DE_UNA_HORA));
+    const req = await peticionDeSistema();
+    const pedido = (codigoDeCupon: string) => ({ ...GENERICO_MENSUAL, codigoDeCupon });
+
+    // 100 fallidos por la ruta y 100 por `probarCupon`: los 200 de la hora entre los dos caminos.
+    for (let n = 0; n < 100; n += 1) expect((await pedirCotizacion(pedido(`NOEXISTE${n}`))).status).toBe(200);
+    for (let n = 0; n < 100; n += 1) {
+      expect(await probarCupon(req, pedido(`OTRONOEXISTE${n}`), new Date())).toEqual({ resultado: "noVale", mensaje: MENSAJE_DE_CUPON_QUE_NO_VALE });
+    }
+
+    expect((await pedirCotizacion(pedido(bueno.codigo))).status).toBe(429);
+    const cerrado = await probarCupon(req, pedido(bueno.codigo), new Date());
+    expect(cerrado).toMatchObject({ resultado: "tope" });
+    expect((cerrado as { reiniciaEn: number }).reiniciaEn).toBeGreaterThan(Date.now());
+    expect((cerrado as { reiniciaEn: number }).reiniciaEn).toBeLessThanOrEqual(Date.now() + MS_DE_UNA_HORA);
+
+    // Pasada la hora vuelve, y un cupón que vale devuelve su lugar.
+    vi.setSystemTime(new Date(Date.now() + MS_DE_UNA_HORA + 1000));
+    for (let n = 0; n < 5; n += 1) expect(await probarCupon(req, pedido(bueno.codigo), new Date())).toEqual({ resultado: "vale" });
+  });
+
+  it("probarCupon sin código vale y no gasta un lugar de los fallidos", async () => {
+    await lista(dentroDe(-1));
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(Date.now() + 15 * MS_DE_UNA_HORA));
+    const req = await peticionDeSistema();
+    for (let n = 0; n < 205; n += 1) expect(await probarCupon(req, GENERICO_MENSUAL, new Date())).toEqual({ resultado: "vale" });
+    expect((await pedirCotizacion({ ...GENERICO_MENSUAL, codigoDeCupon: "NOEXISTE" })).status).toBe(200);
+  });
+
+  // Regresión: el 5 ya lo hacía y el contador compartido no lo cambia.
+  it("cotizar sin código no entra en el tope", async () => {
+    await lista(dentroDe(-1));
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(Date.now() + 18 * MS_DE_UNA_HORA));
+    for (let n = 0; n < 205; n += 1) expect((await pedirCotizacion(GENERICO_MENSUAL)).status).toBe(200);
+    expect((await pedirCotizacion({ ...GENERICO_MENSUAL, codigoDeCupon: "NOEXISTE" })).status).toBe(200);
   });
 });

@@ -3,12 +3,14 @@ import type { ClavePermiso } from "../permisos/catalogo";
 import type { Persona } from "../permisos/tipos";
 import type { Espacio } from "./eleccionDelEspacio";
 import {
+  RUTA_DE_ALTAS,
   RUTA_DE_CLIENTAS,
   RUTA_DE_COBROS,
   RUTA_DE_EQUIPO,
   RUTA_DE_FOTOS_Y_VIDEOS,
   RUTA_DE_MERCADO_PAGO,
   RUTA_DE_PERSONAS,
+  RUTA_DE_PRIMEROS_PASOS,
   RUTA_DE_PRODUCTOS,
   RUTA_DE_SUSCRIPCION,
   RUTA_PARA_REVISAR,
@@ -24,6 +26,7 @@ import {
 export type IdDeItem =
   | "inicio"
   | "clientas"
+  | "altas"
   | "cobros"
   | "revisar"
   | "personas"
@@ -35,6 +38,7 @@ export type IdDeItem =
   | "avisosDePago"
   | "mercadoPago"
   | "sitio"
+  | "primerosPasos"
   | "productos"
   | "archivos"
   | "equipo"
@@ -84,6 +88,8 @@ function itemsPosiblesDeAxs(rutaDelAdmin: string, revisionesAbiertas: number): r
   const revisar = item("revisar", "Para revisar", "tray", en(RUTA_PARA_REVISAR));
   return [
     { permiso: "clientas.ver", item: item("clientas", "Clientes", "storefront", en(RUTA_DE_CLIENTAS)) },
+    // Las altas (diseño del alta con vista previa, sección 12): las vistas piden `altas.ver`; la ficha y «Nueva alta» cuelgan de su ruta.
+    { permiso: "altas.ver", item: item("altas", "Altas", "user-plus", en(RUTA_DE_ALTAS)) },
     // Los cobros de Axs (diseño de suscripciones y cobros, sección 12): las vistas piden `cobros.administrar`. «Para revisar» lleva
     // cuántas revisiones hay abiertas; su ruta está debajo de la de Cobros, y el ítem actual es el que cubre la parte más larga.
     { permiso: "cobros.administrar", item: item("cobros", "Cobros", "receipt", en(RUTA_DE_COBROS)) },
@@ -127,6 +133,11 @@ function itemsDeUnaClienta(persona: Persona, contexto: ContextoDelMenu): ItemDel
   const items: ItemDelMenu[] = [];
   if (contexto.rutaDelSitio !== null && puede(persona, "sitio.ver")) {
     items.push(item("sitio", propia ? "Mi sitio" : "Sitio", "browser", contexto.rutaDelSitio));
+  }
+  // «Primeros pasos» (diseño del alta con vista previa, sección 11): lo que falta para publicar, para quien edita el sitio. Es el manual, así que el
+  // ítem queda también después de publicar.
+  if (contexto.rutaDelSitio !== null && puede(persona, "sitio.editar")) {
+    items.push(item("primerosPasos", "Primeros pasos", "list-checks", rutaDelPanel(contexto.rutaDelAdmin, RUTA_DE_PRIMEROS_PASOS)));
   }
   // Los productos no dependen de que el cliente ya tenga sitio: se cargan antes de armarlo.
   if (puede(persona, "productos.ver")) {

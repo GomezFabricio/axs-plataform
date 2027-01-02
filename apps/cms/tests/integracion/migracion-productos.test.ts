@@ -55,6 +55,10 @@ const PERMISOS_DE_COBROS = migracionDelTramo(migracionesEntre("_cobros_permisos_
 // permisos de cobros y vuelven a subir después.
 const CREDENCIALES = migracionDelTramo(migracionesEntre("_credenciales_de_mercado_pago", "_credenciales_de_mercado_pago"), "_credenciales_de_mercado_pago");
 
+// Los permisos de altas (proyecto del alta con vista previa, D71) suman otros dos valores al mismo tipo, al final: son la última registrada, así
+// que bajan antes que todas y vuelven a subir después de todas.
+const ALTAS = migracionDelTramo(migracionesEntre("_permisos_de_altas_valores", "_permisos_de_altas_valores"), "_permisos_de_altas_valores");
+
 const CLAVES_NUEVAS = ["productos.editar", "productos.ver"];
 
 let payload: Payload;
@@ -129,6 +133,7 @@ async function existe(tabla: string, columna?: string): Promise<boolean> {
 /** Revierte los datos y los valores, corre `durante` y los deja aplicados aunque falle. */
 async function conLosPermisosRevertidos(durante: () => Promise<void>): Promise<void> {
   const argumentos = await argumentosDeMigracion(payload);
+  await ALTAS.down(argumentos);
   await CREDENCIALES.down(argumentos);
   await PERMISOS_DE_COBROS.down(argumentos);
   await DATOS.down(argumentos);
@@ -140,6 +145,7 @@ async function conLosPermisosRevertidos(durante: () => Promise<void>): Promise<v
     await DATOS.up(argumentos);
     await PERMISOS_DE_COBROS.up(argumentos);
     await CREDENCIALES.up(argumentos);
+    await ALTAS.up(argumentos);
   }
 }
 
@@ -264,6 +270,7 @@ describe("las migraciones de la colección de productos", () => {
     const antes = await esquema();
     const permisos = await permisosGuardados();
 
+    await ALTAS.down(argumentos);
     await CREDENCIALES.down(argumentos);
     await PERMISOS_DE_COBROS.down(argumentos);
     await NOTA_DE_LA_PASARELA.down(argumentos);
@@ -295,6 +302,7 @@ describe("las migraciones de la colección de productos", () => {
     await NOTA_DE_LA_PASARELA.up(argumentos);
     await PERMISOS_DE_COBROS.up(argumentos);
     await CREDENCIALES.up(argumentos);
+    await ALTAS.up(argumentos);
 
     expect(revertido.tabla).toBe(false);
     expect(revertido.presentaciones).toBe(false);

@@ -59,6 +59,7 @@ const MENSAJE_DE_CLIENTA_CON_COBROS = "Este cliente tiene cobros: usá «Borrar 
 const MENSAJE_DE_CLIENTA_CON_UN_DEBITO_VIVO = "Este cliente tiene un débito que sigue vivo en Mercado Pago: cancelalo antes de borrarlo.";
 const MENSAJE_DE_CLIENTA_CON_SUCESOS_SIN_ENTREGAR = "Este cliente tiene sucesos de cobro sin entregar: esperá a que se entreguen antes de borrarlo.";
 const MENSAJE_DE_LA_ANONIMIZACION = "La anonimización de un cliente la fija solo el sistema.";
+const MENSAJE_DE_EN_ALTA = "La marca de un cliente en alta la fija solo el sistema.";
 
 /**
  * ¿Alguna de sus suscripciones tiene un débito vivo en Mercado Pago? Uno con id que no está cancelado (D47: sigue cobrando hasta que
@@ -114,6 +115,19 @@ const soloElSistemaFijaLaAnonimizacion: CollectionBeforeChangeHook = ({ data, op
 };
 
 /**
+ * `enAlta` la fija solo el sistema (`crearAlta` la pone y `entregarAccesos` la quita, D59). Misma barrera que `anonimizadaEn`: el
+ * acceso de campo cierra el REST pero no corre con `overrideAccess`. Se juzga contra lo guardado, y un cliente nuevo parte en falso:
+ * pasar el valor que ya tiene no es un cambio.
+ */
+const soloElSistemaFijaEnAlta: CollectionBeforeChangeHook = ({ data, operation, originalDoc, req }) => {
+  const nueva = data["enAlta"];
+  if (nueva === undefined || esActorDeSistema(req.user)) return data;
+  const guardada = operation === "update" ? (originalDoc as { enAlta?: unknown } | undefined)?.enAlta : undefined;
+  if (Boolean(nueva) !== Boolean(guardada)) throw new PermisoDenegado(MENSAJE_DE_EN_ALTA);
+  return data;
+};
+
+/**
  * Colección de tenants (clientas). Cada registro representa una clienta de la plataforma.
  * Sabrina es el primer tenant (slug: "sabrina").
  * Slug de colección: snake_case español plural (convenciones).
@@ -142,7 +156,7 @@ export const Clientas: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [abrirElRegistro, rechazarLoteSinTransaccion("varios clientes")],
-    beforeChange: [soloElSistemaFijaLaAnonimizacion],
+    beforeChange: [soloElSistemaFijaLaAnonimizacion, soloElSistemaFijaEnAlta],
     // Borrar una clienta le quita esa clienta a sus personas por la clave foránea, sin hooks de
     // `usuarios`: el registro de cambios lo anota acá, dentro de la misma transacción.
     beforeDelete: [recordarTitularesDeLaClienta, rechazarBorrarConCobrosYBorrarSusSuscripciones],
@@ -221,6 +235,21 @@ export const Clientas: CollectionConfig = {
       },
       access: {
         // Segunda barrera, además de `soloElSistemaFijaLaAnonimizacion`: ninguna persona lo escribe, tampoco Axs.
+        create: () => false,
+        update: () => false,
+      },
+    },
+    {
+      name: "enAlta",
+      type: "checkbox",
+      label: "En alta",
+      defaultValue: false,
+      admin: {
+        description: "Verdadera desde que el alta con vista previa crea el cliente hasta que se entregan los accesos. Lo fija solo el sistema.",
+        readOnly: true,
+      },
+      access: {
+        // Segunda barrera, además de `soloElSistemaFijaEnAlta`: ninguna persona lo escribe, tampoco Axs.
         create: () => false,
         update: () => false,
       },

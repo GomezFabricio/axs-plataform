@@ -8,8 +8,16 @@ import { TEXTOS_DE_LA_APLICACION } from "@/lib/textosDeLaAplicacion";
  */
 
 describe("los textos de la aplicación genérica", () => {
-  it("son solo el 404, los dos de la vista previa que venció y los dos del error de todo el sitio (D104)", () => {
-    expect(Object.keys(TEXTOS_DE_LA_APLICACION).sort()).toEqual(["errorGlobal", "explicacionDeLaVistaPrevia", "noEncontrado", "tituloDeLaVistaPrevia", "volverAIntentar"]);
+  it("son solo el 404, los dos de la vista previa que venció, los dos de la vista del alta y los dos del error de todo el sitio (D104)", () => {
+    expect(Object.keys(TEXTOS_DE_LA_APLICACION).sort()).toEqual(["errorGlobal", "explicacionDeLaVistaDelAlta", "explicacionDeLaVistaPrevia", "noEncontrado", "tituloDeLaVistaDelAlta", "tituloDeLaVistaPrevia", "volverAIntentar"]);
+  });
+
+  it("los de la vista del alta no mandan al panel ni dicen cuánto dura la vista previa, y no llevan em-dash", () => {
+    expect(TEXTOS_DE_LA_APLICACION.tituloDeLaVistaDelAlta).toBe("No pudimos mostrar la vista previa");
+    expect(TEXTOS_DE_LA_APLICACION.explicacionDeLaVistaDelAlta).toBe("Recargá la página para verla de nuevo.");
+    for (const texto of [TEXTOS_DE_LA_APLICACION.tituloDeLaVistaDelAlta, TEXTOS_DE_LA_APLICACION.explicacionDeLaVistaDelAlta]) {
+      expect(texto).not.toMatch(/panel|—|minuto|hora|dura|venci|disponible/i);
+    }
   });
 
   it("el 404 dice que no encontramos el sitio", () => {

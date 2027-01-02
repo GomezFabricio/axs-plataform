@@ -74,7 +74,7 @@ export interface ContenidoBorrado {
 }
 
 /** Un archivo del disco que se borra después de confirmar: su colección, la carpeta de esa colección y su nombre. */
-interface ArchivoDelDisco {
+export interface ArchivoDelDisco {
   coleccion: "medios" | "videos";
   carpeta: string;
   nombre: string;
@@ -191,17 +191,18 @@ function lugaresDe(archivos: readonly ArchivoDelDisco[]): string {
 /**
  * Después de confirmar: borra los archivos del disco y cierra, como el sistema, la revisión que los listaba; si alguno no salió, la deja
  * abierta solo con esos y anota una línea en el log, sin nombres. Nunca lanza: lo confirmado no se deshace y las cancelaciones de los
- * débitos tienen que pedirse igual.
+ * débitos tienen que pedirse igual. Es de `borrarContenido` y de la limpieza del alta (`vencerAlta`, D72). `suscripcion` es solo lo que
+ * lleva el log: el alta que se vence sin suscripción no tiene una.
  */
-async function borrarLosArchivosYCerrarLaRevision(
+export async function borrarLosArchivosYCerrarLaRevision(
   payload: Payload,
-  hecho: { archivos: ArchivoDelDisco[]; revision: number | null; suscripcion: Suscripcion },
+  hecho: { archivos: readonly ArchivoDelDisco[]; revision: number | null; suscripcion: number | null },
   deps: Dependencias,
 ): Promise<number> {
   const { borrados, fallidos } = await borrarDelDisco(hecho.archivos);
   if (hecho.revision === null) return borrados;
   if (fallidos.length > 0) {
-    payload.logger.error({ suscripcion: hecho.suscripcion.id, archivos: fallidos.length }, "Borrar el contenido no pudo quitar archivos del disco: quedan en su revisión.");
+    payload.logger.error({ suscripcion: hecho.suscripcion, archivos: fallidos.length }, "Borrar el contenido no pudo quitar archivos del disco: quedan en su revisión.");
   }
   try {
     await payload.update({
@@ -216,9 +217,73 @@ async function borrarLosArchivosYCerrarLaRevision(
       user: ACTOR_DE_SISTEMA,
     });
   } catch (error: unknown) {
-    payload.logger.error({ suscripcion: hecho.suscripcion.id, error: error instanceof Error ? error.name : "error desconocido" }, "No se pudo poner al día la revisión de los archivos del contenido borrado.");
+    payload.logger.error({ suscripcion: hecho.suscripcion, error: error instanceof Error ? error.name : "error desconocido" }, "No se pudo poner al día la revisión de los archivos del contenido borrado.");
   }
   return borrados;
+}
+
+/**
+ * El borrado del contenido de un cliente, sin la regla de quién opera (D72): lo comparten `borrarContenido` y la limpieza del alta. Dentro
+ * de la transacción de `r` borra, en este orden, el sitio con sus versiones, los productos, las fotos y los videos del cliente (un sitio
+ * y un producto guardan la foto que usan), con `db.deleteMany` y sin los hooks de cada colección: el borrado de Payload saca los archivos
+ * del disco antes de borrar la fila, y una transacción que se deshace dejaría filas que apuntan a archivos borrados (M13). Solo toca lo
+ * que es de ese cliente (`clienta` igual a `clientaId`): nunca el contenido de otro.
+ *
+ * Se rechaza, sin dejar nada, si una foto o un video del cliente está en el sitio o en un producto de **otro** cliente, y si en el medio
+ * entró contenido nuevo del cliente (una subida que se confirmó sola). Devuelve los archivos del disco: quien llama los borra **después
+ * de confirmar** (`borrarLosArchivosYCerrarLaRevision`).
+ */
+export async function borrarElContenidoDelCliente(r: PayloadRequest, clientaId: number): Promise<ArchivoDelDisco[]> {
+  const delCliente: Where = { clienta: { equals: clientaId } };
+  const { docs: fotos } = await r.payload.db.find<Record<string, unknown> & { id: number }>({ collection: "medios", where: delCliente, pagination: false, req: r });
+  const { docs: videos } = await r.payload.db.find<Record<string, unknown> & { id: number }>({ collection: "videos", where: delCliente, pagination: false, req: r });
+  const idsDeFotos = fotos.map((foto) => foto.id);
+  const idsDeVideos = videos.map((video) => video.id);
+  if (await hayArchivosEnUsoDeOtro(r, clientaId, idsDeFotos, idsDeVideos)) throw new ReglaIncumplida(MENSAJE_DE_UN_ARCHIVO_DE_OTRO_CLIENTE);
+
+  // El sitio con sus versiones (un sitio guarda las fotos que usa), los productos (guardan su foto), y recién después las fotos y los
+  // videos. Sin hooks: el borrado de Payload sacaría los archivos del disco antes de confirmar.
+  const { docs: sitios } = await r.payload.db.find<{ id: number }>({ collection: "sitios", where: delCliente, pagination: false, select: { id: true }, req: r });
+  if (sitios.length > 0) {
+    const idsDeSitios = sitios.map((sitio) => sitio.id);
+    await r.payload.db.deleteVersions({ collection: "sitios", where: { parent: { in: idsDeSitios } }, req: r });
+    await r.payload.db.deleteMany({ collection: "sitios", where: { id: { in: idsDeSitios } }, req: r });
+  }
+  await r.payload.db.deleteMany({ collection: "productos", where: delCliente, req: r });
+  if (idsDeFotos.length > 0) await r.payload.db.deleteMany({ collection: "medios", where: { id: { in: idsDeFotos } }, req: r });
+  if (idsDeVideos.length > 0) await r.payload.db.deleteMany({ collection: "videos", where: { id: { in: idsDeVideos } }, req: r });
+  // Una subida o un producto que se confirmó en su propia transacción en el medio no tiene que quedar con el cliente anonimizado: se vuelve
+  // a contar lo del cliente y, si apareció algo, se deshace todo (la persona prueba de nuevo).
+  for (const coleccion of ["sitios", "productos", "medios", "videos"] as const) {
+    if ((await r.payload.db.count({ collection: coleccion, where: delCliente, req: r })).totalDocs > 0) throw new ReglaIncumplida(MENSAJE_DE_CONTENIDO_QUE_ENTRO);
+  }
+  return [...archivosDe(r.payload, "medios", fotos), ...archivosDe(r.payload, "videos", videos)];
+}
+
+/**
+ * Deja, en la transacción de `r`, la revisión `contenidoParaBorrar` con la lista de los archivos que tienen que salir del disco, o `null`
+ * si no hay ninguno. Si el proceso se corta después de confirmar, la lista queda a la vista de Axs. La cierra
+ * `borrarLosArchivosYCerrarLaRevision`.
+ */
+export async function dejarLaRevisionDeLosArchivos(
+  r: PayloadRequest,
+  archivos: readonly ArchivoDelDisco[],
+  de: { clienta: number | null; suscripcion: number | null },
+): Promise<number | null> {
+  if (archivos.length === 0) return null;
+  const creada = await r.payload.create({
+    collection: "revisiones-de-cobros",
+    data: {
+      tipo: "contenidoParaBorrar",
+      ...(de.clienta === null ? {} : { clienta: de.clienta }),
+      ...(de.suscripcion === null ? {} : { suscripcion: de.suscripcion }),
+      detalle: `El contenido se borró. Estos archivos tienen que salir del disco (la revisión se cierra sola cuando salen):\n${lugaresDe(archivos)}`,
+    },
+    depth: 0,
+    overrideAccess: true,
+    req: r,
+  });
+  return creada.id;
 }
 
 /** Lo que se borra bajo el candado. Devuelve los débitos para cancelar después y lo que queda para después de confirmar. */
@@ -248,29 +313,7 @@ async function borrarBajoElCandado(
   // devuelve. Uno por transferencia informada que espera se niega: Axs lo confirma o lo rechaza antes.
   await anularLosCobrosUnicos(r, clientaId, ahora, quien.historial, { conUnaTransferenciaInformada: "negar", fuente: "panel" });
 
-  const delCliente: Where = { clienta: { equals: clientaId } };
-  const { docs: fotos } = await r.payload.db.find<Record<string, unknown> & { id: number }>({ collection: "medios", where: delCliente, pagination: false, req: r });
-  const { docs: videos } = await r.payload.db.find<Record<string, unknown> & { id: number }>({ collection: "videos", where: delCliente, pagination: false, req: r });
-  const idsDeFotos = fotos.map((foto) => foto.id);
-  const idsDeVideos = videos.map((video) => video.id);
-  if (await hayArchivosEnUsoDeOtro(r, clientaId, idsDeFotos, idsDeVideos)) throw new ReglaIncumplida(MENSAJE_DE_UN_ARCHIVO_DE_OTRO_CLIENTE);
-
-  // El sitio con sus versiones (un sitio guarda las fotos que usa), los productos (guardan su foto), y recién después las fotos y los
-  // videos. Sin hooks: el borrado de Payload sacaría los archivos del disco antes de confirmar.
-  const { docs: sitios } = await r.payload.db.find<{ id: number }>({ collection: "sitios", where: delCliente, pagination: false, select: { id: true }, req: r });
-  if (sitios.length > 0) {
-    const idsDeSitios = sitios.map((sitio) => sitio.id);
-    await r.payload.db.deleteVersions({ collection: "sitios", where: { parent: { in: idsDeSitios } }, req: r });
-    await r.payload.db.deleteMany({ collection: "sitios", where: { id: { in: idsDeSitios } }, req: r });
-  }
-  await r.payload.db.deleteMany({ collection: "productos", where: delCliente, req: r });
-  if (idsDeFotos.length > 0) await r.payload.db.deleteMany({ collection: "medios", where: { id: { in: idsDeFotos } }, req: r });
-  if (idsDeVideos.length > 0) await r.payload.db.deleteMany({ collection: "videos", where: { id: { in: idsDeVideos } }, req: r });
-  // Una subida o un producto que se confirmó en su propia transacción en el medio no tiene que quedar con el cliente anonimizado: se vuelve
-  // a contar lo del cliente y, si apareció algo, se deshace todo (la persona prueba de nuevo).
-  for (const coleccion of ["sitios", "productos", "medios", "videos"] as const) {
-    if ((await r.payload.db.count({ collection: coleccion, where: delCliente, req: r })).totalDocs > 0) throw new ReglaIncumplida(MENSAJE_DE_CONTENIDO_QUE_ENTRO);
-  }
+  const archivos = await borrarElContenidoDelCliente(r, clientaId);
 
   // Las personas: las que eran solo de este cliente se borran con sus preferencias (como el borrado de Payload); a las demás se les quita.
   const { borradas, desvinculadas } = await personasDelCliente(r, clientaId);
@@ -314,23 +357,7 @@ async function borrarBajoElCandado(
 
   // Los archivos salen del disco después de confirmar. Para que un corte en el medio no los deje sin que nadie lo sepa (y servidos por su
   // dirección), la lista queda en una revisión `contenidoParaBorrar` en esta misma transacción; el sistema la cierra cuando salen todos.
-  const archivos = [...archivosDe(r.payload, "medios", fotos), ...archivosDe(r.payload, "videos", videos)];
-  let revision: number | null = null;
-  if (archivos.length > 0) {
-    const creada = await r.payload.create({
-      collection: "revisiones-de-cobros",
-      data: {
-        tipo: "contenidoParaBorrar",
-        clienta: clientaId,
-        suscripcion: actual.id,
-        detalle: `El contenido se borró. Estos archivos tienen que salir del disco (la revisión se cierra sola cuando salen):\n${lugaresDe(archivos)}`,
-      },
-      depth: 0,
-      overrideAccess: true,
-      req: r,
-    });
-    revision = creada.id;
-  }
+  const revision = await dejarLaRevisionDeLosArchivos(r, archivos, { clienta: clientaId, suscripcion: actual.id });
   return { paraCancelar, valor: { archivos, revision, personasBorradas: borradas.length, suscripcion } };
 }
 
@@ -350,7 +377,7 @@ export async function borrarContenido(req: PayloadRequest, suscripcionId: number
   const hecho = await cerrarConLosDebitos(req.payload, s, deps, (r) => borrarBajoElCandado(r, suscripcionId, deps, quien), {
     candadoAntes: `alta:${idDeRelacion(s.clienta)!}`,
     despuesDeConfirmar: async (valor) => {
-      archivosBorrados = await borrarLosArchivosYCerrarLaRevision(req.payload, valor, deps);
+      archivosBorrados = await borrarLosArchivosYCerrarLaRevision(req.payload, { archivos: valor.archivos, revision: valor.revision, suscripcion: valor.suscripcion.id }, deps);
     },
   });
   return { archivosBorrados, personasBorradas: hecho.personasBorradas };
