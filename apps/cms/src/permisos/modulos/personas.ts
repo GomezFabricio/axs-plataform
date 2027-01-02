@@ -12,7 +12,7 @@ export const PERMISOS_PERSONAS = [
   {
     clave: "personas.crear",
     etiqueta: "Crear personas",
-    descripcion: "Dar de alta a una persona nueva, dentro del tope que tenga la clienta.",
+    descripcion: "Dar de alta a una persona nueva, dentro del tope que tenga el cliente.",
     nivel: "clienta",
     requiere: ["personas.ver", "clientas.ver"],
     reservado: false,

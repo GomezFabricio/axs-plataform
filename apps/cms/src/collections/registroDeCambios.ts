@@ -50,7 +50,13 @@ import { OPERACIONES_QUE_CAMBIAN } from "./reglasDeDuenos";
  *   del código no pasan por ahí: `db.create` no corre hooks de colección.
  */
 
-export type AccionDeRegistro = "perfilCreado" | "perfilEditado" | "perfilBorrado" | "perfilesDePersona" | "alcanceDePersona";
+export type AccionDeRegistro =
+  | "perfilCreado"
+  | "perfilEditado"
+  | "perfilBorrado"
+  | "perfilesDePersona"
+  | "alcanceDePersona"
+  | "claveProvisoria";
 
 type Registro = Record<string, unknown>;
 

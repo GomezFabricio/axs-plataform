@@ -3,6 +3,7 @@ import path from "path";
 import { APIError } from "payload";
 import type { CollectionBeforeOperationHook, CollectionConfig } from "payload";
 import { validateMimeType } from "payload/shared";
+import { filtroDelEspacio } from "../panel/filtroDelEspacio";
 import { ocultarSinPermiso } from "../permisos/acceso";
 import {
   accesoArchivosDeClienta,
@@ -61,6 +62,12 @@ export const Videos: CollectionConfig = {
   // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
   // las clientas (lo fija reglas-de-aislamiento.test.ts).
   lockDocuments: false,
+  // Sin edición ni borrado en lote (D14 del panel por espacios): las acciones en lote del panel arman
+  // su `where` sin el filtro del espacio y actuarían sobre todas las clientas que la persona ve.
+  // Payload las apaga en la lista y responde 403 a todo lote sin `overrideAccess`. Editar y borrar
+  // por id sigue igual, y la subida en lote es una creación por archivo.
+  disableBulkEdit: true,
+  disableBulkDelete: true,
   labels: { singular: "Video", plural: "Videos" },
   upload: {
     staticDir: CARPETA_DE_VIDEOS,
@@ -69,6 +76,8 @@ export const Videos: CollectionConfig = {
   admin: {
     useAsTitle: "nombre",
     hidden: ocultarSinPermiso("videos.ver"),
+    // Solo presentación (DP14): el acceso lo deciden las reglas de `accesoArchivosDeClienta`.
+    baseFilter: filtroDelEspacio("clienta"),
   },
   access: accesoArchivosDeClienta("videos"),
   hooks: {
@@ -93,6 +102,6 @@ export const Videos: CollectionConfig = {
       required: true,
       label: "Nombre",
     },
-    campoClientaDelArchivo("Clienta a la que pertenece este video."),
+    campoClientaDelArchivo("Cliente al que pertenece este video."),
   ],
 };

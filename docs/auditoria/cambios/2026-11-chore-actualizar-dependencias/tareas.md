@@ -102,7 +102,7 @@ auditoría del CI bloqueando.
   comentarios internos que dicen que el alta por HTTP saltea `access.create`. Antes, volver a
   comprobar el comportamiento en 3.93.0 con los dos ciclos (quitar solo el hook, abrir solo
   `access.create`). Solo cambian comentarios.
-- [x] **Paso 4.** Comprobar si `pnpm cms:seed` funciona ahora en Node 26, contra una base
+- [x] **Paso 4.** Comprobar si `pnpm --filter @axs/cms cms:seed` funciona ahora en Node 26, contra una base
   descartable. Anotar el resultado.
 - [x] **Paso 5.** `pnpm test`, typecheck y lint en verde. Commit:
   `test(cms): ajusta los rodeos del arnés a Payload 3.93`.

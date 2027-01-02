@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "cms:seed": "payload run src/seed/index.ts",
     "permisos:adoptar": "payload run src/scripts/adoptar.ts",
+    "permisos:clave-provisoria": "payload run src/scripts/claveProvisoria.ts",
     "permisos:quitar-modelo-anterior": "payload run src/scripts/quitar.ts",
     "migrate": "payload migrate",
     "migrate:create": "payload migrate:create",
@@ -24,13 +25,16 @@
     "@payloadcms/db-postgres": "3.93.0",
     "@payloadcms/next": "3.93.0",
     "@payloadcms/richtext-lexical": "3.93.0",
+    "@payloadcms/translations": "3.93.0",
     "@payloadcms/ui": "3.93.0",
+    "@phosphor-icons/web": "2.1.2",
     "graphql": "16.14.2",
     "next": "16.4.6",
     "payload": "3.93.0",
     "react": "19.2.7",
     "react-dom": "19.2.7",
-    "sharp": "0.35.5"
+    "sharp": "0.35.5",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "26.0.0",

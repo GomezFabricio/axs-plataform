@@ -43,7 +43,7 @@ describe("después del primer registro, la misma petición", () => {
 
     expect(error).toBeInstanceOf(ValidationError);
     expect((error as ValidationError).data.errors.map((campo) => campo.message)).toEqual([
-      `La clienta ${clienta.nombre} ya tiene la persona que incluye su plan.`,
+      `El cliente ${clienta.nombre} ya tiene la persona que incluye su plan.`,
     ]);
     const { totalDocs } = await payload.count({
       collection: "usuarios",

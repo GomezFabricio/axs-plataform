@@ -28,6 +28,8 @@ const TABLA: ReadonlyArray<readonly [string, "clienta" | "plataforma", readonly 
   ["sitio.ver", "clienta", [], false],
   ["sitio.editar", "clienta", ["fotos.ver", "sitio.ver", "videos.ver"], false],
   ["registro.ver", "plataforma", [], false],
+  ["parametros.ver", "plataforma", [], false],
+  ["parametros.editar", "plataforma", ["parametros.ver"], false],
 ];
 
 function permiso(clave: string, sobre: Partial<Permiso> = {}): Permiso {
@@ -43,9 +45,9 @@ function permiso(clave: string, sobre: Partial<Permiso> = {}): Permiso {
 }
 
 describe("CATALOGO", () => {
-  it("tiene exactamente las 24 claves del diseño", () => {
+  it("tiene exactamente las 26 claves del diseño", () => {
     expect(CATALOGO.claves().sort()).toEqual(TABLA.map(([clave]) => clave).sort());
-    expect(CATALOGO.claves()).toHaveLength(24);
+    expect(CATALOGO.claves()).toHaveLength(26);
   });
 
   it("cada clave tiene el nivel del diseño", () => {
@@ -58,6 +60,8 @@ describe("CATALOGO", () => {
         "perfiles.editar",
         "perfiles.borrar",
         "registro.ver",
+        "parametros.ver",
+        "parametros.editar",
       ].sort(),
     );
     expect(CATALOGO.delNivel("clienta").sort()).toEqual(
@@ -83,7 +87,7 @@ describe("CATALOGO", () => {
       "personas.asignarPerfiles",
     ]);
     const noReservados = TABLA.filter(([, , , reservado]) => !reservado);
-    expect(noReservados).toHaveLength(19);
+    expect(noReservados).toHaveLength(21);
     for (const [clave] of noReservados) {
       expect(CATALOGO.permisos.get(clave)?.reservado, clave).toBe(false);
     }

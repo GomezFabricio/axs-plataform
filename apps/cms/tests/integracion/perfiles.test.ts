@@ -136,7 +136,7 @@ describe("perfiles", () => {
       expect(respuesta.status).toBe(400);
       expect(await erroresDeValidacion(respuesta)).toEqual([
         {
-          message: "Un perfil de tipo clienta solo puede tener permisos de nivel clienta: clientas.crear, perfiles.editar.",
+          message: "Un perfil de tipo cliente solo puede tener permisos de nivel cliente: clientas.crear, perfiles.editar.",
           path: "permisos",
         },
       ]);

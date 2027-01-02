@@ -100,6 +100,7 @@ export const SitioSabrina: GlobalConfig = {
   // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
   // las clientas (lo fija reglas-de-aislamiento.test.ts).
   lockDocuments: false,
+  label: "Sitio de Sabrina",
   admin: {
     group: "Contenido del sitio",
     hidden: ocultarSinPermiso("sitio.ver"),
@@ -115,6 +116,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "config",
       type: "group",
+      label: "Datos y colores",
       fields: [
         { name: "nombre", type: "text", required: true },
         { name: "acento", type: "text", required: true, admin: { description: "Color en formato hex. Ej: #D98BA0" } },
@@ -128,12 +130,14 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "hero",
       type: "group",
+      label: "Portada",
       fields: [
         { name: "ctaPrimario", type: "text", required: true },
         { name: "ctaSecundario", type: "text", required: true },
         {
           name: "escenas",
           type: "array",
+          labels: { singular: "Escena", plural: "Escenas" },
           minRows: 1,
           required: true,
           fields: [
@@ -149,10 +153,18 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "sobreMi",
       type: "group",
+      label: "Sobre mí",
       fields: [
         { name: "copete", type: "text", required: true },
         { name: "titulo", type: "text", required: true },
-        { name: "parrafos", type: "array", required: true, fields: [{ name: "texto", type: "text", required: true }] },
+        {
+          name: "parrafos",
+          type: "array",
+          label: "Párrafos",
+          labels: { singular: "Párrafo", plural: "Párrafos" },
+          required: true,
+          fields: [{ name: "texto", type: "text", required: true }],
+        },
         campoImagen,
       ],
     },
@@ -160,6 +172,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "proposito",
       type: "group",
+      label: "Propósito",
       fields: [
         { name: "icono", type: "text", required: true, admin: { description: "Nombre del icono Phosphor. Ej: flower-lotus" } },
         { name: "texto", type: "text", required: true },
@@ -169,12 +182,14 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "pilares",
       type: "group",
+      label: "Lo que hago",
       fields: [
         { name: "titulo", type: "text", required: true },
         { name: "copete", type: "text", required: true },
         {
           name: "pilares",
           type: "array",
+          labels: { singular: "Pilar", plural: "Pilares" },
           required: true,
           fields: [
             { name: "icono", type: "text", required: true },
@@ -201,12 +216,14 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "reels",
       type: "group",
+      label: "Reels",
       fields: [
         { name: "titulo", type: "text" },
         { name: "copete", type: "text" },
         {
           name: "reels",
           type: "array",
+          labels: { singular: "Reel", plural: "Reels" },
           maxRows: MAXIMO_DE_REELS,
           admin: { description: `Hasta ${MAXIMO_DE_REELS} reels. El sitio los muestra de a uno, en este orden.` },
           fields: [
@@ -237,11 +254,19 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "pack",
       type: "group",
+      label: "Pack",
       fields: [
         { name: "etiqueta", type: "text", required: true },
         { name: "titulo", type: "text", required: true },
         { name: "descripcion", type: "text", required: true },
-        { name: "incluye", type: "array", required: true, fields: [{ name: "item", type: "text", required: true }] },
+        {
+          name: "incluye",
+          type: "array",
+          label: "Incluye",
+          labels: { singular: "Ítem", plural: "Ítems" },
+          required: true,
+          fields: [{ name: "item", type: "text", required: true }],
+        },
         { name: "cita", type: "text", required: true },
         campoImagen,
       ],
@@ -250,12 +275,14 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "comoTrabajo",
       type: "group",
+      label: "Cómo trabajo",
       fields: [
         { name: "copete", type: "text", required: true },
         { name: "titulo", type: "text", required: true },
         {
           name: "pasos",
           type: "array",
+          labels: { singular: "Paso", plural: "Pasos" },
           required: true,
           fields: [
             { name: "numero", type: "text", required: true },
@@ -269,12 +296,14 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "experiencias",
       type: "group",
+      label: "Experiencias",
       fields: [
         { name: "titulo", type: "text", required: true },
         { name: "copete", type: "text", required: true },
         {
           name: "experiencias",
           type: "array",
+          labels: { singular: "Experiencia", plural: "Experiencias" },
           required: true,
           fields: [
             { name: "titulo", type: "text", required: true },
@@ -285,6 +314,8 @@ export const SitioSabrina: GlobalConfig = {
         {
           name: "tambienOrganizo",
           type: "array",
+          label: "También organizo",
+          labels: { singular: "Actividad", plural: "Actividades" },
           required: true,
           fields: [
             { name: "icono", type: "text", required: true },
@@ -297,11 +328,14 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "testimonios",
       type: "group",
+      label: "Opiniones",
       fields: [
         { name: "titulo", type: "text", required: true },
         {
           name: "testimonios",
           type: "array",
+          label: "Testimonios",
+          labels: { singular: "Testimonio", plural: "Testimonios" },
           required: true,
           fields: [
             { name: "cita", type: "text", required: true },
@@ -316,20 +350,30 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "marcas",
       type: "group",
+      label: "Marcas",
       fields: [
         { name: "copete", type: "text", required: true },
-        { name: "marcas", type: "array", required: true, fields: [{ name: "nombre", type: "text", required: true }] },
+        {
+          name: "marcas",
+          type: "array",
+          labels: { singular: "Marca", plural: "Marcas" },
+          required: true,
+          fields: [{ name: "nombre", type: "text", required: true }],
+        },
       ],
     },
     // ─── faq ─────────────────────────────────────────────────────────────────
     {
       name: "faq",
       type: "group",
+      label: "Preguntas frecuentes",
       fields: [
         { name: "titulo", type: "text", required: true },
         {
           name: "items",
           type: "array",
+          label: "Preguntas",
+          labels: { singular: "Pregunta", plural: "Preguntas" },
           required: true,
           fields: [
             { name: "pregunta", type: "text", required: true },
@@ -342,6 +386,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "contacto",
       type: "group",
+      label: "Contacto",
       fields: [
         { name: "titulo", type: "text", required: true },
         { name: "descripcion", type: "text", required: true },
@@ -351,12 +396,14 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "redes",
       type: "group",
+      label: "Redes",
       fields: [
         { name: "nombre", type: "text", required: true },
         { name: "descripcion", type: "text", required: true },
         {
           name: "redes",
           type: "array",
+          labels: { singular: "Red", plural: "Redes" },
           required: true,
           fields: [
             { name: "icono", type: "text", required: true },

@@ -1,6 +1,34 @@
+import { RelacionLegible as RelacionLegible_6f1f38c2172901617e8cf4fcdc7ffa56 } from '../../../../src/panel/campos/RelacionLegible'
+import { AccesoDeLaPersona as AccesoDeLaPersona_b8039200910ded1f3e3163d8603d6019 } from '../../../../src/panel/campos/AccesoDeLaPersona'
+import { CampoPermisos as CampoPermisos_b5ab7e6ff82c102ce0b547756db4ab57 } from '../../../../src/panel/campos/CampoPermisos'
+import { Menu as Menu_6d74860ed022f6665d17e9ff0fb728b9 } from '../../../../src/panel/componentes/Menu'
+import { Icono as Icono_7cb9be9f7e68960a93f4d8d40513f2cf } from '../../../../src/panel/componentes/Icono'
+import { Logo as Logo_849305914db90f38832ae7072db62a0d } from '../../../../src/panel/componentes/Logo'
+import { Inicio as Inicio_99bd2d8188480207c5d723562d1b62a0 } from '../../../../src/panel/vistas/Inicio'
+import { SinAcceso as SinAcceso_fa5310cc3c24ab07ac5ca07d7b4f35fa } from '../../../../src/panel/vistas/SinAcceso'
+import { OlvidoDeClave as OlvidoDeClave_b2ce1d553dd3573949dce34d3071be9f } from '../../../../src/panel/vistas/OlvidoDeClave'
+import { FotosYVideos as FotosYVideos_118ddbd5ec94adad53be8d3cc1ae53c5 } from '../../../../src/panel/vistas/FotosYVideos'
+import { Equipo as Equipo_4ee3e684838ad3ce900b077fe4ac729a } from '../../../../src/panel/vistas/Equipo'
+import { Personas as Personas_6f93bdfb9e5b2335b87bec0a34535303 } from '../../../../src/panel/vistas/Personas'
+import { Clientas as Clientas_812f18d26685a6df1d6a88b000620af2 } from '../../../../src/panel/vistas/Clientas'
+import { ClaveNueva as ClaveNueva_9dca349320ecfeea527d61953bb1d449 } from '../../../../src/panel/vistas/ClaveNueva'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "/src/panel/campos/RelacionLegible#RelacionLegible": RelacionLegible_6f1f38c2172901617e8cf4fcdc7ffa56,
+  "/src/panel/campos/AccesoDeLaPersona#AccesoDeLaPersona": AccesoDeLaPersona_b8039200910ded1f3e3163d8603d6019,
+  "/src/panel/campos/CampoPermisos#CampoPermisos": CampoPermisos_b5ab7e6ff82c102ce0b547756db4ab57,
+  "/src/panel/componentes/Menu#Menu": Menu_6d74860ed022f6665d17e9ff0fb728b9,
+  "/src/panel/componentes/Icono#Icono": Icono_7cb9be9f7e68960a93f4d8d40513f2cf,
+  "/src/panel/componentes/Logo#Logo": Logo_849305914db90f38832ae7072db62a0d,
+  "/src/panel/vistas/Inicio#Inicio": Inicio_99bd2d8188480207c5d723562d1b62a0,
+  "/src/panel/vistas/SinAcceso#SinAcceso": SinAcceso_fa5310cc3c24ab07ac5ca07d7b4f35fa,
+  "/src/panel/vistas/OlvidoDeClave#OlvidoDeClave": OlvidoDeClave_b2ce1d553dd3573949dce34d3071be9f,
+  "/src/panel/vistas/FotosYVideos#FotosYVideos": FotosYVideos_118ddbd5ec94adad53be8d3cc1ae53c5,
+  "/src/panel/vistas/Equipo#Equipo": Equipo_4ee3e684838ad3ce900b077fe4ac729a,
+  "/src/panel/vistas/Personas#Personas": Personas_6f93bdfb9e5b2335b87bec0a34535303,
+  "/src/panel/vistas/Clientas#Clientas": Clientas_812f18d26685a6df1d6a88b000620af2,
+  "/src/panel/vistas/ClaveNueva#ClaveNueva": ClaveNueva_9dca349320ecfeea527d61953bb1d449,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

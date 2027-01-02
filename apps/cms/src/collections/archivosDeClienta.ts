@@ -8,6 +8,7 @@ import type {
   PayloadRequest,
   RelationshipField,
 } from "payload";
+import { clientaDelEspacio } from "../panel/filtroDelEspacio";
 import { clientasDelAlcance, eligeClienta, puedeElegirClienta, regla } from "../permisos/acceso";
 import { esActorDeSistema } from "../permisos/actorDeSistema";
 import { PermisoDenegado } from "../permisos/errores";
@@ -31,9 +32,9 @@ import type { Persona } from "../permisos/tipos";
  *   dentro de su alcance. Quien trabaja para una sola no la elige: el archivo queda en la suya.
  */
 
-const MENSAJE_FALTA_CLIENTA = "Hay que elegir de qué clienta es este archivo.";
-const MENSAJE_FUERA_DEL_ALCANCE = "Esa clienta no está entre las asignadas.";
-const MENSAJE_CLIENTA_INEXISTENTE = "Esa clienta no existe.";
+const MENSAJE_FALTA_CLIENTA = "Hay que elegir de qué cliente es este archivo.";
+const MENSAJE_FUERA_DEL_ALCANCE = "Ese cliente no está entre los asignados.";
+const MENSAJE_CLIENTA_INEXISTENTE = "Ese cliente no existe.";
 
 /** Las dos bibliotecas, que dan nombre a sus permisos (`fotos.ver`, `videos.subir`). */
 export type RecursoDeArchivos = "fotos" | "videos";
@@ -96,7 +97,8 @@ async function exigirClientaDelAlcance(req: PayloadRequest, persona: Persona, va
 /**
  * Regla 12 al subir: sin persona o con el actor de sistema (la carga inicial, las llamadas
  * internas) queda la clienta que viene. Con una sola clienta, el archivo es de esa, pida lo que
- * pida. Con varias o con todas, hay que elegir una y dentro del alcance. Solo mira el alta: al
+ * pida. Con varias o con todas, hay que elegir una y dentro del alcance; si el pedido no la trae,
+ * llega la del espacio (el `defaultValue` del campo, DP15) y se valida igual. Solo mira el alta: al
  * crear, Payload escribe el archivo después de `beforeChange`, y el rechazo no deja rastros.
  */
 export const asignarClientaDelArchivo: CollectionBeforeChangeHook = async ({ req, data, operation }) => {
@@ -104,7 +106,7 @@ export const asignarClientaDelArchivo: CollectionBeforeChangeHook = async ({ req
   if (!req.user || esActorDeSistema(req.user)) return data;
   const persona = await resolverPersona(req);
   if (!persona || !estaActiva(persona)) {
-    throw new PermisoDenegado("Esta persona no tiene una clienta a la que subirle archivos.");
+    throw new PermisoDenegado("Esta persona no tiene un cliente al que subirle archivos.");
   }
   const filtro = filtroDeClientas(persona);
   if (!filtro.todas && filtro.ids.length === 1) return { ...data, clienta: filtro.ids[0] };
@@ -172,11 +174,17 @@ export function rechazarTextoVacioAlReemplazar(campo: string, mensaje: string): 
 export function campoClientaDelArchivo(descripcion: string): RelationshipField {
   return {
     name: "clienta",
+    label: "Cliente",
     type: "relationship",
     relationTo: "clientas",
     admin: {
       description: descripcion,
     },
+    // Al crear dentro del espacio de una clienta, esa es la clienta si el pedido no trae una (o el
+    // acceso de campo la descarta). Es solo un valor por defecto (DP15): quien decide sigue siendo
+    // `asignarClientaDelArchivo`, que la valida contra el alcance como a cualquier otra. Payload no
+    // lo usa al editar: ahí rellena con la clienta guardada.
+    defaultValue: clientaDelEspacio,
     // Las opciones son las clientas de la persona (todas, para quien administra todas). Sin
     // persona (las llamadas internas, como la carga inicial) o con el actor de sistema no
     // restringe: una petición sin persona no llega a escribir, el acceso de la colección lo niega.
@@ -197,9 +205,8 @@ export function campoClientaDelArchivo(descripcion: string): RelationshipField {
 }
 
 /**
- * Recorre el contenido del sitio buscando algún campo llamado `campo` que apunte al archivo. Cada
- * biblioteca busca el nombre con el que el sitio guarda sus archivos: `imagen` en medios, `video`
- * en videos.
+ * Recorre el contenido buscando algún campo llamado `campo` que apunte al archivo. Cada biblioteca
+ * busca el nombre con el que el sitio guarda sus archivos: `imagen` en medios, `video` en videos.
  */
 function usaArchivo(valor: unknown, campo: string, archivoId: string | number): boolean {
   if (Array.isArray(valor)) return valor.some((item) => usaArchivo(item, campo, archivoId));
@@ -212,6 +219,18 @@ function usaArchivo(valor: unknown, campo: string, archivoId: string | number): 
 }
 
 /**
+ * Las secciones del sitio (claves de primer nivel del global) donde algún campo `campo` apunta al
+ * archivo, sin repetir y en el orden del global. Una sección que lo usa varias veces se dice una
+ * sola. Es la fuente de "en uso en ..." de la biblioteca y de la protección contra el borrado.
+ */
+export function seccionesQueUsan(sitio: unknown, campo: string, idArchivo: number | string): string[] {
+  if (typeof sitio !== "object" || sitio === null || Array.isArray(sitio)) return [];
+  return Object.entries(sitio)
+    .filter(([clave, contenido]) => usaArchivo({ [clave]: contenido }, campo, idArchivo))
+    .map(([clave]) => clave);
+}
+
+/**
  * Impide borrar un archivo que el sitio usa en algún campo `campo`, con `mensaje` como error.
  * La base lo rechazaría igual (FK NOT NULL), pero Payload ya habría eliminado el archivo del disco
  * y el sitio quedaría con el archivo roto.
@@ -219,7 +238,7 @@ function usaArchivo(valor: unknown, campo: string, archivoId: string | number): 
 export function impedirBorrarArchivoEnUso(campo: string, mensaje: string): CollectionBeforeDeleteHook {
   return async ({ req, id }) => {
     const sitio = await req.payload.findGlobal({ slug: "sitio-sabrina", depth: 0, req });
-    if (usaArchivo(sitio, campo, id)) {
+    if (seccionesQueUsan(sitio, campo, id).length > 0) {
       throw new APIError(mensaje, 400, undefined, true);
     }
   };

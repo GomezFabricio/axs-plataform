@@ -8,7 +8,7 @@ import type { Clienta, Usuario } from "@/payload-types";
 import { eligeClienta, exigir, regla, reglaDeGlobal } from "@/permisos/acceso";
 import { ACTOR_DE_SISTEMA, esActorDeSistema } from "@/permisos/actorDeSistema";
 import { PermisoDenegado, ReglaIncumplida } from "@/permisos/errores";
-import { PERSONA_DE_SISTEMA, personaDe, resolverPersona } from "@/permisos/persona";
+import { PERSONA_DE_SISTEMA, debeCambiarSuClave, personaDe, resolverPersona } from "@/permisos/persona";
 import {
   crearAdministradorAxs,
   crearClienta,
@@ -142,6 +142,37 @@ describe("la persona de cada petición", () => {
     } finally {
       espia.mockRestore();
     }
+  });
+
+  it("si solo se pide la marca, no se arma la persona", async () => {
+    // Renovar la sesión solo pide la marca: armar la persona sería una consulta de más.
+    const guardada = await conIds(await crearEditora(await crearClienta()));
+    const req = await peticionDe(guardada);
+    const espia = vi.spyOn(payload, "find");
+    try {
+      expect(await debeCambiarSuClave(req)).toBe(false);
+      await new Promise((listo) => setImmediate(listo));
+      expect(espia.mock.calls.filter(([opciones]) => opciones.collection === "perfiles")).toHaveLength(0);
+    } finally {
+      espia.mockRestore();
+    }
+  });
+
+  it("si falla la lectura de la marca y solo se pidió la marca, el error no queda sin atender", async () => {
+    // Al renovar la sesión nadie espera a la persona: un rechazo suyo quedaría sin atender.
+    const req = await peticionDe(await crearEditora(await crearClienta()));
+    const sinAtender: unknown[] = [];
+    const anotar = (motivo: unknown) => sinAtender.push(motivo);
+    process.on("unhandledRejection", anotar);
+    vi.spyOn(payload.db, "findOne").mockRejectedValueOnce(new Error("falla simulada"));
+    try {
+      await expect(debeCambiarSuClave(req)).rejects.toThrow("falla simulada");
+      await new Promise((listo) => setImmediate(listo));
+    } finally {
+      process.off("unhandledRejection", anotar);
+      vi.restoreAllMocks();
+    }
+    expect(sinAtender).toEqual([]);
   });
 
   it("personaDe de un documento de usuarios sin collection da su persona", async () => {

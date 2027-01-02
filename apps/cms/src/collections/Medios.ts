@@ -1,4 +1,5 @@
 import type { CollectionConfig } from "payload";
+import { filtroDelEspacio } from "../panel/filtroDelEspacio";
 import { ocultarSinPermiso } from "../permisos/acceso";
 import {
   accesoArchivosDeClienta,
@@ -29,15 +30,28 @@ export const Medios: CollectionConfig = {
   // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
   // las clientas (lo fija reglas-de-aislamiento.test.ts).
   lockDocuments: false,
+  // Sin edición ni borrado en lote (D14 del panel por espacios): las acciones en lote del panel arman
+  // su `where` sin el filtro del espacio y actuarían sobre todas las clientas que la persona ve.
+  // Payload las apaga en la lista y responde 403 a todo lote sin `overrideAccess`. Editar y borrar
+  // por id sigue igual, y la subida en lote es una creación por archivo.
+  disableBulkEdit: true,
+  disableBulkDelete: true,
   upload: {
     // MEDIA_DIR permite que los tests guarden los archivos fuera del repo. Sin la variable, o con
     // la variable vacía (como la deja un compose o un .env sin valor), se usa "media".
     staticDir: process.env["MEDIA_DIR"] || "media",
     mimeTypes: TIPOS_IMAGEN_PERMITIDOS,
+    // La miniatura al elegir una foto ya subida (ver `defaultColumns`).
+    displayPreview: true,
   },
+  labels: { singular: "Foto", plural: "Fotos" },
   admin: {
     useAsTitle: "textoAlternativo",
+    // `filename` es la columna que dibuja la miniatura: con `useAsTitle` Payload no la muestra sola.
+    defaultColumns: ["filename", "textoAlternativo", "clienta", "updatedAt"],
     hidden: ocultarSinPermiso("fotos.ver"),
+    // Solo presentación (DP14): el acceso lo deciden las reglas de `accesoArchivosDeClienta`.
+    baseFilter: filtroDelEspacio("clienta"),
   },
   access: accesoArchivosDeClienta("fotos"),
   hooks: {
@@ -62,6 +76,6 @@ export const Medios: CollectionConfig = {
       required: true,
       label: "Texto alternativo",
     },
-    campoClientaDelArchivo("Clienta a la que pertenece este medio."),
+    campoClientaDelArchivo("Cliente al que pertenece esta foto."),
   ],
 };

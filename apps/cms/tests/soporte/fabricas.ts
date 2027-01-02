@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { sql } from "@payloadcms/db-postgres";
-import { Forbidden, ValidationError, getPayload } from "payload";
-import type { Payload, Where } from "payload";
+import { Forbidden, ValidationError, createLocalReq, getPayload } from "payload";
+import type { Payload, PayloadRequest, Where } from "payload";
 import pg from "pg";
 import sharp from "sharp";
 import { inject } from "vitest";
@@ -91,7 +91,7 @@ export async function crearClienta(datos?: {
   return payload.create({
     collection: "clientas",
     data: {
-      nombre: datos?.nombre ?? `Clienta de prueba ${n}`,
+      nombre: datos?.nombre ?? `Cliente de prueba ${n}`,
       slug: datos?.slug ?? `clienta-prueba-${n}`,
       maximoDePersonas: datos?.maximoDePersonas ?? MAXIMO_DE_PERSONAS_INICIAL,
     },
@@ -174,6 +174,11 @@ export async function crearPersona(opciones: {
 }
 
 const NOMBRE_DE_LA_EDITORA = "Editora";
+
+/** Cómo se llama hoy el perfil protegido de quien es titular de un cliente (clave `duenaClienta`). */
+export const NOMBRE_DE_LA_TITULAR = "Titular";
+/** Cómo lo llamaba la migración de datos de perfiles, antes de que `titular_en_lugar_de_duena` lo renombrara. */
+export const NOMBRE_ANTERIOR_DE_LA_TITULAR = "Dueña";
 
 async function buscarPerfil(donde: { clave: string } | { nombre: string }): Promise<Perfil> {
   const payload = await obtenerPayloadDeTest();
@@ -260,7 +265,7 @@ export const PERFILES_INICIALES_ESPERADOS: ReadonlyArray<{
   clave: string | null;
 }> = [
   { nombre: "Dueño de Axs", tipo: "axs", permisos: [], protegido: true, clave: CLAVE_DUENO_AXS },
-  { nombre: "Dueña", tipo: "clienta", permisos: [], protegido: true, clave: CLAVE_DUENA_CLIENTA },
+  { nombre: NOMBRE_DE_LA_TITULAR, tipo: "clienta", permisos: [], protegido: true, clave: CLAVE_DUENA_CLIENTA },
   {
     nombre: NOMBRE_DE_LA_EDITORA,
     tipo: "clienta",
@@ -344,6 +349,28 @@ export async function bloquearCuenta(usuario: Pick<Usuario, "id">): Promise<void
     data: { loginAttempts: 5, lockUntil: new Date(Date.now() + 60 * 60 * 1000).toISOString() },
     returning: false,
   });
+}
+
+/**
+ * Le pone la marca de elegir una contraseña nueva, como lo hace restablecer, sin pasar por sus
+ * hooks: los campos de la provisoria los escribe solo el sistema. Sin `vence`, la provisoria vence
+ * dentro de 24 horas. La clave de test sigue sirviendo para iniciar sesión.
+ */
+export async function marcarParaCambiarLaClave(usuario: Pick<Usuario, "id">, opciones?: { vence?: Date }): Promise<void> {
+  const payload = await obtenerPayloadDeTest();
+  const vence = opciones?.vence ?? new Date(Date.now() + 24 * 60 * 60 * 1000);
+  await payload.db.updateOne({
+    collection: "usuarios",
+    id: usuario.id,
+    data: { debeCambiarClave: true, vencimientoDeClaveProvisoria: vence.toISOString() },
+    returning: false,
+  });
+}
+
+/** Una petición de la API local con esa persona como `user`, como la que arma Payload con su sesión. */
+export async function peticionDe(usuario: Usuario): Promise<PayloadRequest> {
+  const payload = await obtenerPayloadDeTest();
+  return createLocalReq({ user: { ...usuario, collection: "usuarios" } }, payload);
 }
 
 /** Si la cuenta sigue bloqueada, leída de la base (los campos del bloqueo están ocultos para la API). */

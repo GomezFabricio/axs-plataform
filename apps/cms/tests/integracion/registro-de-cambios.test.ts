@@ -901,14 +901,16 @@ describe("registro de cambios", () => {
         return original(opciones);
       });
 
-      let respuesta: Response;
+      // Por la API el borrado en lote de personas responde 403 (D14 del panel por espacios): el lote
+      // lo hace el código del servidor, con `overrideAccess: true` y quien lo pide como `user`.
+      let resultado: { errors: unknown[] };
       try {
-        respuesta = await pedir("DELETE", `/api/usuarios?where[id][in]=${dueno.id},${otra.id}`, { como: dueno });
+        resultado = await payload.delete({ collection: "usuarios", where: { id: { in: [dueno.id, otra.id] } }, ...sinReglas(dueno) });
       } finally {
         vi.restoreAllMocks();
       }
 
-      expect(respuesta.status).toBe(200);
+      expect(resultado.errors).toEqual([]);
       const deLaOtra = await entradasDe({
         and: [{ correoDeLaPersona: { equals: otra.email } }, { correoDelAutor: { equals: dueno.email } }],
       });

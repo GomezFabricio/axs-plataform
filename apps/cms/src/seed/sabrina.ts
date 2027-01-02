@@ -112,10 +112,10 @@ export async function seedSabrina(payload: Payload): Promise<void> {
       },
     });
     clientaId = clienta.id;
-    payload.logger.info(`Clienta Sabrina creada (id: ${clientaId})`);
+    payload.logger.info(`Cliente Sabrina creado (id: ${clientaId})`);
   } else {
     clientaId = existentes.docs[0]!.id;
-    payload.logger.info(`Clienta Sabrina ya existe (id: ${clientaId}), se omite creación`);
+    payload.logger.info(`Cliente Sabrina ya existe (id: ${clientaId}), se omite creación`);
   }
 
   // ── 2. Subir las imágenes y los videos de referencia ─────────────────────

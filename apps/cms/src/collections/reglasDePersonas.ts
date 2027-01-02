@@ -11,6 +11,7 @@ import { PermisoDenegado } from "../permisos/errores";
 import { cubreClientas, cubrePersona, filtroDeClientas, puedeAdministrar, puedeRepartir } from "../permisos/motor";
 import { CLAVE_DUENO_AXS } from "../permisos/perfilesDuenos";
 import { idsDeRelaciones, perfilDesde, personaDe, resolverPersona } from "../permisos/persona";
+import { etiquetaDelTipo } from "../permisos/tipos";
 import type { PerfilDePersona } from "../permisos/tipos";
 import { conElCambio, errorDeCampo, pasaElTope } from "./consultasDePersonas";
 import { anotarAltasDelLote } from "./reglasDeDuenos";
@@ -72,7 +73,7 @@ export const CAMPOS_DE_ACCESO = ["tipo", "perfiles", "alcance", "clientas"] as c
 export const CAMPOS_DE_ASIGNACION = ["perfiles", "alcance", "clientas"] as const;
 
 /** R1: quien tiene una lista de clientas no deja a una persona sin ninguna (al crear y al editar). */
-const MENSAJE_SIN_CLIENTAS = "Hay que asignarle al menos una clienta.";
+const MENSAJE_SIN_CLIENTAS = "Hay que asignarle al menos un cliente.";
 
 /** Lo que decide si una persona tiene una combinación válida (diseño, sección 5). */
 const CAMPOS_DE_LA_COMBINACION = ["tipo", "perfiles", "alcance"] as const;
@@ -258,7 +259,7 @@ export const administrarSoloAQuienCabe: CollectionBeforeChangeHook = async ({ da
   const idDelObjetivo = idDelDocumento(antes);
   if (quienOpera && idDelObjetivo !== undefined && quienOpera.id === idDelObjetivo) {
     if (cambiaAlguno(CAMPOS_DE_ACCESO, antes, data)) {
-      throw new PermisoDenegado("Nadie puede cambiar sus propios perfiles, alcance, clientas ni tipo.");
+      throw new PermisoDenegado("Nadie puede cambiar sus propios perfiles, alcance, clientes ni tipo.");
     }
     return data;
   }
@@ -397,13 +398,13 @@ export const validarCombinacion: CollectionBeforeChangeHook = async ({ data, ope
   if (deOtroTipo.length > 0) {
     errores.push({
       path: "perfiles",
-      message: `Una persona de tipo ${String(tipo)} solo puede tener perfiles de tipo ${String(tipo)}: ${deOtroTipo
+      message: `Una persona de tipo ${etiquetaDelTipo(tipo)} solo puede tener perfiles de tipo ${etiquetaDelTipo(tipo)}: ${deOtroTipo
         .map(({ nombre }) => `«${nombre}»`)
         .join(", ")}.`,
     });
   }
   if (tipo === "clienta" && alcance === "todas") {
-    errores.push({ path: "alcance", message: "Una persona de una clienta no puede tener alcance todas." });
+    errores.push({ path: "alcance", message: "Una persona de un cliente no puede tener alcance todas." });
   }
   const duenoDeAxs = perfiles.find(({ perfil }) => perfil.tipo === "axs" && perfil.clave === CLAVE_DUENO_AXS);
   if (duenoDeAxs && alcance !== "todas") {
@@ -461,7 +462,7 @@ export const repartirSoloLoQueCabe: CollectionBeforeChangeHook = async ({ data, 
   }
   const sumadas = clientasDeDespues.filter((id) => !clientasDeAntes.includes(id));
   if (sumadas.length > 0 && !cubreClientas(actor, "asignadas", sumadas)) {
-    throw new PermisoDenegado("Nadie da una clienta que no tiene.");
+    throw new PermisoDenegado("Nadie da un cliente que no tiene.");
   }
   // Ampliar el alcance o sumar una clienta también reparte lo que dan los perfiles que la persona
   // conserva: un permiso reservado de plataforma empieza a valer con `todas`, y una Dueña pasa a ser

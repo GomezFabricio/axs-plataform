@@ -145,7 +145,7 @@ async function faltaDeDuenos(
     ];
     if ((await cuantasPersonas(req, condiciones, sinContar)) === 0) {
       return {
-        mensaje: `La clienta ${clienta.nombre} no puede quedarse sin una persona con el perfil «${perfil.nombre}».`,
+        mensaje: `El cliente ${clienta.nombre} no puede quedarse sin una persona con el perfil «${perfil.nombre}».`,
         campo,
       };
     }

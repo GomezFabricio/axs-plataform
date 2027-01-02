@@ -52,6 +52,7 @@ export const CambiosDeAcceso: CollectionConfig = {
         { label: "Perfil borrado", value: "perfilBorrado" },
         { label: "Perfiles de una persona", value: "perfilesDePersona" },
         { label: "Alcance de una persona", value: "alcanceDePersona" },
+        { label: "Contraseña provisoria", value: "claveProvisoria" },
       ],
     },
     {

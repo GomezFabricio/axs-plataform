@@ -20,10 +20,12 @@ axs-platform/                        (pnpm workspaces)
 │   └── cms/                         Motor compartido — Payload 3.x + PostgreSQL
 │       ├── payload.config.ts        Config raiz del CMS
 │       ├── src/collections/         Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos y las reglas de cada una
-│       ├── src/globals/             SitioSabrina (contenido del sitio, 14 bloques)
+│       ├── src/globals/             SitioSabrina (contenido del sitio, 14 bloques) y Parametros (parametros de Axs)
 │       ├── src/app/api/sitios/      Endpoint custom que ensambla el DTO
 │       ├── src/permisos/            Motor de permisos: catalogo (modulos/), motor, persona, acceso, actor de sistema
-│       ├── src/scripts/             Comandos de servidor: permisos:adoptar y permisos:quitar-modelo-anterior
+│       ├── src/claves/              Contrasena provisoria: reglas, endpoints y lo que comparten con el comando
+│       ├── src/panel/               El panel por espacios: espacio y filtro, decisiones puras, datos, componentes, vistas, estilos
+│       ├── src/scripts/             Comandos de servidor: permisos:adoptar, permisos:clave-provisoria y permisos:quitar-modelo-anterior
 │       ├── src/migrations/          Baseline y migraciones del CMS
 │       ├── src/seed/                Seed inicial desde fixtures
 │       ├── vitest.config.ts         Configuracion de los tests
@@ -65,12 +67,15 @@ Colecciones activas en Payload sobre PostgreSQL:
 | Coleccion / Global | Rol | Notas |
 |---|---|---|
 | `clientas` | Tenants del sistema | `slug` unique, `dominio?`, `theme?` (tokens JSON), `estaActiva`, `maximoDePersonas` (tope de personas de la clienta, valor inicial 1, lo edita Axs). |
-| `usuarios` | Auth del panel (las personas) | `tipo` (`axs` o `clienta`, no cambia), `perfiles` (varios), `alcance` (`todas` o `asignadas`) y `clientas` (la lista, cuando el alcance es `asignadas`). Ya no hay `rol` ni `clienta`. |
+| `usuarios` | Auth del panel (las personas) | `nombre` (opcional), `tipo` (`axs` o `clienta`, no cambia), `perfiles` (varios), `alcance` (`todas` o `asignadas`) y `clientas` (la lista, cuando el alcance es `asignadas`). Ya no hay `rol` ni `clienta`. Tres campos de la contrasena provisoria que solo escribe el sistema: `debeCambiarClave`, `vencimientoDeClaveProvisoria` y `huellaDeClaveProvisoria` (oculta, nunca sale en la API). |
 | `perfiles` | Grupos de permisos | `nombre`, `descripcion`, `tipo` (`axs` o `clienta`), `permisos` (claves del catalogo), `protegido` y `clave` (los dos perfiles dueño: "Dueño de Axs" y "Dueña"). Los inicia la migracion; el panel los edita. |
 | `cambios-de-acceso` | Registro de cambios de acceso | Solo lo escribe el sistema, nadie lo edita ni lo borra. Cada entrada guarda `accion`, `autor`, `persona`, `perfil`, `antes` y `despues`, y ademas como texto el correo del autor, el de la persona y el nombre del perfil. Lo ve quien tiene `registro.ver`. |
 | `medios` | Upload collection | `textoAlternativo`, relacion a `clientas`. La clienta sube sus fotos desde el panel (JPG, PNG, WebP o AVIF, hasta 10 MB; SVG no). Archivos publicos en `/api/medios/file/<archivo>`; en el panel cada editora ve solo los suyos. Una foto en uso en el sitio no se puede borrar. Desde 2026-11-23. |
 | `videos` | Upload collection | `nombre`, relacion a `clientas`. Videos MP4 de hasta 10 MB, en una biblioteca separada de la de fotos y con las mismas reglas de aislamiento. Se guardan en `media/videos` y son publicos en `/api/videos/file/<archivo>`, con entrega por partes. |
+| Global `parametros` | Parametros de Axs | Decisiones de negocio editables desde el panel. Hoy uno: `horasDeClaveProvisoria` (24, entre 1 y 168). Lo ven y editan quienes tienen `parametros.ver` y `parametros.editar`. |
 | Global `sitio-sabrina` | Contenido del sitio | 14 bloques que espejan 1:1 `SitioSabrinaSchema`. El bloque `reels` referencia archivos de `videos`. Singleton por instalacion. Las imagenes son campos upload a `medios`; el endpoint las convierte a `{ url, textoAlternativo, ancho, alto }`. |
+
+`medios`, `videos` y `usuarios` no tienen edicion ni borrado en lote (`disableBulkEdit` y `disableBulkDelete`): `PATCH` y `DELETE` con `where` responden 403, tambien por la API local sin `overrideAccess`. Se edita y se borra de a uno; la subida en lote sigue.
 
 Ninguna coleccion ni global usa el bloqueo de documentos de Payload (`lockDocuments: false`): su coleccion interna `payload-locked-documents` dejaba ver y pisar bloqueos de otras clientas. La migracion `20261215_010620_sin_bloqueo_de_documentos` quito las dos tablas.
 
@@ -78,14 +83,23 @@ Ninguna coleccion ni global usa el bloqueo de documentos de Payload (`lockDocume
 
 Reemplazan a los dos roles fijos. Detalle y decisiones en `docs/auditoria/cambios/2026-12-feat-perfiles-y-permisos/`.
 
-- **El catalogo vive en el codigo** (`apps/cms/src/permisos/modulos/`): 24 permisos, 17 de nivel clienta y 7 de nivel plataforma. Cinco son reservados (`perfiles.crear`, `perfiles.editar`, `perfiles.borrar`, `personas.asignarPerfiles`, `clientas.borrar`): los reparte solo un dueño.
+- **El catalogo vive en el codigo** (`apps/cms/src/permisos/modulos/`): 26 permisos, 17 de nivel clienta y 9 de nivel plataforma (los dos ultimos, `parametros.ver` y `parametros.editar`). Cinco son reservados (`perfiles.crear`, `perfiles.editar`, `perfiles.borrar`, `personas.asignarPerfiles`, `clientas.borrar`): los reparte solo un dueño.
 - **Los perfiles viven en la base** (`perfiles`): un perfil agrupa permisos y una persona puede tener varios. Los iniciales son "Dueño de Axs", "Dueña" y "Editora".
 - **El alcance vive en la persona** (`alcance` y `clientas`): es lo que fija en que clientas vale cada permiso. El aislamiento entre clientas va aparte y ningun perfil lo saltea.
 - **Una sola puerta.** Toda coleccion con datos de una clienta pasa por `permisos/acceso.ts` (`regla`, `reglaDeGlobal`). Un test falla si una coleccion nueva no esta clasificada. Una persona sin perfil o sin clienta queda inactiva y no puede nada.
 - **Reglas en hooks** ademas del acceso: quien administra a otra no puede menos que ella (ser dueño cuenta como mas), nadie cambia sus propios perfiles ni edita uno que tiene, nunca queda una clienta sin Dueña ni Axs sin Dueño, y el tope de personas por clienta. Un lote rechazado se revierte entero en `afterOperation`.
 - **Registro de cambios:** todo cambio de perfiles, alcance o clientas de una persona y todo alta, cambio o borrado de un perfil deja una entrada en `cambios-de-acceso`, en la misma transaccion.
-- **Comandos de servidor** (`payload run`, sin ruta HTTP): `permisos:adoptar -- --dueno <correo>` hace dueño de Axs a esa persona y asegura los perfiles iniciales (tambien recupera a un dueño que quedo afuera), y `permisos:quitar-modelo-anterior` contrae la base local que maneja `push`. La cabecera de `apps/cms/src/scripts/quitar.ts` tiene el procedimiento.
+- **Comandos de servidor** (`payload run`, sin ruta HTTP): `permisos:adoptar -- --dueno <correo>` hace dueño de Axs a esa persona y asegura los perfiles iniciales (tambien recupera a un dueño que quedo afuera), `permisos:clave-provisoria -- --correo <correo>` le pone una contrasena provisoria a esa persona y la imprime (para el dueño que olvida la suya), y `permisos:quitar-modelo-anterior` contrae la base local que maneja `push`. La cabecera de `apps/cms/src/scripts/quitar.ts` tiene el procedimiento.
 - **Las migraciones se aplican en un solo lote**, y `migrate:down` revierte el lote entero (con los perfiles y el registro). Una base de migraciones no se adopta sin `NODE_ENV=production`.
+
+## El panel
+
+Payload sigue dando formularios, listas, ingreso, API y reglas de acceso; el panel por espacios pone encima navegacion, inicio, vistas y estilos propios, en espanol. Detalle en `docs/auditoria/cambios/2026-12-feat-panel-espacios/`.
+
+- **Espacios.** El espacio Axs (para las personas de tipo `axs`) y uno por clienta. El elegido es una preferencia de Payload (`espacio`) que el servidor valida en cada pedido contra el alcance (`espacioDeLaPeticion`): una clienta borrada o fuera del alcance se ignora y vale el primer espacio. El espacio es presentacion: alimenta el `admin.baseFilter` de `medios`, `videos` y `usuarios`, la clienta por defecto de un archivo nuevo y el menu. Las reglas de acceso siguen decidiendo que ve cada persona.
+- **Menu propio** (reemplaza el `Nav` de Payload): selector de espacio, buscador (⌘K o Ctrl+K), items segun los permisos, aviso del espacio de una clienta, cuenta, y se achica a iconos. En el celular, una barra arriba y los items abajo.
+- **Vistas propias** (cada una comprueba su permiso con `exigirVista`, porque Payload no lo hace con las vistas propias): inicio de Axs y resumen de la clienta, Clientas y Personas (solo en el espacio Axs), Equipo y Fotos y videos (en el espacio de una clienta), la contrasena nueva, sin acceso y el olvido de la contrasena. Perfiles y Registro de cambios usan las listas de Payload; los permisos de un perfil se editan como tabla de casillas.
+- **Contrasena provisoria.** Quien tiene `personas.editar` y puede administrar a otra persona (regla 7) le genera una provisoria desde su ficha (`POST /api/usuarios/:id/clave-provisoria`); se muestra una sola vez y cierra todas las sesiones de esa persona. Con la marca puesta, el servidor solo deja elegir la nueva (`POST /api/usuarios/clave-nueva`, al menos 10 caracteres y distinta de la provisoria) o salir: toda regla del motor niega, no entra al panel y no renueva la sesion. Vence segun el parametro `horasDeClaveProvisoria`. Las preferencias de interfaz de la propia persona quedan fuera de esa regla.
 
 Colecciones previstas en `docs/esquema.sql`, a implementar en Fase 2:
 `suscripciones`, `mantenimientos`, `pagos`.
@@ -96,12 +110,13 @@ Colecciones previstas en `docs/esquema.sql`, a implementar en Fase 2:
 
 ## Tests y CI
 
-La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son 746 tests en 27 archivos. Detalle y razones en ADR-004.
+La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son 1419 tests en 67 archivos. Detalle y razones en ADR-004.
 
 - **Contra un Postgres real.** Al empezar la corrida se crea una base plantilla y se le corren las migraciones reales; cada archivo de test clona su propia base y tiene su propia carpeta de medios. Nunca se toca la base de desarrollo ni `apps/cms/media`.
 - **Dos capas.** La API local de Payload con el control de acceso encendido, y los handlers reales de las rutas llamados sin levantar servidor, para lo que solo vive en HTTP (tope de tamano, formatos, alta de usuarios).
 - **Que cubre.** Aislamiento entre clientas, un par de tests por cada permiso del catalogo, personas, perfiles y registro de cambios, las migraciones de perfiles con usuarios cargados (subir, bajar y volver a subir), los dos comandos de servidor, escrituras sin sesion, medios, videos, alta de usuarios e inicio de sesion, el endpoint publico comparado contra el contenido de referencia y la carga inicial.
-- **Que no cubre.** El panel en el navegador y el frontend de los sitios. El panel se probo a mano en un navegador el 2026-12-13 y el 2026-12-14 (`docs/auditoria/cambios/2026-11-chore-actualizar-dependencias/` y `docs/auditoria/cambios/2026-12-feat-perfiles-y-permisos/`).
+- **Que cubre del panel.** Las decisiones del panel que no necesitan navegador (menu, buscador, tabla de permisos, frases del registro, espacio y filtro) son funciones puras o del servidor con su test, y las vistas propias se llaman en los tests con `next/navigation` simulado.
+- **Que no cubre.** El panel en el navegador y el frontend de los sitios. El panel se probo a mano en un navegador el 2026-12-13, el 2026-12-14 y el 2026-12-15 (`docs/auditoria/cambios/2026-11-chore-actualizar-dependencias/`, `docs/auditoria/cambios/2026-12-feat-perfiles-y-permisos/` y `docs/auditoria/cambios/2026-12-feat-panel-espacios/`).
 - **CI.** `.github/workflows/ci.yml` corre typecheck, lint, tests y build del CMS en cada pull request y en cada push a `develop` y `main`. La auditoria de dependencias corre en un job aparte que tambien bloquea; los avisos aceptados se declaran uno por uno en el `package.json` de la raiz.
 
 ## Restricciones del sistema
@@ -133,7 +148,7 @@ La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son
 |---|---|---|---|
 | 1 | Tests del CMS | Completado (2026-11-25) | Suite de 97 tests contra Postgres real, CI y test primero encendido. Expediente: `docs/auditoria/cambios/2026-11-test-cms-suite/`. CI en verde en GitHub; en revision en el PR #2. |
 | 2 | Perfiles y permisos | Completado (2026-12-14), rama `feat/perfiles-y-permisos`, sin subir (falta el visto bueno para subirla). Expediente: `docs/auditoria/cambios/2026-12-feat-perfiles-y-permisos/` | Motor de permisos (permiso, perfil, varios perfiles por usuario) en lugar de los roles fijos `super_admin` y `tenant_editor`: catalogo en el codigo, perfiles en la base, alcance en la persona, registro de cambios y dos comandos de servidor. Los permisos reservados los reparte solo un dueno. El aislamiento por clienta se mantiene aparte. 746 tests, revision de la rama completa y reglas rotas a proposito. |
-| 2b | Panel por espacios | Diseno aprobado (2026-12-14), sin plan. Expediente: `docs/auditoria/cambios/2026-12-feat-panel-espacios/` | El panel se organiza por espacios (uno de Axs y uno por clienta), en espanol y con la marca de Axs, con biblioteca unica de fotos y videos, perfiles como tabla de casillas y contrasena provisoria con cambio obligatorio. La parte 1 sigue al proyecto 2 y es lo proximo; la parte 2 (editor del sitio en pestanas) va con el proyecto 3. |
+| 2b | Panel por espacios | Parte 1 cerrada (2026-12-15), rama `feat/panel-espacios` sobre `feat/perfiles-y-permisos`, sin subir. Expediente: `docs/auditoria/cambios/2026-12-feat-panel-espacios/` | El panel se organiza por espacios (uno de Axs y uno por clienta), en espanol y con la marca de Axs, con biblioteca unica de fotos y videos, perfiles como tabla de casillas y contrasena provisoria con cambio obligatorio. La parte 2 (editor del sitio en pestanas) va con el proyecto 3. |
 | 3 | Biblioteca de secciones | Pendiente | Secciones con variantes, orden, paletas y estilo de animacion; borrador, vista previa y publicacion; el sitio de Sabrina rehecho encima con su diseno. Requiere un ADR nuevo que reemplace al ADR-002. |
 | 4 | Molde de marca personal | Pendiente | Catalogo de secciones del rubro, siluetas, limite de lugares. |
 | 4b | Molde de perfumerias | Pendiente | Catalogo, destacados y promociones, y el sitio de demostracion que necesitan las secciones de lujo. Entra en el lanzamiento (2026-12-13). |

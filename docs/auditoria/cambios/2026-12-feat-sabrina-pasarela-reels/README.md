@@ -213,7 +213,7 @@ probaron sobre dos copias.
 6. `docker compose -f compose.local.yaml up -d --build sabrina`, después del CMS y con los reels
    ya cargados, porque la página se arma al construir. Mirar `http://localhost:3002/#reels`.
 
-No correr `payload migrate` sobre `axs_cms`. No correr `pnpm cms:seed` salvo que se quiera
+No correr `payload migrate` sobre `axs_cms`. No correr `pnpm --filter @axs/cms cms:seed` salvo que se quiera
 volver al contenido de referencia: **reescribe todo el contenido del sitio** y carga los cinco
 clips de relleno.
 
