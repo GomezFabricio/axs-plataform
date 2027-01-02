@@ -1,7 +1,8 @@
 # Pasarela de reels en el sitio de Sabrina
 
 **Tipo:** feat
-**Estado:** cerrado (2026-12-13). Sin subir: falta el visto bueno para abrir el PR.
+**Estado:** cerrado (2026-12-13). Subido el 2026-12-14 como PR #4 (base `chore/actualizar-dependencias`);
+los dos jobs del CI (`verificacion` y `auditoria`) pasaron en la primera corrida.
 **Nivel de ceremonia:** Completo
 **Estructural:** true (colección nueva en el CMS y un bloque más en el contenido del sitio)
 **Rama:** `feat/sabrina-pasarela-reels`, sale de `chore/actualizar-dependencias`.
@@ -138,8 +139,9 @@ Los archivos de video de cinco reels de Sabrina. Con ellos se preparan los clips
 
 ### Qué no se verificó
 
-- **El CI.** No corrió sobre esta rama ni sobre la de dependencias, en la que se apoya. En
-  Linux falta ver el test del tope de 10 MB, que ahora usan dos archivos de test.
+- **El CI corrió el 2026-12-14** al subir la rama como PR #4 (y la de dependencias como PR #3, en la
+  que se apoya), y los dos jobs pasaron en la primera corrida. Eso incluye, en Linux, el test del
+  tope de 10 MB que ahora usan dos archivos de test.
 - **El panel en un navegador para este bloque.** Todo se cargó por la API. Nadie subió un video
   desde el campo, eligió una portada ni reordenó reels desde la pantalla, que es lo que va a
   hacer Fabricio.

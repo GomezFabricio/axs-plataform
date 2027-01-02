@@ -216,7 +216,15 @@ Reglas del motor: [Propuesta, aceptada]
   imposible saber qué puede hacer alguien.
 - **El aislamiento entre clientas va aparte y por encima.** El permiso dice qué se puede hacer;
   la clienta asignada dice sobre qué datos. Ningún perfil lo saltea.
-- **Nadie otorga un permiso que no tiene.**
+- **Permisos normales y reservados.** [Decidido, 2026-12-13] Reemplaza a "nadie otorga un
+  permiso que no tiene", que obligaba a quien gestiona perfiles a tener todos los permisos. Un
+  permiso normal lo pone en un perfil, y asigna ese perfil, cualquiera que pueda gestionar
+  perfiles, aunque no lo tenga. Un permiso reservado lo reparte solo el dueño: el de Axs, todos;
+  la dueña de una clienta, los de su clienta y solo a su gente (lectura delegada, a revisar por
+  Fabricio). Nadie se cambia sus propios perfiles ni edita un perfil que él mismo tiene, y
+  nadie da acceso a clientas fuera de las
+  suyas. Reservados al arrancar: crear, editar y borrar perfiles, asignar perfiles a personas y
+  borrar una clienta; lo de plata entra como reservado con el proyecto de cobros.
 - **Existe un perfil "dueño"** que no se puede editar ni dejar sin usuarios, para que nadie se
   quede afuera de su propio panel. Lo hay en Axs y en cada clienta.
 - **La lista de permisos vive en el código**: cada permiso es una comprobación programada, así
@@ -232,15 +240,16 @@ cuántas. [Abierto, es un parámetro]
 
 - Cada rubro tiene su propio molde, con secciones pensadas para ese rubro. [Decidido]
 - Se arranca con pocos rubros y se van sumando: **marca personal** (influencers, creadoras de
-  contenido) y **restaurantes**; quizás **barberías** y **perfumes**. [Decidido]
+  contenido) y **perfumes**; quizás **restaurantes** y **barberías**. [Decidido; perfumes pasó
+  al arranque el 2026-12-13]
 - Los moldes comparten un núcleo (sobre mí o nosotros, galería, testimonios, preguntas
   frecuentes, contacto, redes) y cada rubro suma las suyas. [Propuesta]. Ejemplos:
   - marca personal: propuestas o packs, marcas con las que trabajó;
   - restaurante: carta, horarios, reservas;
   - barbería: servicios con precio, turnos;
   - perfumes: catálogo, destacados, promociones.
-- Cuáles de los cuatro rubros entran en el lanzamiento: marca personal seguro; el resto se decide
-  al terminar el primer molde. [Abierto]
+- Entran en el lanzamiento **marca personal** y **perfumes**. [Decidido, 2026-12-13]
+- Restaurantes y barberías se deciden al terminar el primer molde. [Abierto]
 
 ### La acción de una sección
 
@@ -470,12 +479,14 @@ apuro por vender. [Decidido]
 | 2 | Perfiles y permisos | El motor de la sección 3.1 en lugar de los dos roles fijos, con los perfiles iniciales y su pantalla en el panel de Axs. |
 | 3 | Biblioteca de secciones | Secciones con variantes, orden, paletas y estilo de animación; borrador, vista previa y publicación; el sitio de Sabrina rehecho encima con su diseño. |
 | 4 | Molde de marca personal | Catálogo de secciones del rubro, siluetas, límite de lugares. |
+| 4b | Molde de perfumerías | Catálogo, destacados y promociones, y el sitio de demostración que necesitan las secciones de lujo (sección 2.4). |
 | 5 | Suscripciones y cobros | Planes, extras, cupones, cobro automático y por transferencia, secuencia de impago, reportes, panel de Axs. |
 | 6 | Alta con vista previa | Formulario, sitio generado, pago, accesos por correo, primeros pasos, alta hecha por Axs. |
 | 7 | Sitio de Axs | Vidriera con planes y embudo. |
 | 8 | Publicación | Deploy de producción, subdominios por sitio, dominios propios. Continúa `2026-11-chore-deploy-docker`, que queda en pausa hasta entonces. |
 
-Los moldes de otros rubros que entren en el lanzamiento van después del proyecto 4.
+El molde de perfumerías (4b) va después del de marca personal. [Decidido, 2026-12-13] Si
+restaurantes o barberías entran en el lanzamiento, sus moldes van después del 4b.
 
 ### Enfoques considerados
 
