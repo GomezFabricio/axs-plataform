@@ -4,9 +4,22 @@ import type { Payload } from "payload";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { seedSabrina } from "@/seed/sabrina";
 import type { Clienta, Medio } from "@/payload-types";
-import { crearClienta, crearEditora, imagenDePrueba, obtenerPayloadDeTest } from "../soporte/fabricas";
+import {
+  crearClienta,
+  crearEditora,
+  imagenDePrueba,
+  obtenerPayloadDeTest,
+  videoDePrueba,
+} from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
+import {
+  RECHAZOS_CONOCIDOS_DEL_TOPE,
+  dejarDeCapturarRechazosSinManejar,
+  empezarACapturarRechazosSinManejar,
+  esperarCierreDelParser,
+  rechazosSinManejar,
+} from "../soporte/rechazosDelTope";
 
 /**
  * Subida y borrado de medios por HTTP. Estas reglas solo corren en la capa REST: el tope de
@@ -49,64 +62,21 @@ function subir(
 }
 
 /**
- * Los dos rechazos sin manejar que deja Payload al cortar un archivo por superar el tope: el de
- * su propio control de tamaño y el de busboy al quedar el formulario a medias. Cuál de los dos
- * llega, o si llegan ambos, depende del sistema: en macOS se vio el segundo y en el Linux del CI
- * el primero.
- *
- * Vuelto a comprobar en Payload 3.93.0 sobre macOS: ya no llega ningún rechazo sin manejar (tres
- * corridas, esperando 12 segundos tras el 413). En Linux no se pudo comprobar, así que la captura
- * se mantiene hasta ver el CI; si tampoco llega ahí, se puede quitar junto con la espera.
- */
-const RECHAZOS_CONOCIDOS_DEL_TOPE = ["File size limit has been reached", "Unexpected end of form"];
-
-/**
- * Al cortar un archivo por superar el tope, Payload responde 413 y su parser de multipart deja
- * después alguna promesa rechazada sin manejar. Es un defecto de la librería, ajeno a este CMS,
- * pero Vitest lo cuenta como error de la corrida. Mientras dura el archivo, estos listeners lo
- * recogen en `rechazosSinManejar`; `afterAll` exige que todo lo recogido sea exactamente uno de
- * los mensajes conocidos, así cualquier otro rechazo inesperado sigue fallando.
- */
-const rechazosSinManejar: string[] = [];
-let escuchasOriginales: NodeJS.UnhandledRejectionListener[] = [];
-
-function empezarACapturarRechazosSinManejar(): void {
-  escuchasOriginales = process.rawListeners("unhandledRejection") as NodeJS.UnhandledRejectionListener[];
-  process.removeAllListeners("unhandledRejection");
-  process.on("unhandledRejection", (motivo) => {
-    rechazosSinManejar.push(motivo instanceof Error ? motivo.message : String(motivo));
-  });
-}
-
-function dejarDeCapturarRechazosSinManejar(): void {
-  process.removeAllListeners("unhandledRejection");
-  for (const escucha of escuchasOriginales) process.on("unhandledRejection", escucha);
-}
-
-/**
- * Da tiempo a que el parser termine de cortar la subida, que se nota porque llega su rechazo. No
- * es una pausa fija: vuelve apenas llega, y si no llega (como en macOS con Payload 3.93.0) sigue
- * hasta el tope de 1 segundo. El tope solo acota cuánto se le da a Payload antes de contar
- * documentos y archivos: la captura sigue instalada durante todo el archivo y `afterAll` la
- * revisa, así que un rechazo que llegue más tarde igual se detecta.
- */
-async function esperarCierreDelParser(rechazosPrevios: number): Promise<void> {
-  const limite = Date.now() + 1_000;
-  while (rechazosSinManejar.length <= rechazosPrevios && Date.now() < limite) {
-    await new Promise((resolver) => setTimeout(resolver, 20));
-  }
-}
-
-/**
  * Medios poblados dentro del contenido del sitio, con la ruta donde aparece cada uno (por ejemplo
- * `experiencias.experiencias.0.imagen`). Reconoce un medio por su forma (archivo y tipo), no por el
- * nombre del campo que lo contiene, para seguir encontrándolos si cambia cómo se guarda el sitio.
+ * `experiencias.experiencias.0.imagen`). Reconoce un medio por su forma (archivo, tipo y texto
+ * alternativo), no por el nombre del campo que lo contiene, para seguir encontrándolos si cambia
+ * cómo se guarda el sitio. El texto alternativo lo separa de los videos de los reels, que también
+ * traen archivo y tipo.
  */
 function mediosReferenciados(valor: unknown, ruta = ""): Array<{ ruta: string; medio: Medio }> {
   if (typeof valor !== "object" || valor === null) return [];
   if (Array.isArray(valor)) return valor.flatMap((v, i) => mediosReferenciados(v, `${ruta}.${i}`));
   const objeto = valor as Record<string, unknown>;
-  if (typeof objeto["filename"] === "string" && typeof objeto["mimeType"] === "string") {
+  if (
+    typeof objeto["filename"] === "string" &&
+    typeof objeto["mimeType"] === "string" &&
+    typeof objeto["textoAlternativo"] === "string"
+  ) {
     return [{ ruta, medio: valor as Medio }];
   }
   return Object.entries(objeto).flatMap(([clave, v]) =>
@@ -192,6 +162,11 @@ describe("medios por HTTP", () => {
       expect(respuesta.status).toBe(400);
     });
 
+    it("rechaza un MP4 en la biblioteca de fotos", async () => {
+      const respuesta = await subirYVerificarRechazo(videoDePrueba());
+      expect(respuesta.status).toBe(400);
+    });
+
     it(
       "rechaza un PNG de 10.000.001 bytes",
       async () => {
@@ -266,10 +241,10 @@ describe("medios por HTTP", () => {
       const referencias = mediosReferenciados(sitio);
       const enUso = new Map(referencias.map(({ medio }) => [medio.id, medio]));
 
-      // El contenido sembrado usa 5 archivos en 7 lugares. Si el recorrido no los encontrara a
-      // todos, el test pasaría sin haber probado nada.
-      expect(referencias).toHaveLength(7);
-      expect(enUso.size).toBe(5);
+      // El contenido sembrado usa 10 archivos en 12 lugares (las 5 portadas de los reels incluidas).
+      // Si el recorrido no los encontrara a todos, el test pasaría sin haber probado nada.
+      expect(referencias).toHaveLength(12);
+      expect(enUso.size).toBe(10);
 
       for (const medio of enUso.values()) {
         const lugares = referencias

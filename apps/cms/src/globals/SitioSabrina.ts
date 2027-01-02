@@ -1,4 +1,13 @@
-import type { GlobalConfig, AccessArgs, Field } from "payload";
+import type { GlobalConfig, AccessArgs, Field, FilterOptions } from "payload";
+
+/**
+ * Solo archivos de la clienta dueña del sitio. Payload lo aplica en el selector y lo valida al
+ * guardar, así un id de archivo de otra clienta (o inexistente) se rechaza con 400. Lo usan los
+ * campos de foto y de video.
+ */
+const soloArchivosDeLaClientaDelSitio: FilterOptions = async ({ req }) => ({
+  clienta: { equals: (await idClientaSabrina(req)) ?? -1 },
+});
 
 /**
  * Imagen del sitio: la clienta la sube (o elige una ya subida) desde el panel.
@@ -9,19 +18,46 @@ const campoImagen: Field = {
   type: "upload",
   relationTo: "medios",
   required: true,
-  // Solo medios de la clienta dueña del sitio. Payload lo aplica en el selector y lo valida
-  // al guardar, así un id de medio de otra clienta (o inexistente) se rechaza con 400.
-  filterOptions: async ({ req }) => ({
-    clienta: { equals: (await idClientaSabrina(req)) ?? -1 },
-  }),
+  filterOptions: soloArchivosDeLaClientaDelSitio,
   admin: {
     description: "Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.",
   },
 };
 
+/** Video del sitio: la clienta lo sube (o elige uno ya subido) a la biblioteca de videos. */
+const campoVideo: Field = {
+  name: "video",
+  type: "upload",
+  relationTo: "videos",
+  required: true,
+  filterOptions: soloArchivosDeLaClientaDelSitio,
+  admin: {
+    description: "Video nuevo o uno ya cargado en la biblioteca. Solo MP4, de hasta 10 MB.",
+  },
+};
+
+/**
+ * Cantidad máxima de reels del bloque. Pasa a ser un parámetro del panel de Axs cuando ese panel
+ * exista (README de la pasarela de reels, sección Parámetros).
+ */
+const MAXIMO_DE_REELS = 8;
+
+const MENSAJE_ENLACE_INVALIDO = "El enlace tiene que empezar con https://";
+
+/**
+ * El enlace de un reel termina en un `href` del sitio: solo se acepta vacío o una dirección
+ * https:// válida, así un `javascript:...` no llega nunca al navegador (D7 de la pasarela de reels).
+ * La API acepta cualquier JSON: un valor que no es texto se rechaza con el mismo mensaje.
+ */
+function validarEnlace(valor: unknown): true | string {
+  if (valor === undefined || valor === null || valor === "") return true;
+  if (typeof valor !== "string") return MENSAJE_ENLACE_INVALIDO;
+  return valor.startsWith("https://") && URL.canParse(valor) ? true : MENSAJE_ENLACE_INVALIDO;
+}
+
 /**
  * Global singleton que contiene el contenido completo del sitio de Sabrina.
- * Modela los 13 bloques del DTO SitioSabrinaSchema como group/array fields tipados.
+ * Modela los 14 bloques del DTO SitioSabrinaSchema como group/array fields tipados.
  * El endpoint /api/sitios/sabrina lee este global y ensambla el DTO.
  *
  * Campos en camelCase español (convenciones) → columnas snake_case generadas por el adaptador.
@@ -173,6 +209,43 @@ export const SitioSabrina: GlobalConfig = {
               ],
               defaultValue: "compacto",
               required: true,
+            },
+          ],
+        },
+      ],
+    },
+    // ─── reels ───────────────────────────────────────────────────────────────
+    // Sección opcional: sin reels cargados, el sitio no la muestra.
+    {
+      name: "reels",
+      type: "group",
+      fields: [
+        { name: "titulo", type: "text" },
+        { name: "copete", type: "text" },
+        {
+          name: "reels",
+          type: "array",
+          maxRows: MAXIMO_DE_REELS,
+          admin: { description: `Hasta ${MAXIMO_DE_REELS} reels. El sitio los muestra de a uno, en este orden.` },
+          fields: [
+            { name: "titulo", type: "text", required: true },
+            { name: "descripcion", type: "text" },
+            campoVideo,
+            // Se llama `imagen` como las demás fotos del sitio: así hereda la protección de borrado
+            // y el filtro por clienta (D6 de la pasarela de reels).
+            {
+              ...campoImagen,
+              label: "Portada",
+              admin: {
+                description:
+                  "Se ve antes de que arranque el video y cuando no se puede reproducir. Formatos: JPG, PNG, WebP o AVIF.",
+              },
+            },
+            {
+              name: "enlace",
+              type: "text",
+              validate: validarEnlace,
+              admin: { description: "Dirección del reel completo, por ejemplo en Instagram. Empieza con https://" },
             },
           ],
         },

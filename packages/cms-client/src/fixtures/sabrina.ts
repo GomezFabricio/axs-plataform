@@ -4,8 +4,8 @@ import type { SitioSabrina } from "../tipos";
  * Contenido ficticio realista del sitio de Sabrina. Reemplaza temporalmente lo
  * que servirá la API del CMS: cuando Payload esté arriba, obtenerSitioSabrina()
  * traerá esto de la base y el sitio no se entera. Los iconos son nombres de
- * Phosphor. Las urls de imagen son rutas dentro de public/ del sitio: el seed sube esos
- * archivos a la coleccion medios del CMS, que es desde donde se sirven.
+ * Phosphor. Las urls de imagen y de video son rutas dentro de public/ del sitio: el seed sube
+ * esos archivos a las colecciones medios y videos del CMS, que es desde donde se sirven.
  */
 export const sitioSabrina: SitioSabrina = {
   config: {
@@ -93,6 +93,63 @@ export const sitioSabrina: SitioSabrina = {
           "El lugar donde todo lo anterior se sostiene. No es una audiencia: son personas que se acompañan y crecen juntas.",
         nota: "lo que queda",
         variante: "banda",
+      },
+    ],
+  },
+
+  reels: {
+    titulo: "Mi contenido, en movimiento",
+    copete: "Algunos de los reels que más disfruté hacer, para marcas, encuentros y días comunes.",
+    reels: [
+      {
+        titulo: "La Tarde Creativa, edición Florecer",
+        descripcion: "Una tarde entera de mesas, flores y emprendedoras, contada en quince segundos.",
+        video: { url: "/assets/reel-1.mp4" },
+        imagen: {
+          url: "/assets/reel-1.jpg",
+          textoAlternativo: "Portada del reel: La Tarde Creativa, edición Florecer",
+        },
+        enlace: "https://instagram.com/sabrinabaezj",
+      },
+      {
+        titulo: "Un sábado de feria en la costanera",
+        descripcion: "Recorrí los puestos del Movimiento Emprendedor y me traje más de lo que pensaba.",
+        video: { url: "/assets/reel-2.mp4" },
+        imagen: {
+          url: "/assets/reel-2.jpg",
+          textoAlternativo: "Portada del reel: Un sábado de feria en la costanera",
+        },
+        enlace: "https://instagram.com/sabrinabaezj",
+      },
+      {
+        titulo: "Detrás de un pack de contenido",
+        descripcion: "Lo que no se ve: la luz, las pruebas y las tomas que quedaron afuera.",
+        video: { url: "/assets/reel-3.mp4" },
+        imagen: {
+          url: "/assets/reel-3.jpg",
+          textoAlternativo: "Portada del reel: Detrás de un pack de contenido",
+        },
+        enlace: "https://instagram.com/sabrinabaezj",
+      },
+      {
+        titulo: "Coffee Date de marzo",
+        descripcion: "Doce mujeres, una mesa larga y muchas ideas dando vueltas.",
+        video: { url: "/assets/reel-4.mp4" },
+        imagen: {
+          url: "/assets/reel-4.jpg",
+          textoAlternativo: "Portada del reel: Coffee Date de marzo",
+        },
+        enlace: "https://instagram.com/sabrinabaezj",
+      },
+      {
+        titulo: "Tres looks para el otoño formoseño",
+        descripcion: "Prendas livianas, porque acá el otoño dura poco.",
+        video: { url: "/assets/reel-5.mp4" },
+        imagen: {
+          url: "/assets/reel-5.jpg",
+          textoAlternativo: "Portada del reel: Tres looks para el otoño formoseño",
+        },
+        enlace: "https://instagram.com/sabrinabaezj",
       },
     ],
   },

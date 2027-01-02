@@ -65,6 +65,9 @@ export default async function preparacionGlobal(proyecto: TestProject): Promise<
 
     process.env["DATABASE_URI"] = urlDeBase(basePlantilla);
     process.env["PAYLOAD_SECRET"] = SECRETO_PAYLOAD_TEST;
+    // Payload crea la carpeta de videos al arrancar (onInit): sin esto la crearía en la carpeta
+    // de medios del repo. La de la corrida se borra al terminar.
+    process.env["MEDIA_DIR"] = carpetaMediosCorrida;
     Object.assign(process.env, { NODE_ENV: "test" });
 
     // La configuración lee las variables al cargarse: se importa después de fijarlas.

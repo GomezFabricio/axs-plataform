@@ -1,5 +1,6 @@
 import { Icono } from "./Icono";
 
+// La sección de reels le reserva lugar a este botón en app/globals.css (las reglas `.reels-*`): si cambia su posición o su ancho, hay que actualizar esa reserva.
 export function WhatsappFlotante({ waLink }: { waLink: string }) {
   return (
     <a

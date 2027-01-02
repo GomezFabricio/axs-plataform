@@ -1,6 +1,8 @@
 import * as migration_20260624_000000_baseline from './20260624_000000_baseline';
 import * as migration_20261123_000000_imagenes_upload from './20261123_000000_imagenes_upload';
 import * as migration_20261125_150942_payload_3_90 from './20261125_150942_payload_3_90';
+import * as migration_20261213_170936_videos from './20261213_170936_videos';
+import * as migration_20261213_172918_seccion_reels from './20261213_172918_seccion_reels';
 
 export const migrations = [
   {
@@ -16,6 +18,16 @@ export const migrations = [
   {
     up: migration_20261125_150942_payload_3_90.up,
     down: migration_20261125_150942_payload_3_90.down,
-    name: '20261125_150942_payload_3_90'
+    name: '20261125_150942_payload_3_90',
+  },
+  {
+    up: migration_20261213_170936_videos.up,
+    down: migration_20261213_170936_videos.down,
+    name: '20261213_170936_videos',
+  },
+  {
+    up: migration_20261213_172918_seccion_reels.up,
+    down: migration_20261213_172918_seccion_reels.down,
+    name: '20261213_172918_seccion_reels',
   },
 ];

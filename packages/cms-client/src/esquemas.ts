@@ -61,6 +61,23 @@ export const SeccionPilaresSchema = z.object({
   pilares: z.array(PilarSchema),
 });
 
+/** Un video del sitio: solo su dirección. La foto que lo representa va aparte, como `imagen`. */
+export const VideoSchema = z.object({ url: z.string() });
+
+export const ReelSchema = z.object({
+  titulo: z.string(),
+  descripcion: z.string(),
+  video: VideoSchema,
+  imagen: MedioSchema, // la portada
+  enlace: z.string(),
+});
+
+export const SeccionReelsSchema = z.object({
+  titulo: z.string(),
+  copete: z.string(),
+  reels: z.array(ReelSchema),
+});
+
 export const SeccionPackSchema = z.object({
   etiqueta: z.string(),
   titulo: z.string(),
@@ -152,6 +169,9 @@ export const SitioSabrinaSchema = z.object({
   sobreMi: SeccionSobreMiSchema,
   proposito: SeccionPropositoSchema,
   pilares: SeccionPilaresSchema,
+  // Opcional: un CMS que todavía no manda la sección (o un sitio publicado antes que el CMS)
+  // sigue validando, con la sección vacía.
+  reels: SeccionReelsSchema.default({ titulo: "", copete: "", reels: [] }),
   pack: SeccionPackSchema,
   comoTrabajo: SeccionComoTrabajoSchema,
   experiencias: SeccionExperienciasSchema,

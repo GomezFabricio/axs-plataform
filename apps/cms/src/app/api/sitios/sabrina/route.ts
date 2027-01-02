@@ -31,6 +31,20 @@ function aMedioDto(imagen: unknown): {
   };
 }
 
+/** Forma del video poblado por findGlobal en los campos upload de la biblioteca de videos. */
+interface VideoPoblado {
+  url?: string | null;
+}
+
+/**
+ * Convierte un campo upload de video al VideoSchema del DTO: solo la url.
+ * Si el video no vino poblado (id suelto o null), devuelve url vacía, como aMedioDto.
+ */
+function aVideoDto(video: unknown): { url: string } {
+  const poblado = typeof video === "object" && video !== null ? (video as VideoPoblado) : undefined;
+  return { url: poblado?.url ?? "" };
+}
+
 /**
  * GET /api/sitios/sabrina
  * Lee el Global sitio-sabrina vía la Local API de Payload y devuelve el DTO
@@ -136,6 +150,18 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       }>;
     } | null | undefined;
 
+    const reelsGroup = global.reels as {
+      titulo?: string | null;
+      copete?: string | null;
+      reels?: Array<{
+        titulo?: string | null;
+        descripcion?: string | null;
+        video?: unknown;
+        imagen?: unknown;
+        enlace?: string | null;
+      }> | null;
+    } | null | undefined;
+
     const pack = global.pack as {
       etiqueta?: string;
       titulo?: string;
@@ -235,6 +261,19 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
           // Zod espera string | undefined, no null, para z.string().optional().
           ...(p.nota != null ? { nota: p.nota } : {}),
           variante: p.variante ?? "compacto",
+        })),
+      },
+      // Una base que tenía contenido antes de la sección la trae vacía (null): se entrega como
+      // texto vacío y lista vacía, que el sitio entiende como "sin reels".
+      reels: {
+        titulo: reelsGroup?.titulo ?? "",
+        copete: reelsGroup?.copete ?? "",
+        reels: (reelsGroup?.reels ?? []).map((r) => ({
+          titulo: r.titulo ?? "",
+          descripcion: r.descripcion ?? "",
+          video: aVideoDto(r.video),
+          imagen: aMedioDto(r.imagen),
+          enlace: r.enlace ?? "",
         })),
       },
       pack: {
