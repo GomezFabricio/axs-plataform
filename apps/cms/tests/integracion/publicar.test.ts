@@ -66,7 +66,8 @@ async function sitioConVersionPublicada() {
 }
 
 const MENSAJE_SIN_PUBLICAR = 'Hace falta el permiso "sitio.publicar".';
-const MENSAJE_SIN_EDITAR_EL_CLIENTE = 'Hace falta el permiso "clientas.editar".';
+/** Lo que lee quien intenta bajar el sitio sin poder: para la persona, sin la clave del permiso (`clientas.editar`). */
+const MENSAJE_SOLO_AXS_BAJA_EL_SITIO = "Solo Axs puede bajar el sitio.";
 
 async function lanzaPermisoDenegado(intento: Promise<unknown>, mensaje: string): Promise<void> {
   await expect(intento).rejects.toBeInstanceOf(PermisoDenegado);
@@ -282,7 +283,7 @@ describe("con sitio.publicar", () => {
     expect(await publicadoDe(sitio)).not.toBeNull();
   });
 
-  it("no despublica con la API local y overrideAccess: true: PermisoDenegado por clientas.editar", async () => {
+  it("no despublica con la API local y overrideAccess: true: PermisoDenegado, porque bajar el sitio es de Axs", async () => {
     const { clienta, sitio } = await sitioConEditor();
     const quienPublica = await personaDelCliente(clienta, ["sitio.publicar"]);
     const antes = await estadoDe(sitio);
@@ -295,7 +296,7 @@ describe("con sitio.publicar", () => {
       user: quienPublica,
     });
 
-    await lanzaPermisoDenegado(intento, MENSAJE_SIN_EDITAR_EL_CLIENTE);
+    await lanzaPermisoDenegado(intento, MENSAJE_SOLO_AXS_BAJA_EL_SITIO);
     expect(await estadoDe(sitio)).toEqual(antes);
   });
 
@@ -307,6 +308,10 @@ describe("con sitio.publicar", () => {
 
     expect(respuesta.status).toBe(403);
     expect(await publicadoDe(sitio)).not.toBeNull();
+    // Lo que muestra el panel es el mensaje del servidor: dicho para ella, sin la clave interna del permiso.
+    const cuerpo = await respuesta.text();
+    expect(cuerpo).toContain(MENSAJE_SOLO_AXS_BAJA_EL_SITIO);
+    expect(cuerpo).not.toContain("clientas.editar");
   });
 
   it("el Dueño de Axs despublica: 200 y lo publicado queda en null", async () => {

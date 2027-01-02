@@ -68,7 +68,7 @@ perfumerías reutiliza para las promociones.
 Valen todas las del plan del proyecto 3 (`tareas.md`, "Restricciones globales"), con estos cambios:
 
 - **Ninguna dependencia nueva.** La aplicación genérica usa las mismas versiones exactas que el sitio
-  de Sabrina (Next, React, Framer Motion, Lenis, `@phosphor-icons/react`, Tailwind y sus tipos) y los
+  de Sabrina (Next, React, Framer Motion, Lenis, `@phosphor-icons/web`, Tailwind y sus tipos) y los
   paquetes del workspace. `next/font/google` viene con Next. Si algo pide otra, se detiene y se
   informa.
 - **Ningún componente escribe un color, un texto visible ni el orden de las secciones**, también en
@@ -530,7 +530,9 @@ sección 6).
   `MUESTRARIO=1`, todo lo demás al 404; una ruta pedida que empieza con `/s/` da 404.
 - `lib/tipografias.ts`: `TIPOGRAFIAS: Readonly<Record<ClaveMoldeGenerico, { titulos: NextFont; texto: NextFont }>>`
   con `next/font/google` (Newsreader y Schibsted Grotesk para `marcaPersonal`), aplicadas como
-  `--fuente-titulos` y `--fuente-texto`.
+  `--fuente-titulos` y `--fuente-texto`. El molde también define `--radio-sm`, `--radio-lg` y `--radio-pill`
+  en `:root` y la hoja de `@phosphor-icons/web` de cada peso que use (`packages/secciones/README.md`);
+  sus tests de guardia usan `@axs/secciones/guardias`, no una copia.
 - `app/s/[slug]/layout.tsx`: `obtenerSitio(slug)`; si lanza `ErrorCms` 404 o el molde no es genérico,
   `notFound()`. Paleta en `<html>`, `ProveedorDeMovimiento` con el estilo, Lenis si `useSeMueve()`,
   `generateMetadata` como Sabrina (título, descripción, Open Graph, `canonical` desde `urlDelSitio`,

@@ -36,8 +36,12 @@ function estaElegido(valor: unknown): boolean {
   return valor !== undefined && valor !== null;
 }
 
-/** Regla 1: los tipos, las variantes, la paleta y el estilo tienen que ser los del molde del sitio. */
-function reglaDelMolde(datos: Record<string, unknown>): Incumplimiento[] {
+/**
+ * Regla 1: los tipos, las variantes, la paleta y el estilo tienen que ser los del molde del sitio. La usan los
+ * guardados (`incumplimientosDeCadaGuardado`) y la vista al costado del editor, que con ella deja afuera lo que el
+ * molde no ofrece.
+ */
+export function reglaDelMolde(datos: Record<string, unknown>): Incumplimiento[] {
   const molde = moldeDe(datos["molde"]);
   const incumplimientos: Incumplimiento[] = [];
   const secciones = Array.isArray(datos["secciones"]) ? datos["secciones"] : [];

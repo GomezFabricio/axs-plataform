@@ -20,7 +20,7 @@ import {
   type Molde,
   type TipoDeSeccion,
 } from "../src/catalogo";
-import { sitioSabrina } from "../src/fixtures/sabrina";
+import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
 
 const RAYA_LARGA = String.fromCharCode(0x2014);
 
@@ -121,7 +121,7 @@ describe("catálogo de claves", () => {
   });
 
   it("todo ícono que usa hoy el contenido de Sabrina está en la lista", () => {
-    const usados = iconosDe(sitioSabrina);
+    const usados = iconosDe(contenidoDeSabrina);
     expect(usados.length).toBeGreaterThan(0);
     for (const icono of usados) expect(ICONOS, icono).toContain(icono);
   });
@@ -215,13 +215,16 @@ describe("moldes", () => {
     expect(MOLDE_SABRINA.obligatorias).toEqual(["sabrinaHero"]);
     expect(MOLDE_SABRINA.alPrincipio).toEqual(["sabrinaHero"]);
     expect(MOLDE_SABRINA.minimoDeVisibles).toBe(4);
-    expect(MOLDE_SABRINA.paletas).toEqual(["sabrinaRosa"]);
-    expect(MOLDE_SABRINA.estilos).toEqual(["suave"]);
+    expect(MOLDE_SABRINA.paletas).toEqual(["sabrinaRosa", "sabrinaAlternativa"]);
+    expect(MOLDE_SABRINA.estilos).toEqual(["suave", "sin-animacion"]);
     expect(Object.keys(MOLDE_SABRINA.tipos).sort()).toEqual([...TIPOS_DE_SECCION].sort());
+    // Ofrece todas las variantes del catálogo (desde la tarea 17, también las preguntas abiertas), y la primera es la
+    // que su sitio usa hoy.
     for (const tipo of TIPOS_DE_SECCION) {
       const variantes = MOLDE_SABRINA.tipos[tipo] as readonly string[];
-      expect(variantes, tipo).toEqual([VARIANTES[tipo][0]]);
+      expect(variantes, tipo).toEqual([...VARIANTES[tipo]]);
     }
+    expect(MOLDE_SABRINA.tipos.faq).toEqual(["acordeon", "abierta"]);
   });
 
   it("los moldes se buscan por clave", () => {

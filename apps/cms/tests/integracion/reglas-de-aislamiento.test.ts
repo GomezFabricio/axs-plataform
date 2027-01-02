@@ -24,7 +24,7 @@ import { pedir } from "../soporte/http";
  * - un filtro con una rama `or` más amplia (basta que una condición `in` nombre a la clienta);
  * - un `in` sobre el campo equivocado (solo mira los ids, no la clave del campo);
  * - un permiso de nivel plataforma: la persona de prueba no lo tiene y la regla da `false`;
- * - los globales y los campos (`reglaDeGlobal`, `reglaDeCampo`) y la acción de crear;
+ * - los globales y los campos (`reglaDeCampo`) y la acción de crear;
  * - una colección clasificada como `SIN_DATOS_DE_CLIENTA` que en realidad sí los guarda.
  */
 

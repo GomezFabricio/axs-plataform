@@ -6,7 +6,7 @@ import { BLOQUES } from "@/secciones/bloques";
 import { incumplimientosDeCadaGuardado, type Incumplimiento } from "@/secciones/reglas/cadaGuardado";
 import { incumplimientosDeForma } from "@/secciones/reglas/forma";
 import { recorrerCampos } from "@/secciones/reglas/recorrer";
-import { conElTipoFueraDelMolde } from "../../soporte/moldeSinTipo";
+import { conElEstiloFueraDelMolde, conElTipoFueraDelMolde, conLaPaletaFueraDelMolde, conLaVarianteFueraDelMolde } from "../../soporte/moldeSinTipo";
 
 /**
  * Las reglas que protegen el dato y corren en cada guardado, también en borrador: 1 (solo lo que
@@ -102,12 +102,15 @@ describe("incumplimientosDeCadaGuardado", () => {
       ]);
     });
 
-    it("una variante que el molde no ofrece (la abierta de las preguntas, todavía sin diseñar)", () => {
+    it("una variante que el molde no ofrece", async () => {
       const datos = documento();
       const lugar = indiceDe(datos, "faq");
       datos.secciones[lugar] = { ...datos.secciones[lugar], variante: "abierta" };
 
-      expect(incumplimientos(datos)).toEqual([
+      // El molde de Sabrina ofrece las dos variantes de las preguntas: se prueba con un molde que solo ofrece la plegada.
+      const faltantes = await conLaVarianteFueraDelMolde("faq", "abierta", () => incumplimientos(datos));
+
+      expect(faltantes).toEqual([
         {
           ruta: `secciones.${lugar}.variante`,
           mensaje: "Esa variante no está disponible para «Preguntas frecuentes».",
@@ -123,20 +126,35 @@ describe("incumplimientosDeCadaGuardado", () => {
       expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta)).toEqual([`secciones.${lugar}.variante`]);
     });
 
-    it("una paleta que el molde no ofrece", () => {
+    it("una paleta que el molde no ofrece", async () => {
       const datos = { ...documento(), paleta: "sabrinaAlternativa" };
 
-      expect(incumplimientos(datos)).toEqual([
+      // El molde de Sabrina ofrece sus dos paletas: se prueba con un molde que solo ofrece la rosa.
+      const faltantes = await conLaPaletaFueraDelMolde("sabrinaAlternativa", () => incumplimientos(datos));
+
+      expect(faltantes).toEqual([
         { ruta: "paleta", mensaje: "Esa paleta no está disponible para este sitio." },
       ]);
     });
 
-    it("un estilo de animación que el molde no ofrece", () => {
+    it("un estilo de animación que el molde no ofrece", async () => {
       const datos = { ...documento(), estiloDeAnimacion: "sin-animacion" };
 
-      expect(incumplimientos(datos)).toEqual([
+      // El molde de Sabrina ofrece los dos estilos: se prueba con un molde que solo ofrece `suave`.
+      const faltantes = await conElEstiloFueraDelMolde("sin-animacion", () => incumplimientos(datos));
+
+      expect(faltantes).toEqual([
         { ruta: "estiloDeAnimacion", mensaje: "Ese estilo de animación no está disponible para este sitio." },
       ]);
+      expect(incumplimientos(datos)).toEqual([]);
+    });
+
+    it("el molde de Sabrina ofrece las preguntas abiertas y la paleta alternativa", () => {
+      const datos = { ...documento(), paleta: "sabrinaAlternativa" };
+      const lugar = indiceDe(datos, "faq");
+      datos.secciones[lugar] = { ...datos.secciones[lugar], variante: "abierta" };
+
+      expect(incumplimientos(datos)).toEqual([]);
     });
 
     it("sin un molde que exista, ninguna sección, paleta ni estilo vale", () => {
@@ -175,9 +193,10 @@ describe("incumplimientosDeCadaGuardado", () => {
       const pie = datos["pie"] as { enlaces: Array<Record<string, unknown>> };
       pie.enlaces[1] = { ...pie.enlaces[1], icono: "tampoco" };
 
+      // En el orden del formulario: las secciones son la primera pestaña del editor (DP28).
       expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta)).toEqual([
-        "pie.enlaces.1.icono",
         `secciones.${pilares}.pilares.2.icono`,
+        "pie.enlaces.1.icono",
       ]);
     });
 
@@ -215,9 +234,10 @@ describe("incumplimientosDeCadaGuardado", () => {
       datos["cabecera"] = { boton: { texto: "Hola", accion: { tipo: "zzz" } } };
       datos["bandera"] = { texto: "Hola", accion: { tipo: "seccion", destino: "noExiste" } };
 
+      // En el orden de las pestañas del editor: «Contacto y enlaces» antes que «Bandera».
       expect(incumplimientos(datos)).toEqual([
-        { ruta: "bandera.accion.destino", mensaje: MENSAJE },
         { ruta: "cabecera.boton.accion.tipo", mensaje: MENSAJE },
+        { ruta: "bandera.accion.destino", mensaje: MENSAJE },
       ]);
     });
 
@@ -382,7 +402,7 @@ describe("incumplimientosDeCadaGuardado", () => {
   });
 
   it("junta todos los incumplimientos de un guardado", () => {
-    const datos = { ...documento(), paleta: "sabrinaAlternativa", nombre: "a".repeat(31) };
+    const datos = { ...documento(), paleta: "paletaInventada", nombre: "a".repeat(31) };
 
     expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta).sort()).toEqual(["nombre", "paleta"]);
   });
@@ -431,8 +451,8 @@ describe("incumplimientosDeForma", () => {
     datos["pie"] = { ...(datos["pie"] as object), enlaces: ["x"] };
 
     expect(forma(datos)).toEqual([
-      { ruta: "pie.enlaces.0", mensaje: MENSAJE },
       { ruta: `secciones.${lugar}.items.1`, mensaje: MENSAJE },
+      { ruta: "pie.enlaces.0", mensaje: MENSAJE },
     ]);
   });
 

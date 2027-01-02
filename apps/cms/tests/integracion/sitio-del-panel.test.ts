@@ -5,9 +5,7 @@ import { seedSabrina } from "@/seed/sabrina";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import type { Clienta, Sitio } from "@/payload-types";
 import {
-  etiquetaDeSeccion,
   etiquetaDelUso,
-  globalDelSitio,
   primeraFotoDelSitio,
   rutaDelEditorDelSitio,
   sitioDeLaClienta,
@@ -28,8 +26,7 @@ import {
 
 /**
  * Cómo el panel encuentra el sitio de una clienta y dice dónde se usa un archivo: qué documento de `sitios`
- * es, cómo se llama cada sección y qué secciones usan un archivo, leído con el acceso de quien mira. Las
- * funciones del global (`globalDelSitio`, `etiquetaDeSeccion`) siguen hasta que se quite con él (tarea 19).
+ * es, cómo se llama cada sección y qué secciones usan un archivo, leído con el acceso de quien mira.
  */
 
 // La búsqueda de rutas se cuenta sin cambiarla: `rutasQueUsan` llama a la suya por dentro, así que solo
@@ -52,66 +49,6 @@ beforeAll(async () => {
     overrideAccess: true,
   });
   sabrina = docs[0]!;
-});
-
-describe("globalDelSitio", () => {
-  it("el slug de una clienta con sitio da el global de su sitio", () => {
-    expect(globalDelSitio(payload, "sabrina")).toBe("sitio-sabrina");
-  });
-
-  it("el slug de una clienta sin sitio da null", () => {
-    expect(globalDelSitio(payload, "sin-sitio-todavia")).toBeNull();
-  });
-
-  it("sin slug da null", () => {
-    expect(globalDelSitio(payload, null)).toBeNull();
-  });
-
-  it("un slug que nombra otro global no se toma por un sitio", () => {
-    // `parametros` es un global, pero no es `sitio-<slug>`.
-    expect(globalDelSitio(payload, "parametros")).toBeNull();
-  });
-});
-
-describe("etiquetaDeSeccion", () => {
-  /** Un `payload` con solo la configuración que lee la función: dos globales con campos rotulados. */
-  const configurado = {
-    config: {
-      globals: [
-        {
-          slug: "sitio-de-prueba",
-          fields: [
-            { name: "portada", type: "group", label: "La portada", fields: [] },
-            { name: "sobreMi", type: "group", fields: [] },
-            { name: "traducida", type: "group", label: { es: "Traducida", en: "Translated" }, fields: [] },
-            { name: "calculada", type: "group", label: () => "Calculada", fields: [] },
-          ],
-        },
-      ],
-    },
-  } as unknown as Payload;
-
-  it("usa la etiqueta de texto del campo de primer nivel", () => {
-    expect(etiquetaDeSeccion(configurado, "sitio-de-prueba", "portada")).toBe("La portada");
-  });
-
-  it("sin etiqueta, la clave con mayúscula inicial", () => {
-    expect(etiquetaDeSeccion(configurado, "sitio-de-prueba", "sobreMi")).toBe("SobreMi");
-  });
-
-  it("una etiqueta que no es texto cae a la clave con mayúscula inicial", () => {
-    expect(etiquetaDeSeccion(configurado, "sitio-de-prueba", "traducida")).toBe("Traducida");
-    expect(etiquetaDeSeccion(configurado, "sitio-de-prueba", "calculada")).toBe("Calculada");
-  });
-
-  it("una clave que el global no tiene, o un global que no existe, cae a la clave con mayúscula inicial", () => {
-    expect(etiquetaDeSeccion(configurado, "sitio-de-prueba", "reels")).toBe("Reels");
-    expect(etiquetaDeSeccion(configurado, "sitio-que-no-existe", "reels")).toBe("Reels");
-  });
-
-  it("con el global real de Sabrina, una sección dice su etiqueta y no su clave", () => {
-    expect(etiquetaDeSeccion(payload, "sitio-sabrina", "hero")).toBe("Portada");
-  });
 });
 
 /** El sitio publicado de una clienta, leído sin acceso. */

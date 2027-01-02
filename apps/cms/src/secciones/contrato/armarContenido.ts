@@ -67,6 +67,15 @@ function armarAjustes(sitio: Sitio, clienta: Clienta, contexto: ContextoDeArmado
 }
 
 /**
+ * Las secciones guardadas que se muestran, en el orden guardado: solo `visible: true` (lo que no se eligió no se
+ * muestra) y de un tipo que el catálogo conoce (uno que no tiene mapeador no se puede dibujar). La usan el armado
+ * y la vista previa, así las dos deciden lo mismo.
+ */
+export function bloquesQueSeMuestran(sitio: Sitio): NonNullable<Sitio["secciones"]> {
+  return (sitio.secciones ?? []).filter((bloque) => bloque.visible === true && Object.hasOwn(MAPEADORES, bloque.blockType));
+}
+
+/**
  * Arma el contenido de un sitio como lo recibe quien lo dibuja: los ajustes y las secciones **visibles**,
  * en el orden guardado. Las ocultas se descartan antes de armar nada: no se publican, y sus datos pueden no
  * cumplir las reglas que solo juzgan lo visible (las listas vacías, los destacados repetidos, el botón del
@@ -87,11 +96,7 @@ export function armarContenidoDeSitio(
   // El cliente del sitio es el que se pasa, no uno que traiga el documento: a quien le pertenece cada archivo se
   // compara con él.
   const contexto: ContextoDeArmado = { ...entrada, clientaId: clienta.id };
-  const visibles = (sitio.secciones ?? []).filter(
-    // Un tipo que el catálogo no conoce no tiene mapeador y no se puede dibujar.
-    (bloque) => bloque.visible === true && Object.hasOwn(MAPEADORES, bloque.blockType),
-  );
-  const secciones = visibles.map((bloque) => MAPEADORES[bloque.blockType](bloque, contexto) as Seccion);
+  const secciones = bloquesQueSeMuestran(sitio).map((bloque) => MAPEADORES[bloque.blockType](bloque, contexto) as Seccion);
   return {
     slug: clienta.slug,
     ajustes: armarAjustes(sitio, clienta, contexto),

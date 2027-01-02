@@ -173,10 +173,14 @@ export function Biblioteca({
                   // aporta nada acá, y pediría registrar el origen de cada despliegue.
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className="axs-archivo__medio" src={archivo.url} alt="" loading="lazy" decoding="async" />
+                ) : archivo.miniatura ? (
+                  // El cuadro que tomó el navegador al subir el video (tarea 18b): ya viene validado como JPEG.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="axs-archivo__medio axs-archivo__medio--cuadro" src={archivo.miniatura} alt="" loading="lazy" decoding="async" />
                 ) : (
-                  // Un video no carga nada en la grilla: un `<video>` pide sus metadatos al abrir la página
-                  // (no tiene `loading="lazy"`) y en Safari puede quedar en blanco. La ficha es neutra, con su
-                  // ícono; el nombre va abajo. Para verlo, se abre su página.
+                  // Un video sin miniatura no carga nada en la grilla: un `<video>` pide sus metadatos al abrir
+                  // la página (no tiene `loading="lazy"`) y en Safari puede quedar en blanco. La ficha es
+                  // neutra, con su ícono; el nombre va abajo. Para verlo, se abre su página.
                   <span className="axs-archivo__medio axs-archivo__medio--video" aria-hidden="true">
                     <i className="ph ph-play-circle" />
                   </span>

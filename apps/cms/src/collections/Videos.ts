@@ -4,6 +4,7 @@ import { APIError } from "payload";
 import type { CollectionBeforeOperationHook, CollectionConfig } from "payload";
 import { validateMimeType } from "payload/shared";
 import { filtroDelEspacio } from "../panel/filtroDelEspacio";
+import { esMiniaturaValida } from "../panel/miniaturas";
 import { ocultarSinPermiso } from "../permisos/acceso";
 import {
   accesoArchivosDeClienta,
@@ -12,6 +13,7 @@ import {
   impedirBorrarArchivoEnUso,
   rechazarClientaFueraDelAlcance,
   rechazarTextoVacioAlReemplazar,
+  soloConSesion,
 } from "./archivosDeClienta";
 
 /**
@@ -40,6 +42,8 @@ export async function crearCarpetaDeVideos(): Promise<void> {
 }
 
 const MENSAJE_TIPO_NO_PERMITIDO = "El archivo tiene que ser un video MP4.";
+
+const MENSAJE_MINIATURA_INVALIDA = "La miniatura del video no es válida.";
 
 /**
  * Al reemplazar el archivo de un video, Payload 3.93 borra el archivo anterior y escribe el nuevo
@@ -76,6 +80,8 @@ export const Videos: CollectionConfig = {
   admin: {
     useAsTitle: "nombre",
     hidden: ocultarSinPermiso("videos.ver"),
+    // Payload no genera una imagen de un MP4: la miniatura es un campo propio, primero en la lista (tarea 18b).
+    defaultColumns: ["miniatura", "nombre", "clienta", "updatedAt"],
     // Solo presentación (DP14): el acceso lo deciden las reglas de `accesoArchivosDeClienta`.
     baseFilter: filtroDelEspacio("clienta"),
   },
@@ -103,5 +109,27 @@ export const Videos: CollectionConfig = {
       label: "Nombre",
     },
     campoClientaDelArchivo("Cliente al que pertenece este video."),
+    {
+      // Un cuadro del video que toma el navegador al elegir el archivo (DP27): un JPEG de hasta 320 px de ancho, como
+      // texto `data:image/jpeg;base64,...`. Es entrada no confiable que el panel dibuja como imagen: el servidor solo
+      // acepta ese formato y ese largo (`esMiniaturaValida`), así que un valor malo es un 400 y nunca llega a la base.
+      // Se lee con el acceso del video, que es del mismo cliente, salvo en la lectura pública (la que entrega el archivo
+      // a los sitios y los navegadores): ahí no va, como `clienta`. Es un dato del panel de hasta 60000 caracteres por
+      // video, que ningún sitio usa y que no tiene por qué viajar en cada listado público. Sin miniatura, la ficha
+      // neutra de siempre.
+      name: "miniatura",
+      type: "text",
+      label: "Miniatura",
+      access: { read: soloConSesion },
+      validate: (valor: string | null | undefined) => esMiniaturaValida(valor) || MENSAJE_MINIATURA_INVALIDA,
+      admin: {
+        // Filtrar por el texto de una imagen no tiene sentido.
+        disableListFilter: true,
+        components: {
+          Field: "/src/panel/campos/MiniaturaDelVideo#MiniaturaDelVideo",
+          Cell: "/src/panel/campos/CeldaDeMiniatura#CeldaDeMiniatura",
+        },
+      },
+    },
   ],
 };

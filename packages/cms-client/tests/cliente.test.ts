@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CABECERA_DE_VISTA_PREVIA, ErrorCms, obtenerSitio } from "../src";
+import { CABECERA_DE_VISTA_PREVIA, ErrorCms, TOPE_DEL_CUERPO_EN_VIVO, armarVistaEnVivo, obtenerSitio } from "../src";
 import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
 
 const BASE = "http://cms.prueba";
@@ -68,5 +68,72 @@ describe("obtenerSitio", () => {
   it("devuelve el contenido validado", async () => {
     simularFetch(respuesta(contenidoDeSabrina));
     await expect(obtenerSitio("sabrina", { baseUrl: BASE })).resolves.toEqual(contenidoDeSabrina);
+  });
+});
+
+describe("armarVistaEnVivo", () => {
+  const OPCIONES = { baseUrl: BASE, tokenDeVistaPrevia: "abc.def" };
+  const DATOS = { nombre: "Lo que se está escribiendo" };
+
+  it("manda los datos sin guardar con la cabecera del token, por POST y sin caché", async () => {
+    const simulado = simularFetch(respuesta(contenidoDeSabrina));
+
+    await armarVistaEnVivo("sabrina", DATOS, OPCIONES);
+
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/sitios/sabrina/vista-previa`);
+    const opciones = simulado.mock.calls[0]![1] as unknown as Record<string, unknown>;
+    expect(opciones["method"]).toBe("POST");
+    expect(opciones["cache"]).toBe("no-store");
+    expect(opciones["next"]).toBeUndefined();
+    expect(opciones["headers"]).toEqual({ "X-Vista-Previa": "abc.def", "Content-Type": "application/json" });
+    expect(JSON.parse(opciones["body"] as string)).toEqual({ datos: DATOS });
+  });
+
+  it("codifica el slug en la dirección", async () => {
+    const simulado = simularFetch(respuesta(contenidoDeSabrina));
+    await armarVistaEnVivo("a b/c", DATOS, OPCIONES);
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/sitios/a%20b%2Fc/vista-previa`);
+  });
+
+  it("devuelve el contenido validado contra el contrato", async () => {
+    simularFetch(respuesta(contenidoDeSabrina));
+    await expect(armarVistaEnVivo("sabrina", DATOS, OPCIONES)).resolves.toEqual(contenidoDeSabrina);
+  });
+
+  it("un 401 da null: el token venció o la persona ya no puede", async () => {
+    simularFetch(respuesta({ error: "Vista previa no válida" }, 401));
+    await expect(armarVistaEnVivo("sabrina", DATOS, OPCIONES)).resolves.toBeNull();
+  });
+
+  it("cualquier otro error lanza ErrorCms con su estado", async () => {
+    for (const estado of [400, 413, 429, 500]) {
+      simularFetch(respuesta({ error: "algo" }, estado));
+      const error = await armarVistaEnVivo("sabrina", DATOS, OPCIONES).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ErrorCms);
+      expect((error as ErrorCms).estado).toBe(estado);
+      expect((error as ErrorCms).message).toBe("No se pudo armar la vista previa");
+    }
+  });
+
+  it("un 429 lleva cuántos segundos pide esperar el CMS (Retry-After); sin la cabecera o con una que no sirve, nada", async () => {
+    const con = (cabeceras: Record<string, string>) => new Response("{}", { status: 429, headers: cabeceras });
+
+    simularFetch(con({ "Retry-After": "7" }));
+    expect(((await armarVistaEnVivo("sabrina", DATOS, OPCIONES).catch((e: unknown) => e)) as ErrorCms).reintentarEnSegundos).toBe(7);
+    for (const valor of [null, "mañana", "-3", "0"]) {
+      simularFetch(con(valor === null ? {} : { "Retry-After": valor }));
+      expect(((await armarVistaEnVivo("sabrina", DATOS, OPCIONES).catch((e: unknown) => e)) as ErrorCms).reintentarEnSegundos, String(valor)).toBeUndefined();
+    }
+  });
+
+  it("valida la respuesta contra el contrato", async () => {
+    const roto = structuredClone(contenidoDeSabrina) as unknown as { secciones: Array<Record<string, unknown>> };
+    roto.secciones[0]!["variante"] = "carrusel";
+    simularFetch(respuesta(roto));
+    await expect(armarVistaEnVivo("sabrina", DATOS, OPCIONES)).rejects.toThrow();
+  });
+
+  it("el tope del cuerpo es el mismo para el CMS y para quien lo reenvía: 512 KB", () => {
+    expect(TOPE_DEL_CUERPO_EN_VIVO).toBe(512 * 1024);
   });
 });

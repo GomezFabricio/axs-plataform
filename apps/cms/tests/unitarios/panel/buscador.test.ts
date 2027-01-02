@@ -4,7 +4,7 @@ import { itemsDelMenu, type ContextoDelMenu } from "@/panel/menu";
 import type { Espacio } from "@/panel/eleccionDelEspacio";
 import type { Persona, TipoDePersona } from "@/permisos/tipos";
 
-/** El ⌘K ofrece lo que ofrece el menú, más subir archivos, restablecer y cambiar de espacio. */
+/** El ⌘K ofrece lo que ofrece el menú, más los atajos al editor del sitio, subir archivos, restablecer y cambiar de espacio. */
 
 const AXS: Espacio = { tipo: "axs" };
 const SABRINA: Espacio = { tipo: "clienta", clienta: 1 };
@@ -37,7 +37,7 @@ const EN_AXS: ContextoDelMenu = { rutaDelAdmin: "/admin", espacio: AXS, rutaDelS
 const PERMISOS_DE_CLIENTA = ["sitio.ver", "fotos.ver", "personas.ver"];
 
 /** Con las dos acciones permitidas: los tests de cada acción las apagan una por una. */
-const TODAS_LAS_ACCIONES: AccionesDelBuscador = { subirArchivos: true, restablecerClaves: true };
+const TODAS_LAS_ACCIONES: AccionesDelBuscador = { editarSitio: true, subirArchivos: true, restablecerClaves: true };
 
 function comandosDe(
   quien: Persona,
@@ -54,13 +54,17 @@ function etiquetas(comandos: readonly Comando[]): string[] {
 }
 
 describe("comandosDelBuscador", () => {
-  it("ofrece lo mismo que el menú, más subir y cambiar de espacio", () => {
+  it("ofrece lo mismo que el menú, más los atajos al sitio, subir y cambiar de espacio", () => {
     const comandos = comandosDe(persona("axs", PERMISOS_DE_CLIENTA), EN_SABRINA);
     expect(comandos).toEqual([
       { etiqueta: "Resumen", icono: "house", tipo: "Ir a", destino: { ruta: "/admin" } },
       { etiqueta: "Sitio", icono: "browser", tipo: "Ir a", destino: { ruta: "/admin/collections/sitios/7" } },
       { etiqueta: "Fotos y videos", icono: "images-square", tipo: "Ir a", destino: { ruta: "/admin/fotos-y-videos" } },
       { etiqueta: "Equipo", icono: "users", tipo: "Ir a", destino: { ruta: "/admin/equipo" } },
+      { etiqueta: "Cambiar la portada", icono: "image-square", tipo: "Acción", destino: { ruta: "/admin/collections/sitios/7?parte=secciones" } },
+      { etiqueta: "Ordenar las secciones", icono: "arrows-down-up", tipo: "Acción", destino: { ruta: "/admin/collections/sitios/7?parte=secciones" } },
+      { etiqueta: "Actualizar WhatsApp y enlaces", icono: "whatsapp-logo", tipo: "Acción", destino: { ruta: "/admin/collections/sitios/7?parte=contacto" } },
+      { etiqueta: "Cambiar los colores", icono: "palette", tipo: "Acción", destino: { ruta: "/admin/collections/sitios/7?parte=colores" } },
       { etiqueta: "Subir fotos o videos", icono: "upload-simple", tipo: "Acción", destino: { ruta: "/admin/fotos-y-videos" } },
       { etiqueta: "Restablecer una contraseña", icono: "key", tipo: "Acción", destino: { ruta: "/admin/equipo" } },
       { etiqueta: "Ir al espacio de Lúa Hogar", icono: "storefront", tipo: "Cliente", destino: { espacio: OTRA } },
@@ -137,7 +141,36 @@ describe("comandosDelBuscador", () => {
   });
 });
 
+describe("los atajos al editor del sitio", () => {
+  const ATAJOS = ["Cambiar la portada", "Ordenar las secciones", "Actualizar WhatsApp y enlaces", "Cambiar los colores"];
+
+  it("sin permiso de editar el sitio no ofrece ninguno, aunque vea el sitio", () => {
+    const comandos = comandosDe(persona("clienta", PERMISOS_DE_CLIENTA), EN_SABRINA, ESPACIOS, { ...TODAS_LAS_ACCIONES, editarSitio: false });
+
+    expect(etiquetas(comandos)).toContain("Mi sitio");
+    for (const atajo of ATAJOS) expect(etiquetas(comandos)).not.toContain(atajo);
+  });
+
+  it("sin el sitio en el menú (no lo ve o no tiene) no ofrece ninguno, aunque pueda editar", () => {
+    const comandos = comandosDe(persona("clienta", ["fotos.ver"]), EN_SABRINA);
+
+    for (const atajo of ATAJOS) expect(etiquetas(comandos)).not.toContain(atajo);
+  });
+
+  it("subir no se repite: queda solo «Subir fotos o videos»", () => {
+    const comandos = comandosDe(persona("clienta", PERMISOS_DE_CLIENTA), EN_SABRINA);
+
+    expect(etiquetas(comandos)).not.toContain("Subir fotos");
+    expect(etiquetas(comandos).filter((etiqueta) => etiqueta === "Subir fotos o videos")).toHaveLength(1);
+  });
+});
+
 describe("accionesDelBuscador", () => {
+  it("editar el sitio se habilita con sitio.editar, no con sitio.ver", () => {
+    expect(accionesDelBuscador(persona("clienta", ["sitio.editar"])).editarSitio).toBe(true);
+    expect(accionesDelBuscador(persona("clienta", ["sitio.ver"])).editarSitio).toBe(false);
+  });
+
   it("subir archivos se habilita con fotos.subir", () => {
     expect(accionesDelBuscador(persona("clienta", ["fotos.subir"])).subirArchivos).toBe(true);
   });
@@ -156,8 +189,8 @@ describe("accionesDelBuscador", () => {
   });
 
   it("una persona inactiva no tiene ninguna acción", () => {
-    const sinClientas: Persona = { ...persona("clienta", ["fotos.subir", "personas.editar"]), clientas: [] };
-    expect(accionesDelBuscador(sinClientas)).toEqual({ subirArchivos: false, restablecerClaves: false });
+    const sinClientas: Persona = { ...persona("clienta", ["sitio.editar", "fotos.subir", "personas.editar"]), clientas: [] };
+    expect(accionesDelBuscador(sinClientas)).toEqual({ editarSitio: false, subirArchivos: false, restablecerClaves: false });
   });
 });
 

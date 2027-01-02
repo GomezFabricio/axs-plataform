@@ -6,18 +6,38 @@ import { describe, expect, it } from "vitest";
 /**
  * Ningún componente de cliente del panel (`"use client"`) arrastra código de servidor al paquete del
  * navegador (H2 del preflight): ni `payload` (sí `payload/shared`, que es para el navegador), ni
- * `permisos/persona.ts`, ni `permisos/actorDeSistema.ts` (ni otra ruta de `payload`). Se siguen las importaciones de valor de cada
- * archivo de cliente, archivo por archivo; las de solo tipos (`import type`) no llegan al navegador y no
- * cuentan.
+ * `permisos/persona.ts`, ni `permisos/actorDeSistema.ts` (ni otra ruta de `payload`). Tampoco Zod, que
+ * es de los contratos del servidor y pesa en el navegador (la regla del cliente liviano, D84): un
+ * componente que necesita el catálogo importa las rutas livianas (`@axs/cms-client/claves`,
+ * `@axs/cms-client/moldes`, `@axs/secciones/paletas`), no la entrada completa. Se siguen las
+ * importaciones de valor de cada archivo de cliente, archivo por archivo, también dentro de los paquetes
+ * del workspace (`@axs/*`, por los `exports` de su `package.json`); las de solo tipos (`import type`) no
+ * llegan al navegador y no cuentan.
  */
 
 const RAIZ = path.resolve(import.meta.dirname, "../../../src");
 const PANEL = path.join(RAIZ, "panel");
+const PAQUETES_DEL_WORKSPACE = path.resolve(RAIZ, "../../../packages");
 const PROHIBIDOS = [path.join(RAIZ, "permisos/persona.ts"), path.join(RAIZ, "permisos/actorDeSistema.ts")];
 
-/** `payload` y cualquier ruta suya, salvo `payload/shared` (la que Payload publica para el navegador). */
+/**
+ * `payload` y cualquier ruta suya, salvo `payload/shared` (la que Payload publica para el navegador), y
+ * `zod` con cualquier ruta suya.
+ */
 function esPaqueteProhibido(especificador: string): boolean {
+  if (especificador === "zod" || especificador.startsWith("zod/")) return true;
   return especificador === "payload" || (especificador.startsWith("payload/") && especificador !== "payload/shared");
+}
+
+/** `@axs/<paquete>/<ruta>` al archivo que nombra el `exports` de ese paquete; `null` si no es del workspace. */
+function archivoDelWorkspace(especificador: string): string | null {
+  const partes = /^@axs\/([^/]+)(\/.*)?$/.exec(especificador);
+  if (partes === null) return null;
+  const carpeta = path.join(PAQUETES_DEL_WORKSPACE, partes[1]!);
+  const { exports } = JSON.parse(readFileSync(path.join(carpeta, "package.json"), "utf8")) as { exports: Record<string, string> };
+  const destino = exports[`.${partes[2] ?? ""}`];
+  if (destino === undefined) throw new Error(`${especificador} no está en los exports de su paquete`);
+  return path.join(carpeta, destino);
 }
 
 function archivos(carpeta: string): string[] {
@@ -65,7 +85,11 @@ function importacionesDeValor(ruta: string): string[] {
 }
 
 function resolver(desde: string, destino: string): string | null {
-  const base = destino.startsWith("@/") ? path.join(RAIZ, destino.slice(2)) : destino.startsWith(".") ? path.resolve(path.dirname(desde), destino) : null;
+  const base = destino.startsWith("@/")
+    ? path.join(RAIZ, destino.slice(2))
+    : destino.startsWith(".")
+      ? path.resolve(path.dirname(desde), destino)
+      : archivoDelWorkspace(destino);
   if (base === null) return null;
   for (const candidato of [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts")]) {
     if (existsSync(candidato) && statSync(candidato).isFile()) return candidato;
@@ -73,7 +97,7 @@ function resolver(desde: string, destino: string): string | null {
   throw new Error(`No se encontró ${destino} desde ${desde}`);
 }
 
-/** Todo lo que alcanza un archivo por importaciones de valor: archivos propios y paquetes. */
+/** Todo lo que alcanza un archivo por importaciones de valor: archivos propios y del workspace, y paquetes de afuera. */
 function alcance(inicio: string): { archivos: Set<string>; paquetes: Set<string> } {
   const vistos = new Set<string>();
   const paquetes = new Set<string>();
@@ -104,12 +128,14 @@ describe("los componentes de cliente del panel", () => {
         "componentes/CuentaDelMenu.tsx",
         "componentes/Desplegable.tsx",
         "vistas/FilaDeClienta.tsx",
+        "campos/ElegirPaleta.tsx",
+        "campos/ElegirIcono.tsx",
       ]),
     );
   });
 
   it.each(DE_CLIENTE.map((ruta) => [path.relative(PANEL, ruta), ruta]))(
-    "%s no llega a payload, persona.ts ni actorDeSistema.ts",
+    "%s no llega a payload, persona.ts, actorDeSistema.ts ni Zod",
     (_nombre, ruta) => {
       const { archivos: alcanzados, paquetes } = alcance(ruta);
 
@@ -125,6 +151,17 @@ describe("el control de importaciones", () => {
 
     expect(alcanzados.has(path.join(RAIZ, "permisos/persona.ts"))).toBe(true);
     expect(paquetes.has("payload")).toBe(true);
+  });
+});
+
+describe("el control dentro de los paquetes del workspace", () => {
+  it("ve Zod detrás de la entrada completa de @axs/cms-client y no detrás de sus rutas livianas", () => {
+    const llega = (especificador: string): boolean => [...alcance(archivoDelWorkspace(especificador)!).paquetes].some(esPaqueteProhibido);
+
+    expect(llega("@axs/cms-client")).toBe(true);
+    expect(llega("@axs/cms-client/claves")).toBe(false);
+    expect(llega("@axs/cms-client/moldes")).toBe(false);
+    expect(llega("@axs/secciones/paletas")).toBe(false);
   });
 });
 
@@ -146,5 +183,7 @@ describe("cómo reconoce el control lo que mira", () => {
     expect(esPaqueteProhibido("payload/shared")).toBe(false);
     expect(esPaqueteProhibido("@payloadcms/ui")).toBe(false);
     expect(esPaqueteProhibido("payloadish")).toBe(false);
+    expect(esPaqueteProhibido("zod")).toBe(true);
+    expect(esPaqueteProhibido("zod/mini")).toBe(true);
   });
 });

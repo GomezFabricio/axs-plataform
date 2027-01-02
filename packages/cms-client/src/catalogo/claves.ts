@@ -144,9 +144,13 @@ export const ETIQUETAS_DE_TIPO = {
   ...ETIQUETAS_DE_SABRINA,
 } as const satisfies Record<TipoDeSeccion, string>;
 
+/**
+ * Lo que la persona lee al elegir la paleta: el color, en palabras de todos los días. «Frambuesa» es una propuesta de
+ * la tarea 17 para Fabricio (D94): «Alternativa» no decía cómo se ve (D59).
+ */
 export const ETIQUETAS_DE_PALETA = {
   sabrinaRosa: "Rosa",
-  sabrinaAlternativa: "Alternativa",
+  sabrinaAlternativa: "Frambuesa",
 } as const satisfies Record<ClavePaleta, string>;
 
 export const ETIQUETAS_DE_ESTILO = {

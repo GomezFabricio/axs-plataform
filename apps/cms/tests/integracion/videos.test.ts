@@ -427,6 +427,13 @@ describe("aislamiento de videos entre clientas", () => {
   });
 });
 
+/** Los videos de los reels del sitio de Sabrina que dejó la carga inicial, poblados. */
+async function videosDelSitioDeSabrina(): Promise<Video[]> {
+  const { docs } = await payload.find({ collection: "sitios", where: { "clienta.slug": { equals: "sabrina" } }, limit: 1, depth: 1, overrideAccess: true });
+  const reels = docs[0]?.secciones?.find((seccion) => seccion.blockType === "sabrinaReels");
+  return reels?.blockType === "sabrinaReels" ? (reels.reels ?? []).map((reel) => reel.video as Video) : [];
+}
+
 describe("borrado de videos", () => {
   let editoraSabrina: UsuarioDeTest;
 
@@ -444,8 +451,7 @@ describe("borrado de videos", () => {
 
   it("no borra un video que el sitio está usando", async () => {
     // Los videos en uso salen del contenido sembrado: no de una lista fija.
-    const sitio = await payload.findGlobal({ slug: "sitio-sabrina", depth: 1, overrideAccess: true });
-    const enUso = (sitio.reels?.reels ?? []).map((reel) => reel.video as Video);
+    const enUso = await videosDelSitioDeSabrina();
     // Si el contenido no trajera los cinco reels poblados, el test pasaría sin haber probado nada.
     expect(enUso).toHaveLength(5);
     expect(enUso.every((video) => typeof video.filename === "string")).toBe(true);
@@ -506,8 +512,7 @@ describe("reemplazo del archivo de un video", () => {
     });
     sabrina = docs[0]!;
     editoraSabrina = await crearEditora(sabrina);
-    const sitio = await payload.findGlobal({ slug: "sitio-sabrina", depth: 1, overrideAccess: true });
-    enUso = (sitio.reels?.reels ?? []).map((reel) => reel.video as Video);
+    enUso = await videosDelSitioDeSabrina();
     // Un video distinto por caso: si un rechazo borrara el archivo, no arrastra a los demás casos.
     expect(enUso.length).toBeGreaterThanOrEqual(5);
   }, 120_000);
@@ -560,10 +565,11 @@ describe("reemplazo del archivo de un video", () => {
     if (servidoDespues.status === 200) {
       expect.soft(Buffer.from(await servidoDespues.arrayBuffer()).equals(bytesAntes), "bytes servidos").toBe(true);
     }
-    const sitio = (await (await pedir("GET", "/api/sitios/sabrina", { cabeceras: { "x-forwarded-for": ip } })).json()) as {
-      reels: { reels: Array<{ video: { url: string } }> };
+    const sitio = (await (await pedir("GET", "/api/sitios/sabrina/contenido", { cabeceras: { "x-forwarded-for": ip } })).json()) as {
+      secciones: Array<{ tipo: string; reels?: Array<{ video: { url: string } }> }>;
     };
-    expect.soft(sitio.reels.reels.map((reel) => path.basename(reel.video.url)), "videos del sitio").toContain(video.filename);
+    const reels = sitio.secciones.find((seccion) => seccion.tipo === "sabrinaReels")?.reels ?? [];
+    expect.soft(reels.map((reel) => path.basename(reel.video.url)), "videos del sitio").toContain(video.filename);
   }
 
   // El contenido es un MP4 válido: lo único que no corresponde es el tipo que declara el navegador.

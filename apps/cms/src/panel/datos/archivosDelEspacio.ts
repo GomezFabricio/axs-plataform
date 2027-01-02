@@ -2,6 +2,7 @@ import type { PayloadRequest } from "payload";
 import { puede } from "../../permisos/motor";
 import { resolverPersona } from "../../permisos/persona";
 import { clientaDelEspacio, whereDelEspacio } from "../filtroDelEspacio";
+import { esMiniaturaValida } from "../miniaturas";
 import { usosEnElSitio } from "../sitio";
 import type { UsosEnElSitio } from "../sitio";
 
@@ -21,6 +22,11 @@ export interface ArchivoDeLaBiblioteca {
   enUso: string[];
   /** Cuándo se subió, en ISO. */
   creado: string;
+  /**
+   * El cuadro del video (`data:image/jpeg;base64,...`, tarea 18b), solo en un video que ya lo tiene; null en una foto y en un
+   * video sin él (la grilla dibuja su ficha neutra). Nunca llega un valor que no sea un JPEG válido.
+   */
+  miniatura: string | null;
 }
 
 /** Las dos bibliotecas, con el permiso que hace falta para verlas. */
@@ -39,6 +45,7 @@ interface DocumentoDeArchivo {
   createdAt: string;
   textoAlternativo?: string;
   nombre?: string;
+  miniatura?: string | null;
 }
 
 /**
@@ -60,6 +67,8 @@ function aArchivo(coleccion: Coleccion, documento: DocumentoDeArchivo, usos: Uso
     url: rutaDelArchivo(documento.url),
     enUso: usos(coleccion, documento.id),
     creado: documento.createdAt,
+    // Se guarda validada, pero lo que se entrega al navegador para dibujar como imagen se vuelve a mirar.
+    miniatura: coleccion === "videos" && documento.miniatura && esMiniaturaValida(documento.miniatura) ? documento.miniatura : null,
   };
 }
 

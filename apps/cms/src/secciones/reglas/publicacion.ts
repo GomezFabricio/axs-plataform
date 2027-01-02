@@ -3,12 +3,13 @@ import { etiquetaDe, type Incumplimiento } from "./cadaGuardado";
 
 /**
  * Las reglas que valen solo cuando el resultado queda publicado (sección 6 del diseño): 2, 3
- * (obligatorias y mínimo), 4, 5, 6 y 10, la validez de las acciones `seccion` (sección 8) y el botón del
- * pack todavía no disponible (DP7). Un borrador puede quedar a mitad de camino; lo publicado, nunca.
+ * (obligatorias y mínimo), 4, 5, 6 y 10 y la validez de las acciones `seccion` (sección 8). Un borrador
+ * puede quedar a mitad de camino; lo publicado, nunca. (La regla del botón del pack de DP7 se quitó en la
+ * tarea 18, cuando se diseñó su aspecto.)
  *
  * Trabajan sobre el documento entero, con la forma que guarda Payload (`blockType`, `variante`,
  * `visible`), y no usan Payload más que sus tipos. Lo oculto no se publica: las reglas que miran el
- * contenido de una sección (3, 4, 5, 6, 10, las acciones y el pack) juzgan solo las visibles. La 2 mira
+ * contenido de una sección (3, 4, 5, 6, 10 y las acciones) juzgan solo las visibles. La 2 mira
  * todas, porque un tipo repetido, oculto o no, sigue "en el sitio".
  */
 
@@ -174,20 +175,6 @@ function reglaDeLasListasVacias(visibles: Seccion[]): Incumplimiento[] {
   });
 }
 
-/** El botón del pack (DP7) tiene datos cuando trae un texto o una acción elegida. Los campos vacíos que devuelve Payload no cuentan. */
-function botonConDatos(boton: unknown): boolean {
-  if (!esRegistro(boton)) return false;
-  const accion = boton["accion"];
-  return (typeof boton["texto"] === "string" && boton["texto"] !== "") || (esRegistro(accion) && Boolean(accion["tipo"]));
-}
-
-/** DP7: hasta que se diseñe su aspecto (tarea 18), un pack con botón no se puede publicar. */
-function reglaDelBotonDelPack(visibles: Seccion[]): Incumplimiento[] {
-  return visibles
-    .filter((seccion) => seccion.tipo === "sabrinaPack" && botonConDatos(seccion.datos["boton"]))
-    .map((seccion) => ({ ruta: `secciones.${seccion.indice}.boton`, mensaje: "El botón del pack todavía no está disponible." }));
-}
-
 /** Cada acción `seccion` que hay en `valor` y la ruta de su grupo. Un destino guardado en una acción de otro tipo no cuenta. */
 function accionesHacia(valor: unknown, ruta: string, salida: Array<{ ruta: string; destino: string }>): void {
   if (Array.isArray(valor)) {
@@ -231,52 +218,6 @@ export function incumplimientosDePublicacion(datos: Record<string, unknown>, mol
     ...reglaDeLaMismaFamilia(visibles),
     ...reglaDelDestacado(visibles),
     ...reglaDeLasListasVacias(visibles),
-    ...reglaDelBotonDelPack(visibles),
     ...reglaDeLasAccionesHaciaSecciones(datos, visibles),
   ];
-}
-
-// ─── REGLA TRANSITORIA: SE QUITA EN LA TAREA 13 ─────────────────────────────────────────────────────
-
-const MOTIVO_DEL_SITIO_VIEJO = "ocultar, quitar o reordenar secciones llega con el sitio nuevo.";
-
-/**
- * REGLA TRANSITORIA, SE QUITA EN LA TAREA 13 (decidida por Axs el 2026-12-17, a confirmar por Fabricio; mismo
- * patrón que DP7). Mientras `/api/sitios/sabrina` sirve el contrato de hoy, el sitio de Sabrina dibuja siempre las
- * mismas secciones en el mismo orden (el del molde, que es el de `page.tsx`) y no sabe de secciones ocultas: una
- * oculta quedaría como un bloque vacío en la página pública y un cambio de orden no tendría efecto. Por eso,
- * para publicar, están todas las secciones del molde, visibles y en su orden. La única excepción son los reels
- * ocultos y sin reels: es lo que produce la copia (DP23) y la página los dibuja como nada.
- *
- * Los borradores quedan libres: esta regla corre solo al publicar. Quien la aplica decide a qué sitio (el del
- * cliente `SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO` de `contrato/adaptadorViejo.ts`); acá solo se juzga el documento. Cada incumplimiento
- * se nombra donde el panel lo muestra mejor: una oculta en su casilla de visible, una quitada en la lista y una
- * fuera de lugar en su fila.
- */
-export function incumplimientosDelSitioViejo(datos: Record<string, unknown>, molde: Molde): Incumplimiento[] {
-  const orden = Object.keys(molde.tipos);
-  const secciones = seccionesDe(datos);
-  const incumplimientos: Incumplimiento[] = [];
-
-  for (const tipo of orden) {
-    if (!secciones.some((seccion) => seccion.tipo === tipo)) {
-      incumplimientos.push({ ruta: "secciones", mensaje: `«${etiquetaDe(tipo)}» no se puede quitar todavía: ${MOTIVO_DEL_SITIO_VIEJO}` });
-    }
-  }
-
-  let ultimoLugar = -1;
-  for (const seccion of secciones) {
-    const lugar = typeof seccion.tipo === "string" ? orden.indexOf(seccion.tipo) : -1;
-    if (lugar < 0) continue;
-    if (lugar < ultimoLugar) {
-      incumplimientos.push({ ruta: `secciones.${seccion.indice}`, mensaje: `«${etiquetaDe(seccion.tipo)}» no puede cambiar de lugar todavía: ${MOTIVO_DEL_SITIO_VIEJO}` });
-    } else {
-      ultimoLugar = lugar;
-    }
-    const sinReels = seccion.tipo === "sabrinaReels" && lista(seccion, "reels").length === 0;
-    if (!seccion.visible && !sinReels) {
-      incumplimientos.push({ ruta: `secciones.${seccion.indice}.visible`, mensaje: `«${etiquetaDe(seccion.tipo)}» no se puede ocultar todavía: ${MOTIVO_DEL_SITIO_VIEJO}` });
-    }
-  }
-  return incumplimientos;
 }

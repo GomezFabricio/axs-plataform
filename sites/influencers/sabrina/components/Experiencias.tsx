@@ -1,10 +1,15 @@
-import type { SeccionExperiencias } from "@axs/cms-client";
-import { Reveal } from "./Reveal";
-import { Icono } from "./Icono";
+import { anclaDe } from "@axs/cms-client/claves";
+import type { SeccionDeSabrinaExperiencias } from "@axs/cms-client";
+import type { PropiedadesDeSeccion } from "@axs/secciones";
+import { hayArchivo } from "@axs/secciones/acciones";
+import { Icono, Reveal } from "@axs/secciones/basicos";
 
-export function Experiencias({ experiencias }: { experiencias: SeccionExperiencias }) {
+export function Experiencias({ seccion }: PropiedadesDeSeccion<SeccionDeSabrinaExperiencias>) {
+  // Una experiencia sin foto no se dibuja: no queda una figura con el texto y una caja en blanco.
+  const experiencias = seccion.experiencias.filter((experiencia) => hayArchivo(experiencia.imagen));
   return (
     <section
+      id={anclaDe(seccion.tipo)}
       style={{
         position: "relative",
         padding: "clamp(80px,12vw,150px) clamp(20px,5vw,64px)",
@@ -24,15 +29,15 @@ export function Experiencias({ experiencias }: { experiencias: SeccionExperienci
               color: "var(--texto)",
             }}
           >
-            {experiencias.titulo}
+            {seccion.titulo}
           </h2>
           <p style={{ margin: 0, fontSize: "clamp(16px,1.5vw,18px)", lineHeight: 1.7, color: "var(--texto-tenue)" }}>
-            {experiencias.copete}
+            {seccion.copete}
           </p>
         </Reveal>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 24 }}>
-          {experiencias.experiencias.map((exp, i) => (
+          {experiencias.map((exp, i) => (
             <Reveal key={i} as="figure" style={{ flex: "1 1 380px", minWidth: 280, margin: 0 }}>
               <div style={{ borderRadius: "var(--radio-md)", overflow: "hidden", boxShadow: "var(--sombra-foto-experiencia)" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -51,8 +56,8 @@ export function Experiencias({ experiencias }: { experiencias: SeccionExperienci
         </div>
 
         <Reveal style={{ display: "flex", flexWrap: "wrap", gap: 14, marginTop: 30, alignItems: "center" }}>
-          <span style={{ fontSize: 14.5, color: "var(--texto-tenue)" }}>También organizo</span>
-          {experiencias.tambienOrganizo.map((etiqueta, i) => (
+          <span style={{ fontSize: 14.5, color: "var(--texto-tenue)" }}>{seccion.tituloTambienOrganizo}</span>
+          {seccion.tambienOrganizo.map((etiqueta, i) => (
             <span
               key={i}
               style={{

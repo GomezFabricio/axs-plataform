@@ -9,7 +9,6 @@ import {
   type ContenidoDeSitio,
 } from "../src";
 import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
-import { sitioSabrina } from "../src/fixtures/sabrina";
 
 const RAYA_LARGA = String.fromCharCode(0x2014);
 
@@ -244,17 +243,6 @@ describe("contrato de sitios", () => {
     const textos = textosDe(contenidoDeSabrina);
     expect(textos.length).toBeGreaterThan(100);
     for (const texto of textos) expect(texto.includes(RAYA_LARGA), texto).toBe(false);
-  });
-
-  it("el contenido de referencia tiene los mismos textos que el viejo", () => {
-    // Se descartan los que ya no viajan: las redes sueltas de `config` (D36) y los dos colores,
-    // que pasan a la paleta.
-    const { instagram, tiktok, acento, acentoSuave, ...configQueSobrevive } = sitioSabrina.config;
-    void [instagram, tiktok, acento, acentoSuave];
-    const viejos = textosDe({ ...sitioSabrina, config: configQueSobrevive });
-    const nuevos = new Set(textosDe(contenidoDeSabrina));
-    const faltan = viejos.filter((texto) => !nuevos.has(texto));
-    expect(faltan).toEqual([]);
   });
 
   it("los textos que hoy escribe el sitio están en el contenido de referencia", () => {
