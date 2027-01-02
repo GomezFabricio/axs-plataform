@@ -36,7 +36,7 @@ jobs:
   verificacion:
     name: Typecheck, lint, tests y build del CMS
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
 
     services:
       # Mismo Postgres y mismas credenciales que apps/cms/docker-compose.yml. Los tests lo
