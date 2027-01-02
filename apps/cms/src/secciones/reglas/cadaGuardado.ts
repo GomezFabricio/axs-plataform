@@ -91,6 +91,22 @@ function valoresDe(opciones: ReadonlyArray<string | { value: string }>): string[
   return opciones.map((opcion) => (typeof opcion === "string" ? opcion : opcion.value));
 }
 
+/**
+ * La regla de un `select` de varias opciones (regla 7 ampliada, y los topes que Payload no hace cumplir en un borrador): cada una
+ * tiene que ser una de las opciones, ninguna se repite y no hay más que `custom.maximoDeOpciones`. Una lista que todavía no se completó (vacía o
+ * sin elegir) no incumple. Devuelve el mensaje, o `null`.
+ */
+function incumplimientoDeUnaListaDeOpciones(campo: Extract<Field, { type: "select" }>, valor: unknown): string | null {
+  if (!estaElegido(valor)) return null;
+  if (!Array.isArray(valor)) return "Esa opción no está disponible.";
+  const opciones = valoresDe(campo.options);
+  if (valor.some((elegida) => typeof elegida !== "string" || !opciones.includes(elegida))) return "Esa opción no está disponible.";
+  if (new Set(valor).size !== valor.length) return "Esa opción ya está elegida.";
+  const maximo = campo.custom?.["maximoDeOpciones"];
+  if (typeof maximo === "number" && valor.length > maximo) return `Elegí hasta ${maximo} opciones.`;
+  return null;
+}
+
 const MENSAJE_PROMOCION_MAYOR = "El precio de promoción tiene que ser menor que el precio.";
 const MENSAJE_PROMOCION_SIN_PRECIO = "Una promoción necesita un precio.";
 
@@ -135,6 +151,9 @@ function reglasDeLosCampos(datos: Record<string, unknown>, campos: Field[], bloq
       if (esAccionDeEnlace(campo, valor) && !hayTexto(valor["url"])) {
         incumplimientos.push({ ruta: `${ruta}.url`, mensaje: MENSAJE_ENLACE_INVALIDO });
       }
+    } else if (campo.type === "select" && campo.hasMany === true) {
+      const incumplimiento = incumplimientoDeUnaListaDeOpciones(campo, valor);
+      if (incumplimiento !== null) incumplimientos.push({ ruta, mensaje: incumplimiento });
     } else if (campo.type === "select") {
       if (estaElegido(valor) && !valoresDe(campo.options).includes(valor as string)) {
         const mensaje = campo.enumName === ENUM_DE_ICONO ? "Ese ícono no está en la lista." : "Esa opción no está disponible.";
@@ -142,6 +161,17 @@ function reglasDeLosCampos(datos: Record<string, unknown>, campos: Field[], bloq
       }
     } else if (campo.type === "text" && campo.custom?.["esEnlace"] === true) {
       if (validarEnlace(valor) !== true) incumplimientos.push({ ruta, mensaje: MENSAJE_ENLACE_INVALIDO });
+    }
+    // Una lista con una cantidad exacta (los tres perfumes de un combo): una con más o menos se rechaza; la que todavía no se
+    // completó (vacía o sin elegir) no incumple, y al publicar la pide la validación del campo.
+    const exacta = campo.custom?.["cantidadExacta"];
+    if (typeof exacta === "number" && Array.isArray(valor) && valor.length > 0 && valor.length !== exacta) {
+      incumplimientos.push({ ruta, mensaje: String(campo.custom?.["mensajeDeLaCantidad"] ?? `Esta lista lleva ${exacta} elementos.`) });
+    }
+    // Un texto que tiene que llevar un marcador (`{numero}`): el que escribió algo sin él se rechaza; lo que todavía no se escribió
+    // no incumple (un borrador puede quedar a medias, y al publicar lo pide Payload).
+    if (campo.type === "text" && typeof campo.custom?.["marcadorObligatorio"] === "string" && hayTexto(valor) && !(valor as string).includes(campo.custom["marcadorObligatorio"])) {
+      incumplimientos.push({ ruta, mensaje: String(campo.custom["mensajeDelMarcador"]) });
     }
     if ((campo.type === "text" || campo.type === "textarea") && typeof campo.maxLength === "number") {
       // El mismo conteo que la validación de Payload (`value.length`), así lo que pasa en un borrador

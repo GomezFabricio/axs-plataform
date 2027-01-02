@@ -4,35 +4,48 @@ import {
   CLAVES_DE_MOLDE,
   CLAVES_DE_MOLDE_GENERICO,
   CLAVES_DE_PALETA,
+  ESTACIONES,
+  ETIQUETAS_DE_ESTACION,
   ETIQUETAS_DE_ESTILO,
   ETIQUETAS_DE_FAMILIA_OLFATIVA,
   ETIQUETAS_DE_GENERO,
+  ETIQUETAS_DE_LOS_FILTROS,
+  ETIQUETAS_DE_MOMENTO,
   ETIQUETAS_DE_PALETA,
   ETIQUETAS_DE_TIPO,
   FAMILIAS,
   FAMILIAS_OLFATIVAS,
+  FORMATO_DE_NUMERO_DE_BOTELLA,
   GENEROS,
+  GRUPOS_DE_FILTROS,
   ICONOS,
   MATERIAL_DE_LUJO_CASA_BENITEZ,
+  MAXIMO_DE_NOTAS_SIMPLES,
+  MINIMO_PARA_FILTROS,
   MOLDES,
   MOLDE_CASA_BENITEZ,
+  MOLDE_DECANTS,
   MOLDE_MARCA_PERSONAL,
   MOLDE_PERFUMES,
   MOLDE_SABRINA,
+  MOMENTOS,
   REDES,
   SLUGS_RESERVADOS,
   TIPOS_DE_CATALOGO,
+  TIPOS_DE_DECANTS,
   TIPOS_DE_LUJO,
   TIPOS_DE_SABRINA,
   TIPOS_DE_SECCION,
   VARIANTES,
   anclaDe,
   armarMolde,
+  claveDeComparacion,
   esMoldeGenerico,
   esSlugReservado,
   esTipoDeLujo,
   esTipoExclusivo,
   esVarianteDe,
+  normalizarNumeroDeBotella,
   type Molde,
   type TipoDeSeccion,
 } from "../src/catalogo";
@@ -80,8 +93,9 @@ describe("catálogo de claves", () => {
     }
   });
 
-  it("los tipos son los de catálogo, después las exclusivas de Sabrina y al final las de lujo, sin repetir", () => {
-    expect(TIPOS_DE_SECCION).toEqual([...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_LUJO]);
+  it("los tipos son los de catálogo, después las exclusivas de Sabrina, las de decants y al final las de lujo, sin repetir", () => {
+    expect(TIPOS_DE_SECCION).toEqual([...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_DECANTS, ...TIPOS_DE_LUJO]);
+    expect(TIPOS_DE_DECANTS).toEqual(["decantsQueEs", "decantsComoPedir", "decantsCombos"]);
     expect(TIPOS_DE_LUJO).toEqual(["pasarelaDeProductos", "productoEstrella"]);
     expect(new Set(TIPOS_DE_SECCION).size).toBe(TIPOS_DE_SECCION.length);
     expect(TIPOS_DE_CATALOGO).toEqual([
@@ -116,6 +130,9 @@ describe("catálogo de claves", () => {
       sabrinaExperiencias: ["galeria"],
       sabrinaPack: ["destacado"],
       sabrinaReels: ["pasarela"],
+      decantsQueEs: ["fotoYExplicacion", "definicion"],
+      decantsComoPedir: ["pasos"],
+      decantsCombos: ["porOcasion"],
       pasarelaDeProductos: ["escenario"],
       productoEstrella: ["secuencia"],
     });
@@ -145,6 +162,9 @@ describe("catálogo de claves", () => {
       sabrinaExperiencias: { galeria: "galeria" },
       sabrinaPack: { destacado: "imagenYTexto" },
       sabrinaReels: { pasarela: "video" },
+      decantsQueEs: { fotoYExplicacion: "imagenYTexto", definicion: "frase" },
+      decantsComoPedir: { pasos: "pasos" },
+      decantsCombos: { porOcasion: "ofertas" },
       pasarelaDeProductos: { escenario: "escenario" },
       productoEstrella: { secuencia: "escenario" },
     });
@@ -184,6 +204,25 @@ describe("catálogo de claves", () => {
   it("esTipoExclusivo distingue las de catálogo de las de un sitio", () => {
     for (const tipo of TIPOS_DE_CATALOGO) expect(esTipoExclusivo(tipo), tipo).toBe(false);
     for (const tipo of TIPOS_DE_SABRINA) expect(esTipoExclusivo(tipo), tipo).toBe(true);
+    for (const tipo of TIPOS_DE_DECANTS) expect(esTipoExclusivo(tipo), tipo).toBe(true);
+  });
+
+  it("las tres exclusivas de decants tienen su etiqueta, su variante y su familia, y ningún molde genérico las puede listar (DP1 del sitio de decants)", () => {
+    expect(Object.fromEntries(TIPOS_DE_DECANTS.map((tipo) => [tipo, ETIQUETAS_DE_TIPO[tipo]]))).toEqual({
+      decantsQueEs: "Qué es un decant",
+      decantsComoPedir: "Cómo pedir",
+      decantsCombos: "Combos",
+    });
+    expect(VARIANTES.decantsQueEs).toEqual(["fotoYExplicacion", "definicion"]);
+    expect([FAMILIAS.decantsQueEs.fotoYExplicacion, FAMILIAS.decantsQueEs.definicion]).toEqual(["imagenYTexto", "frase"]);
+    expect(FAMILIAS.decantsComoPedir.pasos).toBe("pasos");
+    expect(FAMILIAS.decantsCombos.porOcasion).toBe("ofertas");
+    // Un molde genérico no puede listar ninguna: son exclusivas del sitio de decants.
+    for (const tipo of TIPOS_DE_DECANTS) {
+      expect(() => armarMolde({ ...MOLDE_MARCA_PERSONAL, tipos: { ...MOLDE_MARCA_PERSONAL.tipos, [tipo]: VARIANTES[tipo] } as Molde["tipos"] })).toThrow(
+        /molde genérico no puede usar la sección exclusiva/,
+      );
+    }
   });
 
   it("las dos de lujo tienen su etiqueta, su variante y la familia escenario, y no son de catálogo (diseño del molde de perfumerías, sección 8)", () => {
@@ -271,10 +310,11 @@ describe("catálogo de claves", () => {
   it("las paletas y los estilos reservados están desde el principio, con su etiqueta", () => {
     expect(CLAVES_DE_PALETA).toEqual([
       "sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud", "casaBenitezPiedra", "casaBenitezNoche",
-      "sabrinaCacao",
+      "sabrinaCacao", "decantsBotella", "decantsNoche",
     ]);
     expect([ETIQUETAS_DE_PALETA.casaBenitezPiedra, ETIQUETAS_DE_PALETA.casaBenitezNoche]).toEqual(["Piedra", "Noche"]);
     expect(ETIQUETAS_DE_PALETA.sabrinaCacao).toBe("Cacao");
+    expect([ETIQUETAS_DE_PALETA.decantsBotella, ETIQUETAS_DE_PALETA.decantsNoche]).toEqual(["Botella", "Noche"]);
     expect(CLAVES_DE_ESTILO).toEqual(["suave", "sin-animacion"]);
     for (const clave of CLAVES_DE_PALETA) expect(ETIQUETAS_DE_PALETA[clave], clave).toBeTruthy();
     for (const clave of CLAVES_DE_ESTILO) expect(ETIQUETAS_DE_ESTILO[clave], clave).toBeTruthy();
@@ -327,6 +367,34 @@ describe("catálogo de claves", () => {
 });
 
 describe("moldes", () => {
+  it("armarMolde acepta los tres campos nuevos: ofreceLogo, generoYFamiliaOpcionales y un mínimo de filtros entero de 2 o más", () => {
+    const molde = armarMolde(moldeCon({ ofreceLogo: true, generoYFamiliaOpcionales: true, minimoParaFiltros: 6 }));
+    expect(molde.ofreceLogo).toBe(true);
+    expect(molde.generoYFamiliaOpcionales).toBe(true);
+    expect(molde.minimoParaFiltros).toBe(6);
+    expect(armarMolde(moldeCon({ minimoParaFiltros: 2 })).minimoParaFiltros).toBe(2);
+  });
+
+  it("armarMolde acepta ocultaSinPrecioEnTodoElSitio (D22 para todo el sitio) y lo deja como está", () => {
+    expect(armarMolde(moldeCon({ ocultaSinPrecioEnTodoElSitio: true })).ocultaSinPrecioEnTodoElSitio).toBe(true);
+    expect(armarMolde(moldeCon({})).ocultaSinPrecioEnTodoElSitio).toBeUndefined();
+  });
+
+  it("armarMolde rechaza un mínimo de filtros que no es entero de 2 o más", () => {
+    for (const invalido of [1, 0, -3, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => armarMolde(moldeCon({ minimoParaFiltros: invalido })), String(invalido)).toThrow(/minimoParaFiltros/);
+    }
+  });
+
+  it("solo el molde de decants declara los campos nuevos: Acosta, Casa Benítez y Sabrina siguen como estaban", () => {
+    for (const molde of Object.values(MOLDES).filter((candidato) => candidato.clave !== "decants")) {
+      expect(molde.ocultaSinPrecioEnTodoElSitio, molde.clave).toBeUndefined();
+      expect(molde.ofreceLogo, molde.clave).toBeUndefined();
+      expect(molde.generoYFamiliaOpcionales, molde.clave).toBeUndefined();
+      expect(molde.minimoParaFiltros, molde.clave).toBeUndefined();
+    }
+  });
+
   it("armarMolde falla con una obligatoria que no está entre sus tipos", () => {
     const sinPack = { ...MOLDE_SABRINA.tipos };
     delete sinPack.sabrinaPack;
@@ -423,11 +491,12 @@ describe("moldes", () => {
   });
 
   it("los moldes se buscan por clave", () => {
-    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez"]);
+    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants"]);
     expect(MOLDES.sabrina).toBe(MOLDE_SABRINA);
     expect(MOLDES.marcaPersonal).toBe(MOLDE_MARCA_PERSONAL);
     expect(MOLDES.perfumes).toBe(MOLDE_PERFUMES);
     expect(MOLDES.casaBenitez).toBe(MOLDE_CASA_BENITEZ);
+    expect(MOLDES.decants).toBe(MOLDE_DECANTS);
   });
 
   it("un molde genérico no puede listar una exclusiva", () => {
@@ -591,6 +660,67 @@ describe("moldes", () => {
     expect(MOLDE_CASA_BENITEZ.material).toBe(MATERIAL_DE_LUJO_CASA_BENITEZ);
   });
 
+  it("el molde decants es a medida, nace con sus tipos menos la pasarela, portada y qué es un decant primeras y obligatorias, y mínimo 4", () => {
+    expect(MOLDE_DECANTS.clave).toBe("decants");
+    expect(MOLDE_DECANTS.plan).toBe("aMedida");
+    expect(Object.keys(MOLDE_DECANTS.tipos)).toEqual([
+      "portada", "decantsQueEs", "catalogo", "decantsCombos", "decantsComoPedir", "promociones", "faq", "testimonios", "enlaces",
+    ]);
+    // Cada tipo con todas sus variantes, como los otros moldes.
+    for (const tipo of Object.keys(MOLDE_DECANTS.tipos) as TipoDeSeccion[]) expect(MOLDE_DECANTS.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
+    expect(MOLDE_DECANTS.paletas).toEqual(["decantsBotella", "decantsNoche"]);
+    expect(MOLDE_DECANTS.estilos).toEqual(["suave", "sin-animacion"]);
+    expect(MOLDE_DECANTS.obligatorias).toEqual(["portada", "decantsQueEs"]);
+    expect(MOLDE_DECANTS.alPrincipio).toEqual(["portada", "decantsQueEs"]);
+    expect(MOLDE_DECANTS.minimoDeVisibles).toBe(4);
+    // Sin material: la pasarela entra con el lujo, cuando Axs lo produzca (DP12).
+    expect(MOLDE_DECANTS.material).toBeUndefined();
+  });
+
+  it("el molde decants no lista marcas, destacados, local, producto estrella, contacto ni la pasarela", () => {
+    for (const tipo of ["marcas", "destacados", "local", "productoEstrella", "contacto", "pasarelaDeProductos", "sobreMi"] as const) {
+      expect(Object.keys(MOLDE_DECANTS.tipos), tipo).not.toContain(tipo);
+    }
+  });
+
+  it("el molde decants lista las tres exclusivas de decants y ninguna de Sabrina", () => {
+    for (const tipo of TIPOS_DE_DECANTS) expect(Object.keys(MOLDE_DECANTS.tipos), tipo).toContain(tipo);
+    for (const tipo of TIPOS_DE_SABRINA) expect(Object.keys(MOLDE_DECANTS.tipos), tipo).not.toContain(tipo);
+  });
+
+  it("el molde decants oculta lo que no tiene precio en todo el sitio (D22)", () => {
+    expect(MOLDE_DECANTS.ocultaSinPrecioEnTodoElSitio).toBe(true);
+  });
+
+  it("el molde decants ofrece el logo (sección 14)", () => {
+    expect(MOLDE_DECANTS.ofreceLogo).toBe(true);
+  });
+
+  it("el molde decants deja el género y la familia olfativa opcionales (D36)", () => {
+    expect(MOLDE_DECANTS.generoYFamiliaOpcionales).toBe(true);
+  });
+
+  it("el molde decants muestra los filtros desde 6 productos (D36)", () => {
+    expect(MOLDE_DECANTS.minimoParaFiltros).toBe(6);
+    expect(MOLDE_DECANTS.minimoParaFiltros).toBeLessThan(MINIMO_PARA_FILTROS);
+  });
+
+  it("el ancla de cada exclusiva de decants quita el prefijo del molde", () => {
+    expect([anclaDe("decantsQueEs"), anclaDe("decantsComoPedir"), anclaDe("decantsCombos")]).toEqual(["queEs", "comoPedir", "combos"]);
+  });
+
+  it("el orden de partida del molde decants no junta tres secciones de la misma familia", () => {
+    // Visibles, en este orden, al nacer (sección 7 del diseño): portada, qué es, catálogo, cómo pedir, preguntas y enlaces.
+    const orden: TipoDeSeccion[] = ["portada", "decantsQueEs", "catalogo", "decantsComoPedir", "faq", "enlaces"];
+    const familias = orden.map((tipo) => {
+      const variantes = MOLDE_DECANTS.tipos[tipo] as readonly string[];
+      return (FAMILIAS[tipo] as Record<string, string>)[variantes[0] as string];
+    });
+    for (let i = 2; i < familias.length; i += 1) {
+      expect(familias[i] === familias[i - 1] && familias[i] === familias[i - 2], `${orden[i - 2]}, ${orden[i - 1]}, ${orden[i]}`).toBe(false);
+    }
+  });
+
   it("el material de la demo: la pasarela con los cinco de la sección 11 y el producto estrella con Lapacho", () => {
     expect(MATERIAL_DE_LUJO_CASA_BENITEZ).toEqual({
       pasarelaDeProductos: ["ambar-zarqa", "midad-noir", "patio-de-azahar", "lapacho", "monte-adentro"],
@@ -645,5 +775,54 @@ describe("vocabulario de producto", () => {
       expect(etiqueta, etiqueta).not.toContain(RAYA_LARGA);
       expect(etiqueta, etiqueta).not.toMatch(/clienta/i);
     }
+  });
+
+  it("los momentos y las estaciones del diseño, cada uno con su etiqueta sin raya", () => {
+    expect(MOMENTOS).toEqual(["dia", "noche"]);
+    expect(ESTACIONES).toEqual(["primavera", "verano", "otono", "invierno"]);
+    expect(ETIQUETAS_DE_MOMENTO).toEqual({ dia: "Día", noche: "Noche" });
+    expect(ETIQUETAS_DE_ESTACION).toEqual({ primavera: "Primavera", verano: "Verano", otono: "Otoño", invierno: "Invierno" });
+    for (const etiqueta of [...Object.values(ETIQUETAS_DE_MOMENTO), ...Object.values(ETIQUETAS_DE_ESTACION)]) {
+      expect(etiqueta, etiqueta).not.toContain(RAYA_LARGA);
+    }
+  });
+
+  it("los grupos de filtros son cinco y cada uno tiene su rótulo", () => {
+    expect(GRUPOS_DE_FILTROS).toEqual(["genero", "familia", "casa", "momento", "estacion"]);
+    expect(ETIQUETAS_DE_LOS_FILTROS).toEqual({
+      genero: "Género",
+      familia: "Familia olfativa",
+      casa: "Casa",
+      momento: "Momento",
+      estacion: "Estación",
+    });
+    expect(Object.keys(ETIQUETAS_DE_LOS_FILTROS)).toEqual([...GRUPOS_DE_FILTROS]);
+  });
+
+  it("los topes y el formato del número de botella son los del diseño", () => {
+    expect(MAXIMO_DE_NOTAS_SIMPLES).toBe(3);
+    expect(MINIMO_PARA_FILTROS).toBe(9);
+    for (const valido of ["B07", "AB1", "XYZ1234", "A0"]) expect(FORMATO_DE_NUMERO_DE_BOTELLA.test(valido), valido).toBe(true);
+    for (const invalido of ["b07", "B007A", "B", "07", "ABCD1", "B12345", "B 07", ""]) {
+      expect(FORMATO_DE_NUMERO_DE_BOTELLA.test(invalido), invalido).toBe(false);
+    }
+  });
+
+  it("claveDeComparacion iguala mayúsculas, tildes y espacios pero no la ñ ni los guiones", () => {
+    const lattafa = ["Lattafa", "lattafa ", " LATTAFA", "Láttafa"].map(claveDeComparacion);
+    expect(new Set(lattafa)).toEqual(new Set(["lattafa"]));
+    expect(claveDeComparacion("Al Haramain")).not.toBe(claveDeComparacion("Al-Haramain"));
+    expect(claveDeComparacion("Año")).not.toBe(claveDeComparacion("Ano"));
+    expect(claveDeComparacion("Año")).toBe("año");
+    expect(claveDeComparacion("An\u0303o"), "la ñ escrita con la tilde suelta").toBe("año");
+    expect(claveDeComparacion("  Vainilla  ")).toBe(claveDeComparacion("vainilla"));
+  });
+
+  it("normalizarNumeroDeBotella pasa a mayúsculas y quita todo espacio, y vacío da null", () => {
+    expect(normalizarNumeroDeBotella("b 07")).toBe("B07");
+    expect(normalizarNumeroDeBotella("  ab 1 2 ")).toBe("AB12");
+    expect(normalizarNumeroDeBotella("B07")).toBe("B07");
+    expect(normalizarNumeroDeBotella("")).toBeNull();
+    expect(normalizarNumeroDeBotella("   ")).toBeNull();
   });
 });

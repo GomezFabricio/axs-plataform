@@ -16,6 +16,12 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
  */
 
 const PRECIO_PROMOCIONAL = migracionDelTramo(migracionesEntre("_precio_promocional", "_precio_promocional"), "_precio_promocional");
+/**
+ * Los combos de decants (tarea 11 del sitio de decants) nacen después y también guardan un precio con promoción: esta migración no
+ * los conoce y sus columnas se quedan cuando ella baja. Lo que pasa con una promoción de un combo lo dice la de las secciones de
+ * decants (que se niega con un combo guardado).
+ */
+const TABLAS_DE_LOS_COMBOS = ["_sitios_v_blocks_decants_combos_combos", "sitios_blocks_decants_combos_combos"];
 const COLUMNAS_DE_LOS_AJUSTES = [
   { tabla: "sitios", columna: "textos_de_precios_promocion_hasta" },
   { tabla: "_sitios_v", columna: "version_textos_de_precios_promocion_hasta" },
@@ -102,8 +108,8 @@ async function sitioConElTexto(texto: string, textoDeLaVersion = texto): Promise
 
 describe("la migración del precio promocional", () => {
   it("la comprobación mira cada tabla que guarda un precio con promoción", async () => {
-    expect([...TABLAS_CON_PROMOCION].sort()).toEqual(await tablasConLaColumna("precio_promocional"));
-    expect([...TABLAS_CON_PROMOCION].sort()).toEqual(await tablasConLaColumna("precio_promocion_hasta"));
+    expect([...TABLAS_CON_PROMOCION, ...TABLAS_DE_LOS_COMBOS].sort()).toEqual(await tablasConLaColumna("precio_promocional"));
+    expect([...TABLAS_CON_PROMOCION, ...TABLAS_DE_LOS_COMBOS].sort()).toEqual(await tablasConLaColumna("precio_promocion_hasta"));
   });
 
   it("sin promociones cargadas baja, quita las columnas y los textos, y vuelve a subir igual", async () => {
@@ -115,7 +121,7 @@ describe("la migración del precio promocional", () => {
     const textos = await Promise.all(COLUMNAS_DE_LOS_AJUSTES.map(async ({ columna }) => (await tablasConLaColumna(columna)).length));
     await PRECIO_PROMOCIONAL.up(argumentos);
 
-    expect(revertido).toEqual({ monto: [], dia: [] });
+    expect(revertido).toEqual({ monto: [...TABLAS_DE_LOS_COMBOS].sort(), dia: [...TABLAS_DE_LOS_COMBOS].sort() });
     expect(textos).toEqual([0, 0]);
     expect(await esquema()).toEqual(antes);
     for (const { tabla, columna } of COLUMNAS_DE_LOS_AJUSTES) expect(await tablasConLaColumna(columna)).toEqual([tabla]);

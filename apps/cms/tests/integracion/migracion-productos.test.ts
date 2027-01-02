@@ -31,6 +31,21 @@ const SECCIONES_DE_PRODUCTOS = migracionDelTramo(migracionesEntre("_perfumes_sec
 // Las diapositivas de la pasarela y el producto estrella también apuntan a `productos` (tarea 6 del molde de perfumerías): bajan
 // antes que las secciones de productos y vuelven a subir después de ellas.
 const SECCIONES_DE_LUJO = migracionDelTramo(migracionesEntre("_lujo_bloques", "_lujo_bloques"), "_lujo_bloques");
+// Las columnas y las tablas de las listas de decants cuelgan de `productos` (tarea 1 del sitio de decants): soltar la tabla con
+// `CASCADE` se llevaría sus claves foráneas y sus columnas. Baja antes que todas las anteriores y vuelve a subir después.
+const DECANTS = migracionDelTramo(migracionesEntre("_decants_productos", "_decants_productos"), "_decants_productos");
+// Suelta el `NOT NULL` del género y la familia de `productos` (tarea 4 del sitio de decants): si la tabla se suelta y vuelve a subir
+// sin ella, las columnas quedarían obligatorias. Baja después de la del catálogo extendido y vuelve a subir antes.
+const GENERO_Y_FAMILIA = migracionDelTramo(migracionesEntre("_decants_genero_y_familia", "_decants_genero_y_familia"), "_decants_genero_y_familia");
+
+// Los grupos de filtros cuelgan de las tablas del bloque de catálogo que crea la de las secciones de productos (tarea 5 del sitio de
+// decants): soltar esas tablas con `CASCADE` se llevaría sus claves foráneas. Cuando se escribió era la última registrada; las dos de las
+// secciones exclusivas de decants (tarea 11) le siguen y no tocan estas tablas: baja primero de las de su tramo y vuelve a subir al final.
+const CATALOGO_EXTENDIDO = migracionDelTramo(migracionesEntre("_decants_catalogo", "_decants_catalogo"), "_decants_catalogo");
+
+// La nota de la pasarela (tarea 17 del sitio de decants) es una columna de las tablas que crea la de bloques de lujo: esa, al bajar, las
+// suelta y, al subir, las crea sin la columna. Es la última registrada: baja antes que todas y vuelve a subir después de todas.
+const NOTA_DE_LA_PASARELA = migracionDelTramo(migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"), "_decants_pasarela_nota");
 
 const CLAVES_NUEVAS = ["productos.editar", "productos.ver"];
 
@@ -237,6 +252,10 @@ describe("las migraciones de la colección de productos", () => {
     const antes = await esquema();
     const permisos = await permisosGuardados();
 
+    await NOTA_DE_LA_PASARELA.down(argumentos);
+    await CATALOGO_EXTENDIDO.down(argumentos);
+    await GENERO_Y_FAMILIA.down(argumentos);
+    await DECANTS.down(argumentos);
     await SECCIONES_DE_LUJO.down(argumentos);
     await SECCIONES_DE_PRODUCTOS.down(argumentos);
     await PRECIO_PROMOCIONAL.down(argumentos);
@@ -256,6 +275,10 @@ describe("las migraciones de la colección de productos", () => {
     await PRECIO_PROMOCIONAL.up(argumentos);
     await SECCIONES_DE_PRODUCTOS.up(argumentos);
     await SECCIONES_DE_LUJO.up(argumentos);
+    await DECANTS.up(argumentos);
+    await GENERO_Y_FAMILIA.up(argumentos);
+    await CATALOGO_EXTENDIDO.up(argumentos);
+    await NOTA_DE_LA_PASARELA.up(argumentos);
 
     expect(revertido.tabla).toBe(false);
     expect(revertido.presentaciones).toBe(false);

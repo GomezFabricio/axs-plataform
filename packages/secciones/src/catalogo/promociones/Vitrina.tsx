@@ -3,6 +3,7 @@ import type { Ajustes, Producto, SeccionDePromociones } from "@axs/cms-client";
 import type { CSSProperties, ReactNode } from "react";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
+import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/LeyendaIlustrativa";
 import { Precio } from "../../basicos/Precio";
 import { accionDeConsulta } from "../../enlaces";
 import { PresentacionesConConsulta, presentacionesEnPromocion } from "../catalogo/DatosDelProducto";
@@ -34,6 +35,7 @@ export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeProm
             <div data-foto="" style={{ aspectRatio: "4 / 5", overflow: "hidden", borderRadius: "var(--radio-lg, 20px)", background: "var(--superficie)" }}>
               <ImagenOSilueta medio={grande.imagen} forma="retrato" motivo="producto" recorte tono="acento" />
             </div>
+            {hayLeyendaIlustrativa(grande, ajustes.textosDeFotos) ? <LeyendaIlustrativa textos={ajustes.textosDeFotos} /> : null}
             <p style={{ margin: "24px 0 0", fontSize: 15, color: "var(--texto-secundario)" }}>{grande.casa}</p>
             <h3 data-nombre="" style={NOMBRE_DE_LA_GRANDE}>
               {grande.nombre}
@@ -62,6 +64,7 @@ function PromocionChica({ producto, seccion, ajustes, tono }: { producto: Produc
       <div data-foto="" style={{ aspectRatio: "4 / 5", overflow: "hidden", borderRadius: "var(--radio-sm, 12px)", background: "var(--superficie)" }}>
         <ImagenOSilueta medio={producto.imagen} forma="retrato" motivo="producto" recorte carga="lazy" tono={tono} />
       </div>
+      {hayLeyendaIlustrativa(producto, ajustes.textosDeFotos) ? <LeyendaIlustrativa textos={ajustes.textosDeFotos} /> : null}
       <p style={{ margin: "14px 0 0", fontSize: 13, lineHeight: 1.4, color: "var(--texto-secundario)" }}>{producto.casa}</p>
       <p data-nombre="" style={{ margin: "4px 0 0", fontFamily: "var(--fuente-titulos)", fontSize: "clamp(18px,1.6vw,21px)", lineHeight: 1.15, color: "var(--texto)" }}>
         {producto.nombre}
@@ -77,7 +80,7 @@ function PromocionChica({ producto, seccion, ajustes, tono }: { producto: Produc
               </span>
             </span>
             <EnlaceDeConsulta
-              accion={accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, producto.nombre, etiqueta)}
+              accion={accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, { producto: producto.nombre, casa: producto.casa, presentacion: etiqueta })}
               ajustes={ajustes}
               consultar={seccion.textos.consultar}
               producto={producto.nombre}

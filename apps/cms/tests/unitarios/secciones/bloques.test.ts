@@ -12,7 +12,9 @@ import {
 } from "@axs/cms-client";
 import { BLOQUES, SLUGS_DE_BLOQUE } from "@/secciones/bloques";
 import { campoAccion, campoBoton, campoEnlace, campoIcono, campoVariante, validarEnlace } from "@/secciones/bloques/comunes";
+import { MENSAJE_DE_TRES_PERFUMES } from "@/secciones/bloques/decants/combos";
 import { ACCESO_DE_AXS, CAMPOS_QUE_ARMA_AXS, ES_MATERIAL_DE_LUJO } from "@/secciones/bloques/lujo/comunes";
+import { SOLO_EN_LA_VARIANTE } from "@/secciones/bloques/comunes";
 import { MAXIMO_DE_REELS } from "@/secciones/bloques/sabrina/reels";
 
 /**
@@ -74,10 +76,15 @@ function diferencias(campos: Field[], esquema: z.ZodObject, ruta: string, omitir
 }
 
 /**
- * Lo que el contrato trae y el bloque no guarda, por tipo: los productos del catálogo y de las promociones los busca y los arma
- * el endpoint con el cliente del sitio (DP9 del molde de perfumerías).
+ * Lo que el contrato trae y el bloque no guarda, o el bloque guarda y el contrato no trae, por tipo: los productos del catálogo y
+ * de las promociones los busca y los arma el endpoint con el cliente del sitio (DP9 del molde de perfumerías). Del catálogo,
+ * además, el mínimo de los filtros lo decide el molde del sitio (`minimoParaFiltros`), y la opción de las presentaciones sin
+ * precio la aplica el endpoint y no viaja (`presentacionesSinPrecio`, sitio de decants, sección 8.4).
  */
-const ARMADOS_POR_EL_ENDPOINT: Partial<Record<string, string[]>> = { catalogo: ["productos"], promociones: ["productos"] };
+const ARMADOS_POR_EL_ENDPOINT: Partial<Record<string, string[]>> = {
+  catalogo: ["productos", "minimoParaFiltros", "presentacionesSinPrecio"],
+  promociones: ["productos"],
+};
 
 describe("los bloques de las secciones", () => {
   it("hay uno por tipo del catálogo, en el orden de TIPOS_DE_SECCION, y sus claves son las mismas", () => {
@@ -148,6 +155,11 @@ describe("los bloques de las secciones", () => {
     expect(diapositivas.maxRows).toBe(6);
     expect(campoNombrado(diapositivas.fields, "producto")).toMatchObject({ type: "relationship", relationTo: "productos", maxDepth: 0, required: true });
     expect(campoNombrado(diapositivas.fields, "material")).toMatchObject({ type: "text", required: true, custom: { [ES_MATERIAL_DE_LUJO]: true } });
+    // La nota de debajo del video: texto opcional de 60, sin valor por defecto, del cliente (no figura entre los campos de Axs).
+    const nota = campoNombrado(bloqueDe("pasarelaDeProductos").fields, "nota");
+    expect(nota).toMatchObject({ type: "text", maxLength: 60, required: false });
+    expect("defaultValue" in nota).toBe(false);
+    expect("access" in nota).toBe(false);
     // Los `aria-label` de los controles vienen de la sección (D50).
     const textos = campoNombrado(bloqueDe("pasarelaDeProductos").fields, "textos");
     expect(textos.type === "group" && nombresDe(textos.fields)).toEqual(["consultar", "anterior", "siguiente"]);
@@ -160,6 +172,53 @@ describe("los bloques de las secciones", () => {
     expect(campoNombrado(campos, "producto")).toMatchObject({ type: "relationship", relationTo: "productos", maxDepth: 0, required: true });
     expect(campoNombrado(campos, "material")).toMatchObject({ type: "text", required: true, custom: { [ES_MATERIAL_DE_LUJO]: true } });
     expect(momentos.type === "array" && momentos.maxRows).toBe(4);
+  });
+
+  it("«Qué es un decant»: la foto se pide solo en fotoYExplicacion, no es obligatoria para Payload y el botón es opcional", () => {
+    const campos = bloqueDe("decantsQueEs").fields;
+
+    expect(campoNombrado(campos, "imagen")).toMatchObject({ type: "upload", relationTo: "medios", required: false, custom: { [SOLO_EN_LA_VARIANTE]: "fotoYExplicacion" } });
+    expect(campoNombrado(campos, "frasco")).toMatchObject({ required: false, maxLength: 140 });
+    expect(campoNombrado(campos, "leyenda")).toMatchObject({ required: false, maxLength: 80 });
+    expect(campoNombrado(campos, "explicacion")).toMatchObject({ required: true, maxLength: 200 });
+    const boton = campoNombrado(campos, "boton");
+    expect(boton.type === "group" && campoNombrado(boton.fields, "texto")).toMatchObject({ required: false, maxLength: 28 });
+  });
+
+  it("«Cómo pedir»: exactamente tres pasos pedidos por Payload, los dos datos opcionales y los rótulos de sus filas en textos", () => {
+    const campos = bloqueDe("decantsComoPedir").fields;
+    const pasos = campoNombrado(campos, "pasos");
+
+    expect(pasos).toMatchObject({ type: "array", required: true, minRows: 3, maxRows: 3 });
+    expect(pasos.type === "array" && [campoNombrado(pasos.fields, "titulo"), campoNombrado(pasos.fields, "texto")]).toMatchObject([{ maxLength: 40 }, { maxLength: 140 }]);
+    expect(campoNombrado(campos, "mediosDePago")).toMatchObject({ required: false, maxLength: 120 });
+    expect(campoNombrado(campos, "zonaDeEntrega")).toMatchObject({ required: false, maxLength: 120 });
+    const textos = campoNombrado(campos, "textos");
+    expect(textos.type === "group" && nombresDe(textos.fields)).toEqual(["mediosDePago", "zonaDeEntrega"]);
+    expect(textos.type === "group" && textos.fields.map((campo) => ("maxLength" in campo ? campo.maxLength : undefined))).toEqual([24, 24]);
+  });
+
+  it("«Combos»: hasta cuatro, cada uno con tres perfumes (solo sus ids, con la regla de la cantidad), su precio y una foto opcional", () => {
+    const campos = bloqueDe("decantsCombos").fields;
+    const combos = campoNombrado(campos, "combos");
+    if (combos.type !== "array") throw new Error("combos no es una lista");
+
+    expect(combos.maxRows).toBe(4);
+    expect(campoNombrado(combos.fields, "nombre")).toMatchObject({ required: true, maxLength: 40 });
+    expect(campoNombrado(combos.fields, "ocasion")).toMatchObject({ required: true, maxLength: 80 });
+    expect(campoNombrado(combos.fields, "productos")).toMatchObject({
+      type: "relationship",
+      relationTo: "productos",
+      hasMany: true,
+      maxRows: 3,
+      maxDepth: 0,
+      custom: { cantidadExacta: 3, mensajeDeLaCantidad: MENSAJE_DE_TRES_PERFUMES },
+    });
+    expect(campoNombrado(combos.fields, "precio")).toMatchObject({ type: "group", custom: { esPrecio: true } });
+    expect(campoNombrado(combos.fields, "imagen")).toMatchObject({ type: "upload", required: false });
+    const textos = campoNombrado(campos, "textos");
+    expect(textos.type === "group" && nombresDe(textos.fields)).toEqual(["consultar"]);
+    expect(MENSAJE_DE_TRES_PERFUMES).toBe("Un combo lleva tres perfumes.");
   });
 
   it("los reels tienen el máximo de ocho", () => {

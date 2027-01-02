@@ -1640,3 +1640,5 @@ sección de promociones)
 **Por qué:** sumar la casilla cambia el bloque y el contrato (migración); no entra en el lote de arreglos de la revisión final.
 **Dónde va:** una decisión de Fabricio; si se suma, con el proyecto que retome el catálogo.
 **Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (dejarlo fuera del lote de arreglos de la revisión final)
+
+**Nota a D68 (2026-12-27, rama `feat/sitio-decants`).** La verificación del material de Casa Benítez ya no es un `prebuild`: el script `build` es `node pruebas/lujo/verificar.mjs && next build`, para no depender del ajuste `enable-pre-post-scripts` de pnpm. El comportamiento es el mismo (con material que no coincide, el build no sigue); ver «Corrección a D60 y a D68 de la 4b» en `docs/auditoria/cambios/2027-01-feat-sitio-decants/decisiones.md`.

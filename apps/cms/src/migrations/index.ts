@@ -30,6 +30,14 @@ import * as migration_20261219_214627_perfumes_secciones_bloques from './2026121
 import * as migration_20261220_014226_lujo_valores from './20261220_014226_lujo_valores';
 import * as migration_20261220_014227_lujo_bloques from './20261220_014227_lujo_bloques';
 import * as migration_20261221_161718_paleta_oscura_de_sabrina from './20261221_161718_paleta_oscura_de_sabrina';
+import * as migration_20261222_132643_decants_productos from './20261222_132643_decants_productos';
+import * as migration_20261222_135847_decants_medios from './20261222_135847_decants_medios';
+import * as migration_20261222_144416_decants_genero_y_familia from './20261222_144416_decants_genero_y_familia';
+import * as migration_20261222_152154_decants_catalogo from './20261222_152154_decants_catalogo';
+import * as migration_20261226_185037_decants_secciones_valores from './20261226_185037_decants_secciones_valores';
+import * as migration_20261226_185038_decants_secciones_bloques from './20261226_185038_decants_secciones_bloques';
+import * as migration_20261226_195905_decants_valores from './20261226_195905_decants_valores';
+import * as migration_20261227_174309_decants_pasarela_nota from './20261227_174309_decants_pasarela_nota';
 
 export const migrations = [
   {
@@ -191,5 +199,45 @@ export const migrations = [
     up: migration_20261221_161718_paleta_oscura_de_sabrina.up,
     down: migration_20261221_161718_paleta_oscura_de_sabrina.down,
     name: '20261221_161718_paleta_oscura_de_sabrina',
+  },
+  {
+    up: migration_20261222_132643_decants_productos.up,
+    down: migration_20261222_132643_decants_productos.down,
+    name: '20261222_132643_decants_productos',
+  },
+  {
+    up: migration_20261222_135847_decants_medios.up,
+    down: migration_20261222_135847_decants_medios.down,
+    name: '20261222_135847_decants_medios',
+  },
+  {
+    up: migration_20261222_144416_decants_genero_y_familia.up,
+    down: migration_20261222_144416_decants_genero_y_familia.down,
+    name: '20261222_144416_decants_genero_y_familia',
+  },
+  {
+    up: migration_20261222_152154_decants_catalogo.up,
+    down: migration_20261222_152154_decants_catalogo.down,
+    name: '20261222_152154_decants_catalogo',
+  },
+  {
+    up: migration_20261226_185037_decants_secciones_valores.up,
+    down: migration_20261226_185037_decants_secciones_valores.down,
+    name: '20261226_185037_decants_secciones_valores',
+  },
+  {
+    up: migration_20261226_185038_decants_secciones_bloques.up,
+    down: migration_20261226_185038_decants_secciones_bloques.down,
+    name: '20261226_185038_decants_secciones_bloques',
+  },
+  {
+    up: migration_20261226_195905_decants_valores.up,
+    down: migration_20261226_195905_decants_valores.down,
+    name: '20261226_195905_decants_valores',
+  },
+  {
+    up: migration_20261227_174309_decants_pasarela_nota.up,
+    down: migration_20261227_174309_decants_pasarela_nota.down,
+    name: '20261227_174309_decants_pasarela_nota',
   },
 ];

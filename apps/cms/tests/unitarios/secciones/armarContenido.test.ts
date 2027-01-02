@@ -3,7 +3,8 @@ import { ContenidoDeSitioSchema, type ContenidoDeSitio } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import type { Clienta, Producto, Sitio } from "@/payload-types";
 import { armarContenidoDeSitio, direccionPublicaDelSitio, urlDelSitioDe, urlDelSitioDeLaClienta } from "@/secciones/contrato/armarContenido";
-import { aAccion, aBotonOpcional, aMedioDto, aMedioOpcional, aVideoDto } from "@/secciones/contrato/comunes";
+import { aAccion, aBotonOpcional, aMedioDePrueba, aMedioDto, aMedioOpcional, aVideoDto } from "@/secciones/contrato/comunes";
+import { aContratoCatalogo } from "@/secciones/bloques/catalogo";
 import { aProducto, productosDelContexto, productosElegidos, productosEnPromocion } from "@/secciones/contrato/productos";
 import { documentoDeSabrinaPoblado } from "../../soporte/documentoDeSabrina";
 
@@ -434,6 +435,38 @@ describe("los ayudantes de forma", () => {
   });
 });
 
+describe("la foto de prueba del armado (DP8)", () => {
+  const foto = (cambios: Record<string, unknown> = {}) => ({ id: 5, url: "/api/medios/file/5.png", textoAlternativo: "El decant junto a la botella", clienta: ID_DE_LA_CLIENTA, ...cambios });
+
+  it("una foto real del cliente sale con su dirección y su texto, y sin las medidas que no tiene", () => {
+    expect(aMedioDePrueba(foto(), CONTEXTO_DE_ARMADO)).toEqual({ url: "/api/medios/file/5.png", textoAlternativo: "El decant junto a la botella" });
+    expect(aMedioDePrueba(foto({ width: 800, height: 1000 }), CONTEXTO_DE_ARMADO)).toEqual({
+      url: "/api/medios/file/5.png",
+      textoAlternativo: "El decant junto a la botella",
+      ancho: 800,
+      alto: 1000,
+    });
+  });
+
+  it("una marcada como ilustrativa no sale", () => {
+    expect(aMedioDePrueba(foto({ esIlustrativa: true }), CONTEXTO_DE_ARMADO)).toBeNull();
+    expect(aMedioDePrueba(foto({ esIlustrativa: false }), CONTEXTO_DE_ARMADO)).not.toBeNull();
+  });
+
+  it("una de otro cliente no sale", () => {
+    expect(aMedioDePrueba(foto({ clienta: OTRA_CLIENTA }), CONTEXTO_DE_ARMADO)).toBeNull();
+    expect(aMedioDePrueba(foto({ clienta: null }), CONTEXTO_DE_ARMADO)).toBeNull();
+  });
+
+  it("sin poblar, nula o sin nada, no sale: nunca una silueta, tampoco en la vista previa", () => {
+    for (const vistaPrevia of [false, true]) {
+      for (const imagen of [7, null, undefined]) {
+        expect(aMedioDePrueba(imagen, { ...CONTEXTO_DE_ARMADO, vistaPrevia }), `${String(imagen)} ${vistaPrevia}`).toBeNull();
+      }
+    }
+  });
+});
+
 describe("los productos del armado", () => {
   /** Un producto guardado del cliente del sitio, poblado como lo busca `productosDelSitio`, con un cambio. */
   function producto(id: number, datos: Partial<Producto> = {}): Producto {
@@ -470,10 +503,62 @@ describe("los productos del armado", () => {
       descripcion: null,
       genero: { clave: "unisex", etiqueta: "Unisex" },
       familia: { clave: "citrica", etiqueta: "Cítrica" },
+      notasSimples: [],
       notas: { salida: "Lima", corazon: null, fondo: null },
+      paraCuando: { momentos: [], estaciones: [], frase: null },
       presentaciones: [{ etiqueta: "100 ml", precio: { monto: 87300, desde: false, promocional: null, promocionHasta: null } }],
+      numeroDeBotella: null,
       imagen: { url: "/api/medios/file/1.png", textoAlternativo: "Frasco 1" },
+      imagenIlustrativa: false,
+      imagenDePrueba: null,
     });
+  });
+
+  it("un producto sin género ni familia sale con los dos nulos: el vacío y lo no guardado son lo mismo", () => {
+    for (const sin of [null, undefined, ""] as const) {
+      const armado = aProducto(producto(1, { genero: sin as Producto["genero"], familia: sin as Producto["familia"] }), contexto([]));
+
+      expect([armado?.genero, armado?.familia], String(sin)).toEqual([null, null]);
+    }
+  });
+
+  it("las notas simples, el número de botella y la frase salen como se guardaron, y lo vacío sale nulo", () => {
+    const cargado = aProducto(
+      producto(1, { notasSimples: [{ nota: "ciruela" }, { nota: "cacao" }], numeroDeBotella: "B07", paraCuando: { frase: "Día · oficina" } }),
+      contexto([]),
+    );
+    const vacio = aProducto(producto(1, { numeroDeBotella: "", paraCuando: { frase: "" } }), contexto([]));
+
+    expect([cargado?.notasSimples, cargado?.numeroDeBotella, cargado?.paraCuando.frase]).toEqual([["ciruela", "cacao"], "B07", "Día · oficina"]);
+    expect([vacio?.numeroDeBotella, vacio?.paraCuando.frase]).toEqual([null, null]);
+  });
+
+  it("los momentos y las estaciones salen con su etiqueta, en el orden del vocabulario, sin repetir y sin lo que no es del vocabulario", () => {
+    const armado = aProducto(
+      producto(1, { paraCuando: { momentos: ["noche", "dia", "noche"], estaciones: ["invierno", "verano", "otoño", "otono"] as never } }),
+      contexto([]),
+    );
+
+    expect(armado?.paraCuando.momentos).toEqual([
+      { clave: "dia", etiqueta: "Día" },
+      { clave: "noche", etiqueta: "Noche" },
+    ]);
+    expect(armado?.paraCuando.estaciones).toEqual([
+      { clave: "verano", etiqueta: "Verano" },
+      { clave: "otono", etiqueta: "Otoño" },
+      { clave: "invierno", etiqueta: "Invierno" },
+    ]);
+  });
+
+  it("imagenIlustrativa es verdadero solo con la foto 1 poblada, del cliente y marcada", () => {
+    const foto = (cambios: Record<string, unknown>) =>
+      ({ id: 77, url: "/api/medios/file/77.png", textoAlternativo: "Frasco", clienta: ID_DE_LA_CLIENTA, ...cambios }) as Producto["imagen"];
+
+    expect(aProducto(producto(1, { imagen: foto({ esIlustrativa: true }) }), contexto([]))?.imagenIlustrativa).toBe(true);
+    expect(aProducto(producto(1, { imagen: foto({ esIlustrativa: false }) }), contexto([]))?.imagenIlustrativa).toBe(false);
+    expect(aProducto(producto(1, { imagen: foto({}) }), contexto([]))?.imagenIlustrativa).toBe(false);
+    // Sin la foto (silueta en la vista previa) no hay nada que marcar.
+    expect(aProducto(producto(1, { imagen: null, deEjemplo: true }), contexto([], true))?.imagenIlustrativa).toBe(false);
   });
 
   it("un producto de otro cliente no sale, aunque llegue en el contexto", () => {
@@ -551,5 +636,91 @@ describe("los productos del armado", () => {
     const productos = [producto(1), enPromocion(2), enPromocion(3, "2026-12-16T00:00:00.000Z"), ...[4, 5, 6, 7, 8, 9, 10, 11, 12].map((id) => enPromocion(id))];
 
     expect(ids(productosEnPromocion(contexto(productos)))).toEqual([2, 4, 5, 6, 7, 8, 9, 10]);
+  });
+});
+
+describe("el catálogo extendido del armado (tarea 5 del sitio de decants)", () => {
+  const SIN_MONTO = { etiqueta: "decant de 10 ml", precio: { monto: null, desde: false, promocional: null, promocionHasta: null } };
+  const CON_MONTO = { etiqueta: "decant de 5 ml", precio: { monto: 6500, desde: false, promocional: null, promocionHasta: null } };
+
+  function producto(id: number, presentaciones: Producto["presentaciones"]): Producto {
+    return {
+      id,
+      nombre: `Perfume ${id}`,
+      casa: "Velarde",
+      genero: "unisex",
+      familia: "citrica",
+      presentaciones,
+      imagen: { id: 1000 + id, url: `/api/medios/file/${id}.png`, textoAlternativo: `Frasco ${id}`, clienta: ID_DE_LA_CLIENTA },
+      activo: true,
+      deEjemplo: false,
+      clienta: ID_DE_LA_CLIENTA,
+      updatedAt: "2026-12-01T00:00:00.000Z",
+      createdAt: "2026-12-01T00:00:00.000Z",
+    } as Producto;
+  }
+
+  const TEXTOS = { todos: "Todos", verMas: "Ver más", sinResultados: "Nada.", consultar: "Consultar", salida: "Salida", corazon: "Corazón", fondo: "Fondo", cerrar: "Cerrar", paraCuando: "Para cuándo", botella: "Botella {numero}", prueba: "El decant junto a la botella." };
+
+  function bloque(cambio: Record<string, unknown> = {}) {
+    return {
+      id: "c1",
+      blockType: "catalogo",
+      variante: "grilla",
+      titulo: "Los perfumes",
+      mostrarFiltros: true,
+      accion: { tipo: "whatsapp", mensaje: null },
+      mensajeDeConsulta: "Hola, quiero {producto}.",
+      gruposDeFiltros: ["genero", "familia"],
+      presentacionesSinPrecio: "aConsultar",
+      textos: TEXTOS,
+      ...cambio,
+    } as unknown as Parameters<typeof aContratoCatalogo>[0];
+  }
+
+  const productos = [producto(1, [CON_MONTO, SIN_MONTO]), producto(2, [SIN_MONTO]), producto(3, [CON_MONTO])];
+
+  it("con a consultar llegan todos los productos y todas las presentaciones, la que no tiene monto con el monto nulo", () => {
+    const seccion = aContratoCatalogo(bloque(), { ...CONTEXTO_DE_ARMADO, productos });
+
+    expect(seccion.productos.map((p) => p.id)).toEqual([1, 2, 3]);
+    expect(seccion.productos[0]?.presentaciones.map((p) => p.precio.monto)).toEqual([6500, null]);
+    expect(seccion.productos[1]?.presentaciones.map((p) => p.precio.monto)).toEqual([null]);
+  });
+
+  it("con ocultar, la presentación sin monto no llega y el producto sin ninguna con monto tampoco", () => {
+    const seccion = aContratoCatalogo(bloque({ presentacionesSinPrecio: "ocultar" }), { ...CONTEXTO_DE_ARMADO, productos });
+
+    expect(seccion.productos.map((p) => p.id)).toEqual([1, 3]);
+    expect(seccion.productos[0]?.presentaciones.map((p) => p.etiqueta)).toEqual(["decant de 5 ml"]);
+  });
+
+  it("sin la opción guardada, llega como a consultar: es lo de siempre", () => {
+    const seccion = aContratoCatalogo(bloque({ presentacionesSinPrecio: undefined }), { ...CONTEXTO_DE_ARMADO, productos });
+
+    expect(seccion.productos.map((p) => p.id)).toEqual([1, 2, 3]);
+  });
+
+  it("los grupos llegan como se guardaron, en su orden, y la opción de presentaciones no viaja", () => {
+    const seccion = aContratoCatalogo(bloque({ gruposDeFiltros: ["momento", "casa", "familia"] }), { ...CONTEXTO_DE_ARMADO, productos });
+
+    expect(seccion.gruposDeFiltros).toEqual(["momento", "casa", "familia"]);
+    expect(seccion).not.toHaveProperty("presentacionesSinPrecio");
+  });
+
+  it("sin grupos guardados o con uno que no existe, llegan género y familia como siempre", () => {
+    expect(aContratoCatalogo(bloque({ gruposDeFiltros: [] }), CONTEXTO_DE_ARMADO).gruposDeFiltros).toEqual(["genero", "familia"]);
+    expect(aContratoCatalogo(bloque({ gruposDeFiltros: ["casa", "color", "casa"] }), CONTEXTO_DE_ARMADO).gruposDeFiltros).toEqual(["casa"]);
+  });
+
+  it("el mínimo de los filtros es el de siempre sin molde y el del molde cuando lo declara", () => {
+    expect(aContratoCatalogo(bloque(), CONTEXTO_DE_ARMADO).minimoParaFiltros).toBe(9);
+    expect(aContratoCatalogo(bloque(), { ...CONTEXTO_DE_ARMADO, molde: "perfumes" }).minimoParaFiltros).toBe(9);
+  });
+
+  it("los tres textos nuevos llegan", () => {
+    const { paraCuando, botella, prueba } = aContratoCatalogo(bloque(), CONTEXTO_DE_ARMADO).textos;
+
+    expect({ paraCuando, botella, prueba }).toEqual({ paraCuando: "Para cuándo", botella: "Botella {numero}", prueba: "El decant junto a la botella." });
   });
 });

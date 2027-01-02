@@ -139,11 +139,14 @@ export const llenarConLaPlantilla: CollectionBeforeChangeHook = async ({ data, o
   const plantilla = typeof clave === "string" && Object.hasOwn(PLANTILLAS, clave) ? PLANTILLAS[clave as ClaveMolde] : undefined;
   if (!plantilla) return data;
 
-  const nombre = typeof data["nombre"] === "string" ? data["nombre"] : "";
+  // Un sitio al que nadie le puso nombre nace con el provisorio de su plantilla, si la tiene (el de decants): la regla de publicación
+  // del nombre provisorio no lo deja publicar hasta cambiarlo. Uno que llegó con nombre propio lo conserva.
+  const nombreQueLlego = typeof data["nombre"] === "string" ? data["nombre"] : "";
+  const nombre = estaVacio(nombreQueLlego) ? (plantilla.nombreProvisorio ?? nombreQueLlego) : nombreQueLlego;
   const marcaQueLlego = esRegistro(data["generacion"]) ? data["generacion"]["marca"] : undefined;
   const marca = typeof marcaQueLlego === "string" && !estaVacio(marcaQueLlego) ? marcaQueLlego : nombre;
   const { secciones: deLaPlantilla, ...ajustes } = await datosDeLaPlantilla(plantilla, { nombre, marca });
-  const lleno: Registro = { ...(completar(data, ajustes) as Registro), secciones: deLaPlantilla, generacion: { nombre, marca } };
+  const lleno: Registro = { ...(completar(data, ajustes) as Registro), ...(nombre === nombreQueLlego ? {} : { nombre }), secciones: deLaPlantilla, generacion: { nombre, marca } };
   if (plantilla.productosDeEjemplo?.length) await ponerLosProductosDeEjemplo(req, lleno, plantilla.productosDeEjemplo);
   return lleno;
 };

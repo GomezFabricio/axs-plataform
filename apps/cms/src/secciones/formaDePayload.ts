@@ -34,6 +34,12 @@ export interface OpcionesDeLaForma {
   nombre?: string;
 }
 
+/**
+ * Los campos cuyo valor es una lista de opciones de un `select` de varias opciones (los grupos de filtros del catálogo): quedan
+ * como lista de textos. Cualquier otra lista de textos sueltos es un `array` de un campo `texto` (`listaDeTextos`).
+ */
+const LISTAS_DE_OPCIONES: ReadonlySet<string> = new Set(["gruposDeFiltros"]);
+
 /** Lo guardado sin contenido: cada hoja en `null`, con la misma forma (un grupo sigue siendo un grupo). */
 function vaciado(guardado: unknown): unknown {
   if (!esRegistro(guardado)) return null;
@@ -66,6 +72,10 @@ export async function enFormaDePayload(valor: unknown, opciones: OpcionesDeLaFor
     const guardadoDelHijo = esRegistro(guardado) ? guardado[clave] : undefined;
     if (hijo === null) {
       if (guardadoDelHijo !== undefined && guardadoDelHijo !== null) campos[clave] = vaciado(guardadoDelHijo);
+      continue;
+    }
+    if (LISTAS_DE_OPCIONES.has(clave) && Array.isArray(hijo)) {
+      campos[clave] = [...hijo];
       continue;
     }
     campos[clave] = await enFormaDePayload(hijo, { archivo, nombre: tituloDeEste, guardado: guardadoDelHijo });

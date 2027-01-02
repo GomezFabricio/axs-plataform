@@ -4,6 +4,7 @@ import type { Ajustes, Momento, Producto, SeccionDeProductoEstrella } from "@axs
 import type { ReactNode } from "react";
 import { BotonDeAccion } from "../../basicos/BotonDeAccion";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
+import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/LeyendaIlustrativa";
 import { Precio } from "../../basicos/Precio";
 import { CONSULTA_DE_ESCRITORIO } from "../navegador";
 import { rutaDelMaterial, srcSetDelPoster, type PosterDeLujo } from "../tipos";
@@ -13,6 +14,10 @@ import { rutaDelMaterial, srcSetDelPoster, type PosterDeLujo } from "../tipos";
  * producto del CMS, y al costado (debajo en el celular) el título, los momentos como una lista normal y, al final, el nombre, el
  * precio y el botón. La sección mide lo que su contenido. Es lo que dibuja el servidor siempre, y lo que queda con menos
  * movimiento, con ahorro de datos, con una conexión lenta o sin material. Nada se anima: todo se ve sin JavaScript.
+ *
+ * Sin póster la foto es la del CMS, y si está marcada como ilustrativa lleva su leyenda debajo, fuera de la caja de la foto. Con póster
+ * (material producido con el frasco real) no hay nada que ilustrar. La foto y su leyenda van juntas en una columna solo cuando hay
+ * leyenda: sin ella la caja de la foto es el elemento de la grilla de siempre.
  */
 export function SecuenciaEstatica({
   seccion,
@@ -27,15 +32,25 @@ export function SecuenciaEstatica({
   poster: PosterDeLujo | null;
   idDelTitulo: string;
 }): ReactNode {
+  const foto = (
+    <div className="estrella-foto">
+      {poster === null ? (
+        <ImagenOSilueta medio={producto.imagen} forma="cuadrada" motivo="producto" recorte carga="lazy" tono="acento" />
+      ) : (
+        <PosterDelProducto poster={poster} producto={producto} />
+      )}
+    </div>
+  );
   return (
     <div className="estrella-estatica">
-      <div className="estrella-foto">
-        {poster === null ? (
-          <ImagenOSilueta medio={producto.imagen} forma="cuadrada" motivo="producto" recorte carga="lazy" tono="acento" />
-        ) : (
-          <PosterDelProducto poster={poster} producto={producto} />
-        )}
-      </div>
+      {poster === null && hayLeyendaIlustrativa(producto, ajustes.textosDeFotos) ? (
+        <div className="estrella-foto-con-leyenda">
+          {foto}
+          <LeyendaIlustrativa textos={ajustes.textosDeFotos} />
+        </div>
+      ) : (
+        foto
+      )}
       <div className="estrella-texto">
         <h2 id={idDelTitulo} className="estrella-titulo">
           {seccion.titulo}

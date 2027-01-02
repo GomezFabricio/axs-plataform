@@ -21,7 +21,16 @@ import {
   UrlHttpsSchema,
 } from "./catalogo/esquemas";
 import { VARIANTES } from "./catalogo/claves";
-import { FAMILIAS_OLFATIVAS, GENEROS } from "./catalogo/productos";
+import { GRUPOS_DE_FILTROS, MAXIMO_DE_GRUPOS_DE_FILTROS } from "./catalogo/productos";
+import { ProductoSchema } from "./catalogo/producto";
+import {
+  SeccionDeDecantsComoPedirSchema,
+  SeccionDeDecantsCombosSchema,
+  SeccionDeDecantsQueEsSchema,
+} from "./catalogo/decants/esquemas";
+
+/** El producto armado vive en su módulo (lo usan las exclusivas de decants); acá se vuelve a exportar. */
+export { ProductoSchema };
 import {
   SeccionDeSabrinaExperienciasSchema,
   SeccionDeSabrinaHeroSchema,
@@ -200,24 +209,6 @@ export const SeccionDeContenidosSchema = z.object({
  * los de los controles vienen en `textos` (D50).
  */
 
-/** Una clave de una lista cerrada con la etiqueta que lee el visitante: el componente no la escribe. */
-function claveConEtiqueta<const T extends readonly [string, ...string[]]>(claves: T) {
-  return z.object({ clave: z.enum(claves), etiqueta: z.string() });
-}
-
-/** Un producto armado para el sitio. Su foto es nula solo en la vista previa (silueta), como toda foto de catálogo. */
-export const ProductoSchema = z.object({
-  id: z.number().int().positive(),
-  nombre: z.string(),
-  casa: z.string(),
-  descripcion: z.string().nullable(),
-  genero: claveConEtiqueta(GENEROS),
-  familia: claveConEtiqueta(FAMILIAS_OLFATIVAS),
-  notas: z.object({ salida: z.string().nullable(), corazon: z.string().nullable(), fondo: z.string().nullable() }),
-  presentaciones: z.array(z.object({ etiqueta: z.string(), precio: PrecioSchema })).min(1).max(6),
-  imagen: MedioOSiluetaSchema,
-});
-
 /** Los textos de la ficha de un producto: el botón de consulta, los rótulos de las notas y el de cerrarla. */
 const TEXTOS_DE_LA_FICHA = {
   consultar: z.string(),
@@ -228,8 +219,10 @@ const TEXTOS_DE_LA_FICHA = {
 };
 
 /**
- * Todos los productos activos del cliente. `mensajeDeConsulta` lleva `{producto}` y `{presentacion}`: con la acción de
- * WhatsApp, es el mensaje que abre el chat de cada presentación.
+ * Todos los productos activos del cliente. `mensajeDeConsulta` lleva `{producto}`, `{casa}` y `{presentacion}`: con la acción de
+ * WhatsApp, es el mensaje que abre el chat de cada presentación. `gruposDeFiltros` son los filtros que ofrece, en el orden en que
+ * se ven (de uno a tres), y `minimoParaFiltros`, desde cuántos productos los ofrece: lo decide el molde del sitio, y el componente
+ * no lo conoce. La opción de ocultar las presentaciones sin precio no viaja: la aplica el CMS (`presentacionesSinPrecio`).
  */
 export const SeccionDeCatalogoSchema = z.object({
   id: z.string(),
@@ -238,9 +231,19 @@ export const SeccionDeCatalogoSchema = z.object({
   titulo: z.string(),
   bajada: z.string().nullable(),
   mostrarFiltros: z.boolean(),
+  gruposDeFiltros: z.array(z.enum(GRUPOS_DE_FILTROS)).min(1).max(MAXIMO_DE_GRUPOS_DE_FILTROS),
+  minimoParaFiltros: z.number().int().min(2),
   accion: AccionSchema,
   mensajeDeConsulta: z.string(),
-  textos: z.object({ todos: z.string(), verMas: z.string(), sinResultados: z.string(), ...TEXTOS_DE_LA_FICHA }),
+  textos: z.object({
+    todos: z.string(),
+    verMas: z.string(),
+    sinResultados: z.string(),
+    ...TEXTOS_DE_LA_FICHA,
+    paraCuando: z.string(),
+    botella: z.string(),
+    prueba: z.string(),
+  }),
   productos: z.array(ProductoSchema),
 });
 
@@ -301,6 +304,8 @@ export const SeccionDePasarelaDeProductosSchema = z.object({
   tipo: z.literal("pasarelaDeProductos"),
   variante: z.enum(VARIANTES.pasarelaDeProductos),
   titulo: z.string().nullable(),
+  /** Una línea debajo del video (en decants, «Video real, acelerado.»). Llega siempre: nula si no hay. */
+  nota: z.string().nullable(),
   diapositivas: z.array(DiapositivaSchema),
   accion: AccionSchema,
   mensajeDeConsulta: z.string(),
@@ -325,7 +330,7 @@ export const SeccionDeProductoEstrellaSchema = z.object({
   boton: BotonSchema,
 });
 
-/** Las de catálogo primero, después las exclusivas de Sabrina y al final las de lujo, como `TIPOS_DE_SECCION`. */
+/** Las de catálogo primero, después las exclusivas de Sabrina, las de decants y al final las de lujo, como `TIPOS_DE_SECCION`. */
 export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeFaqSchema,
   SeccionDeTestimoniosSchema,
@@ -349,6 +354,9 @@ export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeSabrinaExperienciasSchema,
   SeccionDeSabrinaPackSchema,
   SeccionDeSabrinaReelsSchema,
+  SeccionDeDecantsQueEsSchema,
+  SeccionDeDecantsComoPedirSchema,
+  SeccionDeDecantsCombosSchema,
   SeccionDePasarelaDeProductosSchema,
   SeccionDeProductoEstrellaSchema,
 ]);
@@ -397,6 +405,12 @@ export const AjustesSchema = z.object({
    * tiene uno que valga por omisión: por eso el CMS se despliega antes que los sitios.
    */
   textosDePrecios: z.object({ desde: z.string(), aConsultar: z.string(), promocionHasta: z.string() }).default({ desde: "", aConsultar: "", promocionHasta: "" }),
+  /**
+   * Lo que el sitio escribe junto a una foto ilustrativa: la leyenda y el detalle (diseño del sitio de decants, sección 16).
+   * Vacíos en un sitio cuyo molde no muestra productos, y también sin el campo (un contenido en caché de antes), como los textos
+   * de los precios.
+   */
+  textosDeFotos: z.object({ ilustrativa: z.string(), ilustrativaDetalle: z.string() }).default({ ilustrativa: "", ilustrativaDetalle: "" }),
 });
 
 export const ContenidoDeSitioSchema = z.object({

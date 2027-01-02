@@ -1,0 +1,50 @@
+import type { ContenidoDeSitio } from "@axs/cms-client";
+
+/**
+ * Lo que el sitio de decants le sumó al contrato (diseño del sitio de decants, sección 11): todas llegan siempre, nulas, vacías o con
+ * el valor de siempre, para que el sitio no pregunte si existen. Acosta y Casa Benítez no las usan, así que «no cambian» quiere decir
+ * que lo publicado, sin estas claves, es igual al de antes de decants (sección 3).
+ */
+const CLAVES_NUEVAS_DEL_PRODUCTO = ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba"] as const;
+const CLAVES_NUEVAS_DEL_CATALOGO = ["gruposDeFiltros", "minimoParaFiltros"] as const;
+const TEXTOS_NUEVOS_DEL_CATALOGO = ["paraCuando", "botella", "prueba"] as const;
+
+type Objeto = Record<string, unknown>;
+
+function esObjeto(valor: unknown): valor is Objeto {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor);
+}
+
+function quitar(objeto: Objeto, claves: readonly string[]): void {
+  for (const clave of claves) delete objeto[clave];
+}
+
+/** Un producto de cualquier sección: la lista de un catálogo, la de los destacados, las diapositivas de la pasarela, la estrella. */
+function quitarDelProducto(producto: unknown): void {
+  if (esObjeto(producto)) quitar(producto, CLAVES_NUEVAS_DEL_PRODUCTO);
+}
+
+/**
+ * El mismo contenido sin las claves que sumó el sitio de decants: de cada producto `notasSimples`, `paraCuando`, `numeroDeBotella`,
+ * `imagenIlustrativa` e `imagenDePrueba`; del catálogo `gruposDeFiltros`, `minimoParaFiltros` y los textos `paraCuando`, `botella` y
+ * `prueba`; de la pasarela `nota` (tarea 17); de los ajustes `textosDeFotos`. No toca el original. Sirve también para el JSON que servía el CMS antes de decants (que
+ * no las traía), por eso no pasa por el esquema: recorre lo que hay.
+ */
+export function sinLasClavesNuevas(contenido: ContenidoDeSitio): ContenidoDeSitio {
+  const copia: unknown = structuredClone(contenido);
+  if (!esObjeto(copia)) return copia as ContenidoDeSitio;
+  if (esObjeto(copia["ajustes"])) delete copia["ajustes"]["textosDeFotos"];
+  const secciones = Array.isArray(copia["secciones"]) ? copia["secciones"] : [];
+  for (const seccion of secciones) {
+    if (!esObjeto(seccion)) continue;
+    if (seccion["tipo"] === "catalogo") {
+      quitar(seccion, CLAVES_NUEVAS_DEL_CATALOGO);
+      if (esObjeto(seccion["textos"])) quitar(seccion["textos"], TEXTOS_NUEVOS_DEL_CATALOGO);
+    }
+    if (seccion["tipo"] === "pasarelaDeProductos") delete seccion["nota"];
+    if (Array.isArray(seccion["productos"])) seccion["productos"].forEach(quitarDelProducto);
+    if (Array.isArray(seccion["diapositivas"])) for (const diapositiva of seccion["diapositivas"]) if (esObjeto(diapositiva)) quitarDelProducto(diapositiva["producto"]);
+    quitarDelProducto(seccion["producto"]);
+  }
+  return copia as ContenidoDeSitio;
+}

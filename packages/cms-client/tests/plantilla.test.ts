@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  MINIMO_PARA_FILTROS,
   MOLDES,
   PLANTILLAS,
   PLANTILLA_MARCA_PERSONAL,
@@ -84,7 +85,7 @@ function textosDeLaSeccion(plantilla: Plantilla, tipo: string): Array<{ ruta: st
 
 describe("la plantilla de cada molde", () => {
   it("la plantilla tiene una sección por tipo del molde y cumple el contrato después de aplicarla", () => {
-    expect(Object.keys(PLANTILLAS)).toEqual(["marcaPersonal", "perfumes"]);
+    expect(Object.keys(PLANTILLAS)).toEqual(["marcaPersonal", "perfumes", "decants"]);
     for (const [clave, plantilla] of Object.entries(PLANTILLAS) as Array<[ClaveMolde, Plantilla]>) {
       const molde = MOLDES[clave];
       expect(plantilla.molde).toBe(clave);
@@ -96,10 +97,14 @@ describe("la plantilla de cada molde", () => {
       expect(molde.estilos).toContain(plantilla.ajustes.estiloDeAnimacion);
 
       const aplicada = aplicarPlantilla(plantilla, GENERACION);
-      for (const seccion of aplicada.secciones) {
+      // El mínimo de los filtros lo decide el molde y lo arma el endpoint: una plantilla puede no escribirlo (la de decants no lo hace).
+      const conElMinimoDelMolde = aplicada.secciones.map((seccion) =>
+        seccion.tipo === "catalogo" ? { ...seccion, minimoParaFiltros: seccion.minimoParaFiltros ?? molde.minimoParaFiltros ?? MINIMO_PARA_FILTROS } : seccion,
+      );
+      for (const seccion of conElMinimoDelMolde) {
         expect(SeccionSchema.safeParse({ id: seccion.tipo, ...seccion }).success, seccion.tipo).toBe(true);
       }
-      const visibles = aplicada.secciones.filter((seccion) => seccion.visible);
+      const visibles = conElMinimoDelMolde.filter((seccion) => seccion.visible);
       expect(visibles.length).toBeGreaterThanOrEqual(molde.minimoDeVisibles);
       const contenido = ContenidoDeSitioSchema.safeParse({
         slug: "ana-benitez",

@@ -1,4 +1,10 @@
 import {
+  ETIQUETAS_DE_DECANTS,
+  FAMILIAS_DE_DECANTS,
+  TIPOS_DE_DECANTS,
+  VARIANTES_DE_DECANTS,
+} from "./decants/claves";
+import {
   ETIQUETAS_DE_SABRINA,
   FAMILIAS_DE_SABRINA,
   TIPOS_DE_SABRINA,
@@ -6,8 +12,9 @@ import {
 } from "./sabrina/claves";
 
 export { TIPOS_DE_SABRINA } from "./sabrina/claves";
+export { TIPOS_DE_DECANTS } from "./decants/claves";
 export { SLUGS_RESERVADOS, esSlugDeSubdominio, esSlugReservado } from "./reservados";
-export { ETIQUETAS_DE_LOS_FILTROS } from "./productos";
+export * from "./productos";
 
 /**
  * Las claves de lo que un sitio puede usar: tipos de sección, variantes, familias de diseño,
@@ -53,8 +60,8 @@ export const TIPOS_DE_LUJO = ["pasarelaDeProductos", "productoEstrella"] as cons
 
 export type TipoDeLujo = (typeof TIPOS_DE_LUJO)[number];
 
-/** Catálogo, después las exclusivas de Sabrina y al final las de lujo, en ese orden. */
-export const TIPOS_DE_SECCION = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_LUJO] as const;
+/** Catálogo, después las exclusivas de Sabrina, las de decants y al final las de lujo, en ese orden. */
+export const TIPOS_DE_SECCION = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_DECANTS, ...TIPOS_DE_LUJO] as const;
 
 export type TipoDeSeccion = (typeof TIPOS_DE_SECCION)[number];
 
@@ -77,6 +84,7 @@ export const VARIANTES = {
   promociones: ["precios", "vitrina"],
   local: ["fotoYDatos", "datos"],
   ...VARIANTES_DE_SABRINA,
+  ...VARIANTES_DE_DECANTS,
   pasarelaDeProductos: ["escenario"],
   productoEstrella: ["secuencia"],
 } as const satisfies Record<TipoDeSeccion, readonly string[]>;
@@ -128,14 +136,15 @@ export const FAMILIAS = {
   promociones: { precios: "listaDePrecios", vitrina: "galeria" },
   local: { fotoYDatos: "imagenYTexto", datos: "datos" },
   ...FAMILIAS_DE_SABRINA,
+  ...FAMILIAS_DE_DECANTS,
   pasarelaDeProductos: { escenario: "escenario" },
   productoEstrella: { secuencia: "escenario" },
 } as const satisfies { readonly [T in TipoDeSeccion]: { readonly [V in VarianteDe<T>]: Familia } };
 
 /**
- * Las de Sabrina, las cuatro del molde de marca personal, las tres del de perfumes y las dos de Casa Benítez; una paleta sin
- * valores todavía no la lista ningún molde. `sabrinaCacao`, la oscura de Sabrina (D86), va al final: es el orden de los valores en
- * la base, donde Postgres suma cada valor nuevo de un tipo enumerado al final.
+ * Las de Sabrina, las cuatro del molde de marca personal, las tres del de perfumes, las dos de Casa Benítez y las dos del sitio de
+ * decants; una paleta sin valores todavía no la lista ningún molde. `sabrinaCacao`, la oscura de Sabrina (D86), y las dos de decants
+ * van al final: es el orden de los valores en la base, donde Postgres suma cada valor nuevo de un tipo enumerado al final.
  */
 export const CLAVES_DE_PALETA = [
   "sabrinaRosa",
@@ -150,6 +159,8 @@ export const CLAVES_DE_PALETA = [
   "casaBenitezPiedra",
   "casaBenitezNoche",
   "sabrinaCacao",
+  "decantsBotella",
+  "decantsNoche",
 ] as const;
 export type ClavePaleta = (typeof CLAVES_DE_PALETA)[number];
 
@@ -157,7 +168,7 @@ export const CLAVES_DE_ESTILO = ["suave", "sin-animacion"] as const;
 export type ClaveEstilo = (typeof CLAVES_DE_ESTILO)[number];
 
 /** Los moldes que existen. Cada exclusiva lleva como prefijo la clave de su molde (`anclaDe`). */
-export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes", "casaBenitez"] as const;
+export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants"] as const;
 export type ClaveMolde = (typeof CLAVES_DE_MOLDE)[number];
 
 /**
@@ -263,6 +274,7 @@ export const ETIQUETAS_DE_TIPO = {
   promociones: "Promociones",
   local: "Local",
   ...ETIQUETAS_DE_SABRINA,
+  ...ETIQUETAS_DE_DECANTS,
   pasarelaDeProductos: "Pasarela de productos",
   productoEstrella: "Producto estrella",
 } as const satisfies Record<TipoDeSeccion, string>;
@@ -286,6 +298,9 @@ export const ETIQUETAS_DE_PALETA = {
   casaBenitezNoche: "Noche",
   // La oscura de Sabrina, por su color, como Rosa y Frambuesa (D89, a confirmar por Fabricio).
   sabrinaCacao: "Cacao",
+  // Las dos del sitio de decants, por su color: el verde de la botella y la noche de la misma botella (sección 12 del diseño).
+  decantsBotella: "Botella",
+  decantsNoche: "Noche",
 } as const satisfies Record<ClavePaleta, string>;
 
 export const ETIQUETAS_DE_ESTILO = {

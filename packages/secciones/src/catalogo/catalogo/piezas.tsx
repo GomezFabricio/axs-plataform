@@ -113,6 +113,12 @@ export const ESTILO_DEL_CATALOGO = `.catalogo-control {
 .catalogo-producto[data-zoom]:hover img {
   transform: scale(1.035);
 }
+.catalogo-notas::first-letter {
+  text-transform: uppercase;
+}
+.catalogo-etiqueta::first-letter {
+  text-transform: uppercase;
+}
 .catalogo-producto:hover [data-nombre] {
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -202,6 +208,48 @@ export const ESTILO_DEL_CATALOGO = `.catalogo-control {
     margin-right: calc(-1 * clamp(20px, 5vw, 64px));
     padding-left: clamp(20px, 5vw, 64px);
     padding-right: clamp(20px, 5vw, 64px);
+  }
+}
+/* Con tres grupos ya no entran en una línea: «Todos» y el primer grupo van juntos, y cada otro grupo es una fila que se recorre
+   de costado. Con uno o dos grupos no cambia nada. */
+@media (max-width: 1023px) {
+  .catalogo-filtros[data-grupos="3"] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .catalogo-filtros[data-grupos="3"] > .catalogo-filtro {
+    padding-right: 22px;
+  }
+  .catalogo-filtros[data-grupos="3"] > [role="group"] {
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .catalogo-filtros[data-grupos="3"] > [role="group"]::-webkit-scrollbar {
+    display: none;
+  }
+  .catalogo-filtros[data-grupos="3"] > [role="group"] ~ [role="group"] {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--borde-tenue);
+  }
+}
+@media (max-width: 719px) {
+  .catalogo-filtros[data-grupos="3"] {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .catalogo-filtros[data-grupos="3"] > .catalogo-filtro {
+    padding-left: clamp(20px, 5vw, 64px);
+  }
+  .catalogo-filtros[data-grupos="3"] > [role="group"] {
+    padding-right: clamp(20px, 5vw, 64px);
+  }
+  .catalogo-filtros[data-grupos="3"] > [role="group"] ~ [role="group"] {
+    padding-left: clamp(20px, 5vw, 64px);
   }
 }
 .catalogo-ver-mas {

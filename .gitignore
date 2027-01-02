@@ -56,3 +56,6 @@ pnpm-debug.log*
 
 # mockups/capturas de WhatsApp pegadas como referencia (no son assets)
 WhatsApp Image *.jpeg
+
+# notas, capturas y fotos del fabricante de trabajo local: nunca entran al repo ni a una imagen
+.superpowers/

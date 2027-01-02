@@ -1,12 +1,21 @@
 import { ValidationError } from "payload";
-import type { CollectionBeforeChangeHook, CollectionConfig, FieldAccess, PayloadRequest } from "payload";
+import { text } from "payload/shared";
+import type { CollectionBeforeChangeHook, CollectionConfig, FieldAccess, PayloadRequest, TextFieldSingleValidation } from "payload";
 import {
+  ESTACIONES,
+  ETIQUETAS_DE_ESTACION,
   ETIQUETAS_DE_FAMILIA_OLFATIVA,
   ETIQUETAS_DE_GENERO,
   ETIQUETAS_DE_LOS_FILTROS,
+  ETIQUETAS_DE_MOMENTO,
   FAMILIAS_OLFATIVAS,
+  FORMATO_DE_NUMERO_DE_BOTELLA,
   GENEROS,
+  MAXIMO_DE_NOTAS_SIMPLES,
+  MOMENTOS,
+  claveDeComparacion,
   esNombreDeEjemplo,
+  normalizarNumeroDeBotella,
 } from "@axs/cms-client";
 import { maximoDeProductos } from "../globals/Parametros";
 import { filtroDelEspacio } from "../panel/filtroDelEspacio";
@@ -14,6 +23,7 @@ import { ocultarSinPermiso, regla } from "../permisos/acceso";
 import { ReglaIncumplida } from "../permisos/errores";
 import { idDeRelacion } from "../permisos/persona";
 import { campoImagen, campoPrecio } from "../secciones/bloques/comunes";
+import { elMoldePermiteProductosSinGenero } from "../secciones/generoYFamilia";
 import { incumplimientosDeLasPromociones } from "../secciones/reglas/cadaGuardado";
 import {
   asignarClientaAlCrear,
@@ -47,12 +57,25 @@ const MENSAJES_DE_PRODUCTO: MensajesDelCliente = {
 
 const MENSAJE_SIN_FOTO = "Un producto visible necesita foto. Subila o desmarcá «Activo».";
 const MENSAJE_FOTO_AJENA = "Esa foto no es del cliente de este producto.";
+const MENSAJE_NUMERO_DE_BOTELLA = "El número de botella va como en la etiqueta: letras y después números, por ejemplo B07.";
+const MENSAJE_NOTA_REPETIDA = "Esa nota ya está en la lista.";
+const MENSAJE_CAMBIO_DE_BOTELLA = "Cambiaste el número de botella: subí la foto de prueba de la botella nueva o quitá la anterior.";
+const MENSAJE_PRUEBA_ILUSTRATIVA = "La foto de prueba tiene que ser real. Esa está marcada como ilustrativa.";
+const MENSAJE_GENERO = "Elegí el género del perfume.";
+const MENSAJE_FAMILIA = "Elegí la familia olfativa del perfume.";
+const MENSAJE_FRASE_CON_RAYA = "La frase no puede llevar raya larga. Usá un punto, una coma o dos puntos.";
+const DESCRIPCION_DE_LA_FOTO_DE_PRUEBA =
+  "La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.";
 
-/** Los topes de los textos (diseño, sección 3). */
-const LARGO = { nombre: 60, casa: 40, descripcion: 200, nota: 80, etiqueta: 20 } as const;
+/** Los topes de los textos (diseño, sección 3 y 6.1). */
+const LARGO = { nombre: 60, casa: 40, descripcion: 200, nota: 80, etiqueta: 20, notaSimple: 24, frase: 60, numeroDeBotella: 8 } as const;
+
+function errorEnElCampo(req: PayloadRequest, mensaje: string, campo: string): ValidationError {
+  return new ValidationError({ errors: [{ message: mensaje, path: campo }], req }, req.t);
+}
 
 function errorEnLaFoto(req: PayloadRequest, mensaje: string): ValidationError {
-  return new ValidationError({ errors: [{ message: mensaje, path: "imagen" }], req }, req.t);
+  return errorEnElCampo(req, mensaje, "imagen");
 }
 
 /**
@@ -88,33 +111,155 @@ export const respetarElMaximoDeProductos: CollectionBeforeChangeHook = async ({ 
   return data;
 };
 
+/** Los campos del producto que apuntan a una foto de la biblioteca de su cliente. */
+const CAMPOS_DE_FOTO = ["imagen", "imagenDePrueba"] as const;
+
 /**
- * La foto de un producto es de la biblioteca de su cliente, en cada guardado y para todos (también con `overrideAccess` y
- * para el actor de sistema): una foto de otro cliente y una que no existe se rechazan con el mismo mensaje, así la
- * respuesta no dice qué ids existen. Se juzga sobre el resultado, así que también cuida que Axs no pase un producto a otro
+ * La foto de un producto, y su foto de prueba, son de la biblioteca de su cliente, en cada guardado y para todos (también con
+ * `overrideAccess` y para el actor de sistema): una foto de otro cliente y una que no existe se rechazan con el mismo mensaje,
+ * así la respuesta no dice qué ids existen. Se juzga sobre el resultado, así que también cuida que Axs no pase un producto a otro
  * cliente con la foto del primero. El `filterOptions` del campo solo decide qué ofrece el panel.
  */
 export const fotoDelClienteDelProducto: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
   if (operation !== "create" && operation !== "update") return data;
   const producto = productoResultante(data, originalDoc);
-  if (producto["imagen"] === null || producto["imagen"] === undefined) return data;
-  const foto = idDeRelacion(producto["imagen"]);
   const clienta = idDeRelacion(producto["clienta"]);
-  const { docs } =
-    foto === undefined
-      ? { docs: [] }
-      : await req.payload.find({
-          collection: "medios",
-          where: { id: { equals: foto } },
-          depth: 0,
-          limit: 1,
-          pagination: false,
-          overrideAccess: true,
-          req,
-        });
-  const deLaFoto = idDeRelacion(docs[0]?.clienta);
-  if (clienta === undefined || deLaFoto === undefined || deLaFoto !== clienta) throw errorEnLaFoto(req, MENSAJE_FOTO_AJENA);
+  for (const campo of CAMPOS_DE_FOTO) {
+    if (producto[campo] === null || producto[campo] === undefined) continue;
+    const foto = idDeRelacion(producto[campo]);
+    const { docs } =
+      foto === undefined
+        ? { docs: [] }
+        : await req.payload.find({
+            collection: "medios",
+            where: { id: { equals: foto } },
+            depth: 0,
+            limit: 1,
+            pagination: false,
+            overrideAccess: true,
+            req,
+          });
+    const deLaFoto = idDeRelacion(docs[0]?.clienta);
+    if (clienta === undefined || deLaFoto === undefined || deLaFoto !== clienta) throw errorEnElCampo(req, MENSAJE_FOTO_AJENA, campo);
+  }
   return data;
+};
+
+/**
+ * La foto de prueba es real: una foto marcada como ilustrativa (generada con IA o de un tercero) no prueba nada, y la regla de las
+ * fotos (sección 16 del diseño) la deja solo como foto 1 de un producto. Se juzga sobre el resultado, en cada guardado y para
+ * todos, y va después de `fotoDelClienteDelProducto`, que ya rechazó la foto ajena o inexistente. Una foto marcada después de
+ * quedar como prueba no pasa por acá: `medios` no deja marcar una foto que es la prueba de un producto.
+ */
+export const fotoDePruebaReal: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const prueba = idDeRelacion(productoResultante(data, originalDoc)["imagenDePrueba"]);
+  if (prueba === undefined) return data;
+  const { docs } = await req.payload.find({
+    collection: "medios",
+    where: { id: { equals: prueba } },
+    depth: 0,
+    limit: 1,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  });
+  if (docs[0]?.esIlustrativa === true) throw errorEnElCampo(req, MENSAJE_PRUEBA_ILUSTRATIVA, "imagenDePrueba");
+  return data;
+};
+
+/**
+ * Las notas simples no se repiten, comparadas sin mayúsculas, tildes ni espacios (`claveDeComparacion`, la misma que usan los
+ * filtros): «Vainilla» y «vainilla » son una. Se juzga sobre el resultado, en cada guardado y para todos.
+ */
+export const notasSimplesSinRepetir: CollectionBeforeChangeHook = ({ data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const notas = productoResultante(data, originalDoc)["notasSimples"];
+  if (!Array.isArray(notas)) return data;
+  const vistas = new Set<string>();
+  for (const [indice, fila] of notas.entries()) {
+    const nota = (fila as { nota?: unknown } | null)?.nota;
+    if (typeof nota !== "string") continue;
+    const clave = claveDeComparacion(nota);
+    if (vistas.has(clave)) throw errorEnElCampo(req, MENSAJE_NOTA_REPETIDA, `notasSimples.${indice}.nota`);
+    vistas.add(clave);
+  }
+  return data;
+};
+
+/**
+ * Cambiar de botella pide cambiar la foto de prueba (D13): si el número de botella resultante difiere del guardado y la foto de
+ * prueba sigue siendo la misma, el guardado se rechaza. El número llega ya normalizado por el hook de su campo, así que «B07» y
+ * «b07» son la misma botella. Sin foto de prueba, o con otra, pasa. Poner el número por primera vez también es un cambio: con la
+ * misma foto de prueba ya puesta, se pide la foto de esa botella.
+ */
+export const cambiarDeBotellaPideOtraFoto: CollectionBeforeChangeHook = ({ data, operation, originalDoc, req }) => {
+  if (operation !== "update") return data;
+  const producto = productoResultante(data, originalDoc);
+  const foto = idDeRelacion(producto["imagenDePrueba"]);
+  if (foto === undefined || foto !== idDeRelacion(originalDoc?.["imagenDePrueba"])) return data;
+  if ((producto["numeroDeBotella"] ?? null) !== (originalDoc?.["numeroDeBotella"] ?? null)) {
+    throw errorEnElCampo(req, MENSAJE_CAMBIO_DE_BOTELLA, "imagenDePrueba");
+  }
+  return data;
+};
+
+/** Un género o una familia que no se eligió: sin valor, nulo o vacío. */
+function sinElegir(valor: unknown): boolean {
+  return valor === undefined || valor === null || valor === "";
+}
+
+/**
+ * El género y la familia olfativa no son obligatorios en la colección: lo son para los clientes cuyo molde no declara
+ * `generoYFamiliaOpcionales` (D36, DP4), y un cliente sin sitio los necesita también. Así ningún sitio que ya existe recibe un
+ * producto sin género, y el sitio de decants, cuyo negocio todavía no los define, puede cargarlos sin inventar un valor. Se juzga
+ * sobre el producto resultante, en cada guardado y para todos (también con `overrideAccess` y para el actor de sistema): el
+ * molde sale del sitio del cliente del producto, leído de la base, nunca de lo que llega. Con los dos elegidos no consulta nada.
+ *
+ * Son dos barreras, porque el molde de un sitio puede cambiar después de guardar los productos: esta, al guardar un producto, y
+ * `productosSinGeneroSegunElMolde` (`collections/Sitios.ts`), al guardar un sitio, que no deja pasar a un molde que los pide si
+ * el cliente ya tiene un producto sin ellos. La lista de moldes que lo permiten es una sola (`elMoldePermiteProductosSinGenero`).
+ */
+export const generoYFamiliaSegunElMolde: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const producto = productoResultante(data, originalDoc);
+  const faltaElGenero = sinElegir(producto["genero"]);
+  const faltaLaFamilia = sinElegir(producto["familia"]);
+  if (!faltaElGenero && !faltaLaFamilia) return data;
+
+  const clienta = idDeRelacion(producto["clienta"]);
+  if (clienta !== undefined) {
+    const { docs } = await req.payload.find({
+      collection: "sitios",
+      where: { clienta: { equals: clienta } },
+      select: { molde: true },
+      depth: 0,
+      limit: 1,
+      pagination: false,
+      overrideAccess: true,
+      req,
+    });
+    if (elMoldePermiteProductosSinGenero(docs[0]?.molde)) return data;
+  }
+  const errors = [
+    ...(faltaElGenero ? [{ message: MENSAJE_GENERO, path: "genero" }] : []),
+    ...(faltaLaFamilia ? [{ message: MENSAJE_FAMILIA, path: "familia" }] : []),
+  ];
+  throw new ValidationError({ errors, req }, req.t);
+};
+
+/** El tope de largo de Payload y, además, que la frase no lleve raya larga (—). */
+const validarLaFrase: TextFieldSingleValidation = (valor, opciones) => {
+  const delTexto = text(valor, opciones);
+  if (delTexto !== true) return delTexto;
+  return typeof valor === "string" && valor.includes("\u2014") ? MENSAJE_FRASE_CON_RAYA : true;
+};
+
+/** El tope de largo de Payload y, además, el formato de la etiqueta (el valor ya llega normalizado por el hook del campo). */
+const validarElNumeroDeBotella: TextFieldSingleValidation = (valor, opciones) => {
+  const delTexto = text(valor, opciones);
+  if (delTexto !== true) return delTexto;
+  return typeof valor !== "string" || valor === "" || FORMATO_DE_NUMERO_DE_BOTELLA.test(valor) ? true : MENSAJE_NUMERO_DE_BOTELLA;
 };
 
 /**
@@ -199,6 +344,10 @@ export const Productos: CollectionConfig = {
       asignarClientaAlCrear(MENSAJES_DE_PRODUCTO),
       respetarElMaximoDeProductos,
       fotoDelClienteDelProducto,
+      fotoDePruebaReal,
+      cambiarDeBotellaPideOtraFoto,
+      generoYFamiliaSegunElMolde,
+      notasSimplesSinRepetir,
       dejarDeSerDeEjemplo,
       productoVisibleConFoto,
       promocionesDelProducto,
@@ -216,18 +365,24 @@ export const Productos: CollectionConfig = {
     },
     { name: "descripcion", type: "textarea", label: "Descripción", maxLength: LARGO.descripcion },
     {
-      name: "genero",
-      type: "select",
-      label: ETIQUETAS_DE_LOS_FILTROS.genero,
-      required: true,
-      options: GENEROS.map((genero) => ({ value: genero, label: ETIQUETAS_DE_GENERO[genero] })),
-    },
-    {
-      name: "familia",
-      type: "select",
-      label: ETIQUETAS_DE_LOS_FILTROS.familia,
-      required: true,
-      options: FAMILIAS_OLFATIVAS.map((familia) => ({ value: familia, label: ETIQUETAS_DE_FAMILIA_OLFATIVA[familia] })),
+      name: "notasSimples",
+      type: "array",
+      label: "Notas simples",
+      labels: { singular: "Nota", plural: "Notas simples" },
+      maxRows: MAXIMO_DE_NOTAS_SIMPLES,
+      admin: { description: "Hasta tres notas, como «ciruela» o «cacao». Se ven en la tarjeta y arriba en la ficha." },
+      fields: [
+        {
+          name: "nota",
+          type: "text",
+          label: "Nota",
+          required: true,
+          minLength: 1,
+          maxLength: LARGO.notaSimple,
+          // Sin espacios a los lados y en minúscula, antes de validar: «  Ciruela » se guarda «ciruela».
+          hooks: { beforeValidate: [({ value }) => (typeof value === "string" ? value.trim().toLocaleLowerCase("es-AR") : value)] },
+        },
+      ],
     },
     {
       name: "notas",
@@ -237,6 +392,36 @@ export const Productos: CollectionConfig = {
         { name: "salida", type: "text", label: "De salida", maxLength: LARGO.nota },
         { name: "corazon", type: "text", label: "De corazón", maxLength: LARGO.nota },
         { name: "fondo", type: "text", label: "De fondo", maxLength: LARGO.nota },
+      ],
+    },
+    {
+      name: "paraCuando",
+      type: "group",
+      label: "Para cuándo",
+      fields: [
+        {
+          name: "momentos",
+          type: "select",
+          label: ETIQUETAS_DE_LOS_FILTROS.momento,
+          hasMany: true,
+          options: MOMENTOS.map((momento) => ({ value: momento, label: ETIQUETAS_DE_MOMENTO[momento] })),
+        },
+        {
+          name: "estaciones",
+          type: "select",
+          label: ETIQUETAS_DE_LOS_FILTROS.estacion,
+          hasMany: true,
+          options: ESTACIONES.map((estacion) => ({ value: estacion, label: ETIQUETAS_DE_ESTACION[estacion] })),
+          admin: { description: "Para «todo el año», marcá las cuatro." },
+        },
+        {
+          name: "frase",
+          type: "text",
+          label: "Frase",
+          maxLength: LARGO.frase,
+          validate: validarLaFrase,
+          admin: { description: "Cómo lo dicen ustedes, por ejemplo «Día · oficina». Si está, la ficha la muestra en lugar de la frase armada." },
+        },
       ],
     },
     {
@@ -260,6 +445,38 @@ export const Productos: CollectionConfig = {
       ],
     },
     campoImagen("imagen", false),
+    {
+      ...campoImagen("imagenDePrueba", false),
+      label: "Foto de prueba",
+      admin: { description: DESCRIPCION_DE_LA_FOTO_DE_PRUEBA },
+    },
+    {
+      name: "numeroDeBotella",
+      type: "text",
+      label: "Número de botella",
+      maxLength: LARGO.numeroDeBotella,
+      // En mayúsculas y sin espacios, antes de validar: « b 07 » se guarda «B07» y vacío se guarda nulo.
+      hooks: {
+        beforeValidate: [({ value }) => (typeof value === "string" ? normalizarNumeroDeBotella(value) : value)],
+      },
+      validate: validarElNumeroDeBotella,
+      admin: { description: DESCRIPCION_DE_LA_FOTO_DE_PRUEBA },
+    },
+    {
+      name: "genero",
+      type: "select",
+      label: ETIQUETAS_DE_LOS_FILTROS.genero,
+      // Obligatorio salvo en un molde que lo declara opcional: lo juzga `generoYFamiliaSegunElMolde`, no la colección.
+      admin: { description: "Sin este dato, el perfume no aparece al filtrar por género." },
+      options: GENEROS.map((genero) => ({ value: genero, label: ETIQUETAS_DE_GENERO[genero] })),
+    },
+    {
+      name: "familia",
+      type: "select",
+      label: ETIQUETAS_DE_LOS_FILTROS.familia,
+      admin: { description: "Sin este dato, el perfume no aparece al filtrar por familia." },
+      options: FAMILIAS_OLFATIVAS.map((familia) => ({ value: familia, label: ETIQUETAS_DE_FAMILIA_OLFATIVA[familia] })),
+    },
     {
       name: "activo",
       type: "checkbox",

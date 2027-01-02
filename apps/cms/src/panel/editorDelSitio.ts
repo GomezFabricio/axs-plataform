@@ -25,12 +25,12 @@ export const ETIQUETAS_DE_LAS_PARTES: Readonly<Record<ParteDelEditor, string>> =
 
 /**
  * Qué campos de `sitios` van en cada parte, en el orden de `PARTES_DEL_EDITOR` (DP28). `clienta`, `molde` y `nombre` quedan
- * arriba, fuera de las pestañas, y `generacion` al final, oculto. Los textos de los precios van debajo de la lista de
- * secciones (D40). Lo usan la configuración de `sitios` (cada pestaña) y la regla del texto de ejemplo (el nombre de la
+ * arriba, fuera de las pestañas, y `generacion` al final, oculto. Los textos de los precios y los de las fotos ilustrativas van debajo de la
+ * lista de secciones (D40). Lo usan la configuración de `sitios` (cada pestaña) y la regla del texto de ejemplo (el nombre de la
  * parte donde está un ajuste).
  */
 export const CAMPOS_DE_CADA_PARTE: Readonly<Record<ParteDelEditor, readonly string[]>> = {
-  secciones: ["secciones", "textosDePrecios"],
+  secciones: ["secciones", "textosDePrecios", "textosDeFotos"],
   contacto: ["datosDeContacto", "cabecera", "pie", "botonFlotante"],
   colores: ["paleta", "estiloDeAnimacion"],
   bandera: ["bandera"],
@@ -82,6 +82,10 @@ export const ICONOS_DE_TIPO: Readonly<Record<TipoDeSeccion, string>> = {
   sabrinaExperiencias: "calendar-heart",
   sabrinaPack: "package",
   sabrinaReels: "video-camera",
+  // Las de decants (tarea 11 del sitio de decants): ninguna repite el de otra sección de su molde ni de otro.
+  decantsQueEs: "flask",
+  decantsComoPedir: "list-numbers",
+  decantsCombos: "gift",
   // Las de lujo (tarea 6 del molde de perfumerías).
   pasarelaDeProductos: "film-strip",
   productoEstrella: "star-four",

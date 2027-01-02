@@ -36,7 +36,7 @@ del cliente: no tiene texto alternativo propio, no se elige en un formulario y n
    cumple los nombres, la cantidad de cuadros, los tamaños, las duraciones y los presupuestos de peso; `traer.mjs`
    verifica todas las sumas antes de copiar y, con una que no coincide, no copia nada.
 
-3. **El build verifica el material.** `pruebas/lujo/verificar.mjs` corre como `prebuild` del sitio: cada archivo de
+3. **El build verifica el material.** `pruebas/lujo/verificar.mjs` es el primer paso del script `build` del sitio (`node pruebas/lujo/verificar.mjs && next build`): cada archivo de
    `material.sha256` tiene que estar en `public/lujo/` con su suma, o el build no sigue. Cada ruta del manifiesto lleva
    los primeros 12 caracteres de su suma (`?v=...`) y se sirve con una regla de caché de un año (`immutable`) por
    archivo, sin comodines: un archivo rehecho tiene otra dirección, y una dirección que el manifiesto no nombra no
@@ -81,7 +81,7 @@ del cliente: no tiene texto alternativo propio, no se elige en un formulario y n
 - Sumar un producto al lujo de un sitio es producir su material, sumar su clave a la lista del molde y volver a armar
   el manifiesto. No hay migración.
 - Un sitio a medida con lujo tiene su propio material y su propio manifiesto; dos sitios no comparten una clave.
-- Desplegar un sitio con lujo pide traer el material antes del build. El `Dockerfile` corre el `prebuild`, así que un
+- Desplegar un sitio con lujo pide traer el material antes del build. El `Dockerfile` corre el `build`, que empieza por la verificación, así que un
   build sin el material que dice el manifiesto falla en lugar de salir con direcciones envenenadas.
 - La prueba del material que pide el modelo (la etiqueta no se deforma, el dorso no se inventa, los clips quedan
   parejos) se mide con el material real. Hasta entonces las secciones de lujo se construyen y se muestran en su versión

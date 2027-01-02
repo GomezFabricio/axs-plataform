@@ -1,0 +1,161 @@
+@import "tailwindcss";
+@import "@phosphor-icons/web/light";
+@import "@phosphor-icons/web/regular";
+@import "@phosphor-icons/web/fill";
+
+/*
+  Copiado de `sites/perfumerias/casa-benitez/app/globals.css` (D18, D36), con los valores del sitio de decants.
+
+  Lo que el sitio le pone al paquete (`TOKENS_QUE_PONE_EL_SITIO`, packages/secciones/README.md): los radios y el alto de la
+  cabecera. Las fuentes las deja next/font (`lib/fuentes.ts`) en <html>. Los colores y las sombras no viven acá: son la paleta del
+  sitio (`@axs/secciones/paletas`), que el layout pone en <html> con variables por función.
+
+  Esquinas suaves y botones apenas redondeados, no en píldora: acompañan al serif de cartel y al frasco de vidrio, y separan este
+  sitio de Casa Benítez (2 px), de los moldes genéricos (6, 14 y 999 px) y de Sabrina (12, 20 y 999 px). No llegan a todo: las
+  tarjetas de las opiniones y del contacto del paquete tienen su radio escrito (20 y 22 px) y el botón flotante es redondo. Los
+  valores los cerró la tarea 16 con capturas de las dos paletas a 390, 768 y 1440: se quedaron en 4, 12 y 6 px.
+*/
+:root {
+  --radio-sm: 4px;
+  --radio-lg: 12px;
+  --radio-pill: 6px;
+
+  /* La cabecera genérica va en el flujo de la página, no fija: arriba no tapa nada, solo queda el aire. */
+  --alto-de-cabecera: 2rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+}
+
+/*
+  DM Serif Display tiene un solo peso (400) y su itálica: el navegador no inventa una negrita cuando una sección pide 500 o 600.
+  Para enfatizar una palabra de un título se usa la itálica de la misma fuente (sección 13 del diseño).
+*/
+html {
+  font-synthesis: none;
+}
+
+/*
+  Nada se sale de costado, con `clip` y no con `hidden`: `hidden` vuelve al contenedor una caja de scroll y el lienzo `sticky` de la
+  pasarela de productos se iría con la página (D67; lo vigila `tests/sticky.test.tsx`).
+*/
+body {
+  font-family: var(--fuente-texto), system-ui, sans-serif;
+  color: var(--texto);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+/*
+  El serif de cartel va de 28 px para arriba y en el nombre de la ficha (sección 13 del diseño); lo demás, en Hanken Grotesk. El paquete
+  escribe la fuente de los títulos en lugares más chicos y acá se corrigen sin tocarlo:
+  - El nombre de la tarjeta de un producto (20 a 24 px) y las preguntas de las frecuentes, en sus dos variantes (el botón del acordeón y el
+    `<dt>` de «abierta», 20 a 27 px): la variable apunta a la fuente del texto y el estilo en línea del componente se resuelve en Hanken. La
+    ficha no está dentro de la tarjeta: conserva el serif. El producto grande de las promociones «vitrina» (`data-destacada`, 30 a 44 px)
+    tampoco entra: es un título grande y se queda en serif. Sin la fuente de cartel, el nombre pide su propio peso.
+  - El título de cada casa de la lista del catálogo (24 a 30 px) y la cita destacada de las opiniones (24 a 38 px): se les pone el piso de 28 px
+    con el mismo recurso, reconociendo la cita por el tamaño que trae en línea. El atributo `style` sale sin espacios del servidor y con espacios
+    cuando un componente de cliente lo vuelve a escribir (con menos movimiento), así que cada selector tiene las dos formas.
+  - El título de la portada: el paquete lo dibuja de 25 px hasta 932 px de ancho cuando pasa de 40 caracteres (`tamanoDelTitulo`). Se lo
+    reconoce por el tamaño que trae en línea y se le pone un piso de 28 px, sin cambiar los títulos cortos (`hojaDelSitio.test.tsx` ata el
+    selector al tamaño que el paquete escribe: si el paquete lo cambia, la prueba avisa).
+*/
+[data-producto]:not([data-destacada]),
+#faq button,
+#faq dt {
+  --fuente-titulos: var(--fuente-texto);
+}
+
+[data-producto]:not([data-destacada]) [data-nombre] {
+  font-weight: 600;
+}
+
+.catalogo-lista-casa > .catalogo-lista-titulo {
+  font-size: clamp(28px, 2.4vw, 30px);
+}
+
+blockquote > p[style*="clamp(24px,3vw,38px)"],
+blockquote > p[style*="clamp(24px, 3vw, 38px)"] {
+  font-size: clamp(28px, 3vw, 38px) !important;
+}
+
+#portada h1[style*="clamp(25px,3vw,44px)"],
+#portada h1[style*="clamp(25px, 3vw, 44px)"] {
+  font-size: clamp(28px, 3vw, 44px) !important;
+}
+
+/*
+  El foco del teclado. Las preguntas frecuentes y el botón flotante, que son del paquete y no traen su propio foco, toman el mismo anillo que los botones del sitio: 2 px en el acento del
+  texto, separado 3 px. En vez del anillo azul del navegador, que sobre el verde no sale del mismo sistema.
+*/
+#faq button:focus-visible,
+.axs-boton-flotante:focus-visible {
+  outline: 2px solid var(--acento-texto);
+  outline-offset: 3px;
+}
+
+/*
+  Las fotos de la ficha (la del producto y la de prueba) llevan un filete de 1 px. Las fotos del fabricante tienen fondo blanco y la de
+  prueba puede tenerlo claro: sin el filete, el corte entre una foto, su leyenda y la foto que sigue (a 390 px van de arriba abajo, a todo
+  el ancho) depende de un cambio de tono leve y la leyenda parece de la foto de abajo. Con `outline` hacia adentro: el filete queda
+  encima de la imagen y no cambia el tamaño de nada.
+*/
+.catalogo-ficha-foto,
+[data-foto-de-prueba] {
+  outline: 1px solid var(--borde-tenue);
+  outline-offset: -1px;
+}
+
+::selection {
+  background: var(--acento-suave);
+  color: var(--texto);
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+/* Los saltos a una sección dejan un poco de aire arriba: no hay cabecera fija que tapar. */
+:where(section[id]) {
+  scroll-margin-top: 1.5rem;
+}
+
+/* prefers-reduced-motion: todo el movimiento colapsa a estático. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+  El estilo de animación `sin-animacion` (lo elige el cliente) se comporta como quien pidió menos movimiento: cada regla de arriba
+  vale también bajo [data-movimiento="sin-animacion"], que pone ProveedorDeMovimiento (`@axs/secciones/basicos`) en un contenedor que
+  envuelve el sitio. Es el mismo selector que el del sitio de Sabrina (D93 del proyecto 3): gana el proveedor más cercano, así la
+  vista al costado del editor puede encender adentro lo que el de afuera apaga. Si se suma una regla bajo `prefers-reduced-motion`, se
+  suma acá su par.
+*/
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *),
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *)::before,
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *)::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

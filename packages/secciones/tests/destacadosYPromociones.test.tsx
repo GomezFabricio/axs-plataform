@@ -74,6 +74,21 @@ function conPromocion(producto: Producto): boolean {
 }
 
 describe("los destacados en protagonista", () => {
+  it("un protagonista sin género ni familia no deja una coma suelta", () => {
+    const producto: Producto = { ...DESTACADOS.productos[0]!, genero: null, familia: null };
+    const protagonista = deDestacados("protagonista", { productos: [producto] }).querySelector("[data-protagonista]")!;
+
+    expect(protagonista.querySelector("[data-nombre]")!.nextElementSibling?.textContent).toBe(producto.descripcion);
+    expect(textoVisible(documentoDe(protagonista.outerHTML))).not.toMatch(/(^|\s),(\s|$)/);
+  });
+
+  it("con familia y género los dice, en ese orden y separados por una coma", () => {
+    const producto = DESTACADOS.productos[0]!;
+    const protagonista = deDestacados("protagonista", { productos: [producto] }).querySelector("[data-protagonista]")!;
+
+    expect(protagonista.textContent).toContain(`${producto.familia!.etiqueta}, ${producto.genero!.etiqueta}`);
+  });
+
   it("el protagonista es el primero y los demás van en una fila", () => {
     const documento = deDestacados("protagonista");
 

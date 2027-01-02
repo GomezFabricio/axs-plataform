@@ -1,7 +1,10 @@
 import type { Ajustes, SeccionDe } from "../tipos";
 import type { ClaveMolde, TipoDeCatalogo } from "./claves";
+import type { TipoDeDecants } from "./decants/claves";
+import { PLANTILLA_DECANTS } from "./decants/plantilla";
 import { PLANTILLA_MARCA_PERSONAL } from "./marcaPersonal/plantilla";
 import { PLANTILLA_PERFUMES } from "./perfumes/plantilla";
+import type { PresentacionSinPrecio } from "./productos";
 import type { ProductoDeEjemplo } from "./perfumes/productosDeEjemplo";
 import { esTextoAReemplazar, type TextoAReemplazar } from "./reemplazar";
 
@@ -40,14 +43,30 @@ export type ConTextosAReemplazar<T> = T extends string
 export type AjustesDeLaPlantilla = Pick<
   Ajustes,
   "paleta" | "estiloDeAnimacion" | "datosDeContacto" | "seo" | "cabecera" | "pie" | "botonFlotante" | "textosDePrecios"
->;
+> &
+  // Los textos de las fotos ilustrativas: solo los trae el molde que muestra productos con fotos provisorias (el de decants). Sin
+  // ellos, el sitio nace con el texto de partida de la colección.
+  Partial<Pick<Ajustes, "textosDeFotos">>;
+
+/** Los tipos que nacen de una plantilla: los del catálogo y las exclusivas de decants. */
+type TipoDePlantilla = TipoDeCatalogo | TipoDeDecants;
+
+/**
+ * Lo que una plantilla escribe de una sección, sin su `id`. Al catálogo le cambia dos cosas, y las dos son del molde y no de la
+ * plantilla: el mínimo de los filtros lo decide el molde (`Molde.minimoParaFiltros`) y lo arma el endpoint, así que la plantilla
+ * no lo repite (Payload lo descartaría: no es un campo guardado), y `presentacionesSinPrecio` es un campo del bloque que el
+ * contrato no entrega (lo aplica el CMS).
+ */
+type DeLaPlantilla<T extends TipoDePlantilla> = T extends "catalogo"
+  ? Omit<SeccionDe<T>, "id" | "minimoParaFiltros"> & { minimoParaFiltros?: number; presentacionesSinPrecio?: PresentacionSinPrecio }
+  : Omit<SeccionDe<T>, "id">;
 
 /** Una sección de un sitio nuevo: la del contrato sin `id`, con si se ve. */
-export type SeccionNueva = { [T in TipoDeCatalogo]: Omit<SeccionDe<T>, "id"> & { visible: boolean } }[TipoDeCatalogo];
+export type SeccionNueva = { [T in TipoDePlantilla]: DeLaPlantilla<T> & { visible: boolean } }[TipoDePlantilla];
 
 export type PlantillaDeSeccion = {
-  [T in TipoDeCatalogo]: ConTextosAReemplazar<Omit<SeccionDe<T>, "id">> & { readonly visible: boolean };
-}[TipoDeCatalogo];
+  [T in TipoDePlantilla]: ConTextosAReemplazar<DeLaPlantilla<T>> & { readonly visible: boolean };
+}[TipoDePlantilla];
 
 export type PlantillaDeAjustes = ConTextosAReemplazar<AjustesDeLaPlantilla>;
 
@@ -56,6 +75,12 @@ export interface Plantilla {
   ajustes: PlantillaDeAjustes;
   /** Una por tipo del molde, en el orden en que nace el sitio. */
   secciones: readonly PlantillaDeSeccion[];
+  /**
+   * El nombre con que nace un sitio al que no se le puso uno, para un negocio que todavía no eligió el suyo (el de decants). Es un
+   * valor fijo: un sitio de este molde no se publica mientras su nombre sea este (regla de publicación del nombre provisorio). Un
+   * sitio que Axs creó con un nombre propio no lo tiene, así que no se toma por provisorio. Sin esto, el nombre no bloquea nada.
+   */
+  nombreProvisorio?: string;
   /**
    * Los productos con que nace el sitio, si el molde muestra productos (el de perfumes, D49 del molde de perfumerías): el CMS los
    * crea al crear el sitio, solo si el cliente no tiene ninguno, y destaca los tres primeros. Sin foto y de ejemplo: no llegan
@@ -190,6 +215,7 @@ export function textosQueSiguenDeEjemplo(
 export const PLANTILLAS: Readonly<Partial<Record<ClaveMolde, Plantilla>>> = {
   marcaPersonal: PLANTILLA_MARCA_PERSONAL,
   perfumes: PLANTILLA_PERFUMES,
+  decants: PLANTILLA_DECANTS,
 };
 
 /**

@@ -61,6 +61,8 @@ describe("el contenido de Casa Benítez", () => {
 
     expect(pasarela.diapositivas.map(({ producto }) => producto.nombre)).toEqual(["Ámbar Zarqa", "Midad Noir", "Patio de Azahar", "Lapacho", "Monte Adentro"]);
     expect(pasarela.diapositivas.map(({ material }) => material)).toEqual([...MATERIAL_DE_LUJO_CASA_BENITEZ.pasarelaDeProductos]);
+    // Casa Benítez no usa la nota de la pasarela: llega nula, que es el comportamiento de siempre.
+    expect(pasarela.nota).toBeNull();
     expect(estrella.producto?.nombre).toBe("Lapacho");
     expect(estrella.material).toBe(MATERIAL_DE_LUJO_CASA_BENITEZ.productoEstrella[0]);
     expect(estrella.momentos.length).toBeGreaterThanOrEqual(2);

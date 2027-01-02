@@ -1,3 +1,4 @@
+import { rmSync } from "node:fs";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ContenidoDeSitioSchema, MOLDES } from "@axs/cms-client";
@@ -5,7 +6,8 @@ import { contenidoDeCasaBenitez, PRODUCTOS_DE_DEMOSTRACION } from "@axs/cms-clie
 import type { Clienta, Producto, Sitio } from "@/payload-types";
 import { idDeRelacion } from "@/permisos/persona";
 import { cargarElSitioDeCasaBenitez, seccionDeCasaBenitezParaPayload } from "@/seed/casaBenitez";
-import { cargarSitiosDeMuestra } from "@/seed/muestra";
+import { cargarSitiosDeMuestra, OPCIONES_DEL_SISTEMA } from "@/seed/muestra";
+import { armarCarpetaDeFotosDeProductos, olvidarLasFotos } from "../soporte/carpetaDeFotosDeProductos";
 import { obtenerPayloadDeTest, publicadoDe } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 
@@ -127,6 +129,116 @@ describe("la carga de Casa Benítez", () => {
       expect(medio.filename).toMatch(new RegExp(`^casa-benitez-${deDemostracion.slug}\\.(png|webp)$`));
       expect(medio.textoAlternativo).toBe(`Frasco de ${producto.nombre}, de ${producto.casa}`);
       expect(idDeRelacion(medio.clienta)).toBe(deCasaBenitez.id);
+    }
+  });
+
+  // Las fotos del muestrario de perfumes de la carga de Casa Benítez (D40).
+  async function fotosDeCasaBenitez(): Promise<Map<string, { filename: string | null | undefined; esIlustrativa: boolean | null | undefined; id: number }>> {
+    const fotos = new Map<string, { filename: string | null | undefined; esIlustrativa: boolean | null | undefined; id: number }>();
+    for (const producto of await productos(await clienta())) {
+      const medio = await payload.findByID({ collection: "medios", id: idDeRelacion(producto.imagen)!, depth: 0, overrideAccess: true });
+      fotos.set(producto.nombre, { filename: medio.filename, esIlustrativa: medio.esIlustrativa, id: medio.id });
+    }
+    return fotos;
+  }
+
+  it("una foto del muestrario de perfumes se carga marcada; la de respaldo, no", async () => {
+    const carpeta = armarCarpetaDeFotosDeProductos(["lapacho"]);
+    const sinFotos = armarCarpetaDeFotosDeProductos();
+    try {
+      // Otro test pudo dejar la foto cargada: se vuelve a la de respaldo y se la olvida, para que esta carga la cree.
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: sinFotos });
+      await olvidarLasFotos(payload, ["lapacho.webp", "casa-benitez-lapacho.webp"]);
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: carpeta });
+
+      const fotos = await fotosDeCasaBenitez();
+      expect(fotos.get("Lapacho")).toMatchObject({ filename: "casa-benitez-lapacho.webp", esIlustrativa: true });
+      expect(fotos.get("Estero")).toMatchObject({ filename: "casa-benitez-estero.png", esIlustrativa: false });
+      // Lapacho es la botella de la pasarela y del producto estrella: el sitio se publica igual, con su foto marcada.
+      const contenido = await contenidoPublicado();
+      const catalogo = contenido.secciones.find((seccion) => seccion.tipo === "catalogo");
+      const delCatalogo = catalogo?.tipo === "catalogo" ? catalogo.productos : [];
+      expect(delCatalogo.find((producto) => producto.nombre === "Lapacho")?.imagenIlustrativa).toBe(true);
+      expect(delCatalogo.find((producto) => producto.nombre === "Estero")?.imagenIlustrativa).toBe(false);
+      expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(contenidoDeCasaBenitez.secciones.map((seccion) => seccion.tipo));
+    } finally {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: sinFotos });
+      rmSync(carpeta, { recursive: true, force: true });
+      // Ningún producto las usa ya: se sueltan para no dejar en la base compartida fotos que otro test creyera suyas.
+      await olvidarLasFotos(payload, ["lapacho.webp", "estero.webp", "casa-benitez-lapacho.webp", "casa-benitez-estero.webp"]);
+      rmSync(sinFotos, { recursive: true, force: true });
+    }
+  });
+
+  it("cargar dos veces no duplica la foto ni le cambia la marca", async () => {
+    const carpeta = armarCarpetaDeFotosDeProductos(["lapacho"]);
+    const sinFotos = armarCarpetaDeFotosDeProductos();
+    try {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: carpeta });
+      const antes = await fotosDeCasaBenitez();
+      const medios = await contarMedios();
+
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: carpeta });
+
+      expect(await contarMedios()).toBe(medios);
+      expect(await fotosDeCasaBenitez()).toEqual(antes);
+      expect(antes.get("Lapacho")?.esIlustrativa).toBe(true);
+      expect(antes.get("Estero")?.esIlustrativa).toBe(false);
+    } finally {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: sinFotos });
+      rmSync(carpeta, { recursive: true, force: true });
+      // Ningún producto las usa ya: se sueltan para no dejar en la base compartida fotos que otro test creyera suyas.
+      await olvidarLasFotos(payload, ["lapacho.webp", "estero.webp", "casa-benitez-lapacho.webp", "casa-benitez-estero.webp"]);
+      rmSync(sinFotos, { recursive: true, force: true });
+    }
+  });
+
+  it("una foto ya cargada sin marca, con el mismo nombre, sigue sin marca después de la carga", async () => {
+    const carpeta = armarCarpetaDeFotosDeProductos(["lapacho"]);
+    const sinFotos = armarCarpetaDeFotosDeProductos();
+    try {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: carpeta });
+      const { id } = (await fotosDeCasaBenitez()).get("Lapacho")!;
+      await payload.update({ collection: "medios", id, data: { esIlustrativa: false }, ...OPCIONES_DEL_SISTEMA });
+
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: carpeta });
+
+      expect((await fotosDeCasaBenitez()).get("Lapacho")).toMatchObject({ id, esIlustrativa: false });
+    } finally {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: sinFotos });
+      rmSync(carpeta, { recursive: true, force: true });
+      // Ningún producto las usa ya: se sueltan para no dejar en la base compartida fotos que otro test creyera suyas.
+      await olvidarLasFotos(payload, ["lapacho.webp", "estero.webp", "casa-benitez-lapacho.webp", "casa-benitez-estero.webp"]);
+      rmSync(sinFotos, { recursive: true, force: true });
+    }
+  });
+
+  it("solo las fotos de los productos se marcan: ninguna foto de las secciones ni de los ajustes", async () => {
+    const carpeta = armarCarpetaDeFotosDeProductos(["lapacho", "estero"]);
+    const sinFotos = armarCarpetaDeFotosDeProductos();
+    try {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: carpeta });
+      const deLaClienta = await clienta();
+      const { docs } = await payload.find({ collection: "medios", where: { clienta: { equals: deLaClienta.id }, esIlustrativa: { equals: true } }, limit: 50, depth: 0, overrideAccess: true });
+      const deProductos = new Set((await productos(deLaClienta)).map((producto) => idDeRelacion(producto.imagen)));
+      expect(docs.length).toBeGreaterThan(0);
+      expect(docs.filter((medio) => !deProductos.has(medio.id)).map((medio) => medio.filename)).toEqual([]);
+    } finally {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: sinFotos });
+      rmSync(carpeta, { recursive: true, force: true });
+      // Ningún producto las usa ya: se sueltan para no dejar en la base compartida fotos que otro test creyera suyas.
+      await olvidarLasFotos(payload, ["lapacho.webp", "estero.webp", "casa-benitez-lapacho.webp", "casa-benitez-estero.webp"]);
+      rmSync(sinFotos, { recursive: true, force: true });
     }
   });
 

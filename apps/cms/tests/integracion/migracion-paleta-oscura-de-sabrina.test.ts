@@ -10,11 +10,17 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
  * La migración de la paleta oscura de Sabrina (tarea 15b del molde de marca personal, D86): suma `sabrinaCacao` a los tipos
  * enumerados de la paleta de un sitio, en la tabla principal y en las versiones. Postgres no quita un valor de un tipo enumerado:
  * `down()` rearma el tipo sin él, y eso no se puede hacer si un sitio o una versión lo usa. Por eso se niega antes de tocar nada
- * y dice qué tabla y qué valor (el patrón de D55 del proyecto 4). Que, como es la última registrada, también se niegue con un
- * producto cargado lo prueba `migracion-secciones-de-productos.test.ts`.
+ * y dice qué tabla y qué valor (el patrón de D55 del proyecto 4). Que la última registrada se niegue con un producto cargado lo
+ * prueba `migracion-secciones-de-productos.test.ts`.
  *
  * Los tests corren en orden sobre la base de este archivo: primero la migración sin filas que la traben, después con ellas.
  */
+
+/**
+ * La del molde y las paletas de decants (tarea 12 del sitio de decants) vino después y suma el molde y dos paletas a los mismos
+ * tipos: la de esta migración los rearma sin ellos, así que en una reversión de verdad la de decants baja antes y sube después.
+ */
+const POSTERIORES = migracionesEntre("_decants_valores", "_decants_valores");
 
 const PALETA = migracionDelTramo(migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"), "_paleta_oscura_de_sabrina");
 
@@ -45,8 +51,10 @@ async function valoresDe(tipo: string): Promise<string[]> {
 }
 
 describe("la migración de la paleta oscura de Sabrina", () => {
-  it("es la última registrada: es la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(PALETA.name);
+  it("está registrada antes de la de los productos de decants y de la del molde de decants, que es la que ahora baja primero", () => {
+    const nombres = migrations.map((migracion) => migracion.name);
+    expect(nombres.indexOf(PALETA.name)).toBeGreaterThan(-1);
+    expect(nombres.indexOf(PALETA.name)).toBeLessThan(nombres.findIndex((nombre) => nombre.endsWith("_decants_productos")));
   });
 
   it("la comprobación mira cada columna que usa los tipos de la paleta", async () => {
@@ -64,9 +72,11 @@ describe("la migración de la paleta oscura de Sabrina", () => {
     const antes = await esquema();
     expect(await valoresDe("enum_sitios_paleta")).toContain("sabrinaCacao");
 
+    for (const migracion of [...POSTERIORES].reverse()) await migracion.down(argumentos);
     await PALETA.down(argumentos);
     const revertido = { sitios: await valoresDe("enum_sitios_paleta"), versiones: await valoresDe("enum__sitios_v_version_paleta") };
     await PALETA.up(argumentos);
+    for (const migracion of POSTERIORES) await migracion.up(argumentos);
 
     const deAntes = ["sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud", "casaBenitezPiedra", "casaBenitezNoche"];
     expect(revertido).toEqual({ sitios: deAntes, versiones: deAntes });

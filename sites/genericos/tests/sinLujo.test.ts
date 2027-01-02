@@ -61,6 +61,7 @@ function pasarela(): SeccionDePasarelaDeProductos {
     tipo: "pasarelaDeProductos",
     variante: "escenario",
     titulo: "Cinco de la vitrina",
+    nota: null,
     diapositivas: [
       { producto: primero!, material: "ambar-zarqa" },
       { producto: segundo!, material: "midad-noir" },

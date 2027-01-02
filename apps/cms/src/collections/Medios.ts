@@ -1,6 +1,12 @@
-import type { CollectionBeforeOperationHook, CollectionConfig } from "payload";
+import { ValidationError } from "payload";
+import type { CollectionBeforeChangeHook, CollectionBeforeOperationHook, CollectionConfig, PayloadRequest } from "payload";
 import { filtroDelEspacio } from "../panel/filtroDelEspacio";
 import { ocultarSinPermiso } from "../permisos/acceso";
+import { esActorDeSistema } from "../permisos/actorDeSistema";
+import { PermisoDenegado } from "../permisos/errores";
+import { puede } from "../permisos/motor";
+import { resolverPersona } from "../permisos/persona";
+import { lugaresDondeSeUsaLaFoto } from "../secciones/archivosEnUso";
 import {
   accesoArchivosDeClienta,
   asignarClientaDelArchivo,
@@ -48,6 +54,72 @@ export const descartarRecorteDeLaFoto: CollectionBeforeOperationHook = ({ args, 
   return args;
 };
 
+export const MENSAJE_SOLO_AXS_DESMARCA = "Solo Axs puede desmarcar «Foto ilustrativa».";
+
+/** Lo que dice la marca en el panel, y lo que escriben las reglas que la cuidan. */
+const ROTULO_DE_LA_MARCA = "Foto ilustrativa (generada con IA o de un tercero)";
+
+function mensajeDeFotoEnUso(lugar: string): string {
+  return `Esta foto se usa en «${lugar}». Sacala de ahí antes de marcarla como ilustrativa.`;
+}
+
+/** Una persona del cliente no desmarca una foto: se juzga por el permiso `clientas.editar` y nunca por un rol (CLAUDE.md). */
+async function exigirQueSoloAxsDesmarque(req: PayloadRequest, antes: unknown, despues: unknown): Promise<void> {
+  if (antes !== true || despues === undefined || despues === true) return;
+  if (!puede(await resolverPersona(req), "clientas.editar")) throw new PermisoDenegado(MENSAJE_SOLO_AXS_DESMARCA);
+}
+
+/**
+ * Una foto que ya está en uso fuera de la foto 1 de un producto no se marca: una sección, la imagen al compartir o la foto de prueba
+ * de un producto la mostrarían sin la leyenda que la marca promete (sección 16 del diseño). Dice el primer lugar. Se mira con
+ * `overrideAccess`, así que quien no ve el sitio tampoco la marca.
+ */
+async function exigirQueNoEsteEnUso(req: PayloadRequest, id: number, antes: unknown, despues: unknown): Promise<void> {
+  if (antes === true || despues !== true) return;
+  const [lugar] = await lugaresDondeSeUsaLaFoto(req, id);
+  if (lugar === undefined) return;
+  throw new ValidationError({ errors: [{ message: mensajeDeFotoEnUso(lugar), path: "esIlustrativa" }], req }, req.t);
+}
+
+/**
+ * Solo quien tiene `clientas.editar` (Axs) apaga la marca. Se juzga comparando lo guardado (`originalDoc`) con el resultado, en
+ * cada guardado y para todos: el acceso de campo no corre con `overrideAccess: true`. El actor de sistema (la carga inicial) pasa:
+ * el motor lo resuelve como una persona de Axs con todos los permisos.
+ */
+export const soloAxsDesmarcaLaIlustrativa: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation === "update") await exigirQueSoloAxsDesmarque(req, originalDoc?.["esIlustrativa"], data["esIlustrativa"]);
+  return data;
+};
+
+export const noSeMarcaUnaFotoEnUso: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation === "update") await exigirQueNoEsteEnUso(req, Number(originalDoc?.["id"]), originalDoc?.["esIlustrativa"], data["esIlustrativa"]);
+  return data;
+};
+
+/**
+ * Las dos reglas de arriba, antes de que Payload toque el archivo cuando el pedido trae uno nuevo: al reemplazar el archivo,
+ * Payload escribe el nuevo y borra el anterior antes de correr `beforeChange` (collections/operations/utilities/update.js:91 y
+ * :153), así que un rechazo desde ahí dejaría el sitio con una foto sin archivo. Sin archivo nuevo no hace nada: lo juzgan los
+ * hooks de `beforeChange`. Este hook corre antes del acceso, así que solo responde a quien podría editar esa foto (la lee con su
+ * acceso y tiene `fotos.editar`): para el resto contesta el acceso, igual que sin este hook.
+ */
+export const juzgarLaMarcaAntesDeReemplazarElArchivo: CollectionBeforeOperationHook = async ({ args, operation, overrideAccess, req }) => {
+  if (operation !== "update" || !req.file) return;
+  const { data, id } = args as { data?: Record<string, unknown>; id?: number | string };
+  const despues = data?.["esIlustrativa"];
+  if (despues === undefined || id === undefined) return;
+  const delSistema = overrideAccess === true || esActorDeSistema(req.user);
+  if (!delSistema) {
+    if (!req.user || !puede(await resolverPersona(req), "fotos.editar")) return;
+  }
+  const foto = await req.payload
+    .findByID({ collection: "medios", id, depth: 0, overrideAccess: delSistema, req })
+    .catch(() => null);
+  if (!foto) return;
+  await exigirQueSoloAxsDesmarque(req, foto.esIlustrativa, despues);
+  await exigirQueNoEsteEnUso(req, foto.id, foto.esIlustrativa, despues);
+};
+
 export const Medios: CollectionConfig = {
   slug: "medios",
   // Sin bloqueo de documentos en ninguna colección ni global: así Payload no registra
@@ -60,6 +132,10 @@ export const Medios: CollectionConfig = {
   // por id sigue igual, y la subida en lote es una creación por archivo.
   disableBulkEdit: true,
   disableBulkDelete: true,
+  // Sin duplicar: la copia de una foto marcada nacería sin la marca (los hooks solo juzgan las ediciones), y así una persona del
+  // cliente le sacaría la leyenda a una foto del fabricante sin ser de Axs. Subir de nuevo el mismo archivo no es lo mismo: esa
+  // foto nace como cualquier foto nueva, y la marca la pone la carga o Axs.
+  disableDuplicate: true,
   upload: {
     // MEDIA_DIR permite que los tests guarden los archivos fuera del repo. Sin la variable, o con
     // la variable vacía (como la deja un compose o un .env sin valor), se usa "media".
@@ -90,6 +166,7 @@ export const Medios: CollectionConfig = {
       descartarRecorteDeLaFoto,
       rechazarClientaFueraDelAlcance,
       rechazarTextoVacioAlReemplazar("textoAlternativo", "El texto alternativo no puede quedar vacío."),
+      juzgarLaMarcaAntesDeReemplazarElArchivo,
     ],
     beforeDelete: [
       // Una foto usada en un sitio no se borra, en lo publicado ni en el último borrador (las
@@ -99,7 +176,7 @@ export const Medios: CollectionConfig = {
         "Esta foto está en uso en el sitio. Primero hay que reemplazarla en el contenido.",
       ),
     ],
-    beforeChange: [asignarClientaDelArchivo],
+    beforeChange: [asignarClientaDelArchivo, soloAxsDesmarcaLaIlustrativa, noSeMarcaUnaFotoEnUso],
   },
   fields: [
     {
@@ -107,6 +184,24 @@ export const Medios: CollectionConfig = {
       type: "text",
       required: true,
       label: "Texto alternativo",
+    },
+    {
+      name: "esIlustrativa",
+      type: "checkbox",
+      label: ROTULO_DE_LA_MARCA,
+      defaultValue: false,
+      admin: {
+        description:
+          "Marcala si no es una foto real del producto. El sitio la muestra con una leyenda y solo puede ser la foto de un producto. Solo Axs puede sacarle la marca.",
+      },
+    },
+    // `filename` lo suma Payload a toda colección de archivos; declararlo acá solo cambia cómo se dibuja su celda en la lista y en el
+    // cajón de elegir una foto: la miniatura de siempre y, debajo, «Ilustrativa» si la foto está marcada (el resto del campo lo
+    // pone Payload y no cambia el esquema).
+    {
+      name: "filename",
+      type: "text",
+      admin: { components: { Cell: "/src/panel/campos/CeldaDeFoto#CeldaDeFoto" } },
     },
     campoClientaDelArchivo("Cliente al que pertenece esta foto."),
   ],

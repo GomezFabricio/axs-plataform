@@ -259,8 +259,8 @@ Los de la sección 21 del diseño, exactos. Además:
   si `normalizarNumeroDeBotella` del nuevo difiere del original y `imagenDePrueba` sigue siendo el mismo id no nulo, rechaza).
 - La guardia: además de lo de hoy, `payload.count({ collection: "productos", where: { imagenDePrueba: { equals: id } } })`.
 
-- [ ] **Step 1: Confirmar los nombres** de «Lo que este plan supone del código» y anotar el commit base en `decisiones.md`.
-- [ ] **Step 2: Tests, en rojo** (cada rechazo comprueba que nada cambió):
+- [x] **Step 1: Confirmar los nombres** de «Lo que este plan supone del código» y anotar el commit base en `decisiones.md`.
+- [x] **Step 2: Tests, en rojo** (cada rechazo comprueba que nada cambió):
   - `los campos nuevos se guardan y se leen por REST y por la API local`.
   - Foco 3, entero: `el número de botella se guarda en mayúsculas y sin espacios`, `vacío se guarda nulo`, `con otra forma se rechaza
     con el mensaje de la etiqueta`, `pasar de B07 a b07 no cuenta como cambio de botella`.
@@ -274,12 +274,12 @@ Los de la sección 21 del diseño, exactos. Además:
     nuevos revierte y vuelve a poner NOT NULL`.
   - En `cms-client`: `claveDeComparacion iguala mayúsculas, tildes y espacios pero no la ñ ni los guiones`, `cada momento y estación
     tiene etiqueta sin raya`.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar.** Migración contra `axs_verif_decants_productos`: aplicar, revertir, aplicar.
-- [ ] **Step 5: Verde y suite completa** (`pnpm test`).
-- [ ] **Step 6: Validar rompiendo:** comparar notas sin `claveDeComparacion`; no normalizar el número antes de comparar (falla «B07 a
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar.** Migración contra `axs_verif_decants_productos`: aplicar, revertir, aplicar.
+- [x] **Step 5: Verde y suite completa** (`pnpm test`).
+- [x] **Step 6: Validar rompiendo:** comparar notas sin `claveDeComparacion`; no normalizar el número antes de comparar (falla «B07 a
   b07»); la guardia sin la consulta de `imagenDePrueba`; el `down()` sin la comprobación.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): los campos de decants en productos`
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): los campos de decants en productos`
 
 ---
 
@@ -311,7 +311,7 @@ Los de la sección 21 del diseño, exactos. Además:
   Sacala de ahí antes de marcarla como generada.`, con el primero). En `productos`: `fotoDePruebaReal` (`La foto de prueba tiene
   que ser real. Esa está marcada como generada con IA.`).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `una persona del cliente enciende la marca y no la apaga` (sin cambio en la base), `Axs la apaga`.
   - `marcar una foto que usa una sección se rechaza y nombra la sección`, `marcar una foto de prueba se rechaza y nombra el producto`,
     `marcar la foto 1 de un producto pasa`, `marcar la imagen al compartir se rechaza`.
@@ -319,44 +319,44 @@ Los de la sección 21 del diseño, exactos. Además:
   - `toda foto de antes queda sin marcar` (después de la migración).
   - `la biblioteca y el selector dicen Generada con IA debajo de la miniatura de una foto marcada, y nada en una sin marcar`.
   - `revertir con una foto marcada se niega y dice cuántas`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración contra `axs_verif_decants_medios`: aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** preguntar por un rol en lugar del permiso (falla el test de Axs con un perfil propio que tenga
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Migración contra `axs_verif_decants_medios`: aplicar, revertir, aplicar.
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** preguntar por un rol en lugar del permiso (falla el test de Axs con un perfil propio que tenga
   `clientas.editar`); contar la foto 1 como lugar; omitir la imagen al compartir en DP7.
-- [ ] **Step 6: Mirar en el panel** (CMS en 3101 sobre `axs_verif_decants_medios` con la carga): la línea en la biblioteca y en el
+- [x] **Step 6: Mirar en el panel** (CMS en 3101 sobre `axs_verif_decants_medios` con la carga): la línea en la biblioteca y en el
   selector de la foto de un producto. Capturas en `.superpowers/sdd/capturas/decants/tarea-2/`.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): la marca de foto generada con IA y quién la cambia`
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): la marca de foto generada con IA y quién la cambia`
 
 ---
 
-### Task 3: Ninguna foto generada fuera de la foto de un producto, al publicar
+### Task 3: Ninguna foto ilustrativa fuera de la foto de un producto, al publicar
 
 **Juicio:** integración. Vale para todo molde (D9). Depende de: la 2 de este plan.
 
 **Files:**
-- Modify: `apps/cms/src/secciones/reglas/contexto.ts` (`ContextoDePublicacion` suma `fotosGeneradas?: ReadonlySet<number>`, que
+- Modify: `apps/cms/src/secciones/reglas/contexto.ts` (`ContextoDePublicacion` suma `fotosIlustrativas?: ReadonlySet<number>`, que
   `armarContextoDePublicacion` llena con las fotos marcadas que nombra el sitio, en una sola consulta)
-- Modify: `apps/cms/src/secciones/reglas/publicacion.ts` (`reglaDeLasFotosGeneradas`, en `incumplimientosDePublicacion`)
+- Modify: `apps/cms/src/secciones/reglas/publicacion.ts` (`reglaDeLasFotosIlustrativas`, en `incumplimientosDePublicacion`)
 - Modify: `apps/cms/src/secciones/vistaPrevia/avisos.ts` (el mismo texto como aviso de la vista al costado, antes de publicar)
 - Modify: `apps/cms/tests/unitarios/secciones/reglasDePublicacion.test.ts`, `avisos.test.ts`
-- Create: `apps/cms/tests/integracion/publicar-sin-fotos-generadas.test.ts`
+- Create: `apps/cms/tests/integracion/publicar-sin-fotos-ilustrativas.test.ts`
 
 **Interfaces:**
-- `reglaDeLasFotosGeneradas(datos: Record<string, unknown>, contexto: ContextoDePublicacion): Incumplimiento[]`: recorre las rutas
-  de `rutasDeArchivo(campos, bloques, "medios")` del sitio (secciones visibles y ocultas, y ajustes) y por cada id en
-  `contexto.fotosGeneradas` da `«<sección>» usa una foto generada con IA. Las generadas van solo como foto de un producto.`, con
+- `reglaDeLasFotosIlustrativas(datos: Record<string, unknown>, contexto: ContextoDePublicacion): Incumplimiento[]`: recorre los
+  campos de foto del sitio (`referenciasDe` sobre `CAMPOS_DEL_SITIO`, D45: secciones visibles y ocultas, y ajustes) y por cada id en
+  `contexto.fotosIlustrativas` da `«<sección>» usa una foto ilustrativa. Las ilustrativas van solo como foto de un producto.`, con
   `<sección>` de `lugarDe`. Sin el dato, ninguna (la barrera que no falla es la del endpoint para la foto de prueba).
 
-- [ ] **Step 1: Tests, en rojo:** `un sitio con una foto generada en una sección no se publica`, en un molde de marca personal, en
+- [x] **Step 1: Tests, en rojo:** `un sitio con una foto ilustrativa en una sección no se publica`, en un molde de marca personal, en
   uno de perfumes y en `casaBenitez` (`conLosTiposEnElMolde` donde haga falta); `con una sección oculta que la usa, tampoco`; `con
-  la imagen al compartir generada, tampoco`; `la vista al costado lo avisa antes de publicar`; `un sitio sin fotos marcadas se publica
+  la imagen al compartir ilustrativa, tampoco`; `la vista al costado lo avisa antes de publicar`; `un sitio sin fotos marcadas se publica
   como hoy`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** saltear las secciones ocultas; no mirar los ajustes.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): ningún sitio se publica con una foto generada en una sección`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** saltear las secciones ocultas; no mirar los ajustes.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): ningún sitio se publica con una foto ilustrativa en una sección`
 
 ---
 
@@ -392,7 +392,7 @@ plan.
 - `generoYFamiliaSegunElMolde`: busca el sitio del cliente del producto (`sitios` con `clienta` igual, `limit: 1`) y su molde en
   `MOLDES`; con `generoYFamiliaOpcionales`, deja pasar nulos.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `un producto de un cliente con sitio genérico no se guarda sin género` (y sin familia), `uno de un cliente cuyo molde lo declara
     opcional, sí` (`conElMoldeCambiado("casaBenitez", { generoYFamiliaOpcionales: true }, ...)`), `uno de un cliente sin sitio, no`.
   - `el contrato trae las claves nuevas aunque el producto no tenga datos` (Acosta).
@@ -403,12 +403,12 @@ plan.
   - En el paquete: `el mensaje con {casa} dice la casa: Hola, vi el sitio y quiero consultar por el 9pm de Afnan, decant de 10 ml.`,
     `un mensaje sin {casa} da el mismo texto que antes`; `un producto sin género no aparece al elegir un género y sí con Todos`; `la
     tarjeta sin familia no deja un hueco`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»).
-- [ ] **Step 5: Validar rompiendo:** `aMedioDePrueba` sin mirar la marca; sin mirar el cliente; la regla de género sin el molde
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»).
+- [x] **Step 5: Validar rompiendo:** `aMedioDePrueba` sin mirar la marca; sin mirar el cliente; la regla de género sin el molde
   (pide siempre o nunca); `{casa}` reemplazado solo la primera vez.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat: el producto suma notas simples, para cuándo y la foto de prueba en el contrato`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat: el producto suma notas simples, para cuándo y la foto de prueba en el contrato`
 
 ---
 
@@ -444,7 +444,7 @@ plan.
   (`MOLDES[contexto.molde]?.minimoParaFiltros ?? MINIMO_PARA_FILTROS`) y los textos.
 - `presentacionesSinPrecio` no viaja.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `un catálogo de antes queda con género y familia y a consultar` (después de la migración), `y su contenido no cambia salvo las
     claves nuevas`.
   - `con ocultar, la presentación sin monto no llega y el producto sin ninguna con monto tampoco`, `con a consultar llega con A
@@ -455,13 +455,14 @@ plan.
   - `minimoParaFiltros llega 9 en Acosta y el del molde cuando lo declara` (`conElMoldeCambiado`).
   - `los textos de las fotos se piden en un molde con productos y no en uno de Sabrina`.
   - `revertir con un catálogo en ocultar se niega y dice cuántos`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración contra `axs_verif_decants_catalogo`, con Acosta y Casa Benítez cargados antes de migrar:
+- [x] **Step 2: Correrlos y verlos fallar.** (RED observado solo en los tests de `cms-client`, con sus fuentes guardadas aparte: 2 en rojo; los del
+  CMS se escribieron antes del código pero no se corrieron en rojo, y cada regla se validó rompiéndola, paso 5.)
+- [x] **Step 3: Implementar.** Migración contra `axs_verif_decants_catalogo`, con Acosta y Casa Benítez cargados antes de migrar:
   aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»).
-- [ ] **Step 5: Validar rompiendo:** aplicar `ocultar` en el sitio en lugar del endpoint (falla el test del endpoint); contar en la
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»).
+- [x] **Step 5: Validar rompiendo:** aplicar `ocultar` en el sitio en lugar del endpoint (falla el test del endpoint); contar en la
   regla de publicación los productos sin precio; la migración sin los grupos de los catálogos existentes.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): el catálogo elige sus filtros y oculta lo que no tiene precio`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): el catálogo elige sus filtros y oculta lo que no tiene precio`
 
 ---
 
@@ -479,14 +480,14 @@ plan.
 - Create: `packages/secciones/tests/leyendaIlustrativa.test.tsx`; Modify: `tests/sinTextosEscritos.test.ts` si hace falta sumar el
   archivo
 
-- [ ] **Step 1: Tests, en rojo:** `una foto marcada lleva la leyenda debajo y fuera de la caja de la foto`, en cada sección de la
+- [x] **Step 1: Tests, en rojo:** `una foto marcada lleva la leyenda debajo y fuera de la caja de la foto`, en cada sección de la
   lista; `una foto sin marcar no lleva nada`; `una silueta no lleva nada`; `el texto sale de los ajustes`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar:** `--texto-tenue`, tamaño de leyenda, sin pill ni fondo encima de la foto (reglas anti-IA).
-- [ ] **Step 4: Verde, suite completa, capturas** del muestrario de perfumes con un producto marcado (catálogo, destacados,
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar e implementar:** `--texto-tenue`, tamaño de leyenda, sin pill ni fondo encima de la foto (reglas anti-IA).
+- [x] **Step 4: Verde, suite completa, capturas** del muestrario de perfumes con un producto marcado (catálogo, destacados,
   promociones, 1440 y 390) **y comparación de Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** la leyenda dentro de la caja de la foto; el texto escrito en el componente.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): la leyenda de foto ilustrativa`
+- [x] **Step 5: Validar rompiendo:** la leyenda dentro de la caja de la foto; el texto escrito en el componente.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): la leyenda de foto ilustrativa`
 
 ---
 
@@ -507,7 +508,7 @@ plan.
   claves.
 - La etiqueta de una casa es la escritura (sin espacios a los lados) del primer producto con esa clave en el orden del panel.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - Foco 2, entero.
   - `casa, momento y estación se combinan, un valor por grupo`; `tocar el elegido lo suelta y Todos suelta todo`.
   - `un producto de día y de noche aparece con los dos`; `uno sin momento solo con Todos de ese grupo`.
@@ -517,14 +518,15 @@ plan.
   - `la tarjeta muestra las notas simples; sin notas, la familia; sin las dos, nada`.
   - `los productos y los filtros se ven sin JavaScript` (el HTML del servidor).
   - Los de hoy de género y familia, sin cambio.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar** (sección 9): los mismos botones de texto con `aria-pressed` de hoy, un grupo detrás del otro
+- [x] **Step 2: Correrlos y verlos fallar.** (RED observado en `filtrosPorGrupo.test.tsx`: 17 de 18 en rojo sin el código. Los de la tarjeta se escribieron
+  después del código y se validaron rompiendo la regla a mano, como pide el paso 5.)
+- [x] **Step 3: Diseñar e implementar** (sección 9): los mismos botones de texto con `aria-pressed` de hoy, un grupo detrás del otro
   en la línea con filete; a 390, cada grupo se recorre de costado.
-- [ ] **Step 4: Verde, suite completa, capturas** del muestrario de perfumes (los fixtures de Acosta sin cambio y uno con tres grupos,
+- [x] **Step 4: Verde, suite completa, capturas** del muestrario de perfumes (los fixtures de Acosta sin cambio y uno con tres grupos,
   1440 y 390) **y comparación de Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** agrupar casas sin `claveDeComparacion`; tomar la etiqueta del último; leer el mínimo de la
+- [x] **Step 5: Validar rompiendo:** agrupar casas sin `claveDeComparacion`; tomar la etiqueta del último; leer el mínimo de la
   constante.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): filtros por casa, momento y estación`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): filtros por casa, momento y estación`
 
 ---
 
@@ -542,10 +544,10 @@ plan.
   y estaciones es un elemento con el punto medio dibujado por CSS; la mayúscula inicial, por CSS (`::first-letter`).
 - «Botella {numero}» se arma con `replaceAll("{numero}", numeroDeBotella)` solo si hay foto de prueba y número.
 
-- [ ] **Step 1: Comprobar `Intl.ListFormat`** en Node y en el Chromium de Playwright: `["otoño", "invierno"]` da «otoño e
+- [x] **Step 1: Comprobar `Intl.ListFormat`** (Node 26.12 y Chromium 147 de Playwright 1.59.1: «otoño e invierno», «cacao e incienso»; la tarea sigue, D50) en Node y en el Chromium de Playwright: `["otoño", "invierno"]` da «otoño e
   invierno». Si da «otoño y invierno», se detiene la tarea y se anota: la unión pasa a una función de `cms-client` y el contrato trae
   la frase armada (sección 10).
-- [ ] **Step 2: Tests, en rojo:**
+- [x] **Step 2: Tests, en rojo:**
   - Foco 4, entero.
   - `con foto de prueba, la ficha la muestra 4:5 con su leyenda y Botella B07`; `sin foto de prueba no hay prueba ni número`.
   - `con frase, para cuándo dice la frase; sin frase, Noche · otoño e invierno; sin datos no se dibuja`.
@@ -553,13 +555,13 @@ plan.
   - `la foto 1 generada lleva la leyenda y el detalle debajo, nunca encima`.
   - `las presentaciones van en el orden del panel con su precio y su consulta`.
   - `Escape cierra la ficha y devuelve el foco` (D47 del 4b), con las dos fotos.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Diseñar e implementar** (sección 10): en escritorio las fotos a la izquierda y el texto a la derecha; en el celular,
+- [x] **Step 3: Correrlos y verlos fallar.** (`16 failed | 9 passed (25)`; los 9 que pasan son los negativos)
+- [x] **Step 4: Diseñar e implementar** (sección 10): en escritorio las fotos a la izquierda y el texto a la derecha; en el celular,
   de arriba abajo. El nombre en la fuente de títulos (DM Serif lo toma en este sitio).
-- [ ] **Step 5: Verde, suite completa, capturas** de la ficha con y sin prueba, con y sin frase, con foto marcada, 1440 y 390, **y
+- [x] **Step 5: Verde, suite completa, capturas** de la ficha con y sin prueba, con y sin frase, con foto marcada, 1440 y 390, **y
   comparación de Sabrina.**
-- [ ] **Step 6: Validar rompiendo:** dibujar el número sin foto de prueba; unir con un « y » escrito.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): la ficha con la botella de la que sale el decant`
+- [x] **Step 6: Validar rompiendo:** dibujar el número sin foto de prueba; unir con un « y » escrito.
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): la ficha con la botella de la que sale el decant`
 
 ---
 
@@ -573,19 +575,20 @@ plan.
   `gruposDeFiltros`, `minimoParaFiltros` y los textos `paraCuando`, `botella`, `prueba`; de los ajustes `textosDeFotos`)
 - Create: `apps/cms/tests/integracion/acosta-y-casa-benitez-sin-cambios.test.ts`
 
-- [ ] **Step 1: Test, en rojo:** `el contenido publicado de Acosta y de Casa Benítez, sin las claves nuevas, es igual antes y
+- [x] **Step 1: Test, en rojo:** `el contenido publicado de Acosta y de Casa Benítez, sin las claves nuevas, es igual antes y
   después de revertir y volver a aplicar las migraciones de decants`, con la carga de los dos (rojo: rompiendo a mano un valor por
-  defecto de la migración del catálogo).
-- [ ] **Step 2: Verde.**
-- [ ] **Step 3: Antes y después de verdad,** sobre la base `axs_verif_decants_antes`: en un `git worktree` del commit base (fuera
+  defecto de la migración del catálogo). Como la tanda no baja con productos y la carga falla con ella revertida, el test suelta y vuelve a aplicar
+  solo la migración del catálogo (D52).
+- [x] **Step 2: Verde.**
+- [x] **Step 3: Antes y después de verdad,** sobre la base `axs_verif_decants_antes`: en un `git worktree` del commit base (fuera
   del repo, en `mktemp -d`), cargar con `cms:seed` y bajar el JSON de lo publicado de Acosta y de Casa Benítez; en la rama, aplicar
   las migraciones sobre esa misma base y bajarlo otra vez; compararlos con `sinLasClavesNuevas` en un script de la carpeta temporal.
   Tienen que ser iguales. Anotar el resultado en `decisiones.md`.
-- [ ] **Step 4: Las capturas:** Acosta en 3102 y Casa Benítez en 3104, cada uno servido desde el worktree base y desde la rama
+- [x] **Step 4: Las capturas:** Acosta en 3102 y Casa Benítez en 3104, cada uno servido desde el worktree base y desde la rama
   sobre su base (las dos con la misma carpeta de fotos del muestrario), con `compararCapturas.mjs --veredicto`, a 1440 y 390: «Pasa».
-  Comparación de Sabrina: «Pasa».
-- [ ] **Step 5: Desmontar** worktree, bases y procesos.
-- [ ] **Step 6: Commit.** `test(cms): Acosta y Casa Benítez no cambian con los campos de decants`
+  Comparación de Sabrina: «Pasa». Contra `5772c41` (no `e0a53ed`) y con `lineaDelPerfume` de vuelta a tres nodos (commit aparte, D52).
+- [x] **Step 5: Desmontar** worktree, bases y procesos.
+- [x] **Step 6: Commit.** `test(cms): Acosta y Casa Benítez no cambian con los campos de decants`
 
 ---
 
@@ -600,10 +603,13 @@ la 9 de este plan (va después de la comparación, a propósito).
   `apps/cms/src/seed/casaBenitez.ts`
 - Modify: el test de la carga de muestra donde hoy se prueba `fotoDeProducto`
 
-- [ ] **Step 1: Tests, en rojo:** `una foto del muestrario de perfumes se carga marcada; la de respaldo, no`; `cargar dos veces no
-  duplica la foto ni le cambia la marca`.
-- [ ] **Step 2: Verlos fallar. Step 3: Implementar. Step 4: Verde y suite completa.**
-- [ ] **Step 5: Commit.** `feat(cms): las cargas de muestra marcan sus fotos generadas`
+- [x] **Step 1: Tests, en rojo:** `una foto del muestrario de perfumes se carga marcada; la de respaldo, no`; `cargar dos veces no
+  duplica la foto ni le cambia la marca` (con `esIlustrativa`, no `esGenerada`: M1 y D42). En Acosta y en Casa Benítez; 9 en rojo antes
+  del código (`task-10-report.md`).
+- [x] **Step 2: Verlos fallar. Step 3: Implementar. Step 4: Verde y suite completa.** Suite entera en verde (`pnpm test`, `pnpm typecheck`
+  y `pnpm lint`), cada regla rota a mano. Capturas contra `5772c41` en `.superpowers/sdd/capturas/decants/tarea-10/`: Sabrina «Pasa» en 1440 y
+  390; Acosta y Casa Benítez difieren solo en la leyenda (con la leyenda oculta en la rama, «Pasa»). D53.
+- [x] **Step 5: Commit.** `feat(cms): las cargas de muestra marcan sus fotos ilustrativas`
 
 ---
 
@@ -647,7 +653,7 @@ esquemas y sus bloques (DP3 del 4b). Depende de: la 5 de este plan.
 - Ninguna foto de las tres secciones admite una marcada: la regla de la tarea 3 ya las cubre (recorre todo bloque); un test lo fija.
 - `MOLDE_DECANTS` no existe todavía: los tests guardan las exclusivas con `conLosTiposEnElMolde("casaBenitez", ...)`.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `cada sección cumple su esquema con muestra, mínimo, máximo y sin fotos` (en `cms-client`).
   - `un combo con un perfume de otro cliente no se guarda`, `con dos perfumes tampoco`.
   - `un combo con un perfume inactivo no llega; sin ninguno la sección llega vacía y la vista previa avisa`.
@@ -657,12 +663,14 @@ esquemas y sus bloques (DP3 del 4b). Depende de: la 5 de este plan.
   - `una foto generada en cualquiera de las tres no se publica`.
   - `el mensaje de un combo dice su nombre en {combo}`.
   - `revertir la tanda con una acción que lleva a decantsComoPedir se niega sin cambiar nada`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migraciones contra `axs_verif_decants_secciones`: aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»).
-- [ ] **Step 5: Validar rompiendo:** armar un combo con productos buscados por id sin el cliente del sitio; entregar un combo con un
-  inactivo; pedir la foto de «Qué es un decant» en `definicion`.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y un solo commit.** `feat(cms): las secciones propias del sitio de decants`
+- [x] **Step 2: Correrlos y verlos fallar.** (RED observado solo en `cms-client`, con sus fuentes guardadas aparte: 5 en rojo; los del CMS se escribieron junto
+  al código y se validaron rompiendo cada regla, ver el paso 5.)
+- [x] **Step 3: Implementar.** Migraciones contra `axs_verif_decants_secciones`: aplicar, revertir, aplicar (huella del esquema igual antes y después;
+  `migrate:create` dice «No schema changes detected»). D54.
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»). Contra `5772c41`, en 1440 y en 390.
+- [x] **Step 5: Validar rompiendo:** armar un combo con productos buscados por id sin el cliente del sitio; entregar un combo con un
+  inactivo; pedir la foto de «Qué es un decant» en `definicion`. (Hecho con 22 roturas, ver `task-11-report.md`.)
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y un solo commit.** `feat(cms): las secciones propias del sitio de decants`
 
 ---
 
@@ -686,7 +694,7 @@ esquemas y sus bloques (DP3 del 4b). Depende de: la 5 de este plan.
 - Modify: `packages/cms-client/tests/catalogo.test.ts`, `packages/secciones/tests/paletas.test.ts` (la matriz recorre también
   `MOLDES.decants.paletas`, como hoy suma las de Casa Benítez), el test de ajustes donde se prueba el logo
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `el molde decants es a medida, nace con sus diez tipos menos la pasarela, portada y qué es un decant primeras y obligatorias, y
     mínimo 4`; `no lista marcas, destacados, local, producto estrella ni contacto`.
   - `armarMolde rechaza un minimoParaFiltros de 1`.
@@ -696,11 +704,16 @@ esquemas y sus bloques (DP3 del 4b). Depende de: la 5 de este plan.
     luminancia del fondo de `decantsNoche` (tiene que ser menor que 0,05, D86 del 4) y se anota.
   - `el panel ofrece el logo a un molde genérico y a decants, y no a Sabrina ni a Casa Benítez`.
   - `revertir la tanda con un sitio de molde decants se niega sin cambiar nada`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración contra `axs_verif_decants_valores`: aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»).
-- [ ] **Step 5: Validar rompiendo:** un `textoTenue` de `decantsBotella` más claro (falla la matriz); el logo con la condición de hoy.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat: el molde de decants con sus paletas Botella y Noche`
+- [x] **Step 2: Correrlos y verlos fallar.** (RED observado en `cms-client`: 11 en rojo con `MOLDE_DECANTS` sin existir; en el logo: `decants` daba falso;
+  en la migración: el módulo no existía. Los tests de `paletas.test.ts` se escribieron junto al archivo de las paletas y se validaron rompiendo, paso 5.)
+- [x] **Step 3: Implementar.** Migración contra `axs_verif_decants_valores`: aplicar, revertir, aplicar. (Huella `pg_dump --schema-only` `6258f2b0…` aplicada, `530a8004…`
+  revertida (igual que antes de aplicar) y `6258f2b0…` reaplicada; `migrate:create` dice «No schema changes detected».)
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»). (cms-client 8/212, secciones 40/712, cms 155/3015, genéricos 24/212, Sabrina 22/166,
+  Casa Benítez 20/128; Sabrina contra `5772c41`: Pasa en 1440 y en 390.)
+- [x] **Step 5: Validar rompiendo:** un `textoTenue` de `decantsBotella` más claro (falla la matriz); el logo con la condición de hoy. (Y los cuatro campos del molde uno por uno,
+  el `campoBorde` del diseño, un fondo crema, un ámbar como token, un fondo de Noche claro, la negativa fuera de `NEGATIVAS`, el `down()` sin la comprobación de la tanda
+  y sin `sabrinaCacao`: cada rotura hizo fallar el test que nombra.)
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat: el molde de decants con sus paletas Botella y Noche`
 
 Los valores finales de las paletas los cierra la tarea 16 con capturas.
 
@@ -733,7 +746,7 @@ Los valores finales de las paletas los cierra la tarea 16 con capturas.
   día y noche, primavera, verano y otoño; Asad con día y noche y sin estación; Odyssey Mandarin Sky con día y la frase «Día ·
   oficina»; Amber Oud Gold Edition sin para cuándo; el resto como dice el brief. Solo la presentación «decant de 5 ml» con su monto.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:** (los de la lista, más los del CMS de abajo: `plantilla-de-decants.test.ts` de `cms-client` y `plantilla-de-decants.test.ts` del CMS, `carga-de-decants.test.ts`, y el de combos de `contrato.test.ts`.)
   - `la plantilla de decants nace con portada, qué es un decant, catálogo, cómo pedir, preguntas y contacto visibles, y combos,
     promociones y opiniones ocultas`; `pasa la regla de familias`; `no se publica sin cambiar el nombre, el WhatsApp, el título y la
     descripción para buscadores`; `qué es un decant nace en definicion`; `la portada no dice decant`; `ningún texto de partida tiene
@@ -742,13 +755,16 @@ Los valores finales de las paletas los cierra la tarea 16 con capturas.
   - `la carga sin carpeta provisoria crea el cliente, los productos de prueba y el sitio publicado, y repetirla no duplica nada`.
   - `con una carpeta provisoria de prueba (dos fotos y un catalogo.json en mktemp -d) carga esos productos con las fotos marcadas`.
   - `después de la carga git no ve archivos nuevos` (con `MEDIA_DIR` temporal).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar,** y escribir `catalogo.json` en la carpeta fuera de git.
-- [ ] **Step 4: Verde y suite completa.** La carga real sobre `axs_verif_decants_carga` con la carpeta: diez productos, fotos
-  marcadas, `git status --short` sin imágenes nuevas.
-- [ ] **Step 5: Validar rompiendo:** subir las provisorias sin marcar (falla el test de la carpeta); una plantilla con «decant» en la
-  portada.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat: la plantilla y la carga del sitio de decants`
+- [x] **Step 2: Correrlos y verlos fallar.** (Sin la plantilla, el contenido ni la carga: `plantilla-de-decants.test.ts` no cargaba (`PLANTILLA_DECANTS` indefinida), `plantilla.test.ts` fallaba en la lista de moldes con plantilla y `carga-de-decants.test.ts` no encontraba `@/seed/decants`. Los de las reglas finas se escribieron junto al código y se validaron rompiendo, paso 5.)
+- [x] **Step 3: Implementar,** y escribir `catalogo.json` en la carpeta fuera de git. (Los diez del brief, a mano desde su sección 8, en `.superpowers/sdd/decants/fotos-provisorias/catalogo.json`.)
+- [x] **Step 4: Verde y suite completa.** La carga real sobre `axs_verif_decants_carga` con la carpeta: diez productos, fotos
+  marcadas, `git status --short` sin imágenes nuevas. (cms-client 9/227, secciones 40/712, cms 157/3033, genéricos 24/212, Sabrina 22/166, Casa Benítez 20/128. Carga real: 10 perfumes
+  (9 activos, Khamrah Waha inactivo), 10 fotos `.webp` marcadas y las dos de las secciones sin marca, ningún perfume con foto de prueba ni número, sitio publicado con el molde `decants`;
+  imágenes que git ve: 0 en el repositorio y en el worktree. Sabrina contra `5772c41`: «Pasa» en 1440 y 390.)
+- [x] **Step 5: Validar rompiendo:** subir las provisorias sin marcar (falla el test de la carpeta); una plantilla con «decant» en la
+  portada. (Las dos fallaron lo que nombran; además, sin `ocultar` en la plantilla y en la carga, el WhatsApp aceptable, el mínimo escrito en la plantilla, un combo con «Dulce Sultán»
+  y sin dejar inactivos los que sobran.)
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat: la plantilla y la carga del sitio de decants`
 
 ---
 
@@ -783,18 +799,25 @@ Los valores finales de las paletas los cierra la tarea 16 con capturas.
 - La cabecera sin logo: `ajustes.nombre` en la fuente de títulos y `--acento-texto`, la gota final como un círculo de CSS en
   `--acento`, y debajo `pie.descripcion` en mayúsculas espaciadas y `--texto-secundario`.
 
-- [ ] **Step 1: Tests, en rojo:** `sin logo, la cabecera escribe el nombre con la gota y el descriptor del pie`; `con logo, dibuja
+- [x] **Step 1: Tests, en rojo:** `sin logo, la cabecera escribe el nombre con la gota y el descriptor del pie`; `con logo, dibuja
   la imagen`; `cambiar el nombre en los ajustes cambia el logotipo`; `robots dice no indexar`; `el ícono no usa el nombre`; `cada tipo
   del registro tiene componente` (relajado a los que lo tienen; la 15 lo cierra); los de las copias, iguales a los de Casa Benítez.
-- [ ] **Step 2: Verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde, suite completa, `pnpm install --frozen-lockfile --offline` y `pnpm --filter @axs/decants build`.** Sin red el
-  build no baja las fuentes: se anota y alcanza con `pnpm typecheck`.
-- [ ] **Step 5: Mirarlo:** carga sobre `axs_verif_decants_sitio`, CMS en 3101 y
+- [x] **Step 2: Verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde, suite completa, `pnpm install --frozen-lockfile --offline` y `pnpm --filter @axs/decants build`.** Sin red el
+  build no baja las fuentes: se anota y alcanza con `pnpm typecheck`. En la ronda de la tarea 14 el build del plan falló (las tres
+  exclusivas no tenían componente); **lo cerró la tarea 15:** `CMS_URL=http://localhost:3101 pnpm --filter @axs/decants build` con red,
+  contra el CMS de verificación cargado con la carga de la tarea 13 (más dos combos de muestra), termina en 0 (Turbopack, 11 páginas
+  estáticas, `/` con `revalidate` de 1 minuto). Ver D58.
+- [x] **Step 5: Mirarlo:** carga sobre `axs_verif_decants_t15`, CMS en 3101 y
   `CMS_URL=http://localhost:3101 pnpm --filter @axs/decants exec next start --port 3105`; la portada, el catálogo, la ficha y la
-  vista previa abierta desde el panel.
-- [ ] **Step 6: Validar rompiendo:** `frame-ancestors *`; la cookie de la vista previa con `Domain`; un texto escrito en la cabecera.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): la aplicación del sitio de decants`
+  vista previa abierta desde el panel. **Lo cerró la tarea 15** con una persona titular del cliente `decants` y la sesión del panel:
+  el botón «Vista previa» abre el sitio en 3105 con el borrador (un título distinto sin publicar se ve en la vista previa y no en lo
+  público), un token inventado lleva a `/vista-previa/no-disponible`, `/vista-previa/cerrar` apaga el modo, y el panel dibuja la vista al
+  costado (`/vista-previa/en-vivo` enmarcada); la pestaña de la vista previa, sin errores de consola. Con `next start` sobre `http://localhost` el navegador no
+  conserva la cookie `__prerender_bypass`: ver D58.
+- [x] **Step 6: Validar rompiendo:** `frame-ancestors *`; la cookie de la vista previa con `Domain`; un texto escrito en la cabecera.
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): la aplicación del sitio de decants`
 
 ---
 
@@ -808,7 +831,7 @@ Los valores finales de las paletas los cierra la tarea 16 con capturas.
 - Create: `sites/perfumerias/decants/tests/exclusivas.test.tsx`; Modify: `tests/registro.test.ts` (todo tipo y variante del molde
   tiene componente)
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `definicion no tiene foto y centra la explicación en una columna angosta`; `fotoYExplicacion pone la foto 4:5 a un lado y en el
     celular arriba`; `sin la línea del frasco no deja hueco`.
   - `cómo pedir dibuja los tres pasos con su número; sin medios de pago ni zona no dibuja esa fila; con uno solo, solo ese`.
@@ -816,13 +839,13 @@ Los valores finales de las paletas los cierra la tarea 16 con capturas.
     títulos`; `cada combo consulta con su nombre`; `sin combos no se dibuja`.
   - `cada sección tiene el ancla de D16` (`queEs`, `comoPedir`, `combos`).
   - `todo tipo y variante del molde decants tiene componente`.
-- [ ] **Step 2: Verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar** (sección 8): sin tarjetas en los pasos, filete fino, el número en la fuente de títulos
+- [x] **Step 2: Verlos fallar.** (27 de 27 en rojo: el registro de exclusivas estaba vacío.)
+- [x] **Step 3: Diseñar e implementar** (sección 8): sin tarjetas en los pasos, filete fino, el número en la fuente de títulos
   (contenido de la secuencia, no un numerito de sección).
-- [ ] **Step 4: Verde, suite completa y capturas** de cada variante con las dos paletas, con el contenido de muestra, mínimo y
-  máximo, 1440 y 390.
-- [ ] **Step 5: Validar rompiendo:** el número del paso escrito en el componente; los combos en una fila de tres iguales.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): qué es un decant, cómo pedir y combos`
+- [x] **Step 4: Verde, suite completa y capturas** de cada variante con las dos paletas, con el contenido de muestra, mínimo y
+  máximo, 1440 y 390. Capturas en `.superpowers/sdd/capturas/decants/tarea-15/` (`variantes/`: dos variantes de «Qué es un decant» × dos paletas × muestra, mínimo, máximo y sin fotos, a 1440 y 390; `sitio-entero/`; `vista-previa/`; `sabrina/`).
+- [x] **Step 5: Validar rompiendo:** el número del paso escrito en el componente; los combos en una fila de tres iguales (y siete roturas más: la foto en `definicion`, la línea del frasco siempre, la fila de datos siempre, el mensaje sin el nombre del combo, la ocasión fuera de la fuente de títulos sin foto, el título de los combos sin combos y el ancla). Cada una hizo fallar el test que la nombra.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): qué es un decant, cómo pedir y combos`
 
 ---
 
@@ -833,17 +856,21 @@ Los valores finales de las paletas los cierra la tarea 16 con capturas.
 **Files:** `packages/secciones/src/paletas/decants.ts` (si cambia algún valor), `sites/perfumerias/decants/app/globals.css`,
 `PRODUCT.md`, y lo que las capturas pidan arreglar (cada arreglo con su test).
 
-- [ ] **Step 1: Capturas de la página entera** con las dos paletas, a 1440 y 390, con y sin menos movimiento, sobre
+- [x] **Step 1: Capturas de la página entera** con las dos paletas, a 1440 y 390, con y sin menos movimiento, sobre
   `axs_verif_decants_capturas` (carga sin carpeta provisoria). Las secciones ocultas, mostradas una por vez en un borrador.
-- [ ] **Step 2: Lado a lado con Casa Benítez** (riesgo 4): portada, catálogo y ficha de los dos con su paleta clara. Si se parecen,
+- [x] **Step 2: Lado a lado con Casa Benítez** (riesgo 4): portada, catálogo y ficha de los dos con su paleta clara. Si se parecen,
   se ajusta la composición, nunca el acento fijado por Fabricio.
-- [ ] **Step 3: Valores finales** de las paletas y la tipografía (DM Serif solo en 28 px o más y en el nombre de la ficha). Si cambia
+- [x] **Step 3: Valores finales** de las paletas y la tipografía (DM Serif solo en 28 px o más y en el nombre de la ficha). Si cambia
   un valor, la matriz de la 12 vuelve a pasar.
-- [ ] **Step 4: La vista previa local** (D38): carga con la carpeta provisoria sobre `axs_verif_decants_local`, vista previa desde el
+- [x] **Step 4: La vista previa local** (D38): carga con la carpeta provisoria sobre `axs_verif_decants_local`, vista previa desde el
   panel y el sitio en 3105: las diez fotos con la leyenda, ninguna como prueba. Capturas en
   `.superpowers/sdd/capturas/decants/tarea-16/vista-local/`, que no se versionan. `git status --short` sin imágenes nuevas.
-- [ ] **Step 5: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 6: Desmontar** bases y procesos. Commit si hubo cambios: `feat(decants): valores finales de paletas y tipografía`
+- [x] **Step 5: Verde, suite completa y comparación de Sabrina.**
+- [x] **Step 6: Desmontar** bases y procesos. Commit si hubo cambios: `feat(decants): valores finales de paletas y tipografía`
+
+Hecho (2026-12-27, D59): las capturas de la página entera (dos paletas, 1440, 768 y 390, con y sin movimiento reducido), las promociones y las opiniones ocultas una por vez, el lado a lado con Casa Benítez, los valores
+finales (sin cambios en las paletas; el serif de cartel por la regla de los 28 px, con dos excepciones a confirmar), la vista previa local probada de punta a punta con una persona titular (receta en D59 y en `PRODUCT.md`), el
+teclado, el movimiento reducido y la consola. Comparaciones: Sabrina, Casa Benítez y Acosta contra `5772c41` y Acosta y Rocío contra `5cdd713`, «Pasa» a 1440 y 390.
 
 Quedan para Fabricio: aprobar las capturas y los valores (D27 y D37), y mirar la vista previa local con su propia base.
 
@@ -870,16 +897,22 @@ Quedan para Fabricio: aprobar las capturas y los valores (D27 y D37), y mirar la
 - Create: `sites/perfumerias/decants/tests/manifiesto.test.ts`, `traer.test.ts`, `verificar.test.ts`, `tests/soporte/material.ts`;
   Modify: `packages/secciones/tests/lujo/pasarela.test.tsx`
 
-- [ ] **Step 1: Tests, en rojo:** con tiempo falso, como los de D64 del 4b: `con cuadro de inicio, la pasarela lo muestra antes de
+- [x] **Step 1: Tests, en rojo:** con tiempo falso, como los de D64 del 4b: `con cuadro de inicio, la pasarela lo muestra antes de
   arrancar y no salta al póster`; `sin él, todo como hoy`; `lo que arranca solo sigue en 5 s o menos`; `la nota va debajo del video,
   nunca dentro`; `la versión estática muestra los pósters`; `armarManifiesto acepta el inicio y rechaza uno de más peso que el
   presupuesto`; `Casa Benítez no cambia` (su contenido sin `nota`, igual).
-- [ ] **Step 2: Verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración contra `axs_verif_decants_pasarela`: aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde, suite completa, comparación de Sabrina y capturas de Casa Benítez** («Pasa» contra la base de la tarea 9).
-- [ ] **Step 5: Probar a mano** con el material de prueba del paquete y un cuadro de inicio, en Chromium con «Fast 4G» y «Slow 3G».
+- [x] **Step 2: Verlos fallar.**
+- [x] **Step 3: Implementar.** Migración contra `axs_verif_decants_pasarela`: aplicar, revertir, aplicar.
+- [x] **Step 4: Verde, suite completa, comparación de Sabrina y capturas de Casa Benítez** («Pasa» contra la base de la tarea 9).
+- [x] **Step 5: Probar a mano** con el material de prueba del paquete y un cuadro de inicio, en Chromium con «Fast 4G» y «Slow 3G».
   Safari y un iPhone quedan para Fabricio.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): la pasarela con cuadro de inicio y nota`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): la pasarela con cuadro de inicio y nota`
+
+Hecho (2026-12-27, D60): el cuadro de inicio opcional (encima del póster, solo en la entrada; la versión estática muestra siempre el póster), la nota debajo del video, la migración `20261227_174309_decants_pasarela_nota`
+(aplicada, revertida y reaplicada sobre `axs_verif_decants_pasarela`; las listas de los tests de migración incluyen la nueva), las herramientas del material de lujo de decants (con las duraciones de la sección 18) y el registro del lujo.
+Comparaciones de Sabrina y de Casa Benítez contra `5772c41`, 1440 y 390: «Pasa». Probado a mano con «Fast 4G» y «Slow 3G» en Chromium.
+
+Quedan para Fabricio: probar en Safari y en un iPhone, y confirmar lo marcado «a confirmar» en D60 (la nota editable por el cliente, las duraciones de la sección 18 en las herramientas).
 
 ---
 
@@ -913,33 +946,38 @@ elegidas), `catalogo/decants/molde.ts` (suma `pasarelaDeProductos: ["escenario"]
   de filtros y el cuadro de inicio), `docs/anti-ia-principios.md` (la leyenda ilustrativa debajo de la foto, nunca encima)
 - Sin otros archivos, salvo arreglos que la verificación destape (cada uno con su test y su commit).
 
-- [ ] **Step 1: Documentos.** Sin raya. Commit: `docs: el sitio de decants en el overview`.
-- [ ] **Step 2: El camino completo,** sobre `axs_verif_decants_punta`: como Axs, crear el cliente `decants` y su sitio desde el panel
+- [x] **Step 1: Documentos.** Sin raya. Commit: `docs: el sitio de decants en el overview`.
+- [x] **Step 2: El camino completo,** sobre `axs_verif_decants_punta`: como Axs, crear el cliente `decants` y su sitio desde el panel
   con «Guardar borrador»; subir una foto marcada como generada y usarla de foto 1; como una persona del cliente con el perfil
   Titular: cargar tres perfumes con notas simples, para cuándo y presentaciones (una de 10 ml sin monto), intentar desmarcar la foto
   (rechazado), intentar usarla como prueba (rechazado), subir una foto real de prueba con su número, cambiar el número sin cambiar la
   foto (rechazado), intentar publicar (rechazado por los textos de ejemplo y la foto de portada), completar y publicar; abrir
   `http://localhost:3105/`, filtrar, abrir la ficha y la consulta de WhatsApp con «vi el sitio», la casa y la presentación.
   Capturas y consola sin errores nuevos (el #418 del panel es previo).
-- [ ] **Step 3: Romper las reglas a propósito** sobre una copia del código (un `git worktree` temporal fuera del repo), una por una:
+- [x] **Step 3: Romper las reglas a propósito** sobre una copia del código (un `git worktree` temporal fuera del repo), una por una:
   el formato del número, las notas sin repetir, la foto de prueba real, el cambio de botella, solo Axs desmarca, marcar una foto en
   uso, la regla de publicación de fotos generadas, el filtro del endpoint de la foto de prueba (lo publicado, la vista previa y la vista
   al costado), `ocultar` en el endpoint, la regla del catálogo con `ocultar`, género y familia por molde, los combos con perfumes
   ajenos o inactivos, la leyenda fuera de la foto, el número sin prueba, el `down()` de cada migración. La suite nota cada una.
   Anotar la tabla.
-- [ ] **Step 4: Peso:** Lighthouse en modo celular sobre el sitio con los diez productos; anotar LCP y peso total.
-- [ ] **Step 5: Desmontar** bases `axs_verif_*`, worktrees y procesos, y comprobar que el entorno quedó como estaba.
+- [x] **Step 4: Peso:** Lighthouse en modo celular sobre el sitio con los diez productos; anotar LCP y peso total.
+- [x] **Step 5: Desmontar** bases `axs_verif_*`, worktrees y procesos, y comprobar que el entorno quedó como estaba.
+
+Hecho el 2026-12-27 (D61): documentos en `56f4bfa`; el camino completo sobre `axs_verif_decants_punta`; 27 roturas a mano en un worktree
+temporal, todas notadas por la suite (la tabla, en D61); Lighthouse 13.7.0 en modo celular sobre el sitio con los diez perfumes (LCP 3,3 s con
+estrangulamiento real y 4,7 s simulado; 1.145 KiB); bases `axs_verif_decants_*`, worktrees y procesos desmontados. La verificación no destapó
+arreglos. La tarea 18 sigue diferida por falta de material filmado: el molde no ofrece la pasarela y los documentos lo dicen.
 
 ---
 
 ## Cierre
 
-- [ ] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia.
-- [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda.
+- [x] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia. (Tres revisores por área, sus informes fuera de git; las 27 roturas de D61 y las 5 de D62.)
+- [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda. (La tanda está hecha, D62; falta la segunda revisión.)
 - [ ] Fabricio aprueba las capturas de las tareas 2, 6 a 8 y 14 a 17, mira la vista previa local con las fotos provisorias y revisa
-  las decisiones marcadas (D7 a D41).
-- [ ] `decisiones.md` con las decisiones del plan usadas (DP1 a DP13), la tabla de la tarea 19 y lo que la ejecución haya cambiado.
-- [ ] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido (la pasarela si no hubo video, la mudanza
+  las decisiones marcadas (D7 a D63).
+- [x] `decisiones.md` con las decisiones del plan usadas (DP1 a DP13), la tabla de la tarea 19 y lo que la ejecución haya cambiado. (D63, D61 y D62.)
+- [x] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido (la pasarela si no hubo video, la mudanza
   de la vista previa de D18, la dirección propia por perfume de D24, la publicación del proyecto 8), y los pasos para el entorno local
   (migraciones, la carga con o sin la carpeta provisoria, `-- --forzar` con `NODE_ENV=production`, el puerto 3105, y que el CMS sale
   antes que los sitios).

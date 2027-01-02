@@ -52,6 +52,8 @@ export const contenidoDeSabrina: ContenidoDeSitio = {
     botonFlotante: { accion: { tipo: "whatsapp", mensaje: null } },
     // Su sitio no muestra precios: no escribe ninguno de los tres.
     textosDePrecios: { desde: "", aConsultar: "", promocionHasta: "" },
+    // Tampoco muestra productos, así que no hay foto que explicar.
+    textosDeFotos: { ilustrativa: "", ilustrativaDetalle: "" },
   },
 
   secciones: [

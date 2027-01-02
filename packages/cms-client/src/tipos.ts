@@ -10,6 +10,13 @@ import type {
   PrecioSchema,
 } from "./catalogo/esquemas";
 import type {
+  ComboSchema,
+  PasoDeComoPedirSchema,
+  SeccionDeDecantsComoPedirSchema,
+  SeccionDeDecantsCombosSchema,
+  SeccionDeDecantsQueEsSchema,
+} from "./catalogo/decants/esquemas";
+import type {
   PilarDeSabrinaSchema,
   ReelDeSabrinaSchema,
   SeccionDeSabrinaExperienciasSchema,
@@ -125,3 +132,8 @@ export type SeccionDeSabrinaExperiencias = z.infer<typeof SeccionDeSabrinaExperi
 export type SeccionDeSabrinaPack = z.infer<typeof SeccionDeSabrinaPackSchema>;
 export type ReelDeSabrina = z.infer<typeof ReelDeSabrinaSchema>;
 export type SeccionDeSabrinaReels = z.infer<typeof SeccionDeSabrinaReelsSchema>;
+export type SeccionDeDecantsQueEs = z.infer<typeof SeccionDeDecantsQueEsSchema>;
+export type PasoDeComoPedir = z.infer<typeof PasoDeComoPedirSchema>;
+export type SeccionDeDecantsComoPedir = z.infer<typeof SeccionDeDecantsComoPedirSchema>;
+export type Combo = z.infer<typeof ComboSchema>;
+export type SeccionDeDecantsCombos = z.infer<typeof SeccionDeDecantsCombosSchema>;

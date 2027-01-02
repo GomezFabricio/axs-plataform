@@ -24,15 +24,21 @@ afterAll(async () => {
 
 describe("fotoDeProducto", () => {
   it("toma la foto del producto si está en la carpeta", () => {
-    expect(fotoDeProducto("acqua-del-norte", "/muestrario/foto-3.png", carpeta)).toBe("/muestrario/perfumes/acqua-del-norte.webp");
+    expect(fotoDeProducto("acqua-del-norte", "/muestrario/foto-3.png", carpeta).ruta).toBe("/muestrario/perfumes/acqua-del-norte.webp");
+  });
+
+  it("la foto del muestrario de perfumes es ilustrativa; la de prueba, no", () => {
+    expect(fotoDeProducto("acqua-del-norte", "/muestrario/foto-3.png", carpeta).esIlustrativa).toBe(true);
+    expect(fotoDeProducto("palo-santo", "/muestrario/foto-3.png", carpeta).esIlustrativa).toBe(false);
   });
 
   it("sin la foto del producto usa la de prueba", () => {
-    expect(fotoDeProducto("palo-santo", "/muestrario/foto-3.png", carpeta)).toBe("/muestrario/foto-3.png");
+    expect(fotoDeProducto("palo-santo", "/muestrario/foto-3.png", carpeta).ruta).toBe("/muestrario/foto-3.png");
   });
 
   it("un slug que podría salir de la carpeta usa la de prueba", () => {
-    expect(fotoDeProducto("../perfumes/acqua-del-norte", "/muestrario/foto-3.png", carpeta)).toBe("/muestrario/foto-3.png");
-    expect(fotoDeProducto("", "/muestrario/foto-3.png", carpeta)).toBe("/muestrario/foto-3.png");
+    for (const slug of ["../perfumes/acqua-del-norte", ""]) {
+      expect(fotoDeProducto(slug, "/muestrario/foto-3.png", carpeta)).toEqual({ ruta: "/muestrario/foto-3.png", esIlustrativa: false });
+    }
   });
 });

@@ -42,6 +42,20 @@ const PALETAS_DE_LOS_MOLDES = [...new Set(CLAVES_DE_MOLDE.flatMap((molde) => MOL
   return [clave, paleta] as const;
 });
 
+describe("el botón de una acción, descrito por otro elemento", () => {
+  const BOTON: Boton = { texto: "Consultar", accion: { tipo: "whatsapp", mensaje: "Hola" } };
+
+  it("con `descritoPor` el enlace apunta a ese elemento con `aria-describedby`", () => {
+    const html = renderToStaticMarkup(<BotonDeAccion boton={BOTON} ajustes={AJUSTES} variante="secundario" descritoPor="combo-uno" />);
+    expect(html).toContain('aria-describedby="combo-uno"');
+  });
+
+  it("sin `descritoPor` el enlace no lleva el atributo: el HTML de siempre", () => {
+    expect(boton(BOTON, "principal")).not.toContain("aria-describedby");
+    expect(boton(BOTON, "secundario")).not.toContain("aria-describedby");
+  });
+});
+
 describe("la bandera", () => {
   it("la bandera muestra su texto y su acción", () => {
     const whatsapp = bandera({ tipo: "whatsapp", mensaje: "Hola, vi la promo" });

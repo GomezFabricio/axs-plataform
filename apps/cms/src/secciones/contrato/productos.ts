@@ -1,15 +1,21 @@
 import {
+  ESTACIONES,
+  MOLDES,
+  ETIQUETAS_DE_ESTACION,
   ETIQUETAS_DE_FAMILIA_OLFATIVA,
   ETIQUETAS_DE_GENERO,
+  ETIQUETAS_DE_MOMENTO,
+  MOMENTOS,
   ProductoSchema,
   textosDeEjemploDelProducto,
+  type ClaveMolde,
   type FamiliaOlfativa,
   type Genero,
   type Producto as ProductoDelContrato,
 } from "@axs/cms-client";
 import type { Producto } from "../../payload-types";
 import { idDeRelacion } from "../../permisos/persona";
-import { aMedioOpcional, aPrecio, type ContextoDeArmado } from "./comunes";
+import { aMedioDePrueba, aMedioOpcional, aPrecio, esFotoIlustrativa, type ContextoDeArmado } from "./comunes";
 
 /**
  * Los productos de las secciones de catálogo, destacados y promociones, en la forma del contrato (diseño del molde de
@@ -37,6 +43,20 @@ function etiquetaDeFamilia(clave: string): string | undefined {
   return Object.hasOwn(ETIQUETAS_DE_FAMILIA_OLFATIVA, clave) ? ETIQUETAS_DE_FAMILIA_OLFATIVA[clave as FamiliaOlfativa] : undefined;
 }
 
+/** El género o la familia en la forma del contrato: nulo si el producto no lo tiene (sección 6.3 del diseño del sitio de decants). */
+function claveConEtiqueta(clave: string | null | undefined, etiqueta: (clave: string) => string | undefined): { clave: string; etiqueta: string | undefined } | null {
+  return clave === null || clave === undefined || clave === "" ? null : { clave, etiqueta: etiqueta(clave) };
+}
+
+/**
+ * Lo elegido de una lista cerrada, en el orden del vocabulario y no en el de carga, con su etiqueta. Lo que no es de la lista
+ * (un dato guardado saltando las reglas) no sale, y lo repetido sale una vez.
+ */
+function enElOrdenDelVocabulario<T extends string>(elegidas: readonly string[] | null | undefined, vocabulario: readonly T[], etiquetas: Record<T, string>): Array<{ clave: T; etiqueta: string }> {
+  const conjunto = new Set(elegidas ?? []);
+  return vocabulario.filter((clave) => conjunto.has(clave)).map((clave) => ({ clave, etiqueta: etiquetas[clave] }));
+}
+
 /**
  * Un producto guardado en la forma del contrato, o `null` si no puede salir: no es del cliente del sitio, está inactivo, o en lo
  * publicado es de ejemplo o no tiene una foto del cliente (la foto de un producto que se mudó a otro cliente no se sirve, y sin
@@ -54,29 +74,83 @@ export function aProducto(producto: Producto, contexto: ContextoDeArmado): Produ
     nombre: producto.nombre,
     casa: producto.casa,
     descripcion: producto.descripcion || null,
-    genero: { clave: producto.genero, etiqueta: etiquetaDeGenero(producto.genero) },
-    familia: { clave: producto.familia, etiqueta: etiquetaDeFamilia(producto.familia) },
+    genero: claveConEtiqueta(producto.genero, etiquetaDeGenero),
+    familia: claveConEtiqueta(producto.familia, etiquetaDeFamilia),
+    notasSimples: (producto.notasSimples ?? []).map((fila) => fila.nota),
     notas: { salida: producto.notas?.salida || null, corazon: producto.notas?.corazon || null, fondo: producto.notas?.fondo || null },
+    paraCuando: {
+      momentos: enElOrdenDelVocabulario(producto.paraCuando?.momentos, MOMENTOS, ETIQUETAS_DE_MOMENTO),
+      estaciones: enElOrdenDelVocabulario(producto.paraCuando?.estaciones, ESTACIONES, ETIQUETAS_DE_ESTACION),
+      frase: producto.paraCuando?.frase || null,
+    },
     presentaciones: (producto.presentaciones ?? []).map((presentacion) => ({
       etiqueta: presentacion.etiqueta,
       precio: aPrecio(presentacion.precio, contexto.ahora),
     })),
+    numeroDeBotella: producto.numeroDeBotella || null,
     imagen,
+    imagenIlustrativa: esFotoIlustrativa(producto.imagen, contexto.clientaId),
+    imagenDePrueba: aMedioDePrueba(producto.imagenDePrueba, contexto),
   });
   return armado.success ? armado.data : null;
 }
 
-/** Todos los productos que el armado puede mostrar, en el orden en que llegaron (el del panel). */
+/**
+ * Si la presentación tiene un monto. Una sin monto es «a consultar» (D19): la opción de ocultarlas del catálogo (sitio de decants,
+ * sección 8.4) y la cuenta de la regla de publicación preguntan por esto, así las dos dicen lo mismo.
+ */
+export function presentacionConMonto(presentacion: { precio?: { monto?: number | null } | null }): boolean {
+  return typeof presentacion.precio?.monto === "number";
+}
+
+/**
+ * Los productos con solo las presentaciones que tienen monto, sin los que no tienen ninguna: lo que muestra un catálogo que
+ * oculta lo que no tiene precio.
+ */
+export function soloLoQueTienePrecio(productos: readonly ProductoDelContrato[]): ProductoDelContrato[] {
+  return productos.flatMap((producto) => {
+    const presentaciones = producto.presentaciones.filter(presentacionConMonto);
+    return presentaciones.length === 0 ? [] : [{ ...producto, presentaciones }];
+  });
+}
+
+/**
+ * Si el sitio entero oculta las presentaciones sin precio (D22 del sitio de decants, decidido por Axs el 2026-12-26): solo si el
+ * molde lo declara (`ocultaSinPrecioEnTodoElSitio`) y su catálogo guarda `presentacionesSinPrecio: "ocultar"`. Mira todo catálogo
+ * guardado, esté visible o no: es lo que el sitio decidió. En un molde que no lo declara (perfumes, Casa Benítez), o en un sitio sin
+ * catálogo o con uno «a consultar», la opción del catálogo vale solo para el catálogo: Acosta, Rocío y Casa Benítez no cambian. Quien
+ * arma el contexto (`armarContenidoDeSitio` y la vista previa) lo pone en `ocultarSinPrecio`.
+ */
+export function elSitioOcultaLoQueNoTienePrecio(
+  molde: unknown,
+  secciones: ReadonlyArray<{ blockType: string; presentacionesSinPrecio?: string | null }> | null | undefined,
+): boolean {
+  if (typeof molde !== "string" || !Object.hasOwn(MOLDES, molde) || MOLDES[molde as ClaveMolde].ocultaSinPrecioEnTodoElSitio !== true) return false;
+  return (secciones ?? []).some((seccion) => seccion.blockType === "catalogo" && seccion.presentacionesSinPrecio === "ocultar");
+}
+
+/** Todos los productos que el armado puede mostrar, en el orden en que llegaron (el del panel). El catálogo aplica su propia opción. */
 export function productosDelContexto(contexto: ContextoDeArmado): ProductoDelContrato[] {
   return (contexto.productos ?? []).flatMap((producto) => aProducto(producto, contexto) ?? []);
 }
 
 /**
- * Los productos que el armado puede mostrar, por id: de donde eligen las secciones que nombran productos (los destacados y las
- * dos de lujo). Un id que no está acá (desactivado, de otro cliente, inexistente o algo que no es un id) no se muestra.
+ * Los productos que muestran las secciones que no son el catálogo (destacados, promociones, los combos y las dos de lujo): los
+ * del armado, y si el sitio oculta lo que no tiene precio (D22, solo en un molde que lo declara), con solo las presentaciones con monto y sin los que no tienen
+ * ninguna. Es la misma función que usa el catálogo con `ocultar`.
+ */
+export function productosParaMostrar(contexto: ContextoDeArmado): ProductoDelContrato[] {
+  const productos = productosDelContexto(contexto);
+  return contexto.ocultarSinPrecio === true ? soloLoQueTienePrecio(productos) : productos;
+}
+
+/**
+ * Los productos que el armado puede mostrar, por id: de donde eligen las secciones que nombran productos (los destacados, los
+ * combos y las dos de lujo). Un id que no está acá (desactivado, de otro cliente, inexistente o algo que no es un id) no se
+ * muestra, ni uno que el sitio oculta por no tener precio (D22).
  */
 export function productosDisponibles(contexto: ContextoDeArmado): ReadonlyMap<number, ProductoDelContrato> {
-  return new Map(productosDelContexto(contexto).map((producto) => [producto.id, producto]));
+  return new Map(productosParaMostrar(contexto).map((producto) => [producto.id, producto]));
 }
 
 /** El producto que nombra un campo de una sección, si el armado lo puede mostrar; si no, `null`. */
@@ -97,7 +171,7 @@ export function productosElegidos(elegidos: unknown, contexto: ContextoDeArmado,
 
 /** Los productos con alguna presentación en promoción vigente en el instante del armado, en el orden del panel, hasta `maximo`. */
 export function productosEnPromocion(contexto: ContextoDeArmado, maximo: number = MAXIMO_DE_PROMOCIONES): ProductoDelContrato[] {
-  return productosDelContexto(contexto)
+  return productosParaMostrar(contexto)
     .filter((producto) => producto.presentaciones.some(({ precio }) => precio.promocional !== null))
     .slice(0, maximo);
 }

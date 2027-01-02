@@ -1,4 +1,4 @@
-import { TIPOS_DE_SECCION, type Accion, type Boton, type Medio, type Precio, type TipoDeSeccion } from "@axs/cms-client";
+import { TIPOS_DE_SECCION, type Accion, type Boton, type ClaveMolde, type Medio, type Precio, type TipoDeSeccion } from "@axs/cms-client";
 import type { Producto } from "../../payload-types";
 import { idDeRelacion } from "../../permisos/persona";
 import { diaDeCalendario, promocionVigente } from "./promocion";
@@ -23,6 +23,17 @@ export interface ContextoDeArmado {
   vistaPrevia: boolean;
   clientaId: number;
   productos?: readonly Producto[];
+  /**
+   * El molde del sitio: de él salen las decisiones que el sitio no toma (hoy, desde cuántos productos filtra el catálogo). Sin
+   * él valen las de siempre.
+   */
+  molde?: ClaveMolde;
+  /**
+   * El sitio no muestra una presentación sin precio, en ninguna de sus secciones (D22 del sitio de decants): lo decide su catálogo
+   * (`presentacionesSinPrecio: "ocultar"`) en un molde que lo declara (`ocultaSinPrecioEnTodoElSitio`), y vale para todo el sitio. Sin él, o en falso, valen las de
+   * siempre: la presentación sin monto llega y el sitio dice «A consultar».
+   */
+  ocultarSinPrecio?: boolean;
 }
 
 /** Forma del medio poblado por Payload en un campo `upload` (solo lo que el contrato necesita). */
@@ -72,6 +83,21 @@ export function aMedioDto(imagen: unknown, clientaId: number): Medio {
 /** Una foto opcional: nula si no hay archivo (un campo vacío, un archivo que ya no existe o uno de otro cliente). */
 export function aMedioOpcional(imagen: unknown, clientaId: number): Medio | null {
   return archivoDelCliente(imagen, clientaId) === undefined ? null : aMedioDto(imagen, clientaId);
+}
+
+/** ¿El archivo poblado está marcado como foto ilustrativa (generada con IA o de un tercero)? Sin poblar, o de otro cliente, no. */
+export function esFotoIlustrativa(imagen: unknown, clientaId: number): boolean {
+  return archivoDelCliente(imagen, clientaId)?.["esIlustrativa"] === true;
+}
+
+/**
+ * La foto de prueba de un producto (DP8): el decant junto a la botella de la que sale. Nula si no está poblada, si es de otro
+ * cliente o si está marcada como ilustrativa, y nunca una silueta: sin foto de prueba real no hay prueba, ni en la vista previa
+ * (el sitio no dibuja un lugar para la prueba, tampoco el número de botella: D23). Es una segunda barrera a propósito: la
+ * colección ya rechaza la foto de prueba ajena o marcada, pero un dato guardado saltando las reglas no puede llegar al público.
+ */
+export function aMedioDePrueba(imagen: unknown, contexto: ContextoDeArmado): Medio | null {
+  return archivoDelCliente(imagen, contexto.clientaId)?.["esIlustrativa"] === true ? null : aMedioOpcional(imagen, contexto.clientaId);
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { ContenidoDeSitio, Medio, Producto } from "../tipos";
+import { GRUPOS_DE_FILTROS_DE_PARTIDA, MINIMO_PARA_FILTROS, TEXTOS_DE_LAS_FOTOS_DE_PARTIDA } from "../catalogo/productos";
 import { seccionesDeMuestraDePerfumes } from "./perfumes";
 
 /**
@@ -62,6 +63,7 @@ export const contenidoDeCasaBenitez: ContenidoDeSitio = {
     },
     botonFlotante: { accion: WHATSAPP },
     textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
+    textosDeFotos: { ...TEXTOS_DE_LAS_FOTOS_DE_PARTIDA },
   },
   secciones: [
     {
@@ -80,6 +82,7 @@ export const contenidoDeCasaBenitez: ContenidoDeSitio = {
       tipo: "pasarelaDeProductos",
       variante: "escenario",
       titulo: "Cinco para oler en persona",
+      nota: null,
       diapositivas: [
         { producto: porNombre("Ámbar Zarqa"), material: "ambar-zarqa" },
         { producto: porNombre("Midad Noir"), material: "midad-noir" },
@@ -98,6 +101,8 @@ export const contenidoDeCasaBenitez: ContenidoDeSitio = {
       titulo: "El catálogo de la casa",
       bajada: "Dieciocho perfumes de cuatro casas, en frasco y en decant.",
       mostrarFiltros: true,
+      gruposDeFiltros: [...GRUPOS_DE_FILTROS_DE_PARTIDA],
+      minimoParaFiltros: MINIMO_PARA_FILTROS,
       accion: WHATSAPP,
       mensajeDeConsulta: MENSAJE_DE_CONSULTA,
       textos: { ...MUESTRA.catalogo.textos },

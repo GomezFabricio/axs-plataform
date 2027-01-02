@@ -1,3 +1,4 @@
+import { ValidationError } from "payload";
 import type { CollectionBeforeChangeHook, CollectionConfig, Field } from "payload";
 import { CLAVES_DE_MOLDE, type ClaveMolde } from "@axs/cms-client";
 import { CAMPOS_DE_CADA_PARTE, ETIQUETAS_DE_LAS_PARTES, PARTES_DEL_EDITOR } from "../panel/editorDelSitio";
@@ -10,6 +11,7 @@ import { idDeRelacion, resolverPersona } from "../permisos/persona";
 import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
 import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
 import { tiposDelMolde } from "../secciones/bloques/comunes";
+import { elMoldePermiteProductosSinGenero } from "../secciones/generoYFamilia";
 import { llenarConLaPlantilla } from "../secciones/plantilla";
 import { anotarEfecto, exigirPermisoDePublicar, rechazarDespublicarSinPedirlo } from "../secciones/publicacion";
 import { conservarElLujoAlRestaurar, soloAxsSumaOQuitaElLujo } from "../secciones/reglas/lujo";
@@ -45,6 +47,7 @@ const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = {
   marcaPersonal: "Marca personal",
   perfumes: "Perfumería",
   casaBenitez: "Casa Benítez",
+  decants: "Decants",
 };
 
 const MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE = "Solo Axs cambia el molde o el cliente de un sitio.";
@@ -86,6 +89,33 @@ export const soloAxsCambiaMoldeYClienta: CollectionBeforeChangeHook = async ({ d
   const restauraComoBorrador = req.context?.["isRestoringVersion"] === true && String(req.query?.["draft"]) === "true";
   if (data["_status"] === "draft" || restauraComoBorrador) throw new ReglaIncumplida(MENSAJE_SOLO_PUBLICADO);
   return data;
+};
+
+/**
+ * La otra mitad de la regla del género y la familia (`generoYFamiliaSegunElMolde`, en `productos`): un sitio no queda en un molde
+ * que los pide si su cliente ya tiene un producto sin género o sin familia. Sin esto, cambiar el molde de un sitio de decants a uno
+ * genérico (o crear el sitio de un cliente que ya cargó productos sin ellos) dejaría llegar un género nulo a un sitio que no lo
+ * espera, y la tabla ya no tiene `NOT NULL` que lo frene. Corre al crear y al cambiar el molde, también con `overrideAccess` y para el
+ * actor de sistema, y cuenta con la petición de la operación (misma transacción) y sin acceso. Dice cuántos productos faltan. El
+ * molde y el cliente salen del sitio resultante; la lista de moldes que lo permiten es la de `elMoldePermiteProductosSinGenero`.
+ */
+export const productosSinGeneroSegunElMolde: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const molde = data["molde"] ?? originalDoc?.["molde"];
+  if (operation === "update" && (data["molde"] === undefined || data["molde"] === originalDoc?.["molde"])) return data;
+  if (elMoldePermiteProductosSinGenero(molde)) return data;
+  const clienta = idDeRelacion(data["clienta"] ?? originalDoc?.["clienta"]);
+  if (clienta === undefined) return data;
+  const { totalDocs } = await req.payload.count({
+    collection: "productos",
+    where: { and: [{ clienta: { equals: clienta } }, { or: [{ genero: { exists: false } }, { familia: { exists: false } }] }] },
+    overrideAccess: true,
+    req,
+  });
+  if (totalDocs === 0) return data;
+  const quienes = totalDocs === 1 ? "1 producto del cliente no tiene" : `${totalDocs} productos del cliente no tienen`;
+  const message = `Este molde pide el género y la familia de cada perfume, y ${quienes} el género o la familia. Elegí los dos en cada uno antes de cambiar el molde.`;
+  throw new ValidationError({ errors: [{ message, path: "molde" }], req }, req.t);
 };
 
 /**
@@ -338,6 +368,7 @@ export const Sitios: CollectionConfig = {
       conservarElLujoAlRestaurar,
       soloAxsCambiaMoldeYClienta,
       soloAxsSumaOQuitaElLujo,
+      productosSinGeneroSegunElMolde,
       llenarConLaPlantilla,
       reglasDeCadaGuardado,
       reglasDePublicacion,

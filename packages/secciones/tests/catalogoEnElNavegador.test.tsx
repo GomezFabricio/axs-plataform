@@ -91,7 +91,7 @@ describe("el catálogo en el navegador", () => {
 
   it("filtrar por género deja solo ese género y Todos los vuelve a mostrar", async () => {
     const contenedor = await hidratar({ productos: productosDeMuestra(18) });
-    const femeninos = MUESTRA.productos.filter((producto) => producto.genero.clave === "femenino").map((producto) => producto.nombre);
+    const femeninos = MUESTRA.productos.filter((producto) => producto.genero!.clave === "femenino").map((producto) => producto.nombre);
 
     await tocar(filtro(contenedor, "Femenino"));
     expect(nombresVisibles(contenedor)).toEqual(femeninos);
@@ -101,6 +101,33 @@ describe("el catálogo en el navegador", () => {
     await tocar(filtro(contenedor, MUESTRA.textos.todos));
     expect(nombresVisibles(contenedor)).toEqual(MUESTRA.productos.slice(0, 12).map((producto) => producto.nombre));
     expect(filtro(contenedor, MUESTRA.textos.todos).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("un producto sin género no aparece al elegir un género y sí con Todos", async () => {
+    const productos = productosDeMuestra(18);
+    const sinGenero = { ...productos[0]!, genero: null, familia: null };
+    const contenedor = await hidratar({ productos: [sinGenero, ...productos.slice(1)] });
+    const conGenero = (clave: string) => productos.slice(1).filter((producto) => producto.genero!.clave === clave).map((producto) => producto.nombre);
+
+    // El primero de la lista no tiene género: no es de ninguno de los tres.
+    await tocar(filtro(contenedor, "Unisex"));
+    expect(nombresVisibles(contenedor)).toEqual(conGenero("unisex"));
+    expect(nombresVisibles(contenedor)).not.toContain(sinGenero.nombre);
+
+    await tocar(filtro(contenedor, MUESTRA.textos.todos));
+    expect(nombresVisibles(contenedor)[0]).toBe(sinGenero.nombre);
+  });
+
+  it("la ficha de un producto sin género ni familia no deja una coma suelta", async () => {
+    const productos = productosDeMuestra(9);
+    const contenedor = await hidratar({ productos: [{ ...productos[0]!, genero: null, familia: null }, ...productos.slice(1)] });
+    await tocar(contenedor.querySelector("[data-producto] button[aria-haspopup='dialog']")!);
+
+    const ficha = document.querySelector("dialog")!;
+    const nombre = ficha.querySelector("h2")!;
+    // Después del nombre viene la descripción, sin una línea de «familia, género» en el medio.
+    expect(nombre.nextElementSibling?.textContent).toBe(productos[0]!.descripcion);
+    expect(ficha.textContent).not.toMatch(/(^|\s),(\s|$)/);
   });
 
   it("un género y una familia se combinan, y sin ninguno dice el texto de sin resultados", async () => {
@@ -113,7 +140,7 @@ describe("el catálogo en el navegador", () => {
     expect(contenedor.querySelector("[data-sin-resultados]")?.textContent).toBe(MUESTRA.textos.sinResultados);
 
     await tocar(filtro(contenedor, "Femenino"));
-    const esperados = MUESTRA.productos.filter((p) => p.genero.clave === "femenino" && p.familia.clave === "floral").map((p) => p.nombre);
+    const esperados = MUESTRA.productos.filter((p) => p.genero!.clave === "femenino" && p.familia!.clave === "floral").map((p) => p.nombre);
     expect(esperados.length).toBeGreaterThan(0);
     expect(nombresVisibles(contenedor)).toEqual(esperados);
 
@@ -229,6 +256,12 @@ describe("el catálogo en el navegador", () => {
     expect(grupos.map((grupo) => grupo.getAttribute("aria-label"))).toEqual([ETIQUETAS_DE_LOS_FILTROS.genero, ETIQUETAS_DE_LOS_FILTROS.familia]);
   });
 
+  it("género y familia siguen siendo dos grupos en una sola línea: el apilado del celular es de tres grupos", async () => {
+    const contenedor = await hidratar({ productos: productosDeMuestra(18) });
+
+    expect(contenedor.querySelector("[data-filtros]")?.getAttribute("data-grupos")).toBe("2");
+  });
+
   it("dos presentaciones con la misma etiqueta no repiten la clave", async () => {
     const errores: unknown[] = [];
     const original = console.error;
@@ -276,7 +309,7 @@ describe("el catálogo en el navegador", () => {
     await tocar(contenedor.querySelector("[data-ver-mas]")!);
     expect(contenedor.querySelectorAll("[data-producto]").length).toBe(18);
     await tocar(filtro(contenedor, "Unisex"));
-    const unisex = MUESTRA.productos.filter((producto) => producto.genero.clave === "unisex").map((producto) => producto.nombre);
+    const unisex = MUESTRA.productos.filter((producto) => producto.genero!.clave === "unisex").map((producto) => producto.nombre);
     expect(nombresVisibles(contenedor)).toEqual(unisex);
   });
 });

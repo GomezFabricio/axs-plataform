@@ -1,4 +1,13 @@
-import { ETIQUETAS_DE_FAMILIA_OLFATIVA, ETIQUETAS_DE_GENERO, type FamiliaOlfativa, type Genero } from "../catalogo/productos";
+import {
+  ETIQUETAS_DE_FAMILIA_OLFATIVA,
+  ETIQUETAS_DE_GENERO,
+  GRUPOS_DE_FILTROS_DE_PARTIDA,
+  MINIMO_PARA_FILTROS,
+  TEXTOS_DE_LAS_FOTOS_DE_PARTIDA,
+  TEXTOS_DE_PARTIDA_DEL_CATALOGO,
+  type FamiliaOlfativa,
+  type Genero,
+} from "../catalogo/productos";
 import type { TipoDeCatalogo } from "../catalogo/claves";
 import type { ContenidoDeSitio, Medio, Precio, Producto } from "../tipos";
 import { aLargo, varios, type SeccionesDe } from "./marcaPersonal";
@@ -49,9 +58,22 @@ export type SeccionesDePerfumes = SeccionesDe<(typeof TIPOS_CON_FIXTURE_DE_PERFU
  * explícito (en minúsculas, sin tildes, con guiones), con el que la carga busca su foto fija (D42). Sin id ni foto: los pone
  * quien lo carga.
  */
-export interface ProductoDeDemostracion extends Omit<Producto, "id" | "imagen"> {
+export interface ProductoDeDemostracion
+  extends Omit<Producto, "id" | "imagen" | "genero" | "familia" | "notasSimples" | "paraCuando" | "numeroDeBotella" | "imagenIlustrativa" | "imagenDePrueba"> {
   slug: string;
+  /** Los 18 de demostración tienen género y familia: la carga los guarda tal cual. */
+  genero: NonNullable<Producto["genero"]>;
+  familia: NonNullable<Producto["familia"]>;
 }
+
+/** Lo que un producto de perfumería sin nada de decants trae en el contrato: las claves llegan siempre, nulas o vacías. */
+const SIN_DATOS_DE_DECANTS: Pick<Producto, "notasSimples" | "paraCuando" | "numeroDeBotella" | "imagenIlustrativa" | "imagenDePrueba"> = {
+  notasSimples: [],
+  paraCuando: { momentos: [], estaciones: [], frase: null },
+  numeroDeBotella: null,
+  imagenIlustrativa: false,
+  imagenDePrueba: null,
+};
 
 /** Un precio sin promoción, o con la promoción y el día en que vence (`AAAA-MM-DD`, o `null` si no vence). */
 function precio(monto: number, promocion?: { monto: number; hasta: string | null }): Precio {
@@ -135,7 +157,7 @@ function fotoDe(producto: ProductoDeDemostracion, posicion: number): Medio {
 function armado(producto: ProductoDeDemostracion): Producto {
   const posicion = PRODUCTOS_DE_DEMOSTRACION.indexOf(producto);
   const { slug: _slug, ...resto } = producto;
-  return { ...resto, id: posicion + 1, imagen: fotoDe(producto, posicion) };
+  return { ...resto, ...structuredClone(SIN_DATOS_DE_DECANTS), id: posicion + 1, imagen: fotoDe(producto, posicion) };
 }
 
 function porNombre(nombre: string): ProductoDeDemostracion {
@@ -173,9 +195,11 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
     titulo: "Todos nuestros perfumes",
     bajada: "Árabes, de autor y nacionales, en frasco o en decant.",
     mostrarFiltros: true,
+    gruposDeFiltros: [...GRUPOS_DE_FILTROS_DE_PARTIDA],
+    minimoParaFiltros: MINIMO_PARA_FILTROS,
     accion: WHATSAPP,
     mensajeDeConsulta: MENSAJE_DE_CONSULTA,
-    textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Nada con ese filtro.", ...TEXTOS_DE_LA_FICHA },
+    textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Nada con ese filtro.", ...TEXTOS_DE_LA_FICHA, ...TEXTOS_DE_PARTIDA_DEL_CATALOGO },
     productos: TODOS,
   },
   destacados: {
@@ -344,9 +368,11 @@ export const seccionesMinimasDePerfumes: SeccionesDePerfumes = {
     titulo: "Perfumes",
     bajada: null,
     mostrarFiltros: false,
+    gruposDeFiltros: ["genero"],
+    minimoParaFiltros: 2,
     accion: WHATSAPP,
     mensajeDeConsulta: "Hola, quiero {producto}.",
-    textos: { todos: "Todos", verMas: "Más", sinResultados: "Nada.", ...TEXTOS_DE_LA_FICHA },
+    textos: { todos: "Todos", verMas: "Más", sinResultados: "Nada.", ...TEXTOS_DE_LA_FICHA, paraCuando: "Cuándo", botella: "{numero}", prueba: "Prueba." },
     productos: [armado(porNombre("Nordeste Fresh"))],
   },
   destacados: {
@@ -477,6 +503,7 @@ function productoMaximo(id: number): Producto {
       etiqueta: aLargo(`Decant ${n * 5} ml para viaje`, 20),
       precio: precio(118900 + n * 1000, { monto: 99900 + n * 1000, hasta: "2027-01-31" }),
     })),
+    ...structuredClone(SIN_DATOS_DE_DECANTS),
     imagen: { url: `/muestrario/foto-${(id % 6) + 1}.png`, textoAlternativo: aLargo("Frasco de Flor de Mburucuyá, de Atelier Pirané", 120) },
   };
 }
@@ -498,6 +525,8 @@ export const seccionesMaximasDePerfumes: SeccionesDePerfumes = {
     titulo: aLargo("Todos nuestros perfumes, árabes, de autor y nacionales", 60),
     bajada: aLargo("Árabes, de autor y nacionales, en frasco o en decant, con envío a toda la provincia", 140),
     mostrarFiltros: true,
+    gruposDeFiltros: ["familia", "genero", "casa"],
+    minimoParaFiltros: MINIMO_PARA_FILTROS,
     accion: WHATSAPP,
     mensajeDeConsulta: aLargo("Hola, ¿tienen {producto} en {presentacion}? Lo quiero retirar por el local", 160),
     textos: {
@@ -505,6 +534,9 @@ export const seccionesMaximasDePerfumes: SeccionesDePerfumes = {
       verMas: aLargo("Ver más perfumes", 24),
       sinResultados: aLargo("Nada con ese filtro", 24),
       ...TEXTOS_DE_LA_FICHA_MAXIMOS,
+      paraCuando: aLargo("Para cuándo lo usás", 24),
+      botella: aLargo("Botella {numero}", 24),
+      prueba: aLargo("El decant junto a la botella de la que sale.", 80),
     },
     productos: [productoMaximo(101), ...TODOS],
   },
@@ -695,6 +727,7 @@ export const contenidoDeAcosta: ContenidoDeSitio = {
     },
     botonFlotante: { accion: WHATSAPP },
     textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
+    textosDeFotos: { ...TEXTOS_DE_LAS_FOTOS_DE_PARTIDA },
   },
   secciones: [
     seccionesDeMuestraDePerfumes.portada,

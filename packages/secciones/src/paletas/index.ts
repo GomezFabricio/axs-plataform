@@ -1,5 +1,6 @@
 import type { ClavePaleta } from "@axs/cms-client";
 import { PALETA_CASA_BENITEZ_NOCHE, PALETA_CASA_BENITEZ_PIEDRA } from "./casaBenitez";
+import { PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE } from "./decants";
 import { PALETA_BANADO, PALETA_LAGUNA, PALETA_LAPACHO, PALETA_NOCHE } from "./marcaPersonal";
 import { PALETA_AZAHAR, PALETA_IRIS, PALETA_OUD } from "./perfumes";
 import { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_CACAO, PALETA_SABRINA_ROSA } from "./sabrina";
@@ -43,6 +44,8 @@ export {
   PALETA_CASA_BENITEZ_PIEDRA,
 } from "./casaBenitez";
 
+export { BASE_DECANTS_BOTELLA, BASE_DECANTS_NOCHE, PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE } from "./decants";
+
 /**
  * Las paletas de Sabrina, enteras (los 76 tokens): las que lee su sitio, porque sus exclusivas pintan con tokens que
  * una paleta de un molde genérico no tiene. Cacao es la oscura (D86).
@@ -72,6 +75,8 @@ export const PALETAS: Readonly<Partial<Record<ClavePaleta, PaletaDelCatalogo>>> 
   oud: PALETA_OUD,
   casaBenitezPiedra: PALETA_CASA_BENITEZ_PIEDRA,
   casaBenitezNoche: PALETA_CASA_BENITEZ_NOCHE,
+  decantsBotella: PALETA_DECANTS_BOTELLA,
+  decantsNoche: PALETA_DECANTS_NOCHE,
 };
 
 /** `textoSecundario` -> `--texto-secundario`. */

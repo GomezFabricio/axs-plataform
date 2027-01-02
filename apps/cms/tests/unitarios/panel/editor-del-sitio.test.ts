@@ -50,7 +50,7 @@ describe("las pestañas del editor", () => {
 
     expect(tabs.map(etiquetaDe)).toEqual(["Secciones", "Contacto y enlaces", "Colores y movimiento", "Bandera", "Buscadores"]);
     expect(tabs.map((pestana) => nombresDe(pestana.fields))).toEqual([
-      ["secciones", "textosDePrecios"],
+      ["secciones", "textosDePrecios", "textosDeFotos"],
       ["datosDeContacto", "cabecera", "pie", "botonFlotante"],
       ["paleta", "estiloDeAnimacion"],
       ["bandera"],

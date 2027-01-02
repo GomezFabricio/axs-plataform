@@ -1,12 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { carpetaTemporal, escribirDiapositiva, webp } from "./soporte/material";
 
 /**
- * `pruebas/lujo/verificar.mjs`, que corre antes de cada build del sitio (también el del `Dockerfile`): comprueba que `public/lujo/`
+ * `pruebas/lujo/verificar.mjs`, que es el primer paso del script `build` del sitio (también el del `Dockerfile`): comprueba que `public/lujo/`
  * tenga cada archivo de `lib/lujo/material.sha256` con su suma. Sin eso, un build hecho después de `armarManifiesto` y antes de `traer`
  * serviría los bytes viejos con la dirección nueva, que el navegador guarda un año (D68).
  */
@@ -81,14 +81,33 @@ describe("verificar.mjs, antes del build", () => {
     expect(salida).toContain("no tiene material");
   });
 
-  it("corre antes de cada build del sitio, también el de la imagen de Docker", () => {
+  it("el script build de la imagen de Docker y de quien construye a mano empieza por la verificación", () => {
     const paquete = JSON.parse(readFileSync(join(SITIO, "package.json"), "utf8")) as { scripts: Record<string, string> };
     const dockerfile = readFileSync(join(SITIO, "Dockerfile"), "utf8");
 
-    // pnpm corre `prebuild` antes de `build`, también con `--filter` (lo que hace el Dockerfile).
-    expect(paquete.scripts["prebuild"]).toBe("node pruebas/lujo/verificar.mjs");
-    expect(paquete.scripts["build"]).toBe("next build");
+    // La verificación va dentro de `build` (lo que corre el Dockerfile) y no en un `prebuild`: así no depende del ajuste `enable-pre-post-scripts` de pnpm.
+    expect(paquete.scripts["build"]).toMatch(/^node pruebas\/lujo\/verificar\.mjs && /);
+    expect(paquete.scripts["prebuild"]).toBeUndefined();
     expect(dockerfile).toContain("RUN pnpm --filter @axs/casa-benitez build\n");
     expect(dockerfile).toContain("COPY sites/perfumerias/casa-benitez sites/perfumerias/casa-benitez\n");
+  });
+
+  /** Corre el script `build` tal como está en el `package.json`, en una copia del sitio y con un `next` que solo deja una marca. */
+  function correrElBuild(sitio: string): { estado: number | null; llegoANext: boolean } {
+    const paquete = JSON.parse(readFileSync(join(SITIO, "package.json"), "utf8")) as { scripts: Record<string, string> };
+    cpSync(join(SITIO, "pruebas", "lujo"), join(sitio, "pruebas", "lujo"), { recursive: true });
+    const bin = temporal("bin");
+    const marca = join(bin, "next-corrio");
+    writeFileSync(join(bin, "next"), `#!/bin/sh\ntouch "${marca}"\n`, { mode: 0o755 });
+    const corrida = spawnSync("sh", ["-c", paquete.scripts["build"]!], { cwd: sitio, encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env["PATH"]}` } });
+    return { estado: corrida.status, llegoANext: existsSync(marca) };
+  }
+
+  it("el script build frena antes de next con el material que no es el del manifiesto, y sigue con el que sí", () => {
+    const sitio = conElMaterialTraido();
+    expect(correrElBuild(sitio)).toEqual({ estado: 0, llegoANext: true });
+
+    rmSync(join(sitio, "public", "lujo", "lapacho", "giro-720.mp4"));
+    expect(correrElBuild(sitio)).toEqual({ estado: 1, llegoANext: false });
   });
 });

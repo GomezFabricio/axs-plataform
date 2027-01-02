@@ -27,6 +27,15 @@ const POSTERIORES_DE_LOS_TIPOS = [
   ...migracionesEntre("_lujo_valores", "_lujo_bloques"),
   // La paleta oscura de Sabrina (tarea 15b del molde de marca personal): suma un valor a la paleta, que la de valores rearma.
   ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
+  // Las secciones exclusivas de decants (tarea 11 del sitio de decants): suman tres destinos y tres bloques con una columna del
+  // destino de una acción, y el `down()` de la de valores de lujo rearma ese tipo sin ellos: bajan antes y suben después.
+  ...migracionesEntre("_decants_secciones_valores", "_decants_secciones_bloques"),
+  // El molde y las paletas de decants (tarea 12 del sitio de decants): suman el molde `decants` y dos paletas a los tipos que la de
+  // valores de este molde rearma, y quedarían perdidos al volver a subir: bajan antes y suben después.
+  ...migracionesEntre("_decants_valores", "_decants_valores"),
+  // La nota de la pasarela (tarea 17 del sitio de decants): una columna de las tablas de la pasarela, que la de bloques de lujo suelta y
+  // vuelve a crear sin ella: baja antes y sube después.
+  ...migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */

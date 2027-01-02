@@ -8,6 +8,8 @@ import { preload } from "react-dom";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { BotonDeAccion } from "../../basicos/BotonDeAccion";
 import { Icono } from "../../basicos/Icono";
+import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/LeyendaIlustrativa";
+import { lineaDelPerfume } from "../../basicos/lineaDelPerfume";
 import { Precio } from "../../basicos/Precio";
 import { accionDeConsulta } from "../../enlaces";
 import { useSeMueve } from "../../movimiento/seMueve";
@@ -25,10 +27,19 @@ import { usarTramos, type TramosDeLaPasarela, type Tramo } from "./usarTramos";
  * los controles; en el celular, el escenario arriba (70 % del alto) y la información debajo. El texto nunca va encima del video:
  * el escenario es material (el fondo de estudio viene en el video, como una foto de borde a borde), no un tema oscuro.
  *
+ * Si la diapositiva que se ve no tiene material y el escenario dibuja la foto del producto del CMS, y esa foto está marcada como
+ * ilustrativa, la leyenda va con la información del producto (nunca en el escenario). Con el póster o el video del material, que se
+ * produce con el frasco real, no hay foto del CMS que ilustrar.
+ *
  * Lo del servidor es la versión estática (`PasarelaEstatica`): todo se ve sin JavaScript. Al hidratar pasa al video solo si la
  * sección entró en pantalla, se mueve (`useSeMueve`), la conexión lo permite y hay material para todas las diapositivas
  * (`debeSerEstatica`). Si el primer video no puede reproducirse en 4 segundos, o un video falla, vuelve a la estática y no lo
  * intenta más. Con menos de dos diapositivas no dibuja nada (una pasarela de uno no es una pasarela; lo publicado ya lo impide).
+ *
+ * Con el cuadro de inicio del material (`inicio`, opcional: el primer cuadro de la entrada, para el material cuyo póster es el último
+ * cuadro y no el primero), eso es lo que se ve entre que la pasarela pasa al video y que termina la entrada; sin él, el póster. La
+ * versión estática muestra siempre el póster. Si la sección trae una `nota`, va debajo del escenario (nunca dentro: el escenario es
+ * solo material), en la misma columna.
  *
  * Lo que se mueve solo dura 5 segundos o menos (WCAG 2.2.2, D64): la entrada del primero y el giro hasta ese límite, y después
  * el póster, quieto. Lo que pide la persona con los controles (la salida, la entrada y un giro entero) corre completo y termina
@@ -43,6 +54,8 @@ export const MINIMO_DE_DIAPOSITIVAS = 2;
 
 export function Escenario({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion<SeccionDePasarelaDeProductos> & { manifiesto: ManifiestoDeLujo }): ReactNode {
   const { diapositivas } = seccion;
+  // Una nota de solo espacios es una nota ausente: sin esto dibujaría un `<p>` vacío con su relleno.
+  const nota = seccion.nota?.trim() ? seccion.nota : null;
   const seMueve = useSeMueve();
   const materiales = useMemo(() => diapositivas.map((diapositiva) => materialDePasarela(manifiesto, diapositiva.material)), [diapositivas, manifiesto]);
   const hayMaterial = materiales.length > 0 && materiales.every((material) => material !== null);
@@ -77,6 +90,7 @@ export function Escenario({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion
       data-pasarela=""
       data-indice={tramos.indice}
       data-tramo={tramos.tramo}
+      {...(nota === null ? {} : { "data-con-nota": "" })}
       aria-labelledby={seccion.titulo === null ? undefined : idDelTitulo}
       onKeyDown={alPresionar}
     >
@@ -104,7 +118,19 @@ export function Escenario({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion
           />
         )}
       </div>
-      <Informacion seccion={seccion} ajustes={ajustes} tramos={tramos} seMueve={seMueve} idDelTitulo={idDelTitulo} />
+      {nota === null ? null : (
+        <p className="pasarela-nota" data-nota="">
+          {nota}
+        </p>
+      )}
+      <Informacion
+        seccion={seccion}
+        ajustes={ajustes}
+        tramos={tramos}
+        seMueve={seMueve}
+        idDelTitulo={idDelTitulo}
+        conFotoDelCms={estatica && materiales[tramos.indice] === null}
+      />
     </section>
   );
 }
@@ -116,17 +142,21 @@ function Informacion({
   tramos,
   seMueve,
   idDelTitulo,
+  conFotoDelCms,
 }: {
   seccion: SeccionDePasarelaDeProductos;
   ajustes: Ajustes;
   tramos: TramosDeLaPasarela;
   seMueve: boolean;
   idDelTitulo: string;
+  /** El escenario dibuja la foto del producto del CMS (la versión estática de una diapositiva sin material). */
+  conFotoDelCms: boolean;
 }): ReactNode {
   const { indice, tramo, ocupado } = tramos;
   const primera = useRef(indice);
   const { producto } = seccion.diapositivas[indice]!;
   const presentacion = producto.presentaciones[0]!;
+  const linea = lineaDelPerfume(producto);
   // El cambio de producto es un fundido: se va con la salida del video y llega con la entrada. La primera vez, nada: se ve sin
   // JavaScript. Con menos movimiento, de una vez.
   const conFundido = seMueve && indice !== primera.current;
@@ -149,19 +179,18 @@ function Informacion({
           <h3 data-nombre="" className="pasarela-nombre">
             {producto.nombre}
           </h3>
-          <p className="pasarela-familia">
-            {producto.familia.etiqueta}, {producto.genero.etiqueta}
-          </p>
+          {linea === null ? null : <p className="pasarela-familia">{linea}</p>}
           {producto.descripcion === null ? null : <p className="pasarela-descripcion">{producto.descripcion}</p>}
           <p className="pasarela-precio">
             <span className="pasarela-presentacion">{presentacion.etiqueta}</span>
             <Precio precio={presentacion.precio} textos={ajustes.textosDePrecios} />
           </p>
+          {conFotoDelCms && hayLeyendaIlustrativa(producto, ajustes.textosDeFotos) ? <LeyendaIlustrativa textos={ajustes.textosDeFotos} /> : null}
         </motion.div>
       </div>
       <div className="pasarela-acciones">
         <BotonDeAccion
-          boton={{ texto: seccion.textos.consultar, accion: accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, producto.nombre, presentacion.etiqueta) }}
+          boton={{ texto: seccion.textos.consultar, accion: accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, { producto: producto.nombre, casa: producto.casa, presentacion: presentacion.etiqueta }) }}
           ajustes={ajustes}
           variante="principal"
         />
@@ -254,6 +283,10 @@ function VideoDelEscenario({
   quietaAhora.current = quieta && tramo !== "saliendo";
   const activa = `${indice}-${ARCHIVO_DEL_TRAMO[tramo]}`;
   const material = materiales[indice]!;
+  // Entre que la pasarela pasa al video y que termina la entrada se ve el cuadro de inicio, si el material lo trae, encima del póster;
+  // el resto del tiempo, el póster (lo que queda debajo del giro y de la salida, y lo único que queda al quedar quieta). El póster
+  // sigue debajo mientras el cuadro de inicio llega: en una conexión lenta se ve el que ya estaba en pantalla, no un hueco.
+  const inicio = tramo === "entrando" ? material.inicio : undefined;
 
   const reproducir = useCallback(
     (elemento: HTMLVideoElement) => {
@@ -312,10 +345,13 @@ function VideoDelEscenario({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enPantalla]);
 
-  // Mientras gira, el póster del que viene (la entrada se monta abajo, con `preload="auto"`).
+  // Mientras gira, el cuadro de inicio y el póster del que viene (la entrada se monta abajo, con `preload="auto"`).
   useEffect(() => {
     if (precargar === null) return;
-    preload(rutaDelMaterial(precargar.material.poster.chico), { as: "image", imageSrcSet: srcSetDelPoster(precargar.material.poster), imageSizes: TAMANOS_DEL_POSTER });
+    // El cuadro de inicio es lo primero que se ve de la que viene; el póster, lo último (y lo que queda quieto).
+    for (const imagen of [precargar.material.inicio, precargar.material.poster]) {
+      if (imagen !== undefined) preload(rutaDelMaterial(imagen.chico), { as: "image", imageSrcSet: srcSetDelPoster(imagen), imageSizes: TAMANOS_DEL_POSTER });
+    }
   }, [precargar]);
 
   const aMontar: VideoAMontar[] = [
@@ -339,6 +375,18 @@ function VideoDelEscenario({
         loading="lazy"
         style={{ ...CAPA, display: "block", width: "100%", height: "100%", objectFit: "cover" }}
       />
+      {inicio === undefined ? null : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={rutaDelMaterial(inicio.chico)}
+          srcSet={srcSetDelPoster(inicio)}
+          sizes={TAMANOS_DEL_POSTER}
+          alt=""
+          loading="eager"
+          data-inicio=""
+          style={{ ...CAPA, display: "block", width: "100%", height: "100%", objectFit: "cover" }}
+        />
+      )}
       {aMontar.map(({ clave, diapositiva, tramo: archivo, video, precarga }) => (
         <video
           key={clave}
@@ -527,9 +575,43 @@ const ESTILO_DE_LA_PASARELA = `.pasarela {
 .pasarela-control[aria-disabled="true"]:hover {
   background: none;
 }
+.pasarela[data-con-nota] {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.pasarela[data-con-nota] .pasarela-escenario {
+  grid-column: 1;
+  grid-row: 1;
+  min-height: 0;
+}
+.pasarela[data-con-nota] .pasarela-informacion {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.pasarela-nota {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  padding: 14px clamp(28px, 4.4vw, 80px) 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--texto-tenue);
+  text-wrap: pretty;
+}
 @media (max-width: 767px) {
   .pasarela {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .pasarela[data-con-nota] {
+    grid-template-rows: none;
+  }
+  .pasarela[data-con-nota] .pasarela-escenario,
+  .pasarela[data-con-nota] .pasarela-informacion,
+  .pasarela-nota {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .pasarela-nota {
+    padding: 12px 20px 0;
   }
   .pasarela-escenario {
     min-height: 0;

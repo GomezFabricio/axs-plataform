@@ -22,8 +22,8 @@ vi.mock("@payloadcms/ui", () => ({
   }),
 }));
 
-const FOTO: ArchivoDeLaBiblioteca = { coleccion: "medios", id: 1, titulo: "Portada 1", url: "/api/medios/file/portada.jpg", enUso: [], creado: "2026-12-15T00:00:00.000Z", miniatura: null };
-const VIDEO: ArchivoDeLaBiblioteca = { coleccion: "videos", id: 2, titulo: "Reel 1", url: "/api/videos/file/reel.mp4", enUso: [], creado: "2026-12-15T00:00:00.000Z", miniatura: null };
+const FOTO: ArchivoDeLaBiblioteca = { coleccion: "medios", id: 1, titulo: "Portada 1", url: "/api/medios/file/portada.jpg", enUso: [], creado: "2026-12-15T00:00:00.000Z", miniatura: null, esIlustrativa: false };
+const VIDEO: ArchivoDeLaBiblioteca = { coleccion: "videos", id: 2, titulo: "Reel 1", url: "/api/videos/file/reel.mp4", enUso: [], creado: "2026-12-15T00:00:00.000Z", miniatura: null, esIlustrativa: false };
 
 function dibujar(archivos: ArchivoDeLaBiblioteca[]): string {
   return renderToStaticMarkup(
@@ -71,5 +71,14 @@ describe("la grilla de la biblioteca", () => {
 
     expect(html).toContain('href="/admin/collections/medios/1"');
     expect(html).toContain('href="/admin/collections/videos/2"');
+  });
+
+  it("la biblioteca dice «Ilustrativa» debajo de la miniatura de una foto marcada, y nada en una sin marcar", () => {
+    const [, marcada, sinMarcar] = dibujar([{ ...FOTO, esIlustrativa: true }, { ...FOTO, id: 3, titulo: "Portada 3" }]).split("<li ");
+
+    // Entre la imagen y el título: una línea de texto debajo de la miniatura, no un pill encima de la foto.
+    expect(marcada).toMatch(/<img [^>]*\/><span class="axs-archivo__marca">Ilustrativa<\/span><span class="axs-archivo__titulo">Portada 1</);
+    expect(sinMarcar).not.toContain("axs-archivo__marca");
+    expect(sinMarcar).not.toContain("Ilustrativa");
   });
 });

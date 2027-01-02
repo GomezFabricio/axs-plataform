@@ -509,3 +509,44 @@ describe("cómo llegan al sitio", () => {
     expect(seccion(contenido, "productoEstrella")?.producto).toBeNull();
   });
 });
+
+describe("la nota de la pasarela (tarea 17 del sitio de decants)", () => {
+  const NOTA = "Video real, acelerado.";
+
+  /** El sitio de la demo con la nota puesta en la pasarela (el sistema lo crea, como a toda sección de lujo). */
+  async function conNota(nota: unknown): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest }> {
+    const clienta = await crearClienta();
+    const productos = [await crearProducto(clienta, { nombre: "Ámbar Zarqa" }), await crearProducto(clienta, { nombre: "Midad Noir" })];
+    const sitio = await sitioDeCasaBenitez(clienta, [pasarela(productos, undefined, { nota }), estrella(productos[0]!)]);
+    return { clienta, sitio, titular: await crearDuena(clienta) };
+  }
+
+  it("la pasarela guardada con nota la entrega, y sin nota, con una vacía o de solo espacios la entrega nula", async () => {
+    expect(seccion(await publicado((await conNota(NOTA)).clienta), "pasarelaDeProductos")?.nota).toBe(NOTA);
+    expect(seccion(await publicado((await conNota(undefined)).clienta), "pasarelaDeProductos")?.nota).toBeNull();
+    expect(seccion(await publicado((await conNota("")).clienta), "pasarelaDeProductos")?.nota).toBeNull();
+    expect(seccion(await publicado((await conNota("   ")).clienta), "pasarelaDeProductos")?.nota).toBeNull();
+  });
+
+  it("una Titular escribe, cambia y borra la nota: es texto del cliente, no material de Axs", async () => {
+    const { clienta, sitio, titular } = await conNota(undefined);
+    const conLaNota = async (nota: string) =>
+      (await seccionesDe(sitio)).map((bloque) => (bloque["blockType"] === "pasarelaDeProductos" ? { ...bloque, nota } : bloque));
+
+    expect((await publicar(titular, sitio, { secciones: await conLaNota(NOTA) })).status).toBe(200);
+    expect(seccion(await publicado(clienta), "pasarelaDeProductos")?.nota).toBe(NOTA);
+    expect((await publicar(titular, sitio, { secciones: await conLaNota("") })).status).toBe(200);
+    expect(seccion(await publicado(clienta), "pasarelaDeProductos")?.nota).toBeNull();
+  });
+
+  it("una nota de más de 60 caracteres no se guarda, y una de 60 sí", async () => {
+    const { sitio, titular } = await conNota(undefined);
+    const conLaNota = async (nota: string) =>
+      (await seccionesDe(sitio)).map((bloque) => (bloque["blockType"] === "pasarelaDeProductos" ? { ...bloque, nota } : bloque));
+
+    const larga = await guardarBorrador(titular, sitio, { secciones: await conLaNota("x".repeat(61)) });
+    expect(larga.status).toBe(400);
+    expect(await erroresDe(larga)).toEqual(expect.arrayContaining([expect.objectContaining({ path: expect.stringContaining("nota") })]));
+    expect((await guardarBorrador(titular, sitio, { secciones: await conLaNota("x".repeat(60)) })).status).toBe(200);
+  });
+});

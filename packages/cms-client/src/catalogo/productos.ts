@@ -38,10 +38,111 @@ export const ETIQUETAS_DE_FAMILIA_OLFATIVA = {
   chipre: "Chipre",
 } as const satisfies Record<FamiliaOlfativa, string>;
 
+/** Para qué momento del día se recomienda un perfume (los socios lo piensan así: «día», «noche»). */
+export const MOMENTOS = ["dia", "noche"] as const;
+export type MomentoDelDia = (typeof MOMENTOS)[number];
+
+/** En qué estaciones rinde mejor. «Todo el año» se carga marcando las cuatro. */
+export const ESTACIONES = ["primavera", "verano", "otono", "invierno"] as const;
+export type EstacionDelAnio = (typeof ESTACIONES)[number];
+
+export const ETIQUETAS_DE_MOMENTO = { dia: "Día", noche: "Noche" } as const satisfies Record<MomentoDelDia, string>;
+
+export const ETIQUETAS_DE_ESTACION = {
+  primavera: "Primavera",
+  verano: "Verano",
+  otono: "Otoño",
+  invierno: "Invierno",
+} as const satisfies Record<EstacionDelAnio, string>;
+
+/** Los grupos por los que se puede filtrar el catálogo, en el orden en que el panel los ofrece. */
+export const GRUPOS_DE_FILTROS = ["genero", "familia", "casa", "momento", "estacion"] as const;
+export type GrupoDeFiltro = (typeof GRUPOS_DE_FILTROS)[number];
+
 /**
- * Cómo se llaman el género y la familia de un producto: los rótulos de esos campos en el panel y el nombre que un lector de
- * pantalla anuncia para cada grupo de filtros del catálogo (revisión de la tarea 8, D59). Son del catálogo, como
- * `ETIQUETAS_DE_TIPO`: el componente no los escribe. Salen también por `@axs/cms-client/claves`, que usan los componentes de
- * cliente.
+ * Cómo se llaman los grupos de filtros: los rótulos de los campos en el panel y el nombre que un lector de pantalla anuncia
+ * para cada grupo del catálogo (revisión de la tarea 8, D59). Son del catálogo, como `ETIQUETAS_DE_TIPO`: el componente no los
+ * escribe. Salen también por `@axs/cms-client/claves`, que usan los componentes de cliente.
  */
-export const ETIQUETAS_DE_LOS_FILTROS = { genero: "Género", familia: "Familia olfativa" } as const satisfies Record<"genero" | "familia", string>;
+export const ETIQUETAS_DE_LOS_FILTROS = {
+  genero: "Género",
+  familia: "Familia olfativa",
+  casa: "Casa",
+  momento: "Momento",
+  estacion: "Estación",
+} as const satisfies Record<GrupoDeFiltro, string>;
+
+/** Cuántos grupos de filtros elige un catálogo como mucho, y cuáles trae por defecto (los de siempre: género y familia). */
+export const MAXIMO_DE_GRUPOS_DE_FILTROS = 3;
+export const GRUPOS_DE_FILTROS_DE_PARTIDA = ["genero", "familia"] as const satisfies readonly GrupoDeFiltro[];
+
+/**
+ * Qué hace un catálogo con la presentación de un producto que no tiene monto (diseño del sitio de decants, sección 8.4): la
+ * muestra «a consultar» (lo de siempre) o no la muestra, y el producto sin ninguna con monto tampoco. Lo aplica el CMS: el sitio
+ * no decide qué presentación ver, por eso la opción no viaja en el contrato.
+ */
+export const PRESENTACIONES_SIN_PRECIO = ["aConsultar", "ocultar"] as const;
+export type PresentacionSinPrecio = (typeof PRESENTACIONES_SIN_PRECIO)[number];
+
+/** Lo que dice la opción en el panel. */
+export const ETIQUETAS_DE_LAS_PRESENTACIONES_SIN_PRECIO = {
+  aConsultar: "Mostrarla «a consultar»",
+  ocultar: "No mostrarla",
+} as const satisfies Record<PresentacionSinPrecio, string>;
+
+/**
+ * El lugar, dentro del texto de la botella, donde el sitio escribe el número («Botella {numero}»). Sin él, el texto no diría
+ * de qué botella sale el decant.
+ */
+export const MARCADOR_DEL_NUMERO_DE_BOTELLA = "{numero}";
+
+/**
+ * Los tres textos nuevos del catálogo con el texto con que nacen (diseño del sitio de decants, sección 15): «Para cuándo» (la
+ * línea de la ficha), el de la botella (lleva `{numero}`) y la leyenda de la foto de prueba. Los catálogos que ya existían los
+ * reciben con la migración.
+ */
+export const TEXTOS_DE_PARTIDA_DEL_CATALOGO = {
+  paraCuando: "Para cuándo",
+  botella: `Botella ${MARCADOR_DEL_NUMERO_DE_BOTELLA}`,
+  prueba: "El decant junto a la botella de la que sale.",
+} as const;
+
+/**
+ * Los textos de las fotos ilustrativas de los ajustes con el texto con que nacen un sitio (sección 15): la leyenda corta y el
+ * detalle para quien lo pide. Los sitios que ya existían los reciben con la migración.
+ */
+export const TEXTOS_DE_LAS_FOTOS_DE_PARTIDA = {
+  ilustrativa: "Imagen ilustrativa",
+  ilustrativaDetalle: "Todavía no tenemos la foto de esta botella. Si querés verla, pedila por WhatsApp.",
+} as const;
+
+/** Cuántas notas simples («ciruela», «cacao») se cargan por producto. */
+export const MAXIMO_DE_NOTAS_SIMPLES = 3;
+
+/** El número de botella como en la etiqueta: de una a tres letras y de uno a cuatro números («B07»). */
+export const FORMATO_DE_NUMERO_DE_BOTELLA = /^[A-Z]{1,3}[0-9]{1,4}$/;
+
+/** Desde cuántos productos se ofrecen los filtros, salvo que el molde del sitio decida otro mínimo (D14 del molde de perfumerías). */
+export const MINIMO_PARA_FILTROS = 9;
+
+/**
+ * La clave con que se comparan dos notas o dos casas: sin espacios a los lados, en minúscula `es-AR` y sin tildes (la ñ queda,
+ * porque es otra letra). Los guiones tampoco se tocan: «Al Haramain» y «Al-Haramain» son dos casas. Toda comparación de notas y
+ * de casas pasa por acá; nadie la reescribe.
+ */
+export function claveDeComparacion(texto: string): string {
+  // La ñ se aparta antes de quitar las marcas: sin eso, su tilde (que NFD separa de la n) se iría con las demás.
+  return texto
+    .trim()
+    .toLocaleLowerCase("es-AR")
+    .normalize("NFC")
+    .split("ñ")
+    .map((parte) => parte.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))
+    .join("ñ");
+}
+
+/** El número de botella en su forma guardada: en mayúsculas y sin ningún espacio. Vacío da `null`. */
+export function normalizarNumeroDeBotella(texto: string): string | null {
+  const normalizado = texto.toLocaleUpperCase("es-AR").replace(/\s+/g, "");
+  return normalizado === "" ? null : normalizado;
+}

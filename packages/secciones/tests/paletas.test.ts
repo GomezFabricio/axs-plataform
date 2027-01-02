@@ -224,10 +224,10 @@ describe("paletas", () => {
     for (const clave of MOLDES.perfumes.paletas) expect(PALETAS[clave], `${clave} no tiene valores`).toBeDefined();
   });
 
-  it("el contraste pasa AA en cada paleta de un molde genérico (y en las de Casa Benítez): todo texto sobre todo fondo", () => {
+  it("el contraste pasa AA en cada paleta de un molde genérico (y en las de Casa Benítez y de decants): todo texto sobre todo fondo", () => {
     // WCAG 2.1 AA: 4,5:1 para texto de tamaño normal y 3:1 para el grande. El texto sobre el acento va aparte: el botón del
     // formulario de contacto va sobre el acento; `BotonDeAccion` y la bandera, sobre `acentoTexto`.
-    expect(PALETAS_DEL_CATALOGO).toEqual(expect.arrayContaining([...PALETAS_DE_LOS_GENERICOS, ...MOLDES.casaBenitez.paletas]));
+    expect(PALETAS_DEL_CATALOGO).toEqual(expect.arrayContaining([...PALETAS_DE_LOS_GENERICOS, ...MOLDES.casaBenitez.paletas, ...MOLDES.decants.paletas]));
     expect(PALETAS_DE_LOS_GENERICOS).toEqual(expect.arrayContaining(["lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud"]));
     const insuficientes: string[] = [];
     function exigir(clave: ClavePaleta, texto: TokenDePaleta, fondo: TokenDePaleta, minimo: number): void {
@@ -247,12 +247,12 @@ describe("paletas", () => {
   });
 
   it("cada molde ofrece al menos una paleta oscura", () => {
-    // La medida: Noche, Oud y la Noche de Casa Benítez son oscuras; Lapacho, Azahar y la Rosa de Sabrina, no.
-    for (const oscura of ["noche", "oud", "casaBenitezNoche"] as const) expect(esOscura(oscura), oscura).toBe(true);
-    for (const clara of ["lapacho", "azahar", "sabrinaRosa", "sabrinaAlternativa"] as const) expect(esOscura(clara), clara).toBe(false);
+    // La medida: Noche, Oud, la Noche de Casa Benítez y la de decants son oscuras; Lapacho, Azahar, la Rosa de Sabrina y la Botella, no.
+    for (const oscura of ["noche", "oud", "casaBenitezNoche", "decantsNoche"] as const) expect(esOscura(oscura), oscura).toBe(true);
+    for (const clara of ["lapacho", "azahar", "sabrinaRosa", "sabrinaAlternativa", "decantsBotella"] as const) expect(esOscura(clara), clara).toBe(false);
 
     // Recorre todo molde del catálogo, genérico o a medida: uno que se sume después entra sin tocar el test (D86).
-    expect(CLAVES_DE_MOLDE).toEqual(expect.arrayContaining(["sabrina", "marcaPersonal", "perfumes", "casaBenitez"]));
+    expect(CLAVES_DE_MOLDE).toEqual(expect.arrayContaining(["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants"]));
     const sinOscura = CLAVES_DE_MOLDE.filter((molde) => !MOLDES[molde].paletas.some(esOscura));
     expect(sinOscura).toEqual([]);
   });
@@ -339,7 +339,7 @@ describe("paletas", () => {
     const deUnaSombra = (sombra: string) => /rgba\((\d+),\s*(\d+),\s*(\d+),/.exec(sombra)!.slice(1, 4).map(Number);
     const rgbDe = (hex: string) => [1, 3, 5].map((inicio) => parseInt(hex.slice(inicio, inicio + 2), 16));
     const hexDe = ([r, g, b]: number[]) => `#${[r, g, b].map((canal) => canal!.toString(16).padStart(2, "0").toUpperCase()).join("")}`;
-    expect(PALETAS_DEL_CATALOGO).toEqual(expect.arrayContaining(["oud", "iris", "noche", "casaBenitezNoche"]));
+    expect(PALETAS_DEL_CATALOGO).toEqual(expect.arrayContaining(["oud", "iris", "noche", "casaBenitezNoche", "decantsBotella", "decantsNoche"]));
     const malas: string[] = [];
     for (const clave of PALETAS_DEL_CATALOGO) {
       const paleta = PALETAS[clave]!;
@@ -406,7 +406,7 @@ describe("paletas", () => {
     // P8 de la revisión final: sin eso, en Noche, Oud, la Noche de Casa Benítez y Cacao, las barras de scroll y los controles del
     // navegador seguían claros.
     for (const [clave, paleta] of PALETAS_DEFINIDAS) expect(esquemaDeColorDe(paleta), clave).toBe(esOscura(clave) ? "dark" : null);
-    for (const oscura of ["noche", "oud", "casaBenitezNoche", "sabrinaCacao"] as const) expect(esquemaDeColorDe(PALETAS[oscura]!), oscura).toBe("dark");
+    for (const oscura of ["noche", "oud", "casaBenitezNoche", "sabrinaCacao", "decantsNoche"] as const) expect(esquemaDeColorDe(PALETAS[oscura]!), oscura).toBe("dark");
 
     expect(estiloDeLaRaiz(PALETAS.noche!)).toEqual({ ...variablesDePaleta(PALETAS.noche!), colorScheme: "dark" });
     // Una clara, como la Rosa que publica Sabrina, da exactamente sus variables: su página no cambia.
@@ -468,6 +468,81 @@ describe("paletas", () => {
       expect(paleta, `${clave} no tiene valores`).toBeDefined();
       expect(Object.keys(paleta!).sort(), clave).toEqual([...TOKENS_DEL_CATALOGO].sort());
     }
+  });
+
+  it("las dos de decants tienen valores, con los tokens del catálogo y ninguno de más", () => {
+    expect(MOLDES.decants.paletas).toEqual(["decantsBotella", "decantsNoche"]);
+    for (const clave of MOLDES.decants.paletas) {
+      const paleta = PALETAS[clave];
+      expect(paleta, `${clave} no tiene valores`).toBeDefined();
+      expect(Object.keys(paleta!).sort(), clave).toEqual([...TOKENS_DEL_CATALOGO].sort());
+    }
+  });
+
+  it("la matriz de contraste pasa en decantsBotella y decantsNoche, el más justo con el margen medido (D83)", () => {
+    // La sección 12 del diseño del sitio de decants: `textoTenue` sobre `fondoTenidoIntenso` da 4,95:1 en Botella y sobre `acentoSuave`
+    // 4,96:1 en Noche. Los pares son los de la matriz entera, y también los del texto grande y el borde de un campo.
+    const botella = PALETAS.decantsBotella!;
+    const noche = PALETAS.decantsNoche!;
+    const insuficientes: string[] = [];
+    for (const [clave, paleta] of [["decantsBotella", botella], ["decantsNoche", noche]] as const) {
+      for (const texto of TEXTOS) {
+        for (const fondo of FONDOS_CON_TEXTO) {
+          const razon = contraste(paleta[texto], paleta[fondo]);
+          if (razon < 4.5) insuficientes.push(`${clave}: ${texto} sobre ${fondo} da ${razon.toFixed(2)}:1`);
+        }
+      }
+      for (const acento of ["acento", "acentoTexto"] as const) {
+        const razon = contraste(paleta.textoSobreAcento, paleta[acento]);
+        if (razon < 4.5) insuficientes.push(`${clave}: textoSobreAcento sobre ${acento} da ${razon.toFixed(2)}:1`);
+      }
+      for (const fondo of ["fondo", "fondoAlterno", "superficie"] as const) {
+        const razon = contraste(paleta.acento, paleta[fondo]);
+        if (razon < 3) insuficientes.push(`${clave}: acento sobre ${fondo} da ${razon.toFixed(2)}:1`);
+      }
+      const borde = contraste(paleta.campoBorde, paleta.campoFondo);
+      if (borde < 3) insuficientes.push(`${clave}: campoBorde sobre campoFondo da ${borde.toFixed(2)}:1`);
+    }
+    expect(insuficientes).toEqual([]);
+    expect(contraste(botella.textoTenue, botella.fondoTenidoIntenso)).toBeCloseTo(4.95, 1);
+    expect(contraste(noche.textoTenue, noche.acentoSuave)).toBeCloseTo(4.96, 1);
+  });
+
+  it("decantsBotella no usa un fondo de la familia prohibida, y su fondo es un verde y no un hueso", () => {
+    const paleta = PALETAS.decantsBotella!;
+    const enLaFamilia = FONDOS_DE_UNA_PALETA.filter((fondo) => esDeLaFamiliaProhibida(paleta[fondo])).map((fondo) => `${fondo}: ${paleta[fondo]}`);
+    expect(enLaFamilia).toEqual([]);
+    // Claridad 0,970, croma 0,004 y tono 157° (sección 12.1): el tinte es verde, lejos de los 82° a 85° de los cremas.
+    const fondo = oklchDe(paleta.fondo);
+    expect(fondo.l).toBeCloseTo(0.97, 2);
+    expect(fondo.c).toBeCloseTo(0.004, 3);
+    expect(diferenciaDeTono(fondo.h, 83)).toBeGreaterThan(60);
+  });
+
+  it("decantsNoche es oscura: la luminancia de su fondo es menor que 0,05 (D86), y no es el negro con dorado", () => {
+    const paleta = PALETAS.decantsNoche!;
+    expect(luminancia(paleta.fondo)).toBeLessThan(LUMINANCIA_DE_UN_FONDO_OSCURO);
+    // El fondo es verde, no negro: el canal verde pasa al rojo y al azul.
+    const [r, g, b] = [1, 3, 5].map((inicio) => parseInt(paleta.fondo.slice(inicio, inicio + 2), 16)) as [number, number, number];
+    expect(g).toBeGreaterThan(r);
+    expect(g).toBeGreaterThan(b);
+    expect(esDeLaFamiliaDelBronce(paleta.acento)).toBe(false);
+  });
+
+  it("el ámbar del líquido de las fotos no es un token de ninguna de las dos paletas de decants", () => {
+    // El ámbar vive solo en el líquido de las fotos y del video: ni `#A8581A` ni `#E8B07A` entran a la paleta (sección 12.1).
+    const AMBARES = ["#A8581A", "#E8B07A"];
+    for (const clave of MOLDES.decants.paletas) {
+      const valores = Object.values(PALETAS[clave]!).map((valor) => valor.toUpperCase());
+      for (const ambar of AMBARES) expect(valores, `${clave}: ${ambar}`).not.toContain(ambar);
+    }
+  });
+
+  it("el verde botella es el único acento de decantsBotella: el acento y su texto son el mismo color, y la sombra sale del tinte", () => {
+    const paleta = PALETAS.decantsBotella!;
+    expect(paleta.acento).toBe("#1E3B34");
+    expect(paleta.acentoTexto).toBe(paleta.acento);
+    expect(paleta.textoSobreAcento).toBe(paleta.fondo);
   });
 
   it("las de Casa Benítez, ya cerradas, pasan AA en los pares de D29 y del diseño, el más justo con el margen medido", () => {

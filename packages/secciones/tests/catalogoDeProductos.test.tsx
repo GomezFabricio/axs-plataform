@@ -59,7 +59,7 @@ describe("el catálogo en grilla, desde el servidor", () => {
     expect(botones[0]!.getAttribute("aria-pressed")).toBe("true");
     // Los géneros y las familias de esos nueve, con su etiqueta del contrato, sin repetir.
     const productos = productosDeMuestra(9);
-    const etiquetas = new Set([...productos.map((p) => p.genero.etiqueta), ...productos.map((p) => p.familia.etiqueta)]);
+    const etiquetas = new Set([...productos.map((p) => p.genero!.etiqueta), ...productos.map((p) => p.familia!.etiqueta)]);
     expect(new Set(botones.slice(1).map((boton) => boton.textContent))).toEqual(etiquetas);
     expect(botones.slice(1).every((boton) => boton.getAttribute("aria-pressed") === "false")).toBe(true);
   });
@@ -144,12 +144,67 @@ describe("el catálogo en grilla, desde el servidor", () => {
     expect(productos[0]!.textContent).toContain("82.400");
   });
 
+  it("la tarjeta sin familia no deja un hueco: ni la línea, ni un texto suelto", () => {
+    const conFamilia = productosDeMuestra(1)[0]!;
+    const sinFamilia = { ...conFamilia, familia: null, genero: null };
+    const botonDe = (producto: typeof conFamilia) => grilla(catalogo({ productos: [producto] })).querySelector("[data-producto] button[aria-haspopup='dialog']")!;
+
+    // Con familia hay cuatro cajas en el botón (foto, casa, nombre y familia); sin ella, tres, y ningún texto de más.
+    expect(botonDe(conFamilia).querySelectorAll(":scope > span").length).toBe(4);
+    const boton = botonDe(sinFamilia);
+    expect(boton.querySelectorAll(":scope > span").length).toBe(3);
+    expect(boton.textContent).not.toContain(conFamilia.familia!.etiqueta);
+    expect(boton.textContent).not.toMatch(/null|undefined/);
+  });
+
+  describe("la línea bajo el nombre", () => {
+    const base = productosDeMuestra(1)[0]!;
+    const cajasDe = (producto: typeof base) => grilla(catalogo({ productos: [producto] })).querySelector("[data-producto] button[aria-haspopup='dialog']")!;
+    const notas = (producto: typeof base) => cajasDe(producto).querySelector("[data-notas-simples]");
+
+    it("la tarjeta muestra las notas simples en una línea", () => {
+      const boton = cajasDe({ ...base, notasSimples: ["ciruela", "cacao", "vainilla"] });
+
+      expect(boton.querySelector("[data-notas-simples]")?.textContent).toBe("ciruela, cacao y vainilla");
+      // Una sola línea más: foto, casa, nombre y notas.
+      expect(boton.querySelectorAll(":scope > span").length).toBe(4);
+    });
+
+    it("con notas simples la familia no se repite, y sin notas la tarjeta muestra la familia", () => {
+      expect(cajasDe({ ...base, notasSimples: ["ciruela", "cacao"] }).textContent).not.toContain(base.familia!.etiqueta);
+
+      const sinNotas = cajasDe({ ...base, notasSimples: [] });
+      expect(sinNotas.querySelector("[data-notas-simples]")).toBeNull();
+      expect(sinNotas.textContent).toContain(base.familia!.etiqueta);
+    });
+
+    it("sin notas simples ni familia no dibuja nada más, ni un texto suelto", () => {
+      const boton = cajasDe({ ...base, notasSimples: [], familia: null });
+
+      expect(notas({ ...base, notasSimples: [], familia: null })).toBeNull();
+      expect(boton.querySelectorAll(":scope > span").length).toBe(3);
+      expect(boton.textContent).not.toMatch(/null|undefined/);
+    });
+
+    it("la unión de las notas la escribe el idioma: «e» delante de una «i», y una sola nota va sola", () => {
+      expect(notas({ ...base, notasSimples: ["cacao", "incienso"] })?.textContent).toBe("cacao e incienso");
+      expect(notas({ ...base, notasSimples: ["ciruela"] })?.textContent).toBe("ciruela");
+    });
+
+    it("las notas se guardan en minúscula y se leen con la primera letra en mayúscula, por CSS", () => {
+      const hoja = renderToStaticMarkup(<Grilla seccion={catalogo({ productos: [{ ...base, notasSimples: ["ciruela"] }] })} ajustes={AJUSTES} />);
+
+      expect(notas({ ...base, notasSimples: ["ciruela"] })?.className).toBe("catalogo-notas");
+      expect(/\.catalogo-notas::first-letter\s*\{[^}]*text-transform:\s*uppercase/.test(hoja)).toBe(true);
+    });
+  });
+
   it("cada producto muestra la casa, el nombre, la familia y la presentación de su precio", () => {
     const documento = grilla(catalogo());
     const primero = documento.querySelector("[data-producto]")!;
     const producto = MUESTRA.productos[0]!;
 
-    for (const texto of [producto.casa, producto.nombre, producto.familia.etiqueta, producto.presentaciones[0]!.etiqueta]) {
+    for (const texto of [producto.casa, producto.nombre, producto.familia!.etiqueta, producto.presentaciones[0]!.etiqueta]) {
       expect(primero.textContent).toContain(texto);
     }
     // Lo que abre la ficha es un botón del producto: con el nombre y la casa.

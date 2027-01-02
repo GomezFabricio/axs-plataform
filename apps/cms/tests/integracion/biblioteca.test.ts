@@ -117,6 +117,21 @@ describe("archivosDelEspacio", () => {
     expect(lista.find((archivo) => claveDe(archivo) === claveDe({ coleccion: "videos", id: video }))?.enUso).toContain("Reels");
   });
 
+  it("cada foto dice si está marcada como ilustrativa, y un video nunca", async () => {
+    const clienta = await crearClienta();
+    const ilustrativa = await subirMedio(clienta, "Frasco ilustrativo", { esIlustrativa: true });
+    const real = await subirMedio(clienta, "Foto real");
+    const video = await subirVideo(clienta, "Video de la biblioteca");
+    const duena = await crearDuena(clienta);
+
+    const archivos = await archivosDelEspacio(await peticionDe(duena));
+
+    const de = (coleccion: "medios" | "videos", id: number) => archivos!.find((archivo) => claveDe(archivo) === claveDe({ coleccion, id }));
+    expect(de("medios", ilustrativa.id)?.esIlustrativa).toBe(true);
+    expect(de("medios", real.id)?.esIlustrativa).toBe(false);
+    expect(de("videos", video.id)?.esIlustrativa).toBe(false);
+  });
+
   it("una foto que usa el último borrador dice en uso en la sección que la usa", async () => {
     const clienta = await crearClienta();
     const sitio = await crearSitio(clienta);
