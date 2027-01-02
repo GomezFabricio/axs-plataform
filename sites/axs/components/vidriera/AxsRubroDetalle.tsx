@@ -5,9 +5,10 @@ import { Reveal } from "@axs/secciones/basicos";
 import type { OpcionesDeLaVidriera } from "@/lib/contenido";
 import { completarMarcas } from "@/lib/marcas";
 import { PEDIDOS_DE_LA_VIDRIERA, type TextoDelGenerico } from "@/lib/paginas";
-import { rubrosQueSeOfrecen } from "@/lib/rubros";
+import { losCasosDe, rubrosQueSeOfrecen, sinLosCasos } from "@/lib/rubros";
 import { BotonAlAlta } from "./BotonAlAlta";
 import { AIRE_DE_SECCION, CABEZA_DE_PAGINA, COLUMNA_ANCHA_A_LA_DERECHA, COLUMNA_ANGOSTA_A_LA_IZQUIERDA, CONTENEDOR, ENTRADA, GRILLA, GRUPO_DE_BOTONES, REVELAR, TITULO_DE_PAGINA } from "./clases";
+import { CasosDeUnRubro } from "./CasosDeUnRubro";
 import { Ejemplos } from "./Ejemplos";
 import { MuestrarioDePaletas } from "./MuestrarioDePaletas";
 
@@ -23,22 +24,32 @@ import { MuestrarioDePaletas } from "./MuestrarioDePaletas";
  * Los botones: el genérico con ese rubro, con su texto o, con el alta sola cerrada, el de la portada (D37), y el secundario al a medida,
  * sin rubro (el alta del 6 usa el rubro solo con el genérico). Qué rubros y con qué botones lo decide `rubrosQueSeOfrecen` (D21, D45): sin
  * ningún rubro abierto la página da 404, y la vista previa los muestra sin el botón del genérico.
+ *
+ * Los casos (molde de comercios, 5.7): un rubro de la lista que es un caso de otro de la lista no se dibuja aparte; va como un renglón del
+ * bloque de casos, debajo de los ejemplos de su rubro (`CasosDeUnRubro`). La página de un rubro recibe el suyo y sus casos.
  */
 export function AxsRubroDetalle({
   seccion,
   opciones,
   textoDelGenerico,
 }: PropiedadesDeSeccion<SeccionDeAxsRubros> & { opciones: OpcionesDeLaVidriera | null; textoDelGenerico: TextoDelGenerico }) {
+  const ofrecidos = rubrosQueSeOfrecen({ secciones: [seccion] }, opciones);
   return (
     <section id={anclaDe(seccion.tipo)}>
-      {rubrosQueSeOfrecen({ secciones: [seccion] }, opciones).map(({ rubro, conPagina }) => (
-        <DetalleDeUnRubro key={rubro.rubro} rubro={rubro} leyenda={seccion.textoDeLasPaletas} boton={conPagina ? textoDelGenerico(rubro.textoDelBoton) : null} />
+      {sinLosCasos(ofrecidos).map(({ rubro, conPagina }) => (
+        <DetalleDeUnRubro
+          key={rubro.rubro}
+          rubro={rubro}
+          casos={losCasosDe(ofrecidos, rubro.rubro)}
+          leyenda={seccion.textoDeLasPaletas}
+          boton={conPagina ? textoDelGenerico(rubro.textoDelBoton) : null}
+        />
       ))}
     </section>
   );
 }
 
-function DetalleDeUnRubro({ rubro, leyenda, boton }: { rubro: RubroDeAxs; leyenda: string; boton: string | null }) {
+function DetalleDeUnRubro({ rubro, casos, leyenda, boton }: { rubro: RubroDeAxs; casos: readonly RubroDeAxs[]; leyenda: string; boton: string | null }) {
   const titulo = `rubro-${rubro.rubro}`;
   // Cada aclaración una sola vez, junto a la captura que explica (D101): la de un ejemplo que repite la captura de una muestra va debajo
   // del muestrario, donde se ve primero; la de un ejemplo que es otro sitio, debajo de su captura. Nada se esconde.
@@ -88,6 +99,7 @@ function DetalleDeUnRubro({ rubro, leyenda, boton }: { rubro: RubroDeAxs; leyend
           </div>
         </Reveal>
       </div>
+      {casos.length === 0 ? null : <CasosDeUnRubro casos={casos} />}
     </article>
   );
 }

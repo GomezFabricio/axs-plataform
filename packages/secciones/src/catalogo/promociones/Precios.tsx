@@ -7,7 +7,7 @@ import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/Leyenda
 import { Precio } from "../../basicos/Precio";
 import { accionDeConsulta } from "../../enlaces";
 import { presentacionesEnPromocion } from "../catalogo/DatosDelProducto";
-import { ANCHO, Encabezado, EnlaceDeConsulta, EstiloDelCatalogo, SECCION } from "../catalogo/piezas";
+import { ANCHO, Encabezado, EnlaceDeConsulta, EstiloDelCatalogo, SECCION, tieneMarca, tieneNombre } from "../catalogo/piezas";
 
 /**
  * Las promociones como lista de precios (diseño del molde de perfumerías, sección 6.3, familia `listaDePrecios`): una fila por
@@ -19,6 +19,9 @@ import { ANCHO, Encabezado, EnlaceDeConsulta, EstiloDelCatalogo, SECCION } from 
  * Solo se ven las presentaciones que tienen la promoción, no el frasco que sigue a su precio de siempre. Sin productos no
  * dibuja nada: la vista previa avisa (el aviso lo suma el CMS), y lo publicado no llega con una sección vacía. Todo se ve sin
  * JavaScript (D47): solo el título entra con `Reveal`. La primera miniatura pide ya; las demás, cuando se acercan.
+ *
+ * Un producto sin marca (un comercio, diseño del molde de comercios 5.2) no dibuja la línea de la casa; una opción sin nombre deja el
+ * precio, la promoción y la consulta, sin un rótulo vacío.
  */
 export function Precios({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDePromociones>): ReactNode {
   if (seccion.productos.length === 0) return null;
@@ -40,14 +43,14 @@ export function Precios({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeProm
                 <p data-nombre="" style={{ margin: 0, fontFamily: "var(--fuente-titulos)", fontSize: "clamp(20px,1.8vw,24px)", lineHeight: 1.15, color: "var(--texto)" }}>
                   {producto.nombre}
                 </p>
-                <p style={{ margin: "4px 0 0", fontSize: 14, lineHeight: 1.4, color: "var(--texto-secundario)" }}>{producto.casa}</p>
+                {tieneMarca(producto) ? <p style={{ margin: "4px 0 0", fontSize: 14, lineHeight: 1.4, color: "var(--texto-secundario)" }}>{producto.casa}</p> : null}
                 {hayLeyendaIlustrativa(producto, ajustes.textosDeFotos) ? <LeyendaIlustrativa textos={ajustes.textosDeFotos} /> : null}
               </div>
               <ul className="promociones-presentaciones">
                 {presentacionesEnPromocion(producto).map(({ etiqueta, precio }, posicion) => (
                   // El contrato no pide etiquetas distintas: la posición es la clave.
                   <li key={posicion} data-presentacion="" className="promociones-presentacion">
-                    <span style={{ flex: "0 0 auto", minWidth: 64, fontSize: 15, color: "var(--texto-secundario)" }}>{etiqueta}</span>
+                    {tieneNombre(etiqueta) ? <span style={{ flex: "0 0 auto", minWidth: 64, fontSize: 15, color: "var(--texto-secundario)" }}>{etiqueta}</span> : null}
                     <span style={{ fontSize: 17, fontVariantNumeric: "tabular-nums" }}>
                       <Precio precio={precio} textos={ajustes.textosDePrecios} />
                     </span>

@@ -340,7 +340,7 @@ describe("la carga del sitio de muestra de perfumes", () => {
   it("cada producto destacado del fixture existe en la colección con el cliente de la muestra", async () => {
     await cargarSitiosDeMuestra(payload);
     const productos = await productosDeAcosta();
-    const ids = new Map(productos.map((producto) => [clave(producto.nombre, producto.casa), producto.id]));
+    const ids = new Map(productos.map((producto) => [clave(producto.nombre, producto.casa ?? ""), producto.id]));
 
     const destacados = seccionesDeMuestraDePerfumes.destacados;
     expect(destacados.productos.length).toBeGreaterThan(0);

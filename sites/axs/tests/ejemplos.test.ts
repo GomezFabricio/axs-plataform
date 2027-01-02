@@ -81,14 +81,14 @@ describe("las direcciones del muestrario", () => {
   });
 
   it("cada muestra es de un molde genérico, con una variante que el molde ofrece y todas sus paletas, en su orden", () => {
-    expect(MUESTRAS.map((muestra) => muestra.molde)).toEqual(["marcaPersonal", "perfumes"]);
+    expect(MUESTRAS.map((muestra) => muestra.molde)).toEqual(["marcaPersonal", "comercios", "perfumes"]);
     for (const muestra of MUESTRAS) {
       const molde = MOLDES[muestra.molde as keyof typeof MOLDES];
       expect(molde.tipos[muestra.tipo as keyof typeof molde.tipos], muestra.molde).toContain(muestra.variante);
       expect(muestra.paletas.map((paleta) => paleta.clave)).toEqual(molde.paletas);
     }
-    // Rocío muestra su portada; Acosta, su catálogo, que es lo que define el rubro (D63).
-    expect(MUESTRAS.map((muestra) => muestra.tipo)).toEqual(["portada", "catalogo"]);
+    // Rocío muestra su portada; Costanera y Acosta, su catálogo, que es lo que define el rubro (D63).
+    expect(MUESTRAS.map((muestra) => muestra.tipo)).toEqual(["portada", "catalogo", "catalogo"]);
   });
 
   it("el abanico son cinco tiras: Rocío en Lapacho, Laguna y Noche y Acosta en Azahar y Oud; el celular, Rocío en Lapacho", () => {

@@ -5,6 +5,7 @@ import { BotonDeAccion } from "../../basicos/BotonDeAccion";
 import { Precio } from "../../basicos/Precio";
 import { unirLista } from "../../basicos/unirLista";
 import { accionDeConsulta } from "../../enlaces";
+import { tieneNombre } from "./piezas";
 
 /*
  * Lo que dicen de un producto la ficha del catálogo y el destacado grande (diseño del molde de perfumerías, secciones 6.1 y 6.2):
@@ -132,7 +133,8 @@ export function NotasDelProducto({ producto, textos, separacion = 28 }: { produc
 
 /**
  * Cada presentación con su precio y su consulta: un botón lleno (`BotonDeAccion` `principal`, D29) con el mensaje de esa
- * presentación (DP5). `soloEnPromocion` deja solo las que tienen un precio promocional.
+ * presentación (DP5). `soloEnPromocion` deja solo las que tienen un precio promocional. Una opción sin nombre (la única de un
+ * producto de un comercio) deja solo el precio.
  */
 export function PresentacionesConConsulta({
   producto,
@@ -154,9 +156,11 @@ export function PresentacionesConConsulta({
         // El contrato no pide etiquetas distintas: la posición es la clave.
         <li key={posicion} className="catalogo-presentacion">
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span className={empiezaEnMinuscula(etiqueta) ? "catalogo-etiqueta" : undefined} style={{ fontSize: 14, color: "var(--texto-secundario)" }}>
-              {etiqueta}
-            </span>
+            {tieneNombre(etiqueta) ? (
+              <span className={empiezaEnMinuscula(etiqueta) ? "catalogo-etiqueta" : undefined} style={{ fontSize: 14, color: "var(--texto-secundario)" }}>
+                {etiqueta}
+              </span>
+            ) : null}
             <span style={{ fontSize: 18, fontVariantNumeric: "tabular-nums" }}>
               <Precio precio={precio} textos={ajustes.textosDePrecios} />
             </span>

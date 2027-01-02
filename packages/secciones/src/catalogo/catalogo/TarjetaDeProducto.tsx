@@ -8,6 +8,7 @@ import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/Leyenda
 import { Precio } from "../../basicos/Precio";
 import { unirLista } from "../../basicos/unirLista";
 import { useSeMueve } from "../../movimiento/seMueve";
+import { tieneMarca, tieneNombre } from "./piezas";
 
 /** La línea bajo el nombre (las notas simples o la familia): en tono tenue, una sola. */
 const LINEA_DE_APOYO = { display: "block", marginTop: 6, fontSize: 13, color: "var(--texto-tenue)" } as const;
@@ -19,6 +20,9 @@ const LINEA_DE_APOYO = { display: "block", marginTop: 6, fontSize: 13, color: "v
  * las dos, nada) y el precio de su primera presentación con su etiqueta. Sin borde ni sombra de tarjeta: los agrupa el espacio
  * (D13). Tocarlo abre su ficha (`alAbrir`), y el nombre del botón lo arman la casa y el nombre,
  * así que no hay ningún texto del componente.
+ *
+ * Un producto sin marca (un comercio, diseño del molde de comercios 5.2) no dibuja la línea de la casa: el nombre baja a su lugar y el
+ * botón se nombra solo con el nombre. Una presentación sin nombre deja solo el precio.
  *
  * Con la foto marcada como ilustrativa, la leyenda va debajo de la caja de la foto y fuera de ella. Es un `span` dentro del botón (un
  * párrafo no cabe ahí) y el botón la lleva como descripción: su nombre sigue siendo la casa y el nombre.
@@ -54,13 +58,14 @@ export function TarjetaDeProducto({
   const conLeyenda = hayLeyendaIlustrativa(producto, textosDeFotos);
   const primera = producto.presentaciones[0]!;
   const notas = unirLista(producto.notasSimples);
+  const conMarca = tieneMarca(producto);
   return (
     <>
       <button
         type="button"
         className="catalogo-control catalogo-producto"
         aria-haspopup="dialog"
-        aria-labelledby={`${casa} ${nombre}`}
+        aria-labelledby={conMarca ? `${casa} ${nombre}` : nombre}
         aria-describedby={conLeyenda ? leyenda : undefined}
         {...(seMueve ? { "data-zoom": "" } : {})}
         onClick={(evento) => alAbrir(evento.currentTarget)}
@@ -69,13 +74,15 @@ export function TarjetaDeProducto({
           <ImagenOSilueta medio={producto.imagen} forma={proporcion === "1 / 1" ? "cuadrada" : "retrato"} motivo="producto" recorte carga={carga} tono={tono} />
         </span>
         {conLeyenda ? <LeyendaIlustrativa textos={textosDeFotos} como="span" id={leyenda} /> : null}
-        <span id={casa} style={{ display: "block", marginTop: 16, fontSize: 13, lineHeight: 1.4, color: "var(--texto-secundario)" }}>
-          {producto.casa}
-        </span>
+        {conMarca ? (
+          <span id={casa} style={{ display: "block", marginTop: 16, fontSize: 13, lineHeight: 1.4, color: "var(--texto-secundario)" }}>
+            {producto.casa}
+          </span>
+        ) : null}
         <span
           id={nombre}
           data-nombre=""
-          style={{ display: "block", marginTop: 4, fontFamily: "var(--fuente-titulos)", fontSize: "clamp(20px,1.7vw,24px)", lineHeight: 1.15, color: "var(--texto)" }}
+          style={{ display: "block", marginTop: conMarca ? 4 : 16, fontFamily: "var(--fuente-titulos)", fontSize: "clamp(20px,1.7vw,24px)", lineHeight: 1.15, color: "var(--texto)" }}
         >
           {producto.nombre}
         </span>
@@ -89,7 +96,7 @@ export function TarjetaDeProducto({
       </button>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px", marginTop: 12, fontSize: 15, fontVariantNumeric: "tabular-nums" }}>
         <Precio precio={primera.precio} textos={textosDePrecios} />
-        <span style={{ fontSize: 13, color: "var(--texto-tenue)" }}>{primera.etiqueta}</span>
+        {tieneNombre(primera.etiqueta) ? <span style={{ fontSize: 13, color: "var(--texto-tenue)" }}>{primera.etiqueta}</span> : null}
       </div>
     </>
   );

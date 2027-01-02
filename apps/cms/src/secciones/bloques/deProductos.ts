@@ -1,12 +1,18 @@
-import type { Condition, Field, GroupField, RelationshipField, TextField, Where } from "payload";
+import type { Condition, Field, GroupField, PayloadRequest, RelationshipField, TextField, Where } from "payload";
 import {
   MARCADOR_DE_LA_CANTIDAD,
+  TEXTOS_DE_DATOS_DE_PERFUME as TEXTOS_DE_DATOS_DE_PERFUME_DEL_CATALOGO,
   TEXTOS_DE_LA_VITRINA_OPCIONALES,
   TEXTOS_DE_PARTIDA_DE_LA_PASARELA,
   TEXTOS_DE_PARTIDA_DEL_CATALOGO,
+  elMoldeTieneDatosDePerfume,
+  vocabularioDeProducto,
+  type VocabularioDeProducto,
 } from "@axs/cms-client";
+import { moldeDelSitioDelEspacio } from "../../panel/filtroDelEspacio";
+import { textoSegunElMolde } from "../../panel/textoSegunElMolde";
 import { idDeRelacion } from "../../permisos/persona";
-import { campoAccion, campoTexto } from "./comunes";
+import { campoAccion, campoTexto, moldeDelDocumento } from "./comunes";
 
 /**
  * Lo que comparten los bloques de las secciones de productos (catálogo, destacados y promociones; diseño del molde de
@@ -60,6 +66,9 @@ export const TEXTOS_DE_LA_FICHA = ["consultar", "salida", "corazon", "fondo", "c
 /** El mensaje cuando el contador de la vitrina no lleva `{n}` (ronda 1 de la tarea 10 del rediseño). */
 export const MENSAJE_DEL_MARCADOR_DEL_CONTADOR = `Tiene que incluir ${MARCADOR_DE_LA_CANTIDAD}, el lugar donde va la cantidad de perfumes. Por ejemplo: Se ven ${MARCADOR_DE_LA_CANTIDAD} perfumes`;
 
+/** El mismo mensaje en un molde sin datos de perfume (comercios); lo elige la regla de cada guardado con el molde del documento. */
+export const MENSAJE_DEL_MARCADOR_DEL_CONTADOR_SIN_DATOS_DE_PERFUME = `Tiene que incluir ${MARCADOR_DE_LA_CANTIDAD}, el lugar donde va la cantidad de productos. Por ejemplo: Se ven ${MARCADOR_DE_LA_CANTIDAD} productos`;
+
 /**
  * Los cuatro textos del número de botella (D29 del rediseño de los sitios): ningún sitio dibuja ya el número, así que el panel no los
  * muestra en ninguna variante y Payload no los pide ni los valida. Las columnas y los textos de partida siguen (sin migración): lo que
@@ -92,6 +101,13 @@ export const TEXTOS_DE_LA_VITRINA = [
   "contador",
   "contadorDeUno",
 ] as const satisfies readonly TextoDeProductos[];
+
+/**
+ * Los textos que solo usan los datos de perfume de un producto (DP3 del molde de comercios), los del catálogo (`@axs/cms-client`):
+ * las capas de la ficha, «Para cuándo», la botella, la prueba y los de la pirámide y la etiqueta de la vitrina. En un molde sin datos
+ * de perfume el contrato los manda vacíos (`aTextos`): nada los dibuja sin esos datos.
+ */
+export const TEXTOS_DE_DATOS_DE_PERFUME = TEXTOS_DE_DATOS_DE_PERFUME_DEL_CATALOGO satisfies readonly TextoDeProductos[];
 
 /** Los textos de la pasarela de giros: pausar, seguir, ver el giro, abrir la ficha y el nombre del índice. */
 export const TEXTOS_DE_LOS_GIROS = ["pausar", "seguir", "verElGiro", "verLaFicha", "indice"] as const satisfies readonly TextoDeProductos[];
@@ -136,19 +152,90 @@ function esSinUso(nombre: TextoDeProductos): boolean {
 }
 
 /**
+ * Los textos del panel que dicen «perfumes» y en un molde sin datos de perfume (comercios) dicen «productos»: el rótulo y la descripción
+ * de cada uno, el primero el de siempre (DP5 del molde de comercios). Los elige `textoSegunElMolde` con el molde del documento.
+ */
+const TEXTOS_QUE_DICEN_PRODUCTOS: Partial<Record<TextoDeProductos, { rotulo: string; descripcion: string }>> = {
+  contador: {
+    rotulo: "Contador de productos",
+    descripcion: `Va junto a los filtros y dice cuántos productos se ven. ${MARCADOR_DE_LA_CANTIDAD} se cambia por la cantidad. Ej: Se ven ${MARCADOR_DE_LA_CANTIDAD} productos`,
+  },
+  contadorDeUno: { rotulo: "Contador con un solo producto", descripcion: "El contador cuando se ve un solo producto. Ej: Se ve 1 producto" },
+  indice: { rotulo: "Nombre del índice de productos", descripcion: "Lo lee quien usa un lector de pantalla para nombrar la lista de productos." },
+};
+
+/** Los textos de partida que cambian con el molde: los que el vocabulario de un molde sin datos de perfume dice distinto del de siempre. */
+const PARTIDA_DE_SIEMPRE: Readonly<Record<string, string>> = vocabularioDeProducto(undefined).textosDePartidaDelCatalogo;
+const PARTIDA_SIN_DATOS_DE_PERFUME: Readonly<Record<string, string>> = vocabularioDeProducto("comercios").textosDePartidaDelCatalogo;
+
+const VOCABULARIO_POR_PETICION = new WeakMap<object, Promise<VocabularioDeProducto>>();
+
+/**
+ * El vocabulario del molde del sitio del espacio en que se arma el campo (DP2 y DP6): el de siempre en el espacio de Axs o sin sitio.
+ * Se lee una vez por petición, porque cada texto de una sección nueva lo pide. Es presentación: da el valor de partida de un campo
+ * nuevo, nunca decide una regla (esas leen el molde del documento que se guarda).
+ */
+export function vocabularioDelEspacio(req: PayloadRequest): Promise<VocabularioDeProducto> {
+  let vocabulario = VOCABULARIO_POR_PETICION.get(req);
+  if (!vocabulario) {
+    vocabulario = moldeDelSitioDelEspacio(req).then((molde) => vocabularioDeProducto(molde));
+    VOCABULARIO_POR_PETICION.set(req, vocabulario);
+  }
+  return vocabulario;
+}
+
+/**
+ * El texto de partida de un campo del catálogo: el mismo en todos los moldes, y entonces un texto fijo, o uno que cambia con el molde
+ * (el contador dice «productos» en comercios y los textos de datos de perfume nacen vacíos), y entonces lo que dice el vocabulario del
+ * molde del espacio. Un texto que no es del catálogo (los de la pasarela) lleva el suyo.
+ */
+function textoDePartida(nombre: TextoDeProductos): TextField["defaultValue"] {
+  if (!Object.hasOwn(TEXTOS_DE_PARTIDA, nombre)) return undefined;
+  if (!Object.hasOwn(PARTIDA_DE_SIEMPRE, nombre) || PARTIDA_DE_SIEMPRE[nombre] === PARTIDA_SIN_DATOS_DE_PERFUME[nombre]) return TEXTOS_DE_PARTIDA[nombre];
+  return async ({ req }) => (await vocabularioDelEspacio(req)).textosDePartidaDelCatalogo[nombre as keyof typeof TEXTOS_DE_PARTIDA_DEL_CATALOGO] ?? TEXTOS_DE_PARTIDA[nombre];
+}
+
+/** La condición de un texto que solo usan los datos de perfume: no se ve en un molde que no los tiene, además de la suya. */
+function soloConDatosDePerfume(condicion?: Condition): Condition {
+  return (datos, hermanos, contexto) => elMoldeTieneDatosDePerfume(moldeDelDocumento(datos)) && (condicion ? Boolean(condicion(datos, hermanos, contexto)) : true);
+}
+
+/**
  * El campo de un texto de la sección. Los de decants llevan su texto de partida (así un catálogo que no los trae, y los que ya
- * existían, los tienen). Los de `TEXTOS_SIN_USO` no se muestran nunca; el contador de la vitrina tiene que llevar el marcador de la
- * cantidad, y lo hace cumplir la regla de cada guardado (`reglas/cadaGuardado.ts`), que también corre en un borrador.
+ * existían, los tienen), el del molde del espacio si cambia con él (`textoDePartida`). Los de `TEXTOS_SIN_USO` no se muestran nunca; los
+ * que solo usan los datos de perfume, solo con un molde que los tiene; el contador de la vitrina tiene que llevar el marcador de la
+ * cantidad, y lo hace cumplir la regla de cada guardado (`reglas/cadaGuardado.ts`), que también corre en un borrador y elige el mensaje
+ * con el molde del documento. Los que dicen «perfumes» dicen «productos» en comercios (`TEXTOS_QUE_DICEN_PRODUCTOS`).
  */
 function campoDeUnTexto(nombre: TextoDeProductos, condicion?: Condition): TextField {
   const largo = LARGO_DE_LOS_TEXTOS_LARGOS[nombre] ?? LARGO_DE_UN_TEXTO;
   const opcional = (TEXTOS_DE_LA_VITRINA_OPCIONALES as readonly string[]).includes(nombre);
-  const campo = campoTexto(nombre, ETIQUETAS_DE_LOS_TEXTOS[nombre], largo, { descripcion: DESCRIPCION_DE_LOS_TEXTOS[nombre], obligatorio: !opcional });
+  const etiqueta = ETIQUETAS_DE_LOS_TEXTOS[nombre];
+  const descripcion = DESCRIPCION_DE_LOS_TEXTOS[nombre];
+  const dePerfume = (TEXTOS_DE_DATOS_DE_PERFUME as readonly string[]).includes(nombre);
+  const comoProductos = TEXTOS_QUE_DICEN_PRODUCTOS[nombre];
+  const campo = campoTexto(nombre, etiqueta, largo, { descripcion, obligatorio: !opcional });
+  const condicionFinal: Condition | undefined = esSinUso(nombre) ? NUNCA : dePerfume ? soloConDatosDePerfume(condicion) : condicion;
+  const componentes = comoProductos
+    ? {
+        ...textoSegunElMolde({ campoDelMolde: "molde", como: "rotulo", conDatosDePerfume: etiqueta, sinDatosDePerfume: comoProductos.rotulo }),
+        ...textoSegunElMolde({ campoDelMolde: "molde", como: "descripcion", conDatosDePerfume: descripcion ?? "", sinDatosDePerfume: comoProductos.descripcion }),
+      }
+    : undefined;
+  const defaultValue = textoDePartida(nombre);
   return {
     ...campo,
-    ...(Object.hasOwn(TEXTOS_DE_PARTIDA, nombre) ? { defaultValue: TEXTOS_DE_PARTIDA[nombre] } : {}),
-    ...(esSinUso(nombre) ? { admin: { ...campo.admin, condition: NUNCA } } : condicion ? { admin: { ...campo.admin, condition: condicion } } : {}),
-    ...(nombre === "contador" ? { custom: { marcadorObligatorio: MARCADOR_DE_LA_CANTIDAD, mensajeDelMarcador: MENSAJE_DEL_MARCADOR_DEL_CONTADOR } } : {}),
+    ...(defaultValue !== undefined ? { defaultValue } : {}),
+    ...(condicionFinal || componentes ? { admin: { ...campo.admin, ...(condicionFinal ? { condition: condicionFinal } : {}), ...(componentes ? { components: componentes } : {}) } } : {}),
+    ...(nombre === "contador"
+      ? {
+          custom: {
+            marcadorObligatorio: MARCADOR_DE_LA_CANTIDAD,
+            mensajeDelMarcador: MENSAJE_DEL_MARCADOR_DEL_CONTADOR,
+            mensajeDelMarcadorSinDatosDePerfume: MENSAJE_DEL_MARCADOR_DEL_CONTADOR_SIN_DATOS_DE_PERFUME,
+          },
+        }
+      : {}),
   };
 }
 
@@ -168,22 +255,38 @@ export function campoTextos(nombres: readonly TextoDeProductos[], condiciones: P
   };
 }
 
-/** Los textos guardados, en la forma del contrato. Uno que falta queda ausente y lo rechaza el contrato. */
-export function aTextos<T extends TextoDeProductos>(guardados: Partial<Record<T, string | null>> | null | undefined, nombres: readonly T[]): Record<T, string> {
-  return Object.fromEntries(nombres.map((nombre) => [nombre, guardados?.[nombre]])) as Record<T, string>;
+/**
+ * Los textos guardados, en la forma del contrato. Uno que falta queda ausente y lo rechaza el contrato. Con el molde del sitio, en
+ * uno sin datos de perfume (comercios) los de `TEXTOS_DE_DATOS_DE_PERFUME` salen vacíos, guardados o no (DP3); sin molde, o en uno
+ * con datos de perfume, salen los guardados, como siempre.
+ */
+export function aTextos<T extends TextoDeProductos>(guardados: Partial<Record<T, string | null>> | null | undefined, nombres: readonly T[], molde?: unknown): Record<T, string> {
+  const vaciar = molde !== undefined && !elMoldeTieneDatosDePerfume(molde);
+  const dePerfume = new Set<string>(TEXTOS_DE_DATOS_DE_PERFUME);
+  return Object.fromEntries(nombres.map((nombre) => [nombre, vaciar && dePerfume.has(nombre) ? "" : guardados?.[nombre]])) as Record<T, string>;
 }
 
 /** El largo del mensaje de consulta: viaja dentro de la dirección de WhatsApp. */
 const LARGO_DEL_MENSAJE_DE_CONSULTA = 160;
 
+const DESCRIPCION_DEL_MENSAJE_DE_CONSULTA = "El mensaje que abre el chat de cada producto. {producto}, {casa} y {presentacion} se cambian por el nombre, la casa y la presentación.";
+
+/** En un molde sin datos de perfume el mensaje acepta `{marca}` (diseño 5.3) y la opción lleva ese nombre; `{casa}` sigue valiendo. */
+const DESCRIPCION_DEL_MENSAJE_DE_CONSULTA_SIN_DATOS_DE_PERFUME =
+  "El mensaje que abre el chat de cada producto. {producto}, {marca} y {presentacion} se cambian por el nombre, la marca y la opción.";
+
 /**
  * La acción de consulta de la sección (al nacer, WhatsApp) y el mensaje con el que se abre el chat de cada producto. El
  * producto no guarda una acción: la lleva la sección (diseño, sección 3, «Acción de consulta»).
  */
-export function camposDeLaConsulta(
-  descripcionDelMensaje = "El mensaje que abre el chat de cada producto. {producto}, {casa} y {presentacion} se cambian por el nombre, la casa y la presentación.",
-): Field[] {
-  return [campoAccion("accion"), campoTexto("mensajeDeConsulta", "Mensaje de consulta", LARGO_DEL_MENSAJE_DE_CONSULTA, { descripcion: descripcionDelMensaje })];
+export function camposDeLaConsulta(descripcionDelMensaje?: string): Field[] {
+  const campo = campoTexto("mensajeDeConsulta", "Mensaje de consulta", LARGO_DEL_MENSAJE_DE_CONSULTA, { descripcion: descripcionDelMensaje ?? DESCRIPCION_DEL_MENSAJE_DE_CONSULTA });
+  // Con la descripción de siempre, en comercios dice marca y opción: un mensaje con otra descripción (el de los combos) la lleva fija.
+  const componentes =
+    descripcionDelMensaje === undefined
+      ? textoSegunElMolde({ campoDelMolde: "molde", como: "descripcion", conDatosDePerfume: DESCRIPCION_DEL_MENSAJE_DE_CONSULTA, sinDatosDePerfume: DESCRIPCION_DEL_MENSAJE_DE_CONSULTA_SIN_DATOS_DE_PERFUME })
+      : undefined;
+  return [campoAccion("accion"), componentes ? { ...campo, admin: { ...campo.admin, components: componentes } } : campo];
 }
 
 /**

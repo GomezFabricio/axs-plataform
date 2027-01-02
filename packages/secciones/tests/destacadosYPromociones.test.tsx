@@ -428,3 +428,78 @@ describe("la vitrina de promociones", () => {
     for (const foto of fotos.slice(1)) expect(foto.getAttribute("loading")).toBe("lazy");
   });
 });
+
+/*
+ * Un producto de un comercio (diseño del molde de comercios, 5.2): la marca puede quedar vacía y, con una sola opción, su nombre
+ * también. Las secciones que dibujan la marca la omiten sin dejar una línea en blanco, y una opción sin nombre deja solo el precio.
+ */
+
+/** Los elementos de texto que quedaron vacíos (o en blanco): una línea en blanco que se ve o un nombre vacío que se lee. */
+function textosVacios(raiz: ParentNode): string[] {
+  return [...raiz.querySelectorAll("p, span, h2, h3, h4")]
+    .filter((elemento) => elemento.children.length === 0 && (elemento.textContent ?? "").trim() === "")
+    .map((elemento) => elemento.outerHTML);
+}
+
+/** Un producto en promoción de la muestra como lo cargaría un comercio: sin marca, con los cambios que se pidan. */
+function sinMarca(producto: Producto, cambios: Partial<Producto> = {}): Producto {
+  return { ...structuredClone(producto), casa: "", genero: null, familia: null, notasSimples: [], ...cambios };
+}
+
+describe("las secciones de productos con un producto de un comercio", () => {
+  it("protagonista, precios y vitrina sin marca no dejan línea en blanco", () => {
+    const destacadosSinMarca = DESTACADOS.productos.map((producto, i) => sinMarca(producto, { casa: i === 1 ? "  " : "" }));
+    const promocionesSinMarca = PROMOCIONES.productos.map((producto) => sinMarca(producto));
+    expect(destacadosSinMarca.length).toBeGreaterThan(1);
+    expect(promocionesSinMarca.length).toBeGreaterThan(1);
+
+    for (const variante of VARIANTES_DE_DESTACADOS) {
+      const documento = deDestacados(variante, { productos: destacadosSinMarca });
+      expect(textosVacios(documento), variante).toEqual([]);
+      expect(documento.querySelector("[id$='-casa']"), variante).toBeNull();
+      // Cada botón se nombra con lo que existe: el nombre del producto.
+      for (const boton of documento.querySelectorAll("button[aria-labelledby]")) {
+        const nombre = (boton.getAttribute("aria-labelledby") ?? "").split(" ").map((id) => documento.getElementById(id)?.textContent ?? `(falta ${id})`);
+        expect(nombre.length, variante).toBe(1);
+        expect(destacadosSinMarca.map((producto) => producto.nombre), variante).toContain(nombre[0]);
+      }
+    }
+    for (const variante of VARIANTES_DE_PROMOCIONES) {
+      expect(textosVacios(dePromociones(variante, { productos: promocionesSinMarca })), variante).toEqual([]);
+    }
+    // Con marca, se ve como siempre.
+    for (const variante of VARIANTES_DE_PROMOCIONES) {
+      expect(textoVisible(dePromociones(variante)), variante).toContain(PROMOCIONES.productos[0]!.casa);
+    }
+  });
+
+  it("una opción sin nombre en promoción muestra el precio y la promoción sin paréntesis vacíos", () => {
+    const enPromocion = PROMOCIONES.productos.find(conPromocion)!;
+    const precio = enPromocion.presentaciones.find(({ precio }) => precio.promocional !== null)!.precio;
+    const remera = sinMarca(enPromocion, { nombre: "Remera Siesta Larga", presentaciones: [{ etiqueta: "", precio }] });
+    // Dos: en la vitrina, la primera es la grande y la segunda, una chica, que dibujan sus opciones cada una a su manera.
+    const productos = [remera, { ...remera, id: remera.id + 1, nombre: "Remera Siesta Corta" }];
+    const mensajeDeConsulta = "Hola, quiero consultar por {producto} ({presentacion}).";
+
+    for (const variante of VARIANTES_DE_PROMOCIONES) {
+      const documento = dePromociones(variante, { productos, mensajeDeConsulta });
+      const filas = [...documento.querySelectorAll("[data-producto]")];
+      expect(filas.length, variante).toBe(2);
+      for (const fila of filas) {
+        expect(fila.querySelector("[data-precio-anterior]"), variante).not.toBeNull();
+        expect(fila.querySelector("[data-precio-promocional]"), variante).not.toBeNull();
+      }
+      expect(textosVacios(documento), variante).toEqual([]);
+      const consultas = [...documento.querySelectorAll("a[data-boton-de-accion], a.catalogo-consulta")];
+      expect(consultas.length, variante).toBe(2);
+      consultas.forEach((consulta, i) => {
+        const nombre = productos[i]!.nombre;
+        expect(decodeURIComponent(consulta.getAttribute("href") ?? ""), variante).toContain(`text=Hola, quiero consultar por ${nombre}.`);
+        // El nombre de la consulta no termina en una coma suelta.
+        const rotulo = consulta.getAttribute("aria-label");
+        if (rotulo !== null) expect(rotulo, variante).toBe(`${PROMOCIONES.textos.consultar}: ${nombre}`);
+      });
+      expect(textoVisible(documento), variante).not.toContain("()");
+    }
+  });
+});

@@ -1,5 +1,5 @@
 import type { PayloadRequest, Where } from "payload";
-import { anclasDeProductos } from "@axs/cms-client";
+import { anclasDeProductos, vocabularioDeProducto } from "@axs/cms-client";
 import type { Clienta, Producto } from "../payload-types";
 import { idDeRelacion } from "../permisos/persona";
 import { ID_MAXIMO } from "./reglas/referencias";
@@ -123,9 +123,10 @@ export async function productosDelSitio(
  * El ancla de cada perfume del cliente del sitio (`#perfume/<ancla>`), por su id, calculada con **todos** sus productos, activos o
  * no, de ejemplo o no, por id ascendente (`anclasDeProductos`): el de id más bajo se queda con la forma sin sufijo y ni reordenar
  * ni desactivar otro cambia el ancla de nadie, así un enlace compartido sigue abriendo el mismo perfume y la vitrina y la
- * pasarela dicen lo mismo. Viaja en `ContextoDeArmado.anclas`. Sin cliente, ninguna. Solo lee casa y nombre.
+ * pasarela dicen lo mismo. Viaja en `ContextoDeArmado.anclas`. Sin cliente, ninguna. Solo lee casa y nombre. Un nombre que no deja
+ * ancla usa la palabra de reserva del molde del sitio (`producto` en comercios; sin molde, `perfume`).
  */
-export async function anclasDelSitio(req: PayloadRequest, sitio: { clienta?: number | Clienta | null }): Promise<ReadonlyMap<number, string>> {
+export async function anclasDelSitio(req: PayloadRequest, sitio: { clienta?: number | Clienta | null; molde?: unknown }): Promise<ReadonlyMap<number, string>> {
   const clienta = idDeRelacion(sitio.clienta);
   if (clienta === undefined) return new Map();
   const { docs } = await req.payload.find({
@@ -138,7 +139,10 @@ export async function anclasDelSitio(req: PayloadRequest, sitio: { clienta?: num
     overrideAccess: true,
     req,
   });
-  return anclasDeProductos(docs);
+  return anclasDeProductos(
+    docs.map(({ id, casa, nombre }) => ({ id, nombre, casa: casa ?? "" })),
+    vocabularioDeProducto(sitio.molde).reservaDelAncla,
+  );
 }
 
 /**

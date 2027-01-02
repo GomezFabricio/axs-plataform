@@ -18,6 +18,7 @@ import {
   LARGO_MAXIMO_DE_LO_QUE_SE_INFORMA,
   MEDIOS_DE_PAGO_DEL_ALTA,
   OPCIONES_DE_COLOR,
+  ORDEN_DE_LOS_RUBROS,
   PALETAS_DEL_ALTA,
   aOklab,
   bitsEnCeroAlComienzo,
@@ -164,6 +165,20 @@ describe("paletaMasCercana", () => {
     for (const molde of CLAVES_DE_MOLDE_GENERICO) {
       expect(PALETAS_DEL_ALTA[molde]).toEqual(MOLDES[molde].paletas);
     }
+  });
+
+  it("las paletas del alta de comercios son las de su molde", () => {
+    expect(PALETAS_DEL_ALTA.comercios).toEqual(["lapacho", "banado", "laguna", "noche"]);
+    expect(PALETAS_DEL_ALTA.comercios).toEqual(MOLDES.comercios.paletas);
+    expect(paletaMasCercana("comercios", ["verde"], false)).toBe("banado");
+    expect(paletaMasCercana("comercios", [], true)).toBe("noche");
+  });
+
+  it("el alta ordena Marca personal, Comercio y Perfumería", () => {
+    expect(ORDEN_DE_LOS_RUBROS).toEqual(["marcaPersonal", "comercios", "perfumes"]);
+    // Son todos los moldes genéricos, sin repetir: el orden de la base (`CLAVES_DE_MOLDE_GENERICO`) es otro.
+    expect([...ORDEN_DE_LOS_RUBROS].sort()).toEqual([...CLAVES_DE_MOLDE_GENERICO].sort());
+    expect(barril.ORDEN_DE_LOS_RUBROS).toBe(ORDEN_DE_LOS_RUBROS);
   });
 
   it("cada molde genérico tiene al menos una paleta oscura y una clara", () => {
@@ -321,8 +336,8 @@ describe("direccionDelAlta", () => {
         }
       }
     }
-    // 3 planes sin rubro + 1 plan con 2 rubros, por 3 periodicidades por 3 cupones.
-    expect(combinaciones).toBe((3 + 2) * 3 * 3);
+    // 3 planes sin rubro + 1 plan con 3 rubros (marca personal, perfumes y comercios), por 3 periodicidades por 3 cupones.
+    expect(combinaciones).toBe((3 + 3) * 3 * 3);
   });
 
   it("la dirección de lo que se leyó de un enlace roto es la canónica", () => {

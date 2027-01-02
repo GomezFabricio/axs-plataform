@@ -97,7 +97,8 @@ export function tiposDelMolde(molde: unknown): TipoDeSeccion[] {
   return TIPOS_DE_SECCION.filter((tipo) => Object.hasOwn(tipos, tipo));
 }
 
-function moldeDelDocumento(datos: unknown): unknown {
+/** El molde que trae el documento (`molde` de `sitios`), sea cual sea: lo que dependa de él lo decide con `MOLDES` o con `elMoldeTieneDatosDePerfume`. */
+export function moldeDelDocumento(datos: unknown): unknown {
   return typeof datos === "object" && datos !== null ? (datos as Record<string, unknown>)["molde"] : undefined;
 }
 

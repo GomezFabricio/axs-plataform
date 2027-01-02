@@ -12,16 +12,18 @@ import {
   PRESENTACIONES_SIN_PRECIO,
   TEXTOS_DE_LA_VITRINA_OPCIONALES,
   TEXTOS_DE_PARTIDA_DEL_CATALOGO,
+  vocabularioDeProducto,
   type Accion,
   type ClaveMoldeVigente,
   type GrupoDeFiltro,
   type SeccionDeCatalogo,
 } from "@axs/cms-client";
 import type { Catalogo } from "../../payload-types";
+import { rotulosDeOpcionesSegunElMolde, textoSegunElMolde } from "../../panel/textoSegunElMolde";
 import { aAccion, type ContextoDeArmado } from "../contrato/comunes";
 import { productosDelContexto, soloLoQueTienePrecio } from "../contrato/productos";
 import { bloqueDe, campoTexto } from "./comunes";
-import { TEXTOS_DE_DECANTS, TEXTOS_DE_LA_FICHA, TEXTOS_DE_LA_VITRINA, aTextos, campoTextos, camposDeLaConsulta } from "./deProductos";
+import { TEXTOS_DE_DECANTS, TEXTOS_DE_LA_FICHA, TEXTOS_DE_LA_VITRINA, aTextos, campoTextos, camposDeLaConsulta, vocabularioDelEspacio } from "./deProductos";
 
 const TEXTOS = ["todos", "verMas", "sinResultados", ...TEXTOS_DE_LA_FICHA, ...TEXTOS_DE_DECANTS, ...TEXTOS_DE_LA_VITRINA] as const;
 
@@ -76,9 +78,27 @@ function campoAyuda(): GroupField {
 const CONDICIONES_DE_LOS_TEXTOS = Object.fromEntries(TEXTOS_DE_LA_VITRINA.map((texto) => [texto, soloEnLaVitrina]));
 
 /**
+ * Los grupos que el panel ofrece en un catálogo: los del molde del sitio (`vocabularioDeProducto`: en perfumes y decants, los de
+ * siempre; en comercios, la categoría y la marca) y, además, los que el bloque ya tiene elegidos (F2 del preflight del molde de
+ * comercios). Payload aplica este filtro también al validar el guardado: sin los ya elegidos, pasar de molde un sitio con un catálogo
+ * (de perfumes a comercios con género y familia, o al revés con la categoría) fallaría con un «selección inválida» que no dice nada.
+ * Así un valor guardado sigue valiendo y el armado del contenido decide qué grupos manda. Los nombres según el molde («Marca» donde perfumes
+ * dice «Casa») no salen de acá: Payload dibuja los de las `options` fijas, y los cambia `SelectSegunElMolde` (ver `CAMPO_GRUPOS_DE_FILTROS`).
+ */
+function gruposQueSeOfrecen({ data, options, siblingData }: { data: unknown; options: SelectField["options"]; siblingData: unknown }): SelectField["options"] {
+  const delMolde: readonly string[] = vocabularioDeProducto((data as { molde?: unknown } | undefined)?.molde).gruposDeFiltrosQueSeOfrecen;
+  const elegidos = (siblingData as { gruposDeFiltros?: unknown } | undefined)?.gruposDeFiltros;
+  const yaElegidos: readonly unknown[] = Array.isArray(elegidos) ? elegidos : [];
+  return options.filter((opcion) => {
+    const valor = typeof opcion === "string" ? opcion : opcion.value;
+    return delMolde.includes(valor) || yaElegidos.includes(valor);
+  });
+}
+
+/**
  * Los grupos por los que filtra el catálogo, de uno a tres y en el orden en que se ven (el del panel es el de la pantalla). Por
  * defecto, los de siempre: género y familia. No se repiten ni son más de tres: Payload no valida un borrador, así que lo hace
- * cumplir la regla de cada guardado (`reglas/cadaGuardado.ts`).
+ * cumplir la regla de cada guardado (`reglas/cadaGuardado.ts`). El panel ofrece los del molde (`gruposQueSeOfrecen`).
  */
 const CAMPO_GRUPOS_DE_FILTROS: SelectField = {
   name: "gruposDeFiltros",
@@ -88,13 +108,25 @@ const CAMPO_GRUPOS_DE_FILTROS: SelectField = {
   required: true,
   // Un `select` de varias opciones no tiene `maxRows` en Payload: el tope lo hace cumplir la regla de cada guardado.
   custom: { maximoDeOpciones: MAXIMO_DE_GRUPOS_DE_FILTROS },
-  defaultValue: [...GRUPOS_DE_FILTROS_DE_PARTIDA],
+  // Los de partida son los del molde del sitio del espacio (`vocabularioDelEspacio`): género y familia salvo en comercios, que arranca con
+  // la categoría y la marca. En el espacio de Axs, sin sitio, los de siempre.
+  defaultValue: async ({ req }) => [...(await vocabularioDelEspacio(req)).gruposDeFiltrosDePartida],
   options: GRUPOS_DE_FILTROS.map((grupo) => ({ label: ETIQUETAS_DE_LOS_FILTROS[grupo], value: grupo })),
+  filterOptions: gruposQueSeOfrecen,
   admin: {
     isSortable: true,
+    components: rotulosDeOpcionesSegunElMolde({
+      campoDelMolde: "molde",
+      conDatosDePerfume: vocabularioDeProducto(undefined).etiquetasDeLosFiltros,
+      sinDatosDePerfume: vocabularioDeProducto("comercios").etiquetasDeLosFiltros,
+    }),
     description: "De uno a tres, en el orden en que se ven. Un grupo con un solo valor distinto no se muestra.",
   },
 };
+
+/** La descripción de siempre de la opción de la presentación sin precio; un molde sin datos de perfume la dice con sus palabras. */
+const DESCRIPCION_DE_LAS_PRESENTACIONES_SIN_PRECIO =
+  "Si no la mostrás, un perfume que no tiene ninguna presentación con precio tampoco se ve. En el sitio de decants vale para todo el sitio (promociones, combos y demás); en los otros sitios, solo para el catálogo.";
 
 /**
  * Qué hace el catálogo con una presentación que no tiene monto. «A consultar» es lo de siempre; «No mostrarla» la saca, y saca
@@ -109,8 +141,13 @@ const CAMPO_PRESENTACIONES_SIN_PRECIO: SelectField = {
   defaultValue: "aConsultar",
   options: PRESENTACIONES_SIN_PRECIO.map((opcion) => ({ label: ETIQUETAS_DE_LAS_PRESENTACIONES_SIN_PRECIO[opcion], value: opcion })),
   admin: {
-    description:
-      "Si no la mostrás, un perfume que no tiene ninguna presentación con precio tampoco se ve. En el sitio de decants vale para todo el sitio (promociones, combos y demás); en los otros sitios, solo para el catálogo.",
+    description: DESCRIPCION_DE_LAS_PRESENTACIONES_SIN_PRECIO,
+    components: textoSegunElMolde({
+      campoDelMolde: "molde",
+      como: "descripcion",
+      conDatosDePerfume: DESCRIPCION_DE_LAS_PRESENTACIONES_SIN_PRECIO,
+      sinDatosDePerfume: "Si no la mostrás, un producto que no tiene ninguna opción con precio tampoco se ve.",
+    }),
   },
 };
 
@@ -153,16 +190,26 @@ function minimoParaFiltrosDe(contexto: ContextoDeArmado): number {
 /**
  * Los textos guardados. Los de la vitrina que faltan salen con el de partida (un catálogo que nunca los tuvo se arma igual) y la
  * fuente de la pirámide y la leyenda de la etiqueta, que pueden quedar vacías, salen vacías si no hay nada. El de la botella, que ya
- * no se usa, sale con el de partida si no hay.
+ * no se usa, sale con el de partida si no hay. En un molde sin datos de perfume, los que solo los usan salen vacíos (`aTextos`).
  */
-function textosDelCatalogo(bloque: Catalogo): SeccionDeCatalogo["textos"] {
-  const guardados = aTextos(bloque.textos, TEXTOS);
+function textosDelCatalogo(bloque: Catalogo, molde: ContextoDeArmado["molde"]): SeccionDeCatalogo["textos"] {
+  const guardados = aTextos(bloque.textos, TEXTOS, molde);
   const opcionales = new Set<string>(TEXTOS_DE_LA_VITRINA_OPCIONALES);
   const completos = Object.fromEntries(
     TEXTOS_DE_LA_VITRINA.map((nombre) => [nombre, guardados[nombre] ?? (opcionales.has(nombre) ? "" : TEXTOS_DE_PARTIDA_DEL_CATALOGO[nombre])]),
   );
   // `botella` ya no se muestra ni se valida (D29): un nulo que llegue por la API no rompe el contrato.
   return { ...guardados, botella: guardados.botella ?? TEXTOS_DE_PARTIDA_DEL_CATALOGO.botella, ...completos };
+}
+
+/**
+ * Cómo se llama cada grupo de filtros de la sección, en el vocabulario del molde (diseño 5.2): solo los de sus grupos, así el contenido
+ * de un comercio no dice «Familia olfativa». Un grupo que el molde no nombra (uno guardado de cuando el sitio tenía otro molde) no lleva
+ * etiqueta: sin datos de ese grupo, no se ofrece.
+ */
+function etiquetasDeLosFiltrosDe(grupos: readonly GrupoDeFiltro[], molde: ContextoDeArmado["molde"]): SeccionDeCatalogo["etiquetasDeLosFiltros"] {
+  const delMolde = vocabularioDeProducto(molde).etiquetasDeLosFiltros;
+  return Object.fromEntries(grupos.flatMap((grupo) => (delMolde[grupo] === undefined ? [] : [[grupo, delMolde[grupo]]])));
 }
 
 /** La ayuda con sus tres textos; con alguno vacío es nula, y el sitio no la dibuja. */
@@ -176,10 +223,12 @@ function ayudaDe(ayuda: Catalogo["ayuda"]): SeccionDeCatalogo["ayuda"] {
 /**
  * El catálogo guardado, con los productos del contexto. Sin acción completa la sección no cumple el contrato. Con «no mostrar
  * la presentación sin precio», la que no tiene monto no llega y el producto sin ninguna con monto tampoco; la opción misma no
- * viaja: la aplica el CMS.
+ * viaja: la aplica el CMS. Las etiquetas de los filtros y el prefijo de la ficha salen del molde del sitio (`vocabularioDeProducto`):
+ * la sección no lo conoce.
  */
 export function aContratoCatalogo(bloque: Catalogo, contexto: ContextoDeArmado): SeccionDeCatalogo {
   const productos = productosDelContexto(contexto);
+  const gruposDeFiltros = gruposDe(bloque.gruposDeFiltros);
   return {
     id: bloque.id ?? bloque.blockType,
     tipo: "catalogo",
@@ -187,11 +236,13 @@ export function aContratoCatalogo(bloque: Catalogo, contexto: ContextoDeArmado):
     titulo: bloque.titulo,
     bajada: bloque.bajada || null,
     mostrarFiltros: bloque.mostrarFiltros !== false,
-    gruposDeFiltros: gruposDe(bloque.gruposDeFiltros),
+    gruposDeFiltros,
+    etiquetasDeLosFiltros: etiquetasDeLosFiltrosDe(gruposDeFiltros, contexto.molde),
+    prefijoDeLaFicha: vocabularioDeProducto(contexto.molde).prefijoDeLaFicha,
     minimoParaFiltros: minimoParaFiltrosDe(contexto),
     accion: aAccion(bloque.accion) as Accion,
     mensajeDeConsulta: bloque.mensajeDeConsulta,
-    textos: textosDelCatalogo(bloque),
+    textos: textosDelCatalogo(bloque, contexto.molde),
     ayuda: bloque.variante === VARIANTE_VITRINA ? ayudaDe(bloque.ayuda) : null,
     productos: bloque.presentacionesSinPrecio === "ocultar" ? soloLoQueTienePrecio(productos) : productos,
   };

@@ -2,7 +2,7 @@ import { getPayload } from "payload";
 import configPromise from "../../payload.config.js";
 import { motivoParaNoSembrar } from "./barreraDeProduccion.js";
 import { cargarElSitioDeDecants, carpetaProvisoriaDelEntorno } from "./decants.js";
-import { cargarSitiosDeMuestra } from "./muestra.js";
+import { cargarElSitioDeCostanera, cargarSitiosDeMuestra } from "./muestra.js";
 import { seedSabrina } from "./sabrina.js";
 import { cargarSitioDeAxs, carpetaDeCapturasDelEntorno } from "./sitioDeAxs.js";
 
@@ -12,8 +12,8 @@ import { cargarSitioDeAxs, carpetaDeCapturasDelEntorno } from "./sitioDeAxs.js";
  *
  * Idempotente: re-correrlo no duplica clientes, archivos ni sitios. Reinicia el sitio de Sabrina: lo vuelve a
  * publicar con el contenido de referencia, aunque tenga cambios en el panel o un borrador más nuevo (ver
- * `seed/sabrina.ts`). Después carga los sitios de muestra de los moldes genéricos, que también vuelven a su contenido
- * de referencia (ver `seed/muestra.ts`), y al final el sitio de decants, el sitio a medida de un negocio de decants (ver
+ * `seed/sabrina.ts`). Después carga los sitios de muestra de los moldes genéricos (el de comercios, Tienda Costanera, en último
+ * lugar), que también vuelven a su contenido de referencia (ver `seed/muestra.ts`), y al final el sitio de decants, el sitio a medida de un negocio de decants (ver
  * `seed/decants.ts`) y, al último, el sitio de Axs, la vidriera de la plataforma, en borrador (ver `seed/sitioDeAxs.ts`).
  * Con `NODE_ENV=production` se niega: sale con 1 y un mensaje, sin conectarse a la base, salvo que se lo pida con
  *   pnpm --filter @axs/cms cms:seed -- --forzar
@@ -49,6 +49,9 @@ async function main(): Promise<void> {
   // Después de Sabrina: los sitios de muestra de los moldes genéricos (`seed/muestra.ts`).
   payload.logger.info("Iniciando seed de los sitios de muestra...");
   await cargarSitiosDeMuestra(payload);
+  // Y el de comercios, Tienda Costanera, con sus diez productos (`seed/muestra.ts`).
+  const deComercios = await cargarElSitioDeCostanera(payload);
+  payload.logger.info(`Sitio de muestra de Tienda Costanera publicado (sitio ${deComercios.id})`);
   // Al final, el sitio a medida de decants: con la carpeta provisoria (la de `CARPETA_PROVISORIA_DE_DECANTS` o la de
   // `.superpowers/sdd/rediseno/decants-provisorio/`) si está en esta máquina (las fotos de Higgsfield, las pirámides, la portada con giro
   // y la pasarela), y si no con los perfumes de prueba (ver `seed/decants.ts`).

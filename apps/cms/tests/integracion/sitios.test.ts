@@ -428,8 +428,8 @@ describe("cambiar el molde o el cliente de un sitio", () => {
     const ofrecidos = (campo.filterOptions!({ data: {}, options: campo.options, req: {} as never, siblingData: {} }) as Array<{ value: string }>).map(
       (opcion) => opcion.value,
     );
-    expect(valores).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants", "axs"]);
-    expect(ofrecidos).toEqual(["sabrina", "marcaPersonal", "perfumes", "decants", "axs"]);
+    expect(valores).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants", "axs", "comercios"]);
+    expect(ofrecidos).toEqual(["sabrina", "marcaPersonal", "perfumes", "decants", "axs", "comercios"]);
 
     const clienta = await crearClienta();
     // Sin molde no hay nada que se pueda guardar: la regla 1 rechaza cada sección, la paleta y el estilo, antes que el campo.

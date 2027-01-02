@@ -5,7 +5,7 @@ import { COLUMNAS_DEL_GRUPO_ALTAS, comprobarQueLosParametrosDelAltaSonLosInicial
 import { migrations } from "@/migrations";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { crearClienta, crearProducto, obtenerPayloadDeTest } from "../soporte/fabricas";
-import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
+import { argumentosDeMigracion, bajarLasDeComercios, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre, subirLasDeComercios } from "../soporte/migraciones";
 
 /**
  * La migración de los parámetros del alta (tarea 4 del proyecto del alta con vista previa, sección 17 del diseño, D71): las columnas
@@ -64,9 +64,14 @@ async function rubrosGuardados(): Promise<string[]> {
   return rows.map((fila) => String(fila["value"]));
 }
 
-/** Guarda el global como el sistema, con lo que Payload llena el resto con los valores iniciales: así hay una fila que la migración tiene que respetar. */
+/**
+ * Guarda el global como el sistema, con lo que Payload llena el resto con los valores iniciales: así hay una fila que la migración tiene
+ * que respetar. Los rubros abiertos, si el test no dice otros, son los iniciales de esta migración: el de comercios llegó después y en
+ * una base que ya existe nace cerrado (molde de comercios), y con él guardado la tanda no baja.
+ */
 async function guardarComoSistema(altas: Record<string, unknown>): Promise<void> {
-  await payload.updateGlobal({ slug: "parametros", data: { altas } as never, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+  const data = { altas: { rubrosAbiertos: ["marcaPersonal", "perfumes"], ...altas } };
+  await payload.updateGlobal({ slug: "parametros", data: data as never, overrideAccess: true, user: ACTOR_DE_SISTEMA });
 }
 
 /** Cada parámetro del alta con su valor por defecto, que es el inicial: lo que un test cambió vuelve a ser lo que era. */
@@ -78,18 +83,18 @@ async function volverALosIniciales(): Promise<void> {
 
 describe("la migración de los parámetros del alta", () => {
   it("va después de la de los permisos de altas y antes de la colección de altas y de las cinco del rediseño de los sitios, que bajan antes", () => {
-    expect(migrations.at(-10)?.name).toBe(PARAMETROS_DE_ALTAS.name);
-    expect(migrations.at(-11)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
-    expect(migrations.at(-9)?.name.endsWith("_coleccion_de_altas")).toBe(true);
-    expect(migrations.at(-8)?.name.endsWith("_rediseno_productos")).toBe(true);
-    expect(migrations.at(-7)?.name.endsWith("_rediseno_valores")).toBe(true);
-    expect(migrations.at(-6)?.name.endsWith("_rediseno_portada")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_rediseno_secciones")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_rediseno_contador")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_bloques_de_axs_1")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_bloques_de_axs_2")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_molde_axs_valores")).toBe(true);
-    expect(PARAMETROS_DE_ALTAS.name > migrations.at(-11)!.name).toBe(true);
+    expect(migrations.at(-12)?.name).toBe(PARAMETROS_DE_ALTAS.name);
+    expect(migrations.at(-13)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-11)?.name.endsWith("_coleccion_de_altas")).toBe(true);
+    expect(migrations.at(-10)?.name.endsWith("_rediseno_productos")).toBe(true);
+    expect(migrations.at(-9)?.name.endsWith("_rediseno_valores")).toBe(true);
+    expect(migrations.at(-8)?.name.endsWith("_rediseno_portada")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_rediseno_secciones")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_rediseno_contador")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_bloques_de_axs_1")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_bloques_de_axs_2")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_molde_axs_valores")).toBe(true);
+    expect(PARAMETROS_DE_ALTAS.name > migrations.at(-13)!.name).toBe(true);
   });
 
   it("crea las 24 columnas del grupo altas en `parametros` y la tabla de los rubros abiertos", async () => {
@@ -104,12 +109,17 @@ describe("la migración de los parámetros del alta", () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
+    // Las de comercios bajan antes y suben después: suman un valor al tipo de los rubros abiertos, que esta suelta y vuelve a crear.
+    // Guardar el global dejó su entrada en el registro, y con ella la tanda no baja (D52 del proyecto de cobros).
+    await payload.db.drizzle.execute(sql`DELETE FROM cambios_de_parametros`);
+    await bajarLasDeComercios(argumentos);
     await PARAMETROS_DE_ALTAS.down(argumentos);
     let sinNada: [boolean, string[]];
     try {
       sinNada = [await existeLaTabla("parametros_altas_rubros_abiertos"), await columnasDeAltas()];
     } finally {
       await PARAMETROS_DE_ALTAS.up(argumentos);
+      await subirLasDeComercios(argumentos);
     }
 
     expect(sinNada).toEqual([false, []]);
@@ -120,8 +130,12 @@ describe("la migración de los parámetros del alta", () => {
     await guardarComoSistema({});
     const argumentos = await argumentosDeMigracion(payload);
 
+    // Guardar el global dejó su entrada en el registro, y con ella la tanda no baja (D52 del proyecto de cobros).
+    await payload.db.drizzle.execute(sql`DELETE FROM cambios_de_parametros`);
+    await bajarLasDeComercios(argumentos);
     await PARAMETROS_DE_ALTAS.down(argumentos);
     await PARAMETROS_DE_ALTAS.up(argumentos);
+    await subirLasDeComercios(argumentos);
 
     expect(await rubrosGuardados()).toEqual(["marcaPersonal", "perfumes"]);
     const { altas } = await payload.findGlobal({ slug: "parametros", overrideAccess: true });
@@ -157,8 +171,10 @@ describe("la migración de los parámetros del alta", () => {
     }
     // Con todo de vuelta en su valor inicial (y el registro vacío: cada cambio dejó su entrada), la migración baja sin frenarse y se vuelve a subir.
     await payload.db.drizzle.execute(sql`DELETE FROM cambios_de_parametros`);
+    await bajarLasDeComercios(argumentos);
     await PARAMETROS_DE_ALTAS.down(argumentos);
     await PARAMETROS_DE_ALTAS.up(argumentos);
+    await subirLasDeComercios(argumentos);
   });
 
   it("la comprobación sola deja pasar los valores iniciales y se niega con uno cambiado o con un rubro de menos", async () => {

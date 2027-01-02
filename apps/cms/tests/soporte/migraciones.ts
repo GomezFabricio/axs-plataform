@@ -58,3 +58,19 @@ export async function limpiarSinTaparElFallo(limpieza: () => Promise<unknown>): 
     if (codigoDePostgres(error) !== "42P01") throw error;
   }
 }
+
+/**
+ * Las dos del molde de comercios (`_comercios_valores` y `_comercios_columnas`), las últimas registradas. Suman valores a los tipos del
+ * molde, de los rubros y de los grupos de filtros, y columnas a los productos, a los parámetros y a los rubros de Axs, que muchas de
+ * antes rearman o sueltan sin ellos al bajar: un test que baja y vuelve a subir una de antes las baja primero (la más nueva primero) y
+ * las sube al final, como lo haría Payload con todo el lote.
+ */
+export const LAS_DE_COMERCIOS = migracionesEntre("_comercios_valores", "_comercios_columnas");
+
+export async function bajarLasDeComercios(argumentos: MigrateUpArgs & MigrateDownArgs): Promise<void> {
+  for (const migracion of [...LAS_DE_COMERCIOS].reverse()) await migracion.down(argumentos);
+}
+
+export async function subirLasDeComercios(argumentos: MigrateUpArgs & MigrateDownArgs): Promise<void> {
+  for (const migracion of LAS_DE_COMERCIOS) await migracion.up(argumentos);
+}

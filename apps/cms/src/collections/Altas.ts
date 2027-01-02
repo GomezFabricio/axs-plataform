@@ -57,7 +57,7 @@ const ETIQUETAS_DE_ESTADO = {
   consulta: "Consulta",
   contactada: "Contactada",
 };
-export const ETIQUETAS_DE_RUBRO = { marcaPersonal: "Marca personal", perfumes: "Perfumería" };
+export const ETIQUETAS_DE_RUBRO = { marcaPersonal: "Marca personal", perfumes: "Perfumería", comercios: "Comercio" };
 const ETIQUETAS_DE_ENVIO = { pendiente: "Pendiente", enviado: "Enviado", fallido: "Fallido", correoEnUso: "Correo ya en uso" };
 const ETIQUETAS_DE_MOTIVO = { pagoEnCurso: "Pago en curso", transferenciaInformada: "Transferencia informada", tocadaPorAxs: "Tocada por Axs" };
 

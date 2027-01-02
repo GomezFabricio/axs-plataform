@@ -33,7 +33,7 @@ export function Grilla({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCatal
       <EstiloDelCatalogo />
       <div style={ANCHO}>
         <Encabezado seccion={seccion} />
-        {filtros === null ? null : <Filtros grupos={filtros} filtro={catalogo.filtro} todos={seccion.textos.todos} alElegir={catalogo.elegir} alSoltar={catalogo.soltar} />}
+        {filtros === null ? null : <Filtros grupos={filtros} etiquetas={seccion.etiquetasDeLosFiltros} filtro={catalogo.filtro} todos={seccion.textos.todos} alElegir={catalogo.elegir} alSoltar={catalogo.soltar} />}
         <ul ref={catalogo.lista as RefObject<HTMLUListElement>} className={unaFila ? "catalogo-fila" : "catalogo-grilla"} {...(unaFila ? { "data-una-fila": "" } : {})}>
           {catalogo.visibles.map((producto, indice) => (
             <li key={producto.id} data-producto={producto.id}>

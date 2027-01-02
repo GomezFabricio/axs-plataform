@@ -1,6 +1,15 @@
 import { ValidationError } from "payload";
 import { text } from "payload/shared";
-import type { CollectionBeforeChangeHook, CollectionConfig, FieldAccess, PayloadRequest, TextFieldSingleValidation } from "payload";
+import type {
+  CollectionBeforeChangeHook,
+  CollectionBeforeValidateHook,
+  CollectionConfig,
+  Condition,
+  FieldAccess,
+  FieldHook,
+  PayloadRequest,
+  TextFieldSingleValidation,
+} from "payload";
 import {
   ESTACIONES,
   ETIQUETAS_DE_ESTACION,
@@ -14,16 +23,20 @@ import {
   MAXIMO_DE_NOTAS_SIMPLES,
   MOMENTOS,
   claveDeComparacion,
+  elMoldeTieneDatosDePerfume,
   esNombreDeEjemplo,
   normalizarNumeroDeBotella,
 } from "@axs/cms-client";
 import { maximoDeProductos } from "../globals/Parametros";
-import { filtroDelEspacio } from "../panel/filtroDelEspacio";
+import { filtroDelEspacio, moldeDelSitioDelEspacio } from "../panel/filtroDelEspacio";
+import { textoSegunElMolde, type OpcionesDelTexto } from "../panel/textoSegunElMolde";
 import { ocultarSinPermiso, regla } from "../permisos/acceso";
 import { ReglaIncumplida } from "../permisos/errores";
 import { idDeRelacion } from "../permisos/persona";
 import { campoImagen, campoPrecio } from "../secciones/bloques/comunes";
+import { datosDePerfumeNuevos } from "../secciones/datosDePerfume";
 import { elMoldePermiteProductosSinGenero } from "../secciones/generoYFamilia";
+import { moldeDelSitioQueNace } from "../secciones/moldeDelSitioQueNace";
 import { incumplimientosDeLasPromociones } from "../secciones/reglas/cadaGuardado";
 import {
   asignarClientaAlCrear,
@@ -63,6 +76,10 @@ const MENSAJE_CAMBIO_DE_BOTELLA = "Cambiaste el número de botella: subí la fot
 const MENSAJE_PRUEBA_ILUSTRATIVA = "La foto de prueba tiene que ser real. Esa está marcada como ilustrativa.";
 const MENSAJE_GENERO = "Elegí el género del perfume.";
 const MENSAJE_FAMILIA = "Elegí la familia olfativa del perfume.";
+const MENSAJE_CASA = "Escribí la casa del perfume.";
+const MENSAJE_ETIQUETA = "Escribí la etiqueta de la presentación.";
+const MENSAJE_OPCIONES_SIN_NOMBRE = "Con más de una opción, cada una lleva su nombre.";
+const MENSAJE_DATO_SIN_USO = "Este dato no se usa en el molde de este sitio. Dejalo vacío.";
 const MENSAJE_FRASE_CON_RAYA = "La frase no puede llevar raya larga. Usá un punto, una coma o dos puntos.";
 const DESCRIPCION_DE_LA_FOTO_DE_PRUEBA =
   "La foto del decant junto a la botella de la que sale.";
@@ -77,8 +94,8 @@ const DESCRIPCION_DE_LA_FOTO_DEL_DECANT =
 /** Cómo se cargan las tres capas de la pirámide: la ficha las muestra una por una (DP3 del rediseño de los sitios). */
 const DESCRIPCION_DE_LAS_NOTAS = "Separalas con comas, por ejemplo «Manzana, Canela, Bergamota». La ficha las muestra una por una.";
 
-/** Los topes de los textos (diseño, sección 3 y 6.1). */
-const LARGO = { nombre: 60, casa: 40, descripcion: 200, nota: 80, etiqueta: 20, notaSimple: 24, frase: 60, numeroDeBotella: 8 } as const;
+/** Los topes de los textos (diseño, sección 3 y 6.1; la categoría, diseño del molde de comercios, 5.2). */
+const LARGO = { nombre: 60, casa: 40, categoria: 30, descripcion: 200, nota: 80, etiqueta: 20, notaSimple: 24, frase: 60, numeroDeBotella: 8 } as const;
 
 function errorEnElCampo(req: PayloadRequest, mensaje: string, campo: string): ValidationError {
   return new ValidationError({ errors: [{ message: mensaje, path: campo }], req }, req.t);
@@ -238,24 +255,165 @@ export const generoYFamiliaSegunElMolde: CollectionBeforeChangeHook = async ({ d
   if (!faltaElGenero && !faltaLaFamilia) return data;
 
   const clienta = idDeRelacion(producto["clienta"]);
-  if (clienta !== undefined) {
-    const { docs } = await req.payload.find({
-      collection: "sitios",
-      where: { clienta: { equals: clienta } },
-      select: { molde: true },
-      depth: 0,
-      limit: 1,
-      pagination: false,
-      overrideAccess: true,
-      req,
-    });
-    if (elMoldePermiteProductosSinGenero(docs[0]?.molde)) return data;
-  }
+  if (clienta !== undefined && elMoldePermiteProductosSinGenero(await moldeDelSitioDelCliente(req, clienta))) return data;
   const errors = [
     ...(faltaElGenero ? [{ message: MENSAJE_GENERO, path: "genero" }] : []),
     ...(faltaLaFamilia ? [{ message: MENSAJE_FAMILIA, path: "familia" }] : []),
   ];
   throw new ValidationError({ errors, req }, req.t);
+};
+
+/**
+ * El molde del sitio del cliente, leído de la base con la petición de la operación (misma transacción) y sin acceso: es una
+ * comprobación del dato. Un cliente sin sitio, o sin cliente, da `undefined`. Lo usan las reglas del género y la familia, la marca, la
+ * etiqueta y los datos de perfume. La única excepción es el producto de ejemplo que nace con su sitio (`moldeDelSitioQueNace`).
+ */
+async function moldeDelSitioDelCliente(req: PayloadRequest, clienta: number | undefined): Promise<unknown> {
+  if (clienta === undefined) return undefined;
+  // Un producto de ejemplo que nace con su sitio: el sitio todavía no está en la base y el hook de la plantilla anotó su molde.
+  const queNace = moldeDelSitioQueNace(req, clienta);
+  if (queNace) return queNace.molde;
+  const { docs } = await req.payload.find({
+    collection: "sitios",
+    where: { clienta: { equals: clienta } },
+    select: { molde: true },
+    depth: 0,
+    limit: 1,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  });
+  return docs[0]?.molde;
+}
+
+/**
+ * Los datos de perfume (`CAMPOS_DE_PERFUME`: notas, «para cuándo», las fotos del decant y de prueba, el número de botella, género y
+ * familia) no se cargan en un sitio cuyo molde no los tiene (comercios, diseño 5.2). Un pedido que trae uno no vacío y distinto de lo
+ * guardado se rechaza con «Este dato no se usa en el molde de este sitio. Dejalo vacío.» en ese campo, nunca se descarta en silencio.
+ * Los vacíos que manda el panel por los campos que no muestra no cuentan, ni lo guardado cuando el sitio era de perfumes, que se
+ * conserva y se puede mandar otra vez igual (`datosDePerfumeNuevos`). Se juzga sobre el producto resultante contra lo guardado, en
+ * cada guardado y para todos; el molde sale del sitio del cliente, leído de la base, nunca de lo que llega (ni de `moldeDelCliente`).
+ * Es el primero de los que miran el molde: un género cargado en comercios dice esto y no lo del género. Sin datos nuevos no consulta
+ * nada.
+ */
+export const datosDePerfumeSegunElMolde: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const producto = productoResultante(data, originalDoc);
+  const nuevos = datosDePerfumeNuevos(producto, operation === "update" ? originalDoc : undefined);
+  if (nuevos.length === 0) return data;
+  if (elMoldeTieneDatosDePerfume(await moldeDelSitioDelCliente(req, idDeRelacion(producto["clienta"])))) return data;
+  throw new ValidationError({ errors: nuevos.map((campo) => ({ message: MENSAJE_DATO_SIN_USO, path: campo })), req }, req.t);
+};
+
+/**
+ * El molde del sitio de cada cliente para el panel (DP4), recordado por petición y por cliente: una lista de productos de un mismo
+ * cliente consulta una sola vez. `null` si el cliente no tiene sitio o el producto no tiene cliente. Ninguna regla lo usa.
+ */
+const MOLDES_POR_PETICION = new WeakMap<PayloadRequest, Map<number, Promise<string | null>>>();
+
+function moldeRecordado(req: PayloadRequest, clienta: number | undefined): Promise<string | null> {
+  if (clienta === undefined) return Promise.resolve(null);
+  let porCliente = MOLDES_POR_PETICION.get(req);
+  if (!porCliente) {
+    porCliente = new Map();
+    MOLDES_POR_PETICION.set(req, porCliente);
+  }
+  let molde = porCliente.get(clienta);
+  if (!molde) {
+    molde = moldeDelSitioDelCliente(req, clienta).then((leido) => (typeof leido === "string" ? leido : null));
+    porCliente.set(clienta, molde);
+  }
+  return molde;
+}
+
+/** Al leer un producto, `moldeDelCliente` es el molde del sitio de su cliente: lo leen las condiciones y los rótulos del panel. */
+const llenarElMoldeDelCliente: FieldHook = ({ data, req }) => moldeRecordado(req, idDeRelacion(data?.["clienta"]));
+
+/**
+ * El valor de `moldeDelCliente` mientras se guarda. Payload evalúa las condiciones del panel también al guardar, y un campo que no pasa
+ * su condición no se valida: si contara el molde que manda el pedido, un pedido que dijera venir de comercios se saltearía los topes
+ * de los datos de perfume (y al revés, el de la categoría). Con este valor, que no es ningún molde, se ven y se validan todos.
+ */
+export const MOLDE_AL_GUARDAR = "alGuardar";
+
+/** Antes de validar, el molde que manda el pedido se reemplaza por `MOLDE_AL_GUARDAR`: el servidor no lo lee nunca (DP4). */
+export const moldeDelClienteSoloEnElPanel: CollectionBeforeValidateHook = ({ data }) => (data ? { ...data, moldeDelCliente: MOLDE_AL_GUARDAR } : data);
+
+/** Los campos de perfume se ven en un molde con datos de perfume o sin molde conocido (Axs en su espacio), como siempre. */
+const soloConDatosDePerfume: Condition = (data) => elMoldeTieneDatosDePerfume((data as { moldeDelCliente?: unknown } | undefined)?.moldeDelCliente);
+
+/** La categoría se ve solo en un molde sin datos de perfume (y al guardar, para que se valide siempre). */
+const soloSinDatosDePerfume: Condition = (data) => {
+  const molde = (data as { moldeDelCliente?: unknown } | undefined)?.moldeDelCliente;
+  return molde === MOLDE_AL_GUARDAR || !elMoldeTieneDatosDePerfume(molde);
+};
+
+/** Un texto del panel del producto según `moldeDelCliente`: el de siempre con datos de perfume, el otro en comercios (DP5). */
+function segunElMolde(como: OpcionesDelTexto["como"], conDatosDePerfume: string, sinDatosDePerfume: string, obligatorio = false) {
+  return textoSegunElMolde({
+    campoDelMolde: "moldeDelCliente",
+    como,
+    conDatosDePerfume,
+    sinDatosDePerfume,
+    ...(obligatorio ? { obligatorioConDatosDePerfume: true as const } : {}),
+  });
+}
+
+/**
+ * Lo que rechazaba `required: true` en un campo de texto (`text` de `payload/shared`): un valor que no hay, nulo o vacío. Los espacios
+ * solos pasaban, y siguen pasando: las reglas que reemplazan a `required` en perfumes y decants rechazan lo mismo (F11 del preflight
+ * del molde de comercios), ni más ni menos.
+ */
+function faltaComoObligatorio(valor: unknown): boolean {
+  return !valor;
+}
+
+/** Un nombre de opción que no dice nada: sin valor, nulo o de puros espacios (solo en comercios, donde la regla es nueva). */
+function sinTexto(valor: unknown): boolean {
+  return typeof valor !== "string" || valor.trim() === "";
+}
+
+/** Las presentaciones del producto resultante: las filas de la lista, o ninguna. */
+function presentacionesDe(producto: Record<string, unknown>): Array<{ etiqueta?: unknown }> {
+  const filas = producto["presentaciones"];
+  return Array.isArray(filas) ? filas.map((fila) => (typeof fila === "object" && fila !== null ? (fila as { etiqueta?: unknown }) : {})) : [];
+}
+
+/**
+ * La marca (el campo `casa`) ya no es obligatoria en la colección (diseño del molde de comercios, 5.2): en un sitio de comercios puede
+ * quedar vacía. En los demás moldes (perfumes y decants) y para un cliente sin sitio sigue siéndolo, con el mensaje
+ * «Escribí la casa del perfume.», y rechaza lo mismo que rechazaba `required` (`faltaComoObligatorio`). Se juzga sobre el producto
+ * resultante, en cada guardado y para todos (también con `overrideAccess` y para el actor de sistema): el molde sale del sitio del
+ * cliente del producto, leído de la base, nunca de lo que llega (`elMoldeTieneDatosDePerfume`). Con la marca puesta no consulta nada.
+ */
+export const marcaSegunElMolde: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const producto = productoResultante(data, originalDoc);
+  if (!faltaComoObligatorio(producto["casa"])) return data;
+  if (!elMoldeTieneDatosDePerfume(await moldeDelSitioDelCliente(req, idDeRelacion(producto["clienta"])))) return data;
+  throw errorEnElCampo(req, MENSAJE_CASA, "casa");
+};
+
+/**
+ * La etiqueta de cada presentación (el nombre de cada opción) ya no es obligatoria en la colección (diseño del molde de comercios,
+ * 5.2). En perfumes, decants y para un cliente sin sitio sigue siéndolo en cada fila, con «Escribí la etiqueta de la presentación.»
+ * en `presentaciones.<i>.etiqueta`, y rechaza lo mismo que `required`. En comercios, una sola opción puede no tener nombre; con más de
+ * una, cada una lleva el suyo («Con más de una opción, cada una lleva su nombre.»): sin él, la tarjeta no diría cuál es cuál. Se juzga
+ * como la marca: sobre el resultado, para todos y con el molde del sitio del cliente leído de la base. Con todas las etiquetas
+ * puestas no consulta nada.
+ */
+export const etiquetaSegunElMolde: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const producto = productoResultante(data, originalDoc);
+  const presentaciones = presentacionesDe(producto);
+  const sinEtiqueta = presentaciones.flatMap((fila, indice) => (faltaComoObligatorio(fila.etiqueta) ? [indice] : []));
+  const sinNombre = presentaciones.flatMap((fila, indice) => (sinTexto(fila.etiqueta) ? [indice] : []));
+  if (sinNombre.length === 0) return data;
+
+  const conDatosDePerfume = elMoldeTieneDatosDePerfume(await moldeDelSitioDelCliente(req, idDeRelacion(producto["clienta"])));
+  const [mensaje, filas] = conDatosDePerfume ? [MENSAJE_ETIQUETA, sinEtiqueta] : [MENSAJE_OPCIONES_SIN_NOMBRE, presentaciones.length > 1 ? sinNombre : []];
+  if (filas.length === 0) return data;
+  throw new ValidationError({ errors: filas.map((indice) => ({ message: mensaje, path: `presentaciones.${indice}.etiqueta` })), req }, req.t);
 };
 
 /** El tope de largo de Payload y, además, que la frase no lleve raya larga (—). */
@@ -348,6 +506,7 @@ export const Productos: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [rechazarClienteAjenoAlEditar(MENSAJES_DE_PRODUCTO)],
+    beforeValidate: [moldeDelClienteSoloEnElPanel],
     // El cliente primero: el máximo y la foto se juzgan contra el cliente que va a tener el producto. Después, si sigue siendo
     // de ejemplo, que decide si puede seguir sin foto.
     beforeChange: [
@@ -356,7 +515,10 @@ export const Productos: CollectionConfig = {
       fotoDelClienteDelProducto,
       fotoDePruebaReal,
       cambiarDeBotellaPideOtraFoto,
+      datosDePerfumeSegunElMolde,
       generoYFamiliaSegunElMolde,
+      marcaSegunElMolde,
+      etiquetaSegunElMolde,
       notasSimplesSinRepetir,
       dejarDeSerDeEjemplo,
       productoVisibleConFoto,
@@ -364,14 +526,41 @@ export const Productos: CollectionConfig = {
     ],
   },
   fields: [
+    {
+      // El molde del sitio del cliente, para el panel (DP4): lo llena `llenarElMoldeDelCliente` al leer y, al crear, el del espacio en
+      // que se está (`moldeDelSitioDelEspacio`; en el de Axs no hay, y el panel muestra el producto como siempre). No se guarda, no se
+      // ve y ninguna regla lo lee: al guardar vale `MOLDE_AL_GUARDAR`.
+      name: "moldeDelCliente",
+      type: "text",
+      label: "Molde del cliente",
+      virtual: true,
+      defaultValue: ({ req }) => moldeDelSitioDelEspacio(req),
+      hooks: { afterRead: [llenarElMoldeDelCliente] },
+      admin: { hidden: true },
+    },
     { name: "nombre", type: "text", label: "Nombre", required: true, maxLength: LARGO.nombre },
     {
       name: "casa",
       type: "text",
       label: "Casa",
-      required: true,
+      // Obligatoria salvo en un molde sin datos de perfume (comercios): lo juzga `marcaSegunElMolde`, no la colección. El panel dice
+      // «Marca» en comercios, sin la marca de obligatorio, y «Casa» con ella en los demás.
       maxLength: LARGO.casa,
-      admin: { description: "La marca del perfume." },
+      admin: {
+        description: "La marca del perfume.",
+        components: {
+          ...segunElMolde("rotulo", "Casa", "Marca", true),
+          ...segunElMolde("descripcion", "La marca del perfume.", "La marca del producto. Puede quedar vacía."),
+        },
+      },
+    },
+    {
+      name: "categoria",
+      type: "text",
+      label: "Categoría",
+      maxLength: LARGO.categoria,
+      // Solo de comercios (diseño del molde de comercios, 5.2): en los demás moldes el panel no la muestra y el contrato la manda nula.
+      admin: { condition: soloSinDatosDePerfume, description: "Por ejemplo, «Remeras», «Calzado» o «Cortes». Sirve para filtrar el catálogo." },
     },
     { name: "descripcion", type: "textarea", label: "Descripción", maxLength: LARGO.descripcion },
     {
@@ -380,7 +569,7 @@ export const Productos: CollectionConfig = {
       label: "Notas simples",
       labels: { singular: "Nota", plural: "Notas simples" },
       maxRows: MAXIMO_DE_NOTAS_SIMPLES,
-      admin: { description: "Hasta tres notas, como «ciruela» o «cacao». Se ven en la tarjeta y arriba en la ficha." },
+      admin: { condition: soloConDatosDePerfume, description: "Hasta tres notas, como «ciruela» o «cacao». Se ven en la tarjeta y arriba en la ficha." },
       fields: [
         {
           name: "nota",
@@ -398,7 +587,7 @@ export const Productos: CollectionConfig = {
       name: "notas",
       type: "group",
       label: "Notas",
-      admin: { description: DESCRIPCION_DE_LAS_NOTAS },
+      admin: { condition: soloConDatosDePerfume, description: DESCRIPCION_DE_LAS_NOTAS },
       fields: [
         { name: "salida", type: "text", label: "De salida", maxLength: LARGO.nota },
         { name: "corazon", type: "text", label: "De corazón", maxLength: LARGO.nota },
@@ -409,6 +598,7 @@ export const Productos: CollectionConfig = {
       name: "paraCuando",
       type: "group",
       label: "Para cuándo",
+      admin: { condition: soloConDatosDePerfume },
       fields: [
         {
           name: "momentos",
@@ -443,14 +633,23 @@ export const Productos: CollectionConfig = {
       required: true,
       minRows: 1,
       maxRows: 6,
+      // En comercios, «Opciones», con sus filas «Opción 01», «Opción 02».
+      admin: { components: { ...segunElMolde("titulo", "Presentaciones", "Opciones"), ...segunElMolde("fila", "Presentación", "Opción") } },
       fields: [
         {
           name: "etiqueta",
           type: "text",
           label: "Etiqueta",
-          required: true,
+          // Obligatoria salvo con una sola opción en un molde sin datos de perfume: lo juzga `etiquetaSegunElMolde`. En comercios el panel
+          // dice «Nombre», sin la marca de obligatorio.
           maxLength: LARGO.etiqueta,
-          admin: { description: "Por ejemplo, «100 ml» o «Decant 10 ml»." },
+          admin: {
+            description: "Por ejemplo, «100 ml» o «Decant 10 ml».",
+            components: {
+              ...segunElMolde("rotulo", "Etiqueta", "Nombre", true),
+              ...segunElMolde("descripcion", "Por ejemplo, «100 ml» o «Decant 10 ml».", "Por ejemplo, «Talle M» o «Corte y barba». Con una sola opción puede quedar vacío."),
+            },
+          },
         },
         campoPrecio(),
       ],
@@ -459,12 +658,12 @@ export const Productos: CollectionConfig = {
     {
       ...campoImagen("imagenDelDecant", false),
       label: "Foto del decant",
-      admin: { description: DESCRIPCION_DE_LA_FOTO_DEL_DECANT },
+      admin: { condition: soloConDatosDePerfume, description: DESCRIPCION_DE_LA_FOTO_DEL_DECANT },
     },
     {
       ...campoImagen("imagenDePrueba", false),
       label: "Foto de prueba",
-      admin: { description: DESCRIPCION_DE_LA_FOTO_DE_PRUEBA },
+      admin: { condition: soloConDatosDePerfume, description: DESCRIPCION_DE_LA_FOTO_DE_PRUEBA },
     },
     {
       name: "numeroDeBotella",
@@ -485,14 +684,14 @@ export const Productos: CollectionConfig = {
       type: "select",
       label: ETIQUETAS_DE_LOS_FILTROS.genero,
       // Obligatorio salvo en un molde que lo declara opcional: lo juzga `generoYFamiliaSegunElMolde`, no la colección.
-      admin: { description: "Sin este dato, el perfume no aparece al filtrar por género." },
+      admin: { condition: soloConDatosDePerfume, description: "Sin este dato, el perfume no aparece al filtrar por género." },
       options: GENEROS.map((genero) => ({ value: genero, label: ETIQUETAS_DE_GENERO[genero] })),
     },
     {
       name: "familia",
       type: "select",
       label: ETIQUETAS_DE_LOS_FILTROS.familia,
-      admin: { description: "Sin este dato, el perfume no aparece al filtrar por familia." },
+      admin: { condition: soloConDatosDePerfume, description: "Sin este dato, el perfume no aparece al filtrar por familia." },
       options: FAMILIAS_OLFATIVAS.map((familia) => ({ value: familia, label: ETIQUETAS_DE_FAMILIA_OLFATIVA[familia] })),
     },
     {

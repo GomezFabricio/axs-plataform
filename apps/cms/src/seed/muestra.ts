@@ -1,10 +1,18 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Payload } from "payload";
+import { createLocalReq, type Payload, type PayloadRequest } from "payload";
 import { PLANTILLA_MARCA_PERSONAL, type ContenidoDeSitio, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
 import { esSlugDeSubdominio } from "@axs/cms-client/claves";
-import { contenidoDeAcosta, contenidoDeRocio, PRODUCTOS_DE_DEMOSTRACION, type ProductoDeDemostracion } from "@axs/cms-client/fixtures";
+import {
+  contenidoDeAcosta,
+  contenidoDeCostanera,
+  contenidoDeRocio,
+  PRODUCTOS_DE_DEMOSTRACION,
+  PRODUCTOS_DE_DEMOSTRACION_DE_COMERCIOS,
+  type ProductoDeDemostracion,
+  type ProductoDeDemostracionDeComercios,
+} from "@axs/cms-client/fixtures";
 import type { ClaveDePlan } from "@axs/cms-client/claves";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "../collections/Clientas";
 import { asegurarCortesia } from "../cobros/servicios/cortesia";
@@ -12,6 +20,7 @@ import { LUGARES_INICIALES } from "../globals/Parametros";
 import type { Clienta, Sitio } from "../payload-types";
 import { ACTOR_DE_SISTEMA } from "../permisos/actorDeSistema";
 import { enFormaDePayload, esFoto, type ArchivoDelContrato } from "../secciones/formaDePayload";
+import { conElMoldeDelSitioQueNace } from "../secciones/moldeDelSitioQueNace";
 import { datosDeLaPlantilla } from "../secciones/plantilla";
 import { subirArchivosA, type DestinoDeLaCarga } from "./contenidoDeSabrina";
 
@@ -26,6 +35,12 @@ import { subirArchivosA, type DestinoDeLaCarga } from "./contenidoDeSabrina";
  * - **Perfumería Acosta** (`perfumeria-acosta`), del molde de perfumes, publicado con `contenidoDeAcosta` y los 18 productos de
  *   demostración (diseño del molde de perfumerías, sección 7, D34 y D42).
  *
+ * Y aparte, después de esos (`cargarElSitioDeCostanera`, que `cms:seed` llama a continuación):
+ *
+ * - **Tienda Costanera** (`tienda-costanera`), del molde de comercios, publicado con `contenidoDeCostanera` y sus diez productos de
+ *   demostración, con las fotos reales de `muestrario/comercios/` (DP8, D16 y D17 del molde de comercios). Va aparte para que lo que
+ *   hoy carga `cargarSitiosDeMuestra` (y los tests que la usan para mirar Acosta) siga siendo lo mismo.
+ *
  * Corre como el actor de sistema y pasa por las mismas reglas que cualquier guardado. Idempotente como la de Sabrina: repetirla
  * no duplica clientes, archivos ni sitios, y vuelve los dos al contenido de referencia (lo que se cambió en el panel se pierde;
  * las versiones anteriores quedan). Con `NODE_ENV=production` la carga inicial se niega salvo con `-- --forzar` (D112).
@@ -35,19 +50,35 @@ import { subirArchivosA, type DestinoDeLaCarga } from "./contenidoDeSabrina";
 export const DIR_PUBLIC_GENERICOS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../sites/genericos/public");
 
 /**
- * La foto de un producto de un sitio de muestra: `/muestrario/perfumes/<slug>.webp` si Fabricio ya la dejó en la carpeta y, si
- * no, la de prueba (`respaldo`). La usa la muestra de perfumes (`cargarElSitioDeAcosta`): así el sitio se carga igual antes y después de
- * que estén las fotos reales. Un slug que no es una etiqueta de subdominio no arma una ruta: no puede salir de la carpeta.
- *
- * `esIlustrativa` es verdadero para la del muestrario de perfumes (las genera Axs con IA, D40) y falso para la de prueba: la carga
- * sube la foto con esa marca para que ningún sitio muestre una foto generada sin decirlo.
+ * Las carpetas de fotos de productos del muestrario y si sus fotos son ilustrativas: las de perfumes las genera Axs con IA (D40); las
+ * de comercios son fotos reales de licencia libre (D16 y D17 del molde de comercios).
  */
-export function fotoDeProducto(slug: string, respaldo: string, carpeta: string = DIR_PUBLIC_GENERICOS): { ruta: string; esIlustrativa: boolean } {
-  const ruta = `/muestrario/perfumes/${slug}.webp`;
-  return esSlugDeSubdominio(slug) && existsSync(path.join(carpeta, ruta)) ? { ruta, esIlustrativa: true } : { ruta: respaldo, esIlustrativa: false };
+const FOTOS_ILUSTRATIVAS_DEL_MUESTRARIO = { perfumes: true, comercios: false } as const;
+
+export type MuestrarioDeProductos = keyof typeof FOTOS_ILUSTRATIVAS_DEL_MUESTRARIO;
+
+/**
+ * La foto de un producto de un sitio de muestra: `/muestrario/<muestrario>/<slug>.webp` si ya está en la carpeta y, si no, la de
+ * prueba (`respaldo`). La usan la muestra de perfumes (`cargarElSitioDeAcosta`, en `perfumes/`) y la de comercios
+ * (`cargarElSitioDeCostanera`, en `comercios/`): así el sitio se carga igual antes y después de que estén las fotos reales. Un slug que
+ * no es una etiqueta de subdominio no arma una ruta: no puede salir de la carpeta.
+ *
+ * `esIlustrativa` es verdadero para la del muestrario de perfumes (las genera Axs con IA, D40) y falso para la de comercios y para la de
+ * prueba: la carga sube la foto con esa marca para que ningún sitio muestre una foto generada sin decirlo.
+ */
+export function fotoDeProducto(
+  slug: string,
+  respaldo: string,
+  carpeta: string = DIR_PUBLIC_GENERICOS,
+  muestrario: MuestrarioDeProductos = "perfumes",
+): { ruta: string; esIlustrativa: boolean } {
+  const ruta = `/muestrario/${muestrario}/${slug}.webp`;
+  return esSlugDeSubdominio(slug) && existsSync(path.join(carpeta, ruta))
+    ? { ruta, esIlustrativa: FOTOS_ILUSTRATIVAS_DEL_MUESTRARIO[muestrario] }
+    : { ruta: respaldo, esIlustrativa: false };
 }
 
-/** La cortesía de los tres sitios de muestra de los moldes genéricos. */
+/** La cortesía de los sitios de muestra de los moldes genéricos. */
 const CORTESIA_DE_LA_MUESTRA: CortesiaDeLaCarga = { plan: "generico", motivo: "Sitio de muestra de Axs" };
 
 export const OPCIONES_DEL_SISTEMA = { depth: 0, overrideAccess: true, user: ACTOR_DE_SISTEMA } as const;
@@ -331,6 +362,100 @@ async function cargarElSitioDeAcosta(payload: Payload, ahora: Date, carpetaDeLos
   const secciones: unknown[] = [];
   for (const seccion of deReferenciaSecciones) {
     const archivo = subirFotosDeLaSeccion(destino, `${contenidoDeAcosta.slug}-${seccion.tipo}`);
+    secciones.push(await enFormaDePayload(seccionParaPayload(seccion, productos), { archivo, nombre: seccion.tipo }));
+  }
+  const datos = {
+    clienta: clienta.id,
+    molde: deReferencia.molde,
+    ...ajustesGuardados,
+    secciones,
+    generacion: { nombre: deReferencia.nombre, marca: deReferencia.pie.nombre },
+    _status: "published",
+  };
+  if (existente) return payload.update({ collection: "sitios", id: existente.id, data: datos as never, ...OPCIONES_DEL_SISTEMA });
+  return payload.create({ collection: "sitios", data: datos as never, ...OPCIONES_DEL_SISTEMA });
+}
+
+/**
+ * Un producto de demostración de comercios en la forma de la colección: activo, con su foto, su categoría y sus promociones corridas al
+ * día de la carga, sin datos de perfume. La marca y el nombre de una opción única pueden ir vacíos (el molde no los pide).
+ */
+function productoDeComerciosEnFormaDePayload(producto: ProductoDeDemostracionDeComercios, imagen: number, clienta: number, ahora: Date) {
+  return {
+    nombre: producto.nombre,
+    casa: producto.casa,
+    categoria: producto.categoria,
+    descripcion: producto.descripcion,
+    genero: null,
+    familia: null,
+    notas: { salida: null, corazon: null, fondo: null },
+    presentaciones: producto.presentaciones.map(({ etiqueta, precio }) => ({
+      etiqueta,
+      precio: { ...precio, promocionHasta: precio.promocionHasta === null ? null : diaDePromocionDesde(ahora, precio.promocionHasta) },
+    })),
+    imagen,
+    activo: true,
+    clienta,
+  };
+}
+
+/**
+ * Crea o actualiza los diez productos de demostración de Tienda Costanera (idempotente por cliente, nombre y marca), en el orden del
+ * fixture, y devuelve el id de cada uno por su nombre y su marca. La foto de cada uno es la real de `muestrario/comercios/` si está
+ * (`fotoDeProducto`) o una de las seis de prueba, subida con el slug del producto como nombre y el texto alternativo
+ * `{nombre}, {categoría}`, el mismo que trae el fixture; ninguna se marca como ilustrativa. Lee y escribe con `req`, la petición en la
+ * que la carga anota el molde del sitio cuando el sitio todavía no existe (`cargarElSitioDeCostanera`).
+ */
+async function asegurarProductosDeComercios(req: PayloadRequest, clienta: Clienta, ahora: Date, carpeta: string): Promise<Map<string, number>> {
+  const { payload } = req;
+  const destino = { payload, clientaId: clienta.id, carpeta };
+  const opciones = { depth: 0, overrideAccess: true, req } as const;
+  const { docs: guardados } = await payload.find({ collection: "productos", where: { clienta: { equals: clienta.id } }, limit: 100, pagination: false, ...opciones });
+  const ids = new Map<string, number>();
+  for (const [posicion, producto] of PRODUCTOS_DE_DEMOSTRACION_DE_COMERCIOS.entries()) {
+    const { ruta, esIlustrativa } = fotoDeProducto(producto.slug, `/muestrario/foto-${(posicion % 6) + 1}.png`, carpeta, "comercios");
+    const imagen = await asegurarFotoConNombre(destino, ruta, producto.slug, `${producto.nombre}, ${producto.categoria.toLowerCase()}`, esIlustrativa);
+    const datos = productoDeComerciosEnFormaDePayload(producto, imagen, clienta.id, ahora);
+    // La marca vacía puede volver nula de la base: se comparan las dos como vacías.
+    const existente = guardados.find((guardado) => claveDeProducto(guardado.nombre, guardado.casa ?? "") === claveDeProducto(producto.nombre, producto.casa));
+    const guardado = existente
+      ? await payload.update({ collection: "productos", id: existente.id, data: datos, ...opciones })
+      : await payload.create({ collection: "productos", data: datos, ...opciones });
+    ids.set(claveDeProducto(producto.nombre, producto.casa), guardado.id);
+  }
+  return ids;
+}
+
+/**
+ * El sitio de Tienda Costanera, publicado (DP8 del molde de comercios), como el de Acosta: primero los productos y después el sitio,
+ * con `generacion` para que la regla del texto de ejemplo lo mire. Sus secciones entran en los lugares del molde.
+ *
+ * La primera vez, sus productos nacen antes que su sitio: las reglas de `productos` que dependen del molde (la marca, el nombre de la
+ * opción, el género y la familia, los datos de perfume) leen el molde del sitio del cliente de la base y, sin sitio, lo juzgarían como
+ * perfumes. Como el hook de la plantilla (D14), la carga le anota a la petición el molde del sitio que va a guardar mientras crea los
+ * productos (`conElMoldeDelSitioQueNace`). Si el sitio ya existe, no anota nada: el molde sale de la base.
+ */
+export async function cargarElSitioDeCostanera(
+  payload: Payload,
+  { ahora = new Date(), carpetaDeLosProductos = DIR_PUBLIC_GENERICOS }: OpcionesDeLaMuestra = {},
+): Promise<Sitio> {
+  const { ajustes: deReferencia, secciones: deReferenciaSecciones } = contenidoDeCostanera;
+  const clienta = await asegurarCliente(payload, {
+    slug: contenidoDeCostanera.slug,
+    nombre: deReferencia.nombre,
+    lugaresAdicionales: Math.max(0, visiblesDe(contenidoDeCostanera) - LUGARES_INICIALES.comercios),
+  }, CORTESIA_DE_LA_MUESTRA);
+  const existente = await sitioDe(payload, clienta);
+  const req = await createLocalReq({ user: ACTOR_DE_SISTEMA as never }, payload);
+  const crearLosProductos = () => asegurarProductosDeComercios(req, clienta, ahora, carpetaDeLosProductos);
+  const productos = existente ? await crearLosProductos() : await conElMoldeDelSitioQueNace(req, clienta.id, deReferencia.molde, crearLosProductos);
+
+  const { urlDelSitio: _urlDelSitio, molde: _molde, ...ajustes } = deReferencia;
+  const destino = { payload, clientaId: clienta.id, carpeta: DIR_PUBLIC_GENERICOS };
+  const ajustesGuardados = (await enFormaDePayload(ajustes, { archivo: subirFotosDeLaSeccion(destino, contenidoDeCostanera.slug), nombre: ajustes.nombre, guardado: existente })) as Record<string, unknown>;
+  const secciones: unknown[] = [];
+  for (const seccion of deReferenciaSecciones) {
+    const archivo = subirFotosDeLaSeccion(destino, `${contenidoDeCostanera.slug}-${seccion.tipo}`);
     secciones.push(await enFormaDePayload(seccionParaPayload(seccion, productos), { archivo, nombre: seccion.tipo }));
   }
   const datos = {

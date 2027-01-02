@@ -6,7 +6,7 @@ import { leerOpcionesDelAlta, leerVidriera, type OpcionesDeLaVidriera } from "@/
 import { metadatosDe } from "@/lib/metadatos";
 import { seccionDe } from "@/lib/paginas";
 import { crearRegistroDeLaVidriera, datosDelRegistroDe } from "@/lib/registro";
-import { RUTA_DE_RUBRO, rubroDeLaRuta, rubrosQueSeOfrecen, rutaDelRubro } from "@/lib/rubros";
+import { RUTA_DE_RUBRO, casosDelRubro, rubroDeLaRuta, rubrosQueSeOfrecen, rutaDelRubro } from "@/lib/rubros";
 
 // La página de cada rubro (secciones 6 y 8.2 del diseño, tarea 10): el ítem de su rubro de `axsRubros`, dibujado por la sección entera
 // del registro con ese rubro solo. Tiene página un rubro del documento que se ofrece con página (`rubrosQueSeOfrecen`, D21 y D45); el resto
@@ -17,13 +17,20 @@ export const revalidate = 60;
 
 type Propiedades = { params: Promise<{ rubro: string }> };
 
-/** El rubro de la ruta y su sección, si tiene página: del documento y ofrecido con página. Si no, `null`. */
-function rubroConPagina(contenido: ContenidoDeSitio, opciones: OpcionesDeLaVidriera | null, ruta: string): { seccion: SeccionDeAxsRubros; rubro: RubroDeAxs } | null {
+/**
+ * El rubro de la ruta, su sección y sus casos, si tiene página: del documento y ofrecido con página. Si no, `null`. Los casos son los rubros
+ * que dicen «Es un caso de» este (molde de comercios, 5.7): se dibujan debajo de sus ejemplos, y cada uno conserva su propia página.
+ */
+function rubroConPagina(
+  contenido: ContenidoDeSitio,
+  opciones: OpcionesDeLaVidriera | null,
+  ruta: string,
+): { seccion: SeccionDeAxsRubros; rubro: RubroDeAxs; casos: RubroDeAxs[] } | null {
   const clave = rubroDeLaRuta(ruta);
   const seccion = seccionDe(contenido, "axsRubros");
   if (clave === null || seccion === null) return null;
   const ofrecido = rubrosQueSeOfrecen({ secciones: [seccion] }, opciones).find(({ rubro }) => rubro.rubro === clave);
-  return ofrecido?.conPagina ? { seccion, rubro: ofrecido.rubro } : null;
+  return ofrecido?.conPagina ? { seccion, rubro: ofrecido.rubro, casos: casosDelRubro({ secciones: [seccion] }, opciones, clave) } : null;
 }
 
 /** Una página por rubro del contenido publicado que se ofrece con página; sin servicio, ninguna. */
@@ -59,5 +66,5 @@ export default async function PaginaDelRubro({ params }: Propiedades) {
   if (conPagina === null) notFound();
   // La página no muestra precios: no se le piden al CMS.
   const registro = crearRegistroDeLaVidriera(datosDelRegistroDe(contenido, null, opciones), "completa");
-  return <Renderizador secciones={[{ ...conPagina.seccion, rubros: [conPagina.rubro] }]} ajustes={contenido.ajustes} registro={registro} />;
+  return <Renderizador secciones={[{ ...conPagina.seccion, rubros: [conPagina.rubro, ...conPagina.casos] }]} ajustes={contenido.ajustes} registro={registro} />;
 }

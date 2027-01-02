@@ -1,11 +1,24 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { contenidoDeAcosta, seccionesDeMuestra, seccionesDeMuestraDePerfumes, seccionesMaximas, seccionesMinimas, seccionesMinimasDePerfumes } from "@axs/cms-client/fixtures";
+import {
+  contenidoDeAcosta,
+  contenidoDeCostanera,
+  seccionesDeMuestra,
+  seccionesDeMuestraDeComercios,
+  seccionesDeMuestraDePerfumes,
+  seccionesMaximas,
+  seccionesMaximasDeComercios,
+  seccionesMinimas,
+  seccionesMinimasDeComercios,
+  seccionesMinimasDePerfumes,
+  seccionesSinFotosDeComercios,
+} from "@axs/cms-client/fixtures";
 import type { ClavePaleta } from "@axs/cms-client/claves";
 import { MOLDES } from "@axs/cms-client/moldes";
-import { PALETA_AZAHAR, PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
+import { PALETAS, PALETA_AZAHAR, PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TEXTOS_DE_LA_APLICACION } from "@/lib/textosDeLaAplicacion";
 import { PALETA_SIN_VALORES, conLaPaletaSinValores } from "./soporte/paletaSinValores";
+import { palabrasDePerfumeEn } from "./soporte/palabrasDePerfume";
 
 /**
  * El muestrario (plan, «Cómo se capturan los sitios genéricos»): una ruta de la aplicación que dibuja una sola sección con
@@ -22,6 +35,8 @@ vi.mock("next/font/google", () => ({
   Schibsted_Grotesk: () => ({ variable: "fuente-de-texto" }),
   Bodoni_Moda: () => ({ variable: "fuente-de-titulos-de-perfumes" }),
   Jost: () => ({ variable: "fuente-de-texto-de-perfumes" }),
+  Archivo: () => ({ variable: "fuente-de-titulos-de-comercios" }),
+  Libre_Franklin: () => ({ variable: "fuente-de-texto-de-comercios" }),
   Bricolage_Grotesque: () => ({ variable: "fuente-de-titulos-alternativa" }),
   Literata: () => ({ variable: "fuente-de-texto-alternativa" }),
 }));
@@ -132,6 +147,38 @@ describe("el muestrario", () => {
       expect(local, variante).toContain(seccionesDeMuestraDePerfumes.local.direccion);
       expect(local, variante).toContain(seccionesDeMuestraDePerfumes.local.boton.texto);
     }
+  });
+
+  it("el muestrario de comercios dibuja cada tipo con cada paleta", async () => {
+    vi.stubEnv("MUESTRARIO", "1");
+    const molde = MOLDES.comercios;
+    const contenidos = { muestra: seccionesDeMuestraDeComercios, minimo: seccionesMinimasDeComercios, maximo: seccionesMaximasDeComercios, sinFotos: seccionesSinFotosDeComercios };
+
+    for (const [tipo, variantes] of Object.entries(molde.tipos)) {
+      for (const variante of variantes) {
+        for (const paleta of molde.paletas) {
+          const caso = `${tipo} ${variante} ${paleta}`;
+          const html = await pagina({ molde: "comercios", tipo, variante, paleta });
+          for (const [variable, valor] of Object.entries(variablesDePaleta(PALETAS[paleta]!))) expect(html, caso).toContain(`${variable}:${valor}`);
+          // La tipografía de comercios (DP7) y los ajustes de Tienda Costanera, no los de Rocío ni los de Acosta.
+          expect(html, caso).toMatch(/<div class="fuente-de-titulos-de-comercios fuente-de-texto-de-comercios"/);
+          expect(html, caso).toContain(contenidoDeCostanera.ajustes.pie.nota);
+          expect(palabrasDePerfumeEn(html), caso).toEqual([]);
+        }
+        // Los cuatro contenidos de los fixtures, con la primera paleta: cada uno dibuja la sección de su fixture.
+        for (const [contenido, secciones] of Object.entries(contenidos)) {
+          const caso = `${tipo} ${variante} ${contenido}`;
+          expect(secciones[tipo as keyof typeof secciones], caso).toBeDefined();
+          const html = await pagina({ molde: "comercios", tipo, variante, contenido });
+          expect(html, caso).toContain(`--fondo:${PALETA_LAPACHO.fondo}`);
+          expect(palabrasDePerfumeEn(html), caso).toEqual([]);
+        }
+      }
+    }
+    // El catálogo es el de la tienda, con sus productos.
+    const catalogo = await pagina({ molde: "comercios", tipo: "catalogo", variante: "grilla" });
+    expect(catalogo).toContain(seccionesDeMuestraDeComercios.catalogo.titulo);
+    for (const producto of seccionesDeMuestraDeComercios.catalogo.productos) expect(catalogo, producto.nombre).toContain(producto.nombre);
   });
 
   it("sin molde es el de marca personal, con su tipografía", async () => {

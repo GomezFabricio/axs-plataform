@@ -258,6 +258,13 @@ cuántas. [Abierto, es un parámetro]
   - perfumes: catálogo, destacados, promociones.
 - Entran en el lanzamiento **marca personal** y **perfumes**. [Decidido, 2026-12-13]
 - Restaurantes y barberías se deciden al terminar el primer molde. [Abierto]
+- Se suma el rubro **comercios**, para cualquier comercio que vende productos u ofrece servicios
+  con precio (ropa, calzado, accesorios, barbería, regalería). Perfumerías queda como está, con su
+  molde, y en el sitio de Axs se presenta como un caso de comercios, no como un rubro aparte.
+  [Decidido, 2026-12-31]
+  - El molde de comercios es una vidriera: catálogo con opciones y precio, y la compra se cierra
+    por WhatsApp, como en perfumerías. El carrito llega con el módulo de tienda (sección 8).
+    [Decidido, 2026-12-31]
 
 ### La acción de una sección
 
@@ -420,6 +427,22 @@ anticipo. [Decidido]
 - **Módulos pagos:** tienda virtual (rubros que venden), turnos (barberías), gestión de
   clientes, tarifas y cobros (creadoras de contenido) y eventos (sección 8.1). Cada uno es un
   producto entero; el primero se elige según lo que pidan las clientas reales. [Propuesta]
+- **El primer módulo es la tienda virtual.** [Decidido, 2026-12-31] Se activa por sitio desde el
+  panel de Axs y se suma a las secciones que muestran productos por su acción (sección 4), sin
+  rehacerlas. El dueño elige desde su panel:
+  - cómo recibe los pedidos: por WhatsApp, con pago en el sitio, o las dos (el cliente elige al
+    final);
+  - si controla stock;
+  - cómo entrega: retiro en el local, envío en la ciudad con costo fijo, envío a todo el país con
+    costo fijo o a coordinar;
+  - variantes (talle, color) cuando las necesita;
+  - códigos promocionales (porcentaje, monto fijo, envío gratis) y descuentos automáticos, con
+    reglas de productos, compra mínima, fechas y cantidad de usos. Una promoción cargada se ve en
+    la sección de promociones y se aplica sola en el carrito.
+  - Los pedidos llegan a una bandeja en el panel y con un aviso. Con venta en línea el sitio
+    muestra el botón de arrepentimiento.
+  - Se construye por capas, cada una usable sola (sección 9). Cuánto cobra Axs por el módulo es un
+    parámetro. [Abierto, a confirmar por Fabricio]
   - Primer paso chico para creadoras: bandeja en el panel con las propuestas que llegan por el
     formulario de contacto, y página de tarifas o media kit. [Propuesta]
 - **Mercado Pago de la clienta** (que sus visitantes le paguen a ella): se posterga hasta que
@@ -518,9 +541,18 @@ apuro por vender. [Decidido]
 | 6 | Alta con vista previa | Formulario, sitio generado, pago, accesos por correo, primeros pasos, alta hecha por Axs. |
 | 7 | Sitio de Axs | Vidriera con planes y embudo. |
 | 8 | Publicación | Deploy de producción, subdominios por sitio, dominios propios. Continúa `2026-11-chore-deploy-docker`, que queda en pausa hasta entonces. |
+| 9 | Molde de comercios | Rubro, molde, plantilla y productos de ejemplo; el producto sin datos de perfume; el alta y el sitio de Axs con comercios. |
+| 10 | Tienda, capa 1 | Carrito, pedido por WhatsApp, formas de entrega y bandeja de pedidos. |
+| 11 | Tienda, capa 2 | Códigos promocionales y descuentos. |
+| 12 | Tienda, capa 3 | Pago en el sitio con el Mercado Pago del negocio, y arrepentimiento. |
+| 13 | Tienda, capa 4 | Stock y variantes. |
 
 El molde de perfumerías (4b) va después del de marca personal. [Decidido, 2026-12-13] Si
 restaurantes o barberías entran en el lanzamiento, sus moldes van después del 4b.
+
+Los proyectos 9 a 13 se suman el 2026-12-31 en ese orden y van antes de la publicación (8),
+porque se publica cuando esté todo. Decants estrena cada capa de la tienda. [Decidido el orden,
+2026-12-31; que vayan antes del 8, a confirmar por Fabricio]
 
 ### Enfoques considerados
 

@@ -1,4 +1,5 @@
 import { ETIQUETAS_DE_LOS_FILTROS, type GrupoDeFiltro } from "@axs/cms-client/claves";
+import type { SeccionDeCatalogo } from "@axs/cms-client";
 import type { ReactNode } from "react";
 import type { Filtro, GrupoConOpciones } from "./partes";
 
@@ -10,16 +11,19 @@ import type { Filtro, GrupoConOpciones } from "./partes";
  * dice `aria-pressed`. Se combina un valor por grupo; tocar el elegido lo suelta y «Todos» suelta todo, por eso va antes de los
  * grupos y fuera de ellos (P9 de la revisión final). Filtran en el navegador, sin pedir nada, y los botones se ven sin JavaScript.
  * Los nombres vienen del contrato (las etiquetas de cada clave) y «Todos», de los textos de la sección; cada grupo lleva el nombre
- * de su campo en el catálogo (`ETIQUETAS_DE_LOS_FILTROS`), que es lo que anuncia un lector de pantalla.
+ * que le da la sección (`etiquetasDeLosFiltros`, según el molde: «Marca» en un comercio, «Casa» en perfumes), que es lo que anuncia un
+ * lector de pantalla. Un grupo que la sección no nombra lleva el de siempre del catálogo (`ETIQUETAS_DE_LOS_FILTROS`).
  */
 export function Filtros({
   grupos,
+  etiquetas,
   filtro,
   todos,
   alElegir,
   alSoltar,
 }: {
   grupos: readonly GrupoConOpciones[];
+  etiquetas: SeccionDeCatalogo["etiquetasDeLosFiltros"];
   filtro: Filtro;
   todos: string;
   alElegir: (grupo: GrupoDeFiltro, clave: string) => void;
@@ -32,7 +36,7 @@ export function Filtros({
         {todos}
       </Boton>
       {grupos.map(({ grupo, opciones }) => (
-        <div key={grupo} role="group" aria-label={ETIQUETAS_DE_LOS_FILTROS[grupo]}>
+        <div key={grupo} role="group" aria-label={etiquetaDelGrupo(etiquetas, grupo)}>
           {opciones.map((opcion) => (
             <Boton key={opcion.clave} elegido={filtro[grupo] === opcion.clave} alTocar={() => alElegir(grupo, opcion.clave)}>
               {opcion.etiqueta}
@@ -50,4 +54,9 @@ function Boton({ elegido, alTocar, children }: { elegido: boolean; alTocar: () =
       {children}
     </button>
   );
+}
+
+/** El nombre de un grupo de filtros: el que le da la sección o, si no lo nombra, el de siempre del catálogo. */
+export function etiquetaDelGrupo(etiquetas: SeccionDeCatalogo["etiquetasDeLosFiltros"], grupo: GrupoDeFiltro): string {
+  return etiquetas[grupo] ?? ETIQUETAS_DE_LOS_FILTROS[grupo];
 }

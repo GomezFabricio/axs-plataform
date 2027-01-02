@@ -32,7 +32,7 @@ export function aContratoDestacados(bloque: Destacados, contexto: ContextoDeArma
     bajada: bloque.bajada || null,
     accion: aAccion(bloque.accion) as Accion,
     mensajeDeConsulta: bloque.mensajeDeConsulta,
-    textos: aTextos(bloque.textos, TEXTOS_DE_LA_FICHA),
+    textos: aTextos(bloque.textos, TEXTOS_DE_LA_FICHA, contexto.molde),
     productos: productosElegidos(bloque.productos, contexto, MAXIMO_DE_DESTACADOS),
   };
 }

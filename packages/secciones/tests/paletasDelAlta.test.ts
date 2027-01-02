@@ -1,4 +1,4 @@
-import { COLORES_DE_LAS_PALETAS_DEL_ALTA, PALETAS_DEL_ALTA } from "@axs/cms-client";
+import { CLAVES_DE_MOLDE_GENERICO, COLORES_DE_LAS_PALETAS_DEL_ALTA, PALETAS_DEL_ALTA } from "@axs/cms-client";
 import { describe, expect, it } from "vitest";
 import { PALETAS } from "../src/paletas";
 
@@ -16,6 +16,8 @@ describe("los colores de las paletas del alta", () => {
   });
 
   it("cubren cada paleta que ofrece un molde genérico", () => {
+    // Cada molde genérico tiene sus paletas en el alta, comercios incluido.
+    expect(Object.keys(PALETAS_DEL_ALTA)).toEqual([...CLAVES_DE_MOLDE_GENERICO]);
     for (const paletas of Object.values(PALETAS_DEL_ALTA)) {
       for (const clave of paletas) expect(Object.keys(COLORES_DE_LAS_PALETAS_DEL_ALTA)).toContain(clave);
     }

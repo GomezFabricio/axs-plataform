@@ -1,9 +1,10 @@
-import type { SeccionDeCatalogo } from "@axs/cms-client";
+import type { Producto, SeccionDeCatalogo } from "@axs/cms-client";
 import { contenidoDeAcosta, seccionesDeMuestraDePerfumes, seccionesSinFotosDePerfumes } from "@axs/cms-client/fixtures";
 import { Window } from "happy-dom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { REGISTRO_DE_CATALOGO } from "../src";
+import { FichaDeProducto } from "../src/catalogo/catalogo/FichaDeProducto";
 import { productosDeMuestra } from "./soporte/productos";
 
 /**
@@ -260,5 +261,136 @@ describe("el catálogo en lista, desde el servidor", () => {
 
     for (const foto of conFoto.querySelectorAll("[data-producto] img")) expect(estiloDe(foto)).toContain("object-fit:cover");
     expect(sinFoto.querySelector("[data-producto] [data-foto] i")?.getAttribute("class")).toBe("ph-light ph-drop");
+  });
+});
+
+/*
+ * Un producto de un comercio (diseño del molde de comercios, 5.2): la marca puede quedar vacía y, con una sola opción, su nombre
+ * también. Lo que falta no se dibuja: ni el elemento ni el espacio que ocupaba.
+ */
+
+/** Los elementos de texto que quedaron vacíos (o en blanco): una línea en blanco que se ve o un nombre vacío que se lee. */
+function textosVacios(raiz: ParentNode): string[] {
+  return [...raiz.querySelectorAll("p, span, h2, h3, h4, legend, label")]
+    .filter((elemento) => elemento.children.length === 0 && (elemento.textContent ?? "").trim() === "")
+    .map((elemento) => elemento.outerHTML);
+}
+
+/** Lo que se lee como nombre de un elemento con `aria-labelledby`: el texto de cada id, que tiene que existir. */
+function nombreLeido(documento: Document, elemento: Element): string[] {
+  return (elemento.getAttribute("aria-labelledby") ?? "").split(" ").map((id) => documento.getElementById(id)?.textContent ?? `(falta ${id})`);
+}
+
+const SIN_NOMBRE = { monto: 18500, desde: false, promocional: null, promocionHasta: null } as const;
+
+/** Un producto de la muestra como lo cargaría un comercio: sin datos de perfume, con la marca y las opciones que se pidan. */
+function deUnComercio(indice: number, cambios: Partial<Producto> = {}): Producto {
+  return {
+    ...structuredClone(MUESTRA.productos[indice % MUESTRA.productos.length]!),
+    id: 700 + indice,
+    nombre: `Remera ${indice}`,
+    casa: "",
+    genero: null,
+    familia: null,
+    notasSimples: [],
+    notas: { salida: null, corazon: null, fondo: null },
+    paraCuando: { momentos: [], estaciones: [], frase: null },
+    ...cambios,
+  };
+}
+
+function ficha(producto: Producto, seccion: SeccionDeCatalogo = catalogo()): Document {
+  return documentoDe(renderToStaticMarkup(<FichaDeProducto producto={producto} seccion={seccion} ajustes={AJUSTES} alCerrar={() => undefined} />));
+}
+
+describe("un producto sin marca o con una sola opción sin nombre (molde de comercios)", () => {
+  it("la tarjeta de un producto sin marca no dibuja la línea de la marca", () => {
+    // Vacía o en blanco es lo mismo: sin marca.
+    const productos = [deUnComercio(1), deUnComercio(2, { casa: "   " }), deUnComercio(3, { casa: "Costanera" })];
+    const documento = grilla(catalogo({ productos }));
+
+    for (const producto of productos.slice(0, 2)) {
+      const tarjeta = documento.querySelector(`[data-producto="${producto.id}"]`)!;
+      expect(tarjeta.querySelector("[id$='-casa']"), producto.nombre).toBeNull();
+      expect(textosVacios(tarjeta), producto.nombre).toEqual([]);
+      // El botón se nombra con el nombre del producto, sin un id que no existe.
+      expect(nombreLeido(documento, tarjeta.querySelector("button")!), producto.nombre).toEqual([producto.nombre]);
+    }
+    // Con marca, la de siempre.
+    const conMarca = documento.querySelector(`[data-producto="${productos[2]!.id}"]`)!;
+    expect(nombreLeido(documento, conMarca.querySelector("button")!)).toEqual(["Costanera", productos[2]!.nombre]);
+  });
+
+  it("la ficha tampoco", () => {
+    const documento = ficha(deUnComercio(1));
+
+    expect(textosVacios(documento.querySelector(".catalogo-ficha-datos")!)).toEqual([]);
+    expect(documento.querySelector(".catalogo-ficha-datos")!.firstElementChild?.tagName).toBe("H2");
+    // Con marca, la marca va primero, como siempre.
+    expect(ficha(deUnComercio(1, { casa: "Costanera" })).querySelector(".catalogo-ficha-datos")!.firstElementChild?.textContent).toBe("Costanera");
+  });
+
+  it("una sola opción sin nombre muestra solo el precio", () => {
+    const remera = deUnComercio(1, { presentaciones: [{ etiqueta: "", precio: SIN_NOMBRE }] });
+    const seccion = catalogo({ productos: [remera], mensajeDeConsulta: "Hola, quiero consultar por {producto} ({presentacion})." });
+
+    // En la tarjeta de la grilla: el precio, sin un rótulo vacío al lado.
+    const tarjeta = grilla(seccion).querySelector(`[data-producto="${remera.id}"]`)!;
+    expect(tarjeta.querySelector("[data-precio]")).not.toBeNull();
+    expect(textosVacios(tarjeta)).toEqual([]);
+    // En la ficha: el precio y la consulta, con el mensaje sin paréntesis vacíos.
+    const enLaFicha = ficha(remera, seccion);
+    const opcion = enLaFicha.querySelector(".catalogo-presentacion")!;
+    expect(opcion.querySelector("[data-precio]")).not.toBeNull();
+    expect(textosVacios(opcion)).toEqual([]);
+    expect(decodeURIComponent(opcion.querySelector("a")!.getAttribute("href") ?? "")).toContain("text=Hola, quiero consultar por Remera 1.");
+    // En la lista: el precio y la consulta, que se nombra sin una coma suelta.
+    const fila = lista(seccion).querySelector("[data-presentacion]")!;
+    expect(fila.querySelector("[data-precio]")).not.toBeNull();
+    expect(textosVacios(fila)).toEqual([]);
+    expect(fila.querySelector("a")!.getAttribute("aria-label")).toBe(`${seccion.textos.consultar}: Remera 1`);
+    expect(decodeURIComponent(fila.querySelector("a")!.getAttribute("href") ?? "")).toContain("text=Hola, quiero consultar por Remera 1.");
+  });
+
+  it("la lista pone los productos sin marca en un grupo sin título", () => {
+    const productos = [
+      deUnComercio(1, { casa: "Costanera" }),
+      deUnComercio(2),
+      deUnComercio(3, { casa: "Norte" }),
+      deUnComercio(4, { casa: "  " }),
+      deUnComercio(5, { casa: "costanera" }),
+    ];
+    const documento = lista(catalogo({ productos }));
+
+    const grupos = [...documento.querySelectorAll("[data-casa]")].map((grupo) => ({
+      titulo: grupo.querySelector("h3")?.textContent ?? null,
+      productos: [...grupo.querySelectorAll("[data-nombre]")].map((nombre) => nombre.textContent),
+    }));
+    // Las marcas en el orden en que aparecen y, al final, los que no tienen, sin título.
+    expect(grupos).toEqual([
+      { titulo: "Costanera", productos: ["Remera 1", "Remera 5"] },
+      { titulo: "Norte", productos: ["Remera 3"] },
+      { titulo: null, productos: ["Remera 2", "Remera 4"] },
+    ]);
+    expect(textosVacios(documento)).toEqual([]);
+    // Sin ninguna marca, un solo grupo sin título.
+    const sinMarcas = lista(catalogo({ productos: [deUnComercio(1), deUnComercio(2)] }));
+    expect(sinMarcas.querySelectorAll("[data-casa]").length).toBe(1);
+    expect(sinMarcas.querySelector("h3")).toBeNull();
+  });
+
+  it("los filtros se llaman como dice la sección", () => {
+    const categorias = ["Remeras", "Calzado", "Remeras", "Accesorios", "Calzado", "Remeras", "Calzado", "Remeras", "Accesorios"];
+    const productos = categorias.map((categoria, i) => deUnComercio(i, { categoria, casa: i % 2 === 0 ? "Costanera" : "Norte" }));
+    const seccion = catalogo({
+      productos,
+      gruposDeFiltros: ["categoria", "casa"],
+      etiquetasDeLosFiltros: { categoria: "Categoría", casa: "Marca" },
+    });
+
+    for (const documento of [grilla(seccion), lista(seccion)]) {
+      const grupos = [...documento.querySelectorAll("[data-filtros] [role='group']")];
+      expect(grupos.map((grupo) => grupo.getAttribute("aria-label"))).toEqual(["Categoría", "Marca"]);
+    }
   });
 });

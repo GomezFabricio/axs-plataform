@@ -10,6 +10,7 @@ import { Precio } from "../../basicos/Precio";
 import { unirLista } from "../../basicos/unirLista";
 import { accionDeConsulta, mensajeDeConsultaPara } from "../../enlaces";
 import { hayParaCuando, LoQueDiceElParaCuando } from "../catalogo/DatosDelProducto";
+import { tieneMarca, tieneNombre } from "../catalogo/piezas";
 import { PiramideOlfativa } from "./PiramideOlfativa";
 
 /** Lo que la ficha le pide a la sección: la acción de consulta, su mensaje y los textos. */
@@ -33,6 +34,9 @@ export type SeccionDeLaFicha = Pick<SeccionDeCatalogo, "accion" | "mensajeDeCons
  * **La presentación elegida.** Con JavaScript (`interactiva`), las opciones son un estado y el botón y el mensaje cambian al elegir.
  * Sin JavaScript, cada presentación tiene su consulta lista (`data-consulta-de`) y la hoja muestra solo la de la opción marcada
  * (`:has(:checked)`): elegir funciona igual.
+ *
+ * Un producto sin marca (un comercio, diseño del molde de comercios 5.2) no dibuja la línea de la casa, y una presentación sin nombre
+ * deja solo su precio.
  *
  * `id` hace únicos los ids de adentro (la ficha del `<dialog>` y la de la página son dos); el del nombre es `<id>-nombre`, el que pone
  * quien la usa en `aria-labelledby`. `carga` es el `loading` de las fotos: la de la página va en diferido, así no se baja mientras no
@@ -61,9 +65,11 @@ export function FichaDeVitrina({
     <div className="vitrina-ficha-cuerpo" data-ficha="" {...(interactiva ? {} : { "data-sin-js": "" })}>
       <FotosDeLaFicha producto={producto} textosDeFotos={ajustes.textosDeFotos} carga={carga} />
       <div className="vitrina-ficha-texto">
-        <p className="vitrina-ficha-casa" data-casa="">
-          {producto.casa}
-        </p>
+        {tieneMarca(producto) ? (
+          <p className="vitrina-ficha-casa" data-casa="">
+            {producto.casa}
+          </p>
+        ) : null}
         <h2 id={`${id}-nombre`} className="vitrina-ficha-nombre" data-nombre="" style={{ fontFamily: "var(--fuente-titulos)" }}>
           {producto.nombre}
         </h2>
@@ -95,7 +101,7 @@ export function FichaDeVitrina({
                 data-presentacion={posicion}
                 {...(interactiva ? { checked: elegida === posicion, onChange: () => setElegida(posicion) } : { defaultChecked: posicion === 0 })}
               />
-              <span className="vitrina-presentacion-etiqueta">{etiqueta}</span>
+              {tieneNombre(etiqueta) ? <span className="vitrina-presentacion-etiqueta">{etiqueta}</span> : null}
               <span className="vitrina-presentacion-precio" data-cifra="">
                 <Precio precio={precio} textos={ajustes.textosDePrecios} />
               </span>

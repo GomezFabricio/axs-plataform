@@ -35,7 +35,7 @@ vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_bloques_de_axs_2");
+const TANDA = migracionesEntre("_marca_personal_valores", "_comercios_columnas");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -68,7 +68,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes, las ocho de decants, las dieciocho de cobros y del alta (de la de los permisos de cobros a la de la colección de altas), las cinco del rediseño y las tres de Axs (el molde y los bloques de las dos tareas), y la última registrada es la de los rubros, los planes y los legales de Axs", () => {
+  it("son las catorce de los dos moldes, las ocho de decants, las dieciocho de cobros y del alta (de la de los permisos de cobros a la de la colección de altas), las cinco del rediseño, las tres de Axs (el molde y los bloques de las dos tareas) y las dos del molde de comercios, y la última registrada es la de las columnas de comercios", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -118,8 +118,31 @@ describe("la tanda de los moldes al bajar", () => {
       "molde_axs_valores",
       "bloques_de_axs_1",
       "bloques_de_axs_2",
+      "comercios_valores",
+      "comercios_columnas",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
+  });
+
+  it("un producto sin marca en un sitio de comercios: cada una se niega por él, y es la primera negativa de la tanda: habla antes que el molde de comercios", async () => {
+    // El sitio de molde comercios también es una negativa de la tanda (la de los valores de comercios): habla la de las columnas, la primera.
+    const clienta = await crearClienta();
+    const sitio = await crearSitio(clienta, { publicado: false });
+    await payload.db.drizzle.execute(sql`UPDATE sitios SET molde = 'comercios' WHERE id = ${sitio.id}`);
+    const producto = await crearProducto(clienta, { nombre: "Gorra Mediodía", genero: null, familia: null, casa: null });
+
+    try {
+      await cadaUnaSeNiega("1 producto no tiene marca (la columna «casa» de la tabla «productos»)");
+      // Con la marca puesta, habla la de los valores de comercios, por el molde del sitio.
+      await payload.db.drizzle.execute(sql`UPDATE productos SET casa = 'Paso Formoseño' WHERE id = ${producto.id}`);
+      await cadaUnaSeNiega("la tabla «sitios» usa el valor «comercios» en «molde». Cambiá esas filas a mano antes de revertir: la migración no borra nada.");
+    } finally {
+      await limpiarSinTaparElFallo(async () => {
+        await payload.delete({ collection: "productos", id: producto.id, overrideAccess: true });
+        await payload.db.drizzle.execute(sql`UPDATE sitios SET molde = 'sabrina' WHERE id = ${sitio.id}`);
+        await payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true });
+      });
+    }
   });
 
   it("un sitio del molde axs: cada una se niega por él y habla antes que un producto", async () => {
@@ -188,7 +211,7 @@ describe("la tanda de los moldes al bajar", () => {
 
     try {
       await cadaUnaSeNiega(
-        `No se puede revertir «${migrations.at(-1)!.name}»: la tabla «sitios» usa el valor «axsPlanes» en «bandera_accion_destino». Cambiá esas filas a mano antes de revertir: la migración no borra nada.`,
+        `No se puede revertir «${migrations.at(-3)!.name}»: la tabla «sitios» usa el valor «axsPlanes» en «bandera_accion_destino». Cambiá esas filas a mano antes de revertir: la migración no borra nada.`,
       );
     } finally {
       await limpiarSinTaparElFallo(async () => {

@@ -40,6 +40,13 @@ function textosDeLasSecciones(): Array<{ ruta: string; texto: string }> {
   return PLANTILLA_AXS.secciones.flatMap(({ tipo, ...resto }) => textosDe(resto, tipo));
 }
 
+/** La sección de los rubros de la plantilla. */
+function seccionDeRubros() {
+  const rubros = PLANTILLA_AXS.secciones.find((seccion) => seccion.tipo === "axsRubros");
+  if (rubros?.tipo !== "axsRubros") throw new Error("La plantilla no tiene rubros");
+  return rubros;
+}
+
 describe("la plantilla del molde de Axs", () => {
   it("tiene una sección por tipo del molde, en el orden de la sección 7, con testimonios y lujo ocultos", () => {
     expect(PLANTILLAS.axs).toBe(PLANTILLA_AXS);
@@ -136,6 +143,7 @@ describe("la plantilla del molde de Axs", () => {
     if (rubros?.tipo !== "axsRubros") throw new Error("La plantilla no tiene rubros");
     expect(rubros.rubros.map((rubro) => rubro.muestras.map((muestra) => muestra.paleta))).toEqual([
       ["lapacho", "banado", "laguna", "noche"],
+      ["lapacho", "banado", "laguna", "noche"],
       ["azahar", "iris", "oud"],
     ]);
     for (const rubro of rubros.rubros) {
@@ -143,6 +151,47 @@ describe("la plantilla del molde de Axs", () => {
       for (const muestra of rubro.muestras) expect(delMolde).toContain(muestra.paleta);
       expect(new Set(rubro.muestras.map((muestra) => muestra.paleta)).size).toBe(rubro.muestras.length);
     }
+  });
+
+  it("el inicio de la plantilla nombra marcas y comercios, no perfumerías", () => {
+    const portada = PLANTILLA_AXS.secciones.find((seccion) => seccion.tipo === "axsPortada");
+    if (portada?.tipo !== "axsPortada") throw new Error("La plantilla no tiene portada");
+    expect(PLANTILLA_AXS.ajustes.seo.titulo).toBe("Axs · Sitios para marcas y comercios de Formosa");
+    expect(PLANTILLA_AXS.ajustes.pie.descripcion).toBe("Sitios para marcas personales y comercios de Formosa.");
+    expect(portada.texto).toBe("Sitios para marcas personales y comercios de Formosa. Lo cambiás vos desde el celular y pagás por mes.");
+    expect(seccionDeRubros().texto).toBe("Cada molde trae las secciones que ese negocio necesita, ya diseñadas, y sus paletas. Hoy hay dos rubros: marca personal y comercios.");
+    // La leyenda de la portada habla de sus capturas (Rocío y Acosta), que no cambian.
+    expect(portada.leyenda).toBe("Rocío Villalba y Perfumería Acosta, en cinco de sus paletas. Son sitios de muestra: las dos son inventadas.");
+  });
+
+  it("perfumerías es un caso de comercios", () => {
+    const rubros = seccionDeRubros().rubros;
+    expect(rubros.map((rubro) => [rubro.rubro, rubro.esUnCasoDe])).toEqual([
+      ["marcaPersonal", null],
+      ["comercios", null],
+      ["perfumes", "comercios"],
+    ]);
+  });
+
+  it("el rubro de comercios trae su frase, lo que trae, el ejemplo de Tienda Costanera y su SEO", () => {
+    const comercios = seccionDeRubros().rubros.find((rubro) => rubro.rubro === "comercios");
+    expect(comercios).toMatchObject({
+      nombre: "Comercios",
+      frase: "Para quien muestra productos o servicios con precio: una tienda de ropa, una zapatería, una barbería.",
+      loQueTrae: ["Catálogo con categorías y filtros", "Precios por talle, color u opción", "Pedidos por WhatsApp con el producto elegido"],
+      ejemplos: [{ nombre: "Tienda Costanera", imagen: null, inventado: true, aclaracion: "Sitio de muestra. Tienda Costanera es un negocio inventado.", enlace: null }],
+      seo: {
+        titulo: "Sitio para comercios · Axs",
+        descripcion: "Un sitio para quien vende productos o servicios: catálogo con categorías, precios por opción, promociones y pedidos por WhatsApp.",
+        imagen: null,
+      },
+    });
+  });
+
+  it("las muestras de comercios son sus cuatro paletas", () => {
+    const comercios = seccionDeRubros().rubros.find((rubro) => rubro.rubro === "comercios");
+    expect(comercios?.muestras).toEqual(MOLDES.comercios.paletas.map((paleta) => ({ paleta, imagen: null, imagenCelular: null })));
+    expect(MOLDES.comercios.paletas).toEqual(["lapacho", "banado", "laguna", "noche"]);
   });
 
   it("todo ejemplo inventado trae su aclaración, y el de Sabrina es real", () => {

@@ -190,8 +190,8 @@ describe("lugaresParaLasSecciones", () => {
   it("con una sección axsRubros lee el parámetro de cada molde genérico, una vez cada uno", async () => {
     const lugares = await lugaresParaLasSecciones(payload, [{ blockType: "faq" }, { blockType: "axsRubros" }]);
 
-    expect(lugares).toEqual({ marcaPersonal: LUGARES_INICIALES.marcaPersonal, perfumes: LUGARES_INICIALES.perfumes });
-    expect(moldesPedidos()).toEqual(["marcaPersonal", "perfumes"]);
+    expect(lugares).toEqual({ marcaPersonal: LUGARES_INICIALES.marcaPersonal, perfumes: LUGARES_INICIALES.perfumes, comercios: LUGARES_INICIALES.comercios });
+    expect(moldesPedidos()).toEqual(["marcaPersonal", "perfumes", "comercios"]);
   });
 });
 
@@ -240,20 +240,20 @@ describe("un sitio sin axsRubros no lee el global de parámetros para los lugare
     vi.mocked(lugaresDeMolde).mockClear();
 
     await leerContenidoPublicado(payload, clienta.slug);
-    expect(moldesPedidos()).toEqual(["marcaPersonal", "perfumes"]);
+    expect(moldesPedidos()).toEqual(["marcaPersonal", "perfumes", "comercios"]);
 
     vi.mocked(lugaresDeMolde).mockClear();
     const token = firmarTokenDeVistaPrevia({ sitio: sitio.id, persona: titular.id }, payload.secret, new Date());
     await leerContenidoDeVistaPrevia(payload, clienta.slug, token, new Date());
-    expect(moldesPedidos()).toEqual(["marcaPersonal", "perfumes"]);
+    expect(moldesPedidos()).toEqual(["marcaPersonal", "perfumes", "comercios"]);
 
     vi.mocked(lugaresDeMolde).mockClear();
     await leerVistaPreviaDelAlta(payload, sitio.id, clienta.id, new Date());
-    expect(moldesPedidos()).toEqual(["marcaPersonal", "perfumes"]);
+    expect(moldesPedidos()).toEqual(["marcaPersonal", "perfumes", "comercios"]);
 
     vi.mocked(lugaresDeMolde).mockClear();
     await alCostado(clienta, sitio, titular.id, [rubros(foto)]);
-    expect(moldesPedidos()).toEqual(["marcaPersonal", "perfumes"]);
+    expect(moldesPedidos()).toEqual(["marcaPersonal", "perfumes", "comercios"]);
 
     // Con los rubros ocultos en la vista al costado, no la pide: lo que no se dibuja no se busca.
     vi.mocked(lugaresDeMolde).mockClear();

@@ -32,6 +32,11 @@ export const ProductoSchema = z.object({
   id: z.number().int().positive(),
   nombre: z.string(),
   casa: z.string(),
+  /**
+   * La categoría que el cliente le pone a un producto de comercios («Remeras», «Calzado»), con la que filtra el catálogo (diseño del
+   * molde de comercios, 5.2). Nula fuera de comercios y en un contenido armado antes de que existiera: por eso el valor por defecto.
+   */
+  categoria: z.string().nullable().default(null),
   descripcion: z.string().nullable(),
   genero: claveConEtiqueta(GENEROS).nullable(),
   familia: claveConEtiqueta(FAMILIAS_OLFATIVAS).nullable(),
@@ -60,14 +65,15 @@ export const ProductoSchema = z.object({
  * El ancla de un perfume en la página (`#perfume/<ancla>`): «<casa> <nombre>» sin tildes ni ñ, en minúscula y con un guion por cada
  * tramo de lo que no es letra ni número, sin guiones en los extremos (G4 del rediseño de los sitios). «Afnan» y «9pm» dan
  * `afnan-9pm`. No es `anclaDe`, que es para el tipo de una sección y no arma nada de un texto con espacios. Un nombre sin ninguna
- * letra ni número da `perfume`.
+ * letra ni número da la palabra de reserva: `perfume`, o la del molde (`vocabularioDeProducto(molde).reservaDelAncla`, `producto` en
+ * comercios).
  */
-export function anclaDeProducto(casa: string, nombre: string): string {
+export function anclaDeProducto(casa: string, nombre: string, reserva: string = "perfume"): string {
   const ancla = claveDeComparacion(`${casa} ${nombre}`)
     .replaceAll("ñ", "n")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return ancla === "" ? "perfume" : ancla;
+  return ancla === "" ? reserva : ancla;
 }
 
 /**
@@ -80,11 +86,11 @@ export function anclaDeProducto(casa: string, nombre: string): string {
  * otra sección. Por eso la calcula el CMS una vez por sitio y la manda en cada producto (`Producto.ancla`); ninguna sección la
  * calcula por su lado.
  */
-export function anclasDeProductos(productos: ReadonlyArray<{ id: number; casa: string; nombre: string }>): ReadonlyMap<number, string> {
+export function anclasDeProductos(productos: ReadonlyArray<{ id: number; casa: string; nombre: string }>, reserva: string = "perfume"): ReadonlyMap<number, string> {
   const anclas = new Map<number, string>();
   const tomadas = new Set<string>();
   for (const { id, casa, nombre } of [...productos].sort((a, b) => a.id - b.id)) {
-    let ancla = anclaDeProducto(casa, nombre);
+    let ancla = anclaDeProducto(casa, nombre, reserva);
     while (tomadas.has(ancla)) ancla = `${ancla}-${id}`;
     tomadas.add(ancla);
     anclas.set(id, ancla);

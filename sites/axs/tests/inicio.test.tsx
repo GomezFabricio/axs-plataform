@@ -48,6 +48,12 @@ function seccionDe<T extends ContenidoDeSitio["secciones"][number]["tipo"]>(cont
 
 const PORTADA = seccionDe(PUBLICADO, "axsPortada");
 const RUBROS = seccionDe(PUBLICADO, "axsRubros");
+/**
+ * Los rubros que muestra el inicio con las opciones de partida (Marca personal y Perfumería abiertos): Comercios está cerrado, así que
+ * Perfumerías, su caso, vuelve al inicio (molde de comercios, 5.7). Con los tres abiertos lo prueba `rubros.test.tsx`.
+ */
+const DEL_INICIO = RUBROS.rubros.filter((rubro) => OPCIONES_DEL_ALTA.rubros.some(({ clave }) => clave === rubro.rubro));
+const PERFUMERIAS = RUBROS.rubros.find((rubro) => rubro.rubro === "perfumes")!;
 const PLANES = seccionDe(PUBLICADO, "axsPlanes");
 const A_MEDIDA = seccionDe(PUBLICADO, "axsAMedida");
 const CIERRE = seccionDe(PUBLICADO, "axsCierre");
@@ -288,7 +294,7 @@ describe("los botones del genérico", () => {
       const documento = await dibujar({ opciones });
 
       expect(enlacesA(seccion(documento, "axsCierre"), direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.generico)).map((enlace) => enlace.textContent)).toEqual([CIERRE.textoDelBoton]);
-      expect(enlacesA(documento, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.porRubro.perfumes)).map((enlace) => enlace.textContent)).toEqual([RUBROS.rubros[1]!.textoDelBoton]);
+      expect(enlacesA(documento, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.porRubro.perfumes)).map((enlace) => enlace.textContent)).toEqual([PERFUMERIAS.textoDelBoton]);
     }
   });
 });
@@ -298,7 +304,7 @@ describe("el resumen de los rubros", () => {
     const rubros = seccion(await dibujar(), "axsRubros");
 
     expect(rubros.querySelector("h2")?.textContent).toBe(RUBROS.titulo);
-    for (const rubro of RUBROS.rubros) {
+    for (const rubro of DEL_INICIO) {
       expect(enlacesA(rubros, rutaDelRubro(rubro.rubro)).map((enlace) => enlace.textContent), rubro.rubro).toEqual([rubro.textoDelEnlace]);
       expect(enlacesA(rubros, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.porRubro[rubro.rubro])).map((enlace) => enlace.textContent)).toEqual([rubro.textoDelBoton]);
     }
@@ -310,7 +316,7 @@ describe("el resumen de los rubros", () => {
     const rubros = seccion(await dibujar(), "axsRubros");
     const texto = rubros.textContent ?? "";
 
-    for (const rubro of RUBROS.rubros) {
+    for (const rubro of DEL_INICIO) {
       expect([...rubros.querySelectorAll("h3")].map((titulo) => titulo.textContent)).toContain(rubro.nombre);
       expect(texto).toContain(rubro.frase);
       expect(texto).toContain(rubro.textoDeLugares.replace("{lugares}", String(rubro.lugares)));
@@ -329,13 +335,13 @@ describe("el resumen de los rubros", () => {
   it("un rubro que el alta no acepta no se muestra", async () => {
     const rubros = seccion(await dibujar({ opciones: { estado: 200, cuerpo: { ...OPCIONES_DEL_ALTA, rubros: [OPCIONES_DEL_ALTA.rubros[1]] } } }), "axsRubros");
 
-    expect([...rubros.querySelectorAll("h3")].map((titulo) => titulo.textContent)).toEqual([RUBROS.rubros[1]!.nombre]);
+    expect([...rubros.querySelectorAll("h3")].map((titulo) => titulo.textContent)).toEqual([PERFUMERIAS.nombre]);
   });
 
   it("el muestrario de cada rubro tiene un botón de opción por muestra en un fieldset con textoDeLasPaletas, con la etiqueta de la paleta y sus dos colores de PALETAS, debajo de la captura", async () => {
     const rubros = seccion(await dibujar(), "axsRubros");
 
-    for (const rubro of RUBROS.rubros) {
+    for (const rubro of DEL_INICIO) {
       const articulo = [...rubros.querySelectorAll("article")].find((uno) => uno.querySelector("h3")?.textContent === rubro.nombre)!;
       const conjunto = articulo.querySelector("fieldset")!;
       const pantalla = articulo.querySelector("[data-pantalla]")!;
@@ -404,13 +410,13 @@ describe("el resumen de los rubros", () => {
     const rubros = seccion(await dibujar({ contenido }), "axsRubros");
 
     expect(rubros.querySelectorAll("fieldset, input")).toHaveLength(0);
-    expect(rubros.querySelectorAll("[data-pantalla] picture")).toHaveLength(RUBROS.rubros.length);
+    expect(rubros.querySelectorAll("[data-pantalla] picture")).toHaveLength(DEL_INICIO.length);
   });
 
   it("la aclaración de un ejemplo inventado va debajo del muestrario", async () => {
     const rubros = seccion(await dibujar(), "axsRubros");
 
-    for (const rubro of RUBROS.rubros) {
+    for (const rubro of DEL_INICIO) {
       const aclaracion = rubro.ejemplos[0]!.aclaracion!;
       const parrafo = [...rubros.querySelectorAll("p")].find((uno) => uno.textContent === aclaracion);
       expect(parrafo, rubro.rubro).toBeDefined();

@@ -310,6 +310,7 @@ describe("los textos de partida", () => {
     const delRubro = lista(seccionDe(secciones, "axsRubros")["rubros"]).map((rubro) => lista(rubro["ejemplos"])[0]!);
     expect(delRubro.map((ejemplo) => [ejemplo["inventado"], ejemplo["aclaracion"]])).toEqual([
       [true, "Sitio de muestra. Rocío Villalba es una persona inventada."],
+      [true, "Sitio de muestra. Tienda Costanera es un negocio inventado."],
       [true, "Sitio de muestra. Perfumería Acosta es un negocio inventado."],
     ]);
   });
@@ -318,14 +319,15 @@ describe("los textos de partida", () => {
     const { secciones } = await cargarYLeer();
 
     const rubros = lista(seccionDe(secciones, "axsRubros")["rubros"]);
-    expect(rubros.map((rubro) => rubro["rubro"])).toEqual(["marcaPersonal", "perfumes"]);
+    expect(rubros.map((rubro) => rubro["rubro"])).toEqual(["marcaPersonal", "comercios", "perfumes"]);
     expect(rubros.map((rubro) => lista(rubro["muestras"]).map((muestra) => muestra["paleta"]))).toEqual([
+      ["lapacho", "banado", "laguna", "noche"],
       ["lapacho", "banado", "laguna", "noche"],
       ["azahar", "iris", "oud"],
     ]);
     // Cada paleta es del molde de su rubro y la etiqueta existe: es lo que dibuja el muestrario (D63).
     for (const rubro of rubros) {
-      const delMolde = MOLDES[rubro["rubro"] as "marcaPersonal" | "perfumes"].paletas as readonly string[];
+      const delMolde = MOLDES[rubro["rubro"] as "marcaPersonal" | "comercios" | "perfumes"].paletas as readonly string[];
       for (const muestra of lista(rubro["muestras"])) {
         expect(delMolde).toContain(muestra["paleta"]);
         expect(ETIQUETAS_DE_PALETA[muestra["paleta"] as keyof typeof ETIQUETAS_DE_PALETA]).toBeTruthy();
@@ -352,6 +354,29 @@ describe("las capturas del sitio de Axs", () => {
     // Ninguna de respaldo: con todas las capturas, solo el póster del lujo, que nunca viene de la carpeta, es de prueba.
     expect(docs.map((foto) => foto.filename).filter((nombre) => nombre?.includes("-respaldo"))).toEqual(["sitio-de-axs-lujo-poster-respaldo.png"]);
     expect((await medio(seccionDe(secciones, "axsPortada")["imagen"])).filename).toBe("sitio-de-axs-portada-abanico.png");
+  });
+
+  it("la carga sube las capturas de comercios", async () => {
+    const { secciones } = await cargarYLeer(carpetaDeCapturas());
+
+    const comercios = lista(seccionDe(secciones, "axsRubros")["rubros"]).find((rubro) => rubro["rubro"] === "comercios");
+    if (!comercios) throw new Error("La carga no trae el rubro de comercios");
+    const muestras = lista(comercios["muestras"]);
+    const etiquetas = { lapacho: "Lapacho", banado: "Bañado", laguna: "Laguna", noche: "Noche" } as const;
+    expect(muestras.map((muestra) => muestra["paleta"])).toEqual(Object.keys(etiquetas));
+    for (const muestra of muestras) {
+      const paleta = muestra["paleta"] as keyof typeof etiquetas;
+      const compu = await medio(muestra["imagen"]);
+      const celular = await medio(muestra["imagenCelular"]);
+      expect(compu.filename).toBe(`sitio-de-axs-comercios-${paleta}-1440.jpg`);
+      expect(compu.textoAlternativo).toBe(`El catálogo de Tienda Costanera con la paleta ${etiquetas[paleta]}`);
+      expect(celular.filename).toBe(`sitio-de-axs-comercios-${paleta}-390.jpg`);
+      expect(celular.textoAlternativo).toBe(`El catálogo de Tienda Costanera con la paleta ${etiquetas[paleta]}, en el celular`);
+    }
+    // El ejemplo de Tienda Costanera es la última muestra a 1440, como en los otros rubros (D105).
+    const [costanera] = lista(comercios["ejemplos"]);
+    expect(costanera!["nombre"]).toBe("Tienda Costanera");
+    expect((await medio(costanera!["imagen"])).filename).toBe("sitio-de-axs-comercios-noche-1440.jpg");
   });
 
   it("sin capturas, usa las fotos de prueba de la aplicación genérica y el sitio se lee igual", async () => {
@@ -402,7 +427,7 @@ describe("las capturas del sitio de Axs", () => {
     expect(await nombreDe(portada["imagen"])).toBe("sitio-de-axs-portada-abanico.png");
     expect(await nombreDe(portada["imagenCelular"])).toBe("sitio-de-axs-portada-celular-respaldo.png");
 
-    const [personal, perfumes] = lista(seccionDe(secciones, "axsRubros")["rubros"]);
+    const [personal, , perfumes] = lista(seccionDe(secciones, "axsRubros")["rubros"]);
     const [lapacho, banado] = lista(personal!["muestras"]);
     expect(await nombreDe(lapacho!["imagen"])).toBe("sitio-de-axs-marcaPersonal-lapacho-1440.jpg");
     expect(await nombreDe(lapacho!["imagenCelular"])).toBe("sitio-de-axs-marcaPersonal-lapacho-390.jpg");

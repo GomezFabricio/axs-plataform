@@ -11,6 +11,7 @@ import type { OpcionesDeLaVidriera } from "./contenido";
 export const RUTA_DE_RUBRO: Readonly<Record<ClaveMoldeGenerico, string>> = {
   marcaPersonal: "marca-personal",
   perfumes: "perfumerias",
+  comercios: "comercios",
 };
 
 /** La dirección de la página de un rubro. */
@@ -35,4 +36,36 @@ export function rubrosQueSeOfrecen(contenido: Pick<ContenidoDeSitio, "secciones"
   if (opciones === null) return rubros.map((rubro) => ({ rubro, conPagina: true }));
   if (opciones.rubros.length === 0) return rubros.map((rubro) => ({ rubro, conPagina: false }));
   return rubros.filter((rubro) => opciones.rubros.includes(rubro.rubro)).map((rubro) => ({ rubro, conPagina: true }));
+}
+
+type Ofrecido = { rubro: RubroDeAxs; conPagina: boolean };
+
+/**
+ * Los rubros de una lista de ofrecidos sin los que son un caso de otro de la lista que tiene página: ese caso se muestra dentro de la página
+ * de su rubro y no aparte (molde de comercios, 5.7). Un caso cuyo rubro no está en la lista, o no tiene página (D45), se queda: vuelve al
+ * inicio. Es la regla de `rubrosDelInicio`, sobre una lista ya ofrecida (la que dibuja la página de un rubro y la vista previa).
+ */
+export function sinLosCasos(ofrecidos: readonly Ofrecido[]): Ofrecido[] {
+  const conPagina = new Set(ofrecidos.filter((ofrecido) => ofrecido.conPagina).map(({ rubro }) => rubro.rubro));
+  return ofrecidos.filter(({ rubro }) => rubro.esUnCasoDe === null || !conPagina.has(rubro.esUnCasoDe));
+}
+
+/** Los casos de un rubro dentro de una lista de ofrecidos: los que tienen página y lo dicen, en el orden de la lista. Sin página del rubro, ninguno. */
+export function losCasosDe(ofrecidos: readonly Ofrecido[], rubro: ClaveMoldeGenerico): RubroDeAxs[] {
+  if (!ofrecidos.some((ofrecido) => ofrecido.conPagina && ofrecido.rubro.rubro === rubro)) return [];
+  return ofrecidos.filter((ofrecido) => ofrecido.conPagina && ofrecido.rubro.esUnCasoDe === rubro).map(({ rubro: caso }) => caso);
+}
+
+/**
+ * Los rubros que dibuja el inicio: los de `rubrosQueSeOfrecen` menos los casos cuyo rubro también se ofrece con página. Un caso conserva
+ * su página y su alta (`rubrosQueSeOfrecen` no cambia); solo cambia dónde se lo ve. Si su rubro no se ofrece, el caso vuelve al inicio; si
+ * el caso mismo no se ofrece, no se ve en ningún lado.
+ */
+export function rubrosDelInicio(contenido: Pick<ContenidoDeSitio, "secciones">, opciones: OpcionesDeLaVidriera | null): Ofrecido[] {
+  return sinLosCasos(rubrosQueSeOfrecen(contenido, opciones));
+}
+
+/** Los casos que se muestran dentro de la página de un rubro: los ofrecidos con página cuyo `esUnCasoDe` es ese rubro, en el orden del documento. */
+export function casosDelRubro(contenido: Pick<ContenidoDeSitio, "secciones">, opciones: OpcionesDeLaVidriera | null, rubro: ClaveMoldeGenerico): RubroDeAxs[] {
+  return losCasosDe(rubrosQueSeOfrecen(contenido, opciones), rubro);
 }

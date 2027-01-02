@@ -5,7 +5,7 @@ import { Reveal } from "@axs/secciones/basicos";
 import type { OpcionesDeLaVidriera } from "@/lib/contenido";
 import { completarMarcas } from "@/lib/marcas";
 import { PEDIDOS_DE_LA_VIDRIERA, type TextoDelGenerico } from "@/lib/paginas";
-import { rubrosQueSeOfrecen, rutaDelRubro } from "@/lib/rubros";
+import { rubrosDelInicio, rutaDelRubro } from "@/lib/rubros";
 import { BotonAlAlta } from "./BotonAlAlta";
 import {
   AIRE_DE_SECCION,
@@ -30,8 +30,9 @@ import { MuestrarioDePaletas } from "./MuestrarioDePaletas";
  * del armado), lo que trae, el botón al alta con ese rubro y el enlace a su página. Va sobre `--fondo-alterno`, nunca sobre el acento
  * (D38).
  *
- * Qué rubros y con qué botones lo decide `rubrosQueSeOfrecen` (D21, D45): sin ningún rubro abierto se muestran todos sin botón ni enlace,
- * porque la sección sigue diciendo qué hace Axs.
+ * Qué rubros y con qué botones lo decide `rubrosDelInicio`, que parte de `rubrosQueSeOfrecen` (D21, D45): sin ningún rubro abierto se
+ * muestran todos sin botón ni enlace, porque la sección sigue diciendo qué hace Axs. Un rubro que es un caso de otro que se ofrece con página no
+ * va acá: se muestra dentro de la página de ese rubro (molde de comercios, 5.7).
  */
 export function AxsRubrosResumen({
   seccion,
@@ -46,7 +47,7 @@ export function AxsRubrosResumen({
           {seccion.titulo}
         </h2>
         <p className={INTRO_DE_SECCION}>{seccion.texto}</p>
-        {rubrosQueSeOfrecen({ secciones: [seccion] }, opciones).map(({ rubro, conPagina }, indice) => (
+        {rubrosDelInicio({ secciones: [seccion] }, opciones).map(({ rubro, conPagina }, indice) => (
           <Reveal key={rubro.rubro} className={`${REVELAR} ${indice === 0 ? DEBAJO_DE_LA_INTRO : "mt-[clamp(80px,9vw,128px)]"}`} {...ENTRADA}>
             <FilaDeUnRubro
               rubro={rubro}

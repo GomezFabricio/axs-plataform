@@ -63,10 +63,10 @@ export function viewportDe(ajustes: Pick<Ajustes, "paleta">): Viewport {
 }
 
 /**
- * Qué es, para schema.org, el dueño de un sitio de cada molde genérico: una persona en marca personal y una tienda en perfumes
+ * Qué es, para schema.org, el dueño de un sitio de cada molde genérico: una persona en marca personal y una tienda en perfumes y en comercios
  * (D59 del molde de perfumerías). Un molde genérico nuevo sin su tipo no compila.
  */
-export const TIPO_DE_DATOS_ESTRUCTURADOS: Readonly<Record<ClaveMoldeGenerico, "Person" | "Store">> = { marcaPersonal: "Person", perfumes: "Store" };
+export const TIPO_DE_DATOS_ESTRUCTURADOS: Readonly<Record<ClaveMoldeGenerico, "Person" | "Store">> = { marcaPersonal: "Person", perfumes: "Store", comercios: "Store" };
 
 /**
  * El JSON-LD de la página: el tipo de su molde (una persona o una tienda), con su nombre, la descripción del pie y sus redes.

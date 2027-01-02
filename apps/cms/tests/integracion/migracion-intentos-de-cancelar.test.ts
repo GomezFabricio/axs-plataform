@@ -54,24 +54,24 @@ async function conIntentos(intentosDeCancelar: number | null): Promise<() => Pro
 
 describe("la migración de los intentos de cancelar", () => {
   it("va después de los avisos que no salieron y antes del diseño empezado, de los pedidos de arrepentimiento y del registro del contenido borrado, que bajan antes", () => {
-    expect(migrations.at(-17)?.name).toBe(INTENTOS.name);
-    expect(migrations.at(-18)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
-    expect(migrations.at(-16)?.name.endsWith("_diseno_empezado")).toBe(true);
-    expect(migrations.at(-15)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
-    expect(migrations.at(-14)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
-    expect(migrations.at(-13)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
-    expect(migrations.at(-12)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
-    expect(migrations.at(-11)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
-    expect(migrations.at(-10)?.name.endsWith("_parametros_de_altas")).toBe(true);
-    expect(migrations.at(-9)?.name.endsWith("_coleccion_de_altas")).toBe(true);
-    expect(migrations.at(-8)?.name.endsWith("_rediseno_productos")).toBe(true);
-    expect(migrations.at(-7)?.name.endsWith("_rediseno_valores")).toBe(true);
-    expect(migrations.at(-6)?.name.endsWith("_rediseno_portada")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_rediseno_secciones")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_rediseno_contador")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_bloques_de_axs_1")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_bloques_de_axs_2")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_molde_axs_valores")).toBe(true);
+    expect(migrations.at(-19)?.name).toBe(INTENTOS.name);
+    expect(migrations.at(-20)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
+    expect(migrations.at(-18)?.name.endsWith("_diseno_empezado")).toBe(true);
+    expect(migrations.at(-17)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
+    expect(migrations.at(-16)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
+    expect(migrations.at(-15)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
+    expect(migrations.at(-14)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-13)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-12)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-11)?.name.endsWith("_coleccion_de_altas")).toBe(true);
+    expect(migrations.at(-10)?.name.endsWith("_rediseno_productos")).toBe(true);
+    expect(migrations.at(-9)?.name.endsWith("_rediseno_valores")).toBe(true);
+    expect(migrations.at(-8)?.name.endsWith("_rediseno_portada")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_rediseno_secciones")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_rediseno_contador")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_bloques_de_axs_1")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_bloques_de_axs_2")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_molde_axs_valores")).toBe(true);
   });
 
   it("la columna es un número que queda vacío: los débitos que ya estaban no llevan ningún intento", async () => {

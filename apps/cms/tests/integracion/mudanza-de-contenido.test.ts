@@ -196,8 +196,12 @@ const MIGRACIONES_DE_PERFUMES = [
   // suelta y vuelve a crear sin ellos: baja después de la de los bloques de Axs y sube antes.
   ...migracionesEntre("_molde_axs_valores", "_molde_axs_valores"),
   // Los bloques de Axs (tareas 3 y 4 del sitio de Axs): ocho valores nuevos del destino de una acción, que las de valores de esta tanda
-  // sueltan y vuelven a crear sin ellos, y las tablas de sus secciones. Son las últimas registradas: bajan antes que todas y suben después.
+  // sueltan y vuelven a crear sin ellos, y las tablas de sus secciones. Bajan antes que todas salvo las de comercios, y suben después.
   ...migracionesEntre("_bloques_de_axs_1", "_bloques_de_axs_2"),
+  // Las dos del molde de comercios: valores nuevos de los tipos del molde, de los rubros y de los grupos de filtros, y columnas de los
+  // productos, del parámetro y de los rubros de Axs, que las de antes rearman o sueltan sin ellos. Son las últimas registradas: bajan
+  // antes que todas y suben después.
+  ...migracionesEntre("_comercios_valores", "_comercios_columnas"),
 ];
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */
@@ -224,7 +228,9 @@ describe("la migración que suma la colección de sitios (paso 1)", () => {
     for (const migracion of MIGRACIONES_DE_MARCA_PERSONAL) await migracion.up(argumentos);
     for (const migracion of MIGRACIONES_DE_PERFUMES) await migracion.up(argumentos);
     tablasTrasAplicar = await tablasDeSitios();
-  });
+    // Baja y sube casi todo el lote (cada una corre las negativas de la tanda): con las dos de comercios pasa de los 30 s de siempre
+    // cuando la suite entera corre a la vez.
+  }, 120_000);
 
   it("revertirla quita las tablas de sitios y aplicarla las vuelve a crear", () => {
     expect(tablasTrasRevertir).toBe(0);

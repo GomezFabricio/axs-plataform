@@ -2,7 +2,7 @@
 
 import { anclaDe, claveDeComparacion } from "@axs/cms-client/claves";
 import type { Ajustes, Producto, SeccionDeCatalogo } from "@axs/cms-client";
-import type { ReactNode, RefObject } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
 import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/LeyendaIlustrativa";
@@ -10,7 +10,7 @@ import { Precio } from "../../basicos/Precio";
 import { accionDeConsulta } from "../../enlaces";
 import { Filtros } from "./Filtros";
 import { PieDelCatalogo, TANDA, filtrosDe, useCatalogo } from "./partes";
-import { ANCHO, Encabezado, EnlaceDeConsulta, EstiloDelCatalogo, SECCION } from "./piezas";
+import { ANCHO, Encabezado, EnlaceDeConsulta, EstiloDelCatalogo, SECCION, tieneNombre } from "./piezas";
 
 /**
  * El catálogo como lista de precios (diseño del molde de perfumerías, sección 6.1, familia `listaDePrecios`): la forma que ya
@@ -24,6 +24,10 @@ import { ANCHO, Encabezado, EnlaceDeConsulta, EstiloDelCatalogo, SECCION } from 
  *
  * La miniatura mide 48 px y la leyenda de una foto ilustrativa no entra debajo de ella: va en la columna del nombre, bajo las notas,
  * fuera de la caja de la foto.
+ *
+ * Los productos sin marca (un comercio, diseño del molde de comercios 5.2) van juntos al final, en un grupo sin título: ni un título
+ * vacío ni su filete. El filete pasa arriba de la lista, así el grupo empieza con una línea como los demás. Una opción sin nombre deja
+ * solo el precio y la consulta.
  */
 export function Lista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCatalogo>): ReactNode {
   const filtros = filtrosDe(seccion);
@@ -38,14 +42,16 @@ export function Lista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCatalo
       </style>
       <div style={ANCHO}>
         <Encabezado seccion={seccion} />
-        {filtros === null ? null : <Filtros grupos={filtros} filtro={catalogo.filtro} todos={seccion.textos.todos} alElegir={catalogo.elegir} alSoltar={catalogo.soltar} />}
+        {filtros === null ? null : <Filtros grupos={filtros} etiquetas={seccion.etiquetasDeLosFiltros} filtro={catalogo.filtro} todos={seccion.textos.todos} alElegir={catalogo.elegir} alSoltar={catalogo.soltar} />}
         <div ref={catalogo.lista as RefObject<HTMLDivElement>}>
           {porCasa(catalogo.visibles).map(([casa, productos]) => (
             <div key={casa} data-casa={casa} className="catalogo-lista-casa">
-              <h3 className="catalogo-lista-titulo" style={{ fontFamily: "var(--fuente-titulos)" }}>
-                {casa}
-              </h3>
-              <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+              {casa === "" ? null : (
+                <h3 className="catalogo-lista-titulo" style={{ fontFamily: "var(--fuente-titulos)" }}>
+                  {casa}
+                </h3>
+              )}
+              <ul style={casa === "" ? LISTA_SIN_TITULO : LISTA}>
                 {productos.map((producto) => (
                   <FilaDeProducto key={producto.id} producto={producto} seccion={seccion} ajustes={ajustes} lejos={catalogo.visibles.indexOf(producto) >= TANDA} />
                 ))}
@@ -59,9 +65,14 @@ export function Lista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCatalo
   );
 }
 
+const LISTA: CSSProperties = { margin: 0, padding: 0, listStyle: "none" };
+const PRECIO_DE_LA_FILA: CSSProperties = { fontSize: 16, fontVariantNumeric: "tabular-nums" };
+const LISTA_SIN_TITULO: CSSProperties = { ...LISTA, borderTop: "1px solid var(--borde)" };
+
 /**
  * Los productos agrupados por casa, cada casa una vez y en el orden en que aparece. La casa escrita de varias formas («Lattafa»,
- * «lattafa », «LATTAFA») es una sola, como en el filtro, y se lee con la escritura del primero.
+ * «lattafa », «LATTAFA») es una sola, como en el filtro, y se lee con la escritura del primero. Los que no tienen casa (vacía o en
+ * blanco) van juntos en el último grupo, cuya casa es `""`.
  */
 function porCasa(productos: readonly Producto[]): Array<[string, Producto[]]> {
   const grupos = new Map<string, [string, Producto[]]>();
@@ -71,7 +82,9 @@ function porCasa(productos: readonly Producto[]): Array<[string, Producto[]]> {
     grupo[1].push(producto);
     grupos.set(clave, grupo);
   }
-  return [...grupos.values()];
+  const sinCasa = grupos.get("");
+  grupos.delete("");
+  return sinCasa === undefined ? [...grupos.values()] : [...grupos.values(), sinCasa];
 }
 
 function FilaDeProducto({ producto, seccion, ajustes, lejos }: { producto: Producto; seccion: SeccionDeCatalogo; ajustes: Ajustes; lejos: boolean }): ReactNode {
@@ -96,8 +109,9 @@ function FilaDeProducto({ producto, seccion, ajustes, lejos }: { producto: Produ
           return (
             // El contrato no pide etiquetas distintas: la posición es la clave.
             <li key={posicion} data-presentacion="" className="catalogo-lista-presentacion">
-              <span style={{ flex: "1 1 auto", fontSize: 15, color: "var(--texto-secundario)" }}>{etiqueta}</span>
-              <span style={{ fontSize: 16, fontVariantNumeric: "tabular-nums" }}>
+              {tieneNombre(etiqueta) ? <span style={{ flex: "1 1 auto", fontSize: 15, color: "var(--texto-secundario)" }}>{etiqueta}</span> : null}
+              {/* El rótulo es el que empuja el precio a la derecha: sin él, el precio se corre solo. */}
+              <span style={tieneNombre(etiqueta) ? PRECIO_DE_LA_FILA : { ...PRECIO_DE_LA_FILA, marginLeft: "auto" }}>
                 <Precio precio={precio} textos={ajustes.textosDePrecios} />
               </span>
               <EnlaceDeConsulta accion={accion} ajustes={ajustes} consultar={seccion.textos.consultar} producto={producto.nombre} presentacion={etiqueta} />

@@ -71,6 +71,8 @@ export function conTopes(campos: Field[], datos: unknown, ruta: string): ConTope
     if (!("name" in campo) || !campo.name) return [];
     // Los que suma Payload al iniciar (el `id` de cada fila y el `blockName` de cada bloque): no son del bloque.
     if (CAMPOS_DE_PAYLOAD.includes(campo.name)) return [];
+    // Un campo virtual no se guarda ni lo trae ningún contenido (el molde del cliente en el panel del producto): no tiene tope.
+    if ("virtual" in campo && campo.virtual) return [];
     const aca = `${ruta}.${campo.name}`;
     const valor = registro[campo.name];
     if (campo.type === "text" || campo.type === "textarea") return [{ clase: "texto", ruta: aca, valor, maximo: campo.maxLength }];

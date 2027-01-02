@@ -26,6 +26,7 @@ export const PEDIDOS_DE_LA_VIDRIERA: {
   porRubro: {
     marcaPersonal: { plan: "generico", rubro: "marcaPersonal" },
     perfumes: { plan: "generico", rubro: "perfumes" },
+    comercios: { plan: "generico", rubro: "comercios" },
   },
   aMedida: { plan: "aMedida" },
 };

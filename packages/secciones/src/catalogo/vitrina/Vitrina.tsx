@@ -1,6 +1,6 @@
 "use client";
 
-import { anclaDe, ETIQUETAS_DE_LOS_FILTROS, MARCADOR_DE_LA_CANTIDAD, type GrupoDeFiltro } from "@axs/cms-client/claves";
+import { anclaDe, MARCADOR_DE_LA_CANTIDAD, type GrupoDeFiltro } from "@axs/cms-client/claves";
 import type { Ajustes, Producto, SeccionDeCatalogo } from "@axs/cms-client";
 import { useContext, useEffect, useId, useMemo, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
@@ -8,6 +8,7 @@ import { BotonDeAccion } from "../../basicos/BotonDeAccion";
 import { Icono } from "../../basicos/Icono";
 import { ContextoDeMovimiento } from "../../movimiento/seMueve";
 import { seMueveSegun } from "../../movimiento/seMueveSegun";
+import { etiquetaDelGrupo } from "../catalogo/Filtros";
 import { PieDelCatalogo, filtrosDe, useCatalogo, type Filtro, type GrupoConOpciones } from "../catalogo/partes";
 import { EstiloDelCatalogo } from "../catalogo/piezas";
 import { usarFichaPorDireccion } from "./direccion";
@@ -23,11 +24,13 @@ import { ESTILO_DE_LA_VITRINA } from "./vitrina.css";
  * - **El encabezado**: el título y la bajada. El número de botella no se dibuja en ningún lugar de la vitrina (D29 del rediseño de los
  *   sitios): no prueba nada, porque un decant podría llevar la etiqueta sin que fuera cierto.
  * - **Los filtros**, como fichas: «Todos» y un grupo por fila con su nombre a la vista, que es también el que lo nombra para el lector
- *   (`ETIQUETAS_DE_LOS_FILTROS`, como en la grilla). Los grupos y sus valores son los de `filtrosDe`; se combinan como en la grilla
+ *   (`etiquetasDeLosFiltros` de la sección, como en la grilla: «Marca» en un comercio). Los grupos y sus valores son los de
+ *   `filtrosDe`; se combinan como en la grilla
  *   (`useCatalogo`): un valor por grupo, tocar el elegido lo suelta y «Todos» suelta todo. El contador dice cuántos se ven
  *   (`textoDelContador`) en una región viva que el lector anuncia al filtrar; sin resultados, dice el texto de «Sin resultados».
  * - **La grilla**, con una tarjeta por perfume (`TarjetaDeVitrina`): el servidor dibuja los primeros 12 con sus fotos, nombres, notas y
- *   precios, y «Ver más» suma de a 12, como la grilla. Cada tarjeta es el enlace a `#perfume/<ancla>`, a su ficha.
+ *   precios, y «Ver más» suma de a 12, como la grilla. Cada tarjeta es el enlace a `<prefijo><ancla>`, a su ficha: el prefijo es el
+ *   de la sección (`prefijoDeLaFicha`, `#perfume/` en perfumes y decants y `#producto/` en un comercio).
  * - **La celda de ayuda**, al final de la grilla, si la sección la trae: el título, el texto y el botón de la acción de la sección (el
  *   de WhatsApp lleva su logo, `soloWhatsApp`).
  *
@@ -48,7 +51,7 @@ export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCata
   const conEstiloQueSeMueve = seMueveSegun(useContext(ContextoDeMovimiento), false);
   const prefijo = useId();
   const anclas = useMemo(() => new Map(seccion.productos.map((producto) => [producto.id, producto.ancla])), [seccion.productos]);
-  const ficha = usarFichaPorDireccion(anclas);
+  const ficha = usarFichaPorDireccion(anclas, seccion.prefijoDeLaFicha);
   const conJavaScript = useSyncExternalStore(sinSuscripcion, enElNavegador, enElServidor);
   if (seccion.productos.length === 0) return null;
   const abierto = ficha.abierta === null ? null : (seccion.productos.find((producto) => producto.id === ficha.abierta) ?? null);
@@ -81,6 +84,7 @@ export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCata
         {filtros === null ? null : (
           <FiltrosDeLaVitrina
             grupos={filtros}
+            etiquetas={seccion.etiquetasDeLosFiltros}
             filtro={catalogo.filtro}
             todos={seccion.textos.todos}
             contador={textoDelContador(seccion.textos, catalogo.total)}
@@ -95,6 +99,7 @@ export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCata
               <TarjetaDeVitrina
                 producto={producto}
                 prefijo={prefijo}
+                prefijoDeLaFicha={seccion.prefijoDeLaFicha}
                 verLaFicha={seccion.textos.verLaFicha}
                 textosDePrecios={ajustes.textosDePrecios}
                 textosDeFotos={ajustes.textosDeFotos}
@@ -128,14 +133,15 @@ function enElServidor(): boolean {
 
 /**
  * La ficha de un perfume para quien no tiene JavaScript (DP9): un `<article>` con la dirección de la ficha como id
- * (`perfume/<ancla>`), escondido por la hoja hasta que la dirección lo nombra (`:target`), y entonces encima de la página con la caja
+ * (`perfume/<ancla>`, o `producto/<ancla>` en un comercio: el prefijo de la sección sin el `#`), escondido por la hoja hasta que la
+ * dirección lo nombra (`:target`), y entonces encima de la página con la caja
  * de la ficha y un enlace de cerrar a la sección. Sus fotos van en diferido: escondida, no se baja. Con JavaScript queda en la página
  * sin verse (la sección marca `data-con-js`) y la ficha es el `<dialog>`.
  */
 function FichaSinJavaScript({ producto, seccion, ajustes, prefijo }: { producto: Producto; seccion: SeccionDeCatalogo; ajustes: Ajustes; prefijo: string }): ReactNode {
   const id = `${prefijo}-${producto.id}-ficha`;
   return (
-    <article id={`perfume/${producto.ancla}`} className="vitrina-ficha-sin-js" data-ficha-sin-js="" aria-labelledby={`${id}-nombre`}>
+    <article id={`${seccion.prefijoDeLaFicha.slice(1)}${producto.ancla}`} className="vitrina-ficha-sin-js" data-ficha-sin-js="" aria-labelledby={`${id}-nombre`}>
       <div className="vitrina-ficha-caja">
         <a className="vitrina-ficha-cerrar" data-cerrar="" href={`#${anclaDe(seccion.tipo)}`} aria-label={seccion.textos.cerrar}>
           <Icono nombre="x" peso="regular" size={20} color="currentColor" />
@@ -275,6 +281,7 @@ export function textoDelContador(textos: Pick<SeccionDeCatalogo["textos"], "cont
  */
 function FiltrosDeLaVitrina({
   grupos,
+  etiquetas,
   filtro,
   todos,
   contador,
@@ -283,6 +290,7 @@ function FiltrosDeLaVitrina({
   alSoltar,
 }: {
   grupos: readonly GrupoConOpciones[];
+  etiquetas: SeccionDeCatalogo["etiquetasDeLosFiltros"];
   filtro: Filtro;
   todos: string;
   contador: string;
@@ -302,7 +310,7 @@ function FiltrosDeLaVitrina({
           return (
             <div key={grupo} className="vitrina-grupo" role="group" aria-labelledby={nombre}>
               <span id={nombre} className="vitrina-grupo-nombre">
-                {ETIQUETAS_DE_LOS_FILTROS[grupo]}
+                {etiquetaDelGrupo(etiquetas, grupo)}
               </span>
               {opciones.map((opcion) => (
                 <Ficha key={opcion.clave} elegida={filtro[grupo] === opcion.clave} alTocar={() => alElegir(grupo, opcion.clave)}>

@@ -11,7 +11,7 @@ import { Precio } from "../../basicos/Precio";
 import { NotasDelProducto, PresentacionesConConsulta } from "../catalogo/DatosDelProducto";
 import { FichaDeProducto } from "../catalogo/FichaDeProducto";
 import { useFicha } from "../catalogo/partes";
-import { ANCHO, Encabezado, EstiloDelCatalogo, SECCION } from "../catalogo/piezas";
+import { ANCHO, Encabezado, EstiloDelCatalogo, SECCION, tieneMarca, tieneNombre } from "../catalogo/piezas";
 
 /**
  * Los destacados con un protagonista (diseño del molde de perfumerías, sección 6.2, familia `imagenYTexto`): el primero que
@@ -57,7 +57,7 @@ export function Protagonista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionD
             foto
           )}
           <div className="destacados-datos">
-            <p style={{ margin: 0, fontSize: 15, color: "var(--texto-secundario)" }}>{principal.casa}</p>
+            {tieneMarca(principal) ? <p style={{ margin: 0, fontSize: 15, color: "var(--texto-secundario)" }}>{principal.casa}</p> : null}
             <h3 data-nombre="" style={NOMBRE}>
               {principal.nombre}
             </h3>
@@ -85,7 +85,8 @@ export function Protagonista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionD
 /**
  * Un destacado de la fila: su foto 4:5 chica a la izquierda y, al lado, la casa, el nombre y el precio de su primera presentación.
  * La foto chica mide unos 80 px y la leyenda de una foto ilustrativa no entra debajo: va al costado, al final de los datos, fuera
- * de la caja de la foto y como descripción del botón.
+ * de la caja de la foto y como descripción del botón. Sin marca (un comercio), no hay línea de la casa y el botón se nombra con el
+ * nombre; una presentación sin nombre deja solo el precio.
  */
 function ProductoCompacto({
   producto,
@@ -107,12 +108,13 @@ function ProductoCompacto({
   const leyenda = `${prefijo}-${producto.id}-leyenda`;
   const conLeyenda = hayLeyendaIlustrativa(producto, textosDeFotos);
   const primera = producto.presentaciones[0]!;
+  const conMarca = tieneMarca(producto);
   return (
     <button
       type="button"
       className="catalogo-control catalogo-producto destacados-compacto"
       aria-haspopup="dialog"
-      aria-labelledby={`${casa} ${nombre}`}
+      aria-labelledby={conMarca ? `${casa} ${nombre}` : nombre}
       aria-describedby={conLeyenda ? leyenda : undefined}
       onClick={(evento) => alAbrir(evento.currentTarget)}
     >
@@ -120,15 +122,17 @@ function ProductoCompacto({
         <ImagenOSilueta medio={producto.imagen} forma="retrato" motivo="producto" recorte carga="lazy" tono={tono} />
       </span>
       <span style={{ display: "block", minWidth: 0 }}>
-        <span id={casa} style={{ display: "block", fontSize: 13, lineHeight: 1.4, color: "var(--texto-secundario)" }}>
-          {producto.casa}
-        </span>
-        <span id={nombre} data-nombre="" style={{ display: "block", marginTop: 4, fontFamily: "var(--fuente-titulos)", fontSize: "clamp(20px,1.8vw,24px)", lineHeight: 1.15, color: "var(--texto)" }}>
+        {conMarca ? (
+          <span id={casa} style={{ display: "block", fontSize: 13, lineHeight: 1.4, color: "var(--texto-secundario)" }}>
+            {producto.casa}
+          </span>
+        ) : null}
+        <span id={nombre} data-nombre="" style={{ display: "block", marginTop: conMarca ? 4 : 0, fontFamily: "var(--fuente-titulos)", fontSize: "clamp(20px,1.8vw,24px)", lineHeight: 1.15, color: "var(--texto)" }}>
           {producto.nombre}
         </span>
         <span style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px", marginTop: 10, fontSize: 15, fontVariantNumeric: "tabular-nums" }}>
           <Precio precio={primera.precio} textos={textosDePrecios} />
-          <span style={{ fontSize: 13, color: "var(--texto-tenue)" }}>{primera.etiqueta}</span>
+          {tieneNombre(primera.etiqueta) ? <span style={{ fontSize: 13, color: "var(--texto-tenue)" }}>{primera.etiqueta}</span> : null}
         </span>
         {conLeyenda ? <LeyendaIlustrativa textos={textosDeFotos} como="span" id={leyenda} /> : null}
       </span>

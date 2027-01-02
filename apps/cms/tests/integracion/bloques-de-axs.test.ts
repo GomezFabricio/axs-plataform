@@ -43,7 +43,7 @@ function ipNueva(): string {
 const largo = (maximo: number, base = "a") => base.repeat(maximo);
 
 /** Los lugares de cada molde genérico que trae quien arma, para armar los rubros sin el endpoint. */
-const LUGARES_DE_PRUEBA = { marcaPersonal: 5, perfumes: 6 };
+const LUGARES_DE_PRUEBA = { marcaPersonal: 5, perfumes: 6, comercios: 6 };
 
 /** La sección completa de cada tipo, con esa foto y ese video. */
 const COMPLETAS: Record<(typeof DE_AXS)[number], (foto: number, video: number) => Seccion> = {
@@ -524,7 +524,7 @@ describe("las fotos y el video que se piden solo si la sección se ve (B5)", () 
 describe("los rubros (sección 8.2, D63)", () => {
   it("rubros acepta solo claves de CLAVES_DE_MOLDE_GENERICO: una de un molde a medida se rechaza, también en un borrador", async () => {
     const { sitio, titular, foto } = await sitioDeAxs();
-    expect(Object.fromEntries(CLAVES_DE_MOLDE_GENERICO.map((clave) => [clave, true]))).toEqual({ marcaPersonal: true, perfumes: true });
+    expect(Object.fromEntries(CLAVES_DE_MOLDE_GENERICO.map((clave) => [clave, true]))).toEqual({ marcaPersonal: true, perfumes: true, comercios: true });
 
     const opciones = (campoDe(bloqueDe("axsRubros"), "rubros") as { fields: Field[] }).fields.find((hijo) => "name" in hijo && hijo.name === "rubro");
     expect(opciones).toMatchObject({ type: "select", options: CLAVES_DE_MOLDE_GENERICO.map((clave) => expect.objectContaining({ value: clave })) });
@@ -537,6 +537,46 @@ describe("los rubros (sección 8.2, D63)", () => {
         expect.objectContaining({ path: `secciones.${lugarDe(secciones, "axsRubros")}.rubros.0.rubro`, message: "Esa opción no está disponible." }),
       ]);
     }
+  });
+
+  it("el contrato manda esUnCasoDe: el rubro que es un caso trae el de su rubro, y los demás, null", async () => {
+    const { clienta, sitio, titular, foto } = await sitioDeAxs();
+    const secciones = await conSecciones(sitio, [conRubros(foto, (lista) => (lista[1]!["esUnCasoDe"] = "marcaPersonal"))]);
+
+    const respuesta = await publicar(titular, sitio, { secciones });
+    expect(respuesta.status, await respuesta.clone().text()).toBe(200);
+
+    expect(seccion(await publicado(clienta), "axsRubros").rubros.map((rubro) => [rubro.rubro, rubro.esUnCasoDe])).toEqual([
+      ["marcaPersonal", null],
+      ["perfumes", "marcaPersonal"],
+    ]);
+  });
+
+  it("un rubro guardado sin «Es un caso de» sale con el campo nulo, y se puede volver a dejar vacío", async () => {
+    const { clienta, sitio, titular, foto } = await sitioDeAxs();
+    expect(seccion(await publicado(clienta), "axsRubros").rubros.map((rubro) => rubro.esUnCasoDe)).toEqual([null, null]);
+
+    const conCaso = await conSecciones(sitio, [conRubros(foto, (lista) => (lista[1]!["esUnCasoDe"] = "marcaPersonal"))]);
+    expect((await publicar(titular, sitio, { secciones: conCaso })).status).toBe(200);
+    const vacio = await conSecciones(sitio, [conRubros(foto, (lista) => (lista[1]!["esUnCasoDe"] = null))]);
+    expect((await publicar(titular, sitio, { secciones: vacio })).status).toBe(200);
+
+    expect(seccion(await publicado(clienta), "axsRubros").rubros.map((rubro) => rubro.esUnCasoDe)).toEqual([null, null]);
+  });
+
+  it("«Es un caso de» se juzga en cada guardado, también en un borrador, con el mensaje del campo", async () => {
+    const { sitio, titular, foto } = await sitioDeAxs();
+    const ruta = (secciones: Seccion[], fila: number) => `secciones.${lugarDe(secciones, "axsRubros")}.rubros.${fila}.esUnCasoDe`;
+
+    const deSiMismo = await conSecciones(sitio, [conRubros(foto, (lista) => (lista[1]!["esUnCasoDe"] = "perfumes"))]);
+    const respuesta = await guardarBorrador(titular, sitio, { secciones: deSiMismo });
+    expect(respuesta.status).toBe(400);
+    expect(await erroresDe(respuesta)).toEqual([expect.objectContaining({ path: ruta(deSiMismo, 1), message: "Un rubro no puede ser un caso de sí mismo." })]);
+
+    const deUnoAusente = await conSecciones(sitio, [conRubros(foto, (lista) => (lista[1]!["esUnCasoDe"] = "comercios"))]);
+    const ausente = await guardarBorrador(titular, sitio, { secciones: deUnoAusente });
+    expect(ausente.status).toBe(400);
+    expect(await erroresDe(ausente)).toEqual([expect.objectContaining({ path: ruta(deUnoAusente, 1), message: "Ese rubro no está en esta sección." })]);
   });
 
   it("una muestra con una paleta de otro molde se rechaza al publicar, con la lista de las de su rubro", async () => {
@@ -1078,7 +1118,7 @@ describe("los mapeadores de Axs", () => {
     expect(armados.rubros[1]!.seo.imagen).toBeNull();
     expect(Object.keys(armados.rubros[0]!)).not.toContain("ruta");
     // Los lugares son los del contexto, no un número del mapeador: con otros, salen otros.
-    const conOtros = MAPEADORES.axsRubros(bloqueGuardado("axsRubros"), { ...PUBLICADO, lugaresPorMolde: { marcaPersonal: 7, perfumes: 9 } });
+    const conOtros = MAPEADORES.axsRubros(bloqueGuardado("axsRubros"), { ...PUBLICADO, lugaresPorMolde: { marcaPersonal: 7, perfumes: 9, comercios: 8 } });
     expect(conOtros.rubros.map((rubro) => rubro.lugares)).toEqual([7, 9]);
   });
 

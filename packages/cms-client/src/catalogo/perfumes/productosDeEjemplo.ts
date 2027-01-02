@@ -8,13 +8,20 @@ import type { FamiliaOlfativa, Genero } from "../productos";
  */
 export interface ProductoDeEjemplo {
   nombre: string;
+  /** La marca; vacía si el producto no la tiene (la gorra de ejemplo de comercios). */
   casa: string;
+  /** La categoría con que el cliente filtra el catálogo; solo la traen los productos de comercios. */
+  categoria?: string;
   descripcion: string;
-  genero: Genero;
-  familia: FamiliaOlfativa;
-  notas: { salida: string; corazon: string; fondo: string };
+  /** El género, la familia y las notas son datos de perfume: un producto de comercios no los trae. */
+  genero?: Genero;
+  familia?: FamiliaOlfativa;
+  notas?: { salida: string; corazon: string; fondo: string };
   presentaciones: ReadonlyArray<{ etiqueta: string; precio: Precio }>;
 }
+
+/** Un producto de ejemplo de perfumes: con el género, la familia y las notas que el molde de perfumes pide. */
+export type ProductoDeEjemploDePerfumes = ProductoDeEjemplo & Required<Pick<ProductoDeEjemplo, "genero" | "familia" | "notas">>;
 
 function precio(monto: number, promocional: number | null = null): Precio {
   return { monto, desde: false, promocional, promocionHasta: null };
@@ -32,7 +39,7 @@ function precio(monto: number, promocional: number | null = null): Precio {
  * por igualdad, así que las notas son combinaciones poco probables («Cedro, cuero y hoja de mburucuyá»), nunca una nota suelta que
  * un perfume de verdad lleve («Cedro»).
  */
-export const PRODUCTOS_DE_EJEMPLO_PERFUMES: readonly ProductoDeEjemplo[] = [
+export const PRODUCTOS_DE_EJEMPLO_PERFUMES: readonly ProductoDeEjemploDePerfumes[] = [
   {
     nombre: "Rocío de Monte",
     casa: "Taller Ñandutí",

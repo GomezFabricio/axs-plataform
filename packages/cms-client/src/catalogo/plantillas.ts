@@ -1,5 +1,6 @@
 import type { Ajustes, RubroDeAxs, SeccionDe } from "../tipos";
 import { PLANTILLA_AXS } from "./axs/plantilla";
+import { PLANTILLA_COMERCIOS } from "./comercios/plantilla";
 import type { ClaveMoldeVigente, TipoDeAxs, TipoDeCatalogo } from "./claves";
 import type { TipoDeDecants } from "./decants/claves";
 import { PLANTILLA_DECANTS } from "./decants/plantilla";
@@ -10,7 +11,8 @@ import type { ProductoDeEjemplo } from "./perfumes/productosDeEjemplo";
 import { esTextoAReemplazar, type TextoAReemplazar } from "./reemplazar";
 
 export { reemplazar, type TextoAReemplazar } from "./reemplazar";
-export { PRODUCTOS_DE_EJEMPLO_PERFUMES, type ProductoDeEjemplo } from "./perfumes/productosDeEjemplo";
+export { PRODUCTOS_DE_EJEMPLO_PERFUMES, type ProductoDeEjemplo, type ProductoDeEjemploDePerfumes } from "./perfumes/productosDeEjemplo";
+export { PRODUCTOS_DE_EJEMPLO_COMERCIOS } from "./comercios/productosDeEjemplo";
 
 /**
  * La plantilla de un molde (diseño, sección 7): las secciones y los ajustes con que nace un sitio, con sus textos de
@@ -53,16 +55,20 @@ export type AjustesDeLaPlantilla = Pick<
 type TipoDePlantilla = TipoDeCatalogo | TipoDeDecants | TipoDeAxs;
 
 /**
- * Lo que una plantilla escribe de una sección, sin su `id`. Al catálogo le cambia dos cosas, y las dos son del molde y no de la
+ * Lo que una plantilla escribe de una sección, sin su `id`. Al catálogo le cambia tres cosas, y las tres son del molde y no de la
  * plantilla: el mínimo de los filtros lo decide el molde (`Molde.minimoParaFiltros`) y lo arma el endpoint, así que la plantilla
- * no lo repite (Payload lo descartaría: no es un campo guardado), y `presentacionesSinPrecio` es un campo del bloque que el
+ * no lo repite (Payload lo descartaría: no es un campo guardado); las etiquetas de los filtros y el prefijo de la ficha también
+ * los arma el endpoint según el molde (`vocabularioDeProducto`); y `presentacionesSinPrecio` es un campo del bloque que el
  * contrato no entrega (lo aplica el CMS).
  *
  * A las de Axs, otras dos: cada rubro no trae sus `lugares` (los pone el armado con el parámetro de su molde, sección 11 del diseño del
  * sitio de Axs) y el lujo no trae su `video` (se sube desde el panel y la sección nace oculta, sin él).
  */
 type DeLaPlantilla<T extends TipoDePlantilla> = T extends "catalogo"
-  ? Omit<SeccionDe<T>, "id" | "minimoParaFiltros"> & { minimoParaFiltros?: number; presentacionesSinPrecio?: PresentacionSinPrecio }
+  ? Omit<SeccionDe<T>, "id" | "minimoParaFiltros" | "etiquetasDeLosFiltros" | "prefijoDeLaFicha"> & {
+      minimoParaFiltros?: number;
+      presentacionesSinPrecio?: PresentacionSinPrecio;
+    }
   : T extends "axsRubros"
     ? Omit<SeccionDe<T>, "id" | "rubros"> & { rubros: Array<Omit<RubroDeAxs, "lugares">> }
     : T extends "axsLujo"
@@ -90,7 +96,7 @@ export interface Plantilla {
    */
   nombreProvisorio?: string;
   /**
-   * Los productos con que nace el sitio, si el molde muestra productos (el de perfumes, D49 del molde de perfumerías): el CMS los
+   * Los productos con que nace el sitio, si el molde muestra productos (el de perfumes, D49 del molde de perfumerías, y el de comercios): el CMS los
    * crea al crear el sitio, solo si el cliente no tiene ninguno, y destaca los tres primeros. Sin foto y de ejemplo: no llegan
    * al público y no dejan publicar mientras estén activos.
    */
@@ -225,6 +231,7 @@ export const PLANTILLAS: Readonly<Partial<Record<ClaveMoldeVigente, Plantilla>>>
   perfumes: PLANTILLA_PERFUMES,
   decants: PLANTILLA_DECANTS,
   axs: PLANTILLA_AXS,
+  comercios: PLANTILLA_COMERCIOS,
 };
 
 /**
@@ -249,7 +256,7 @@ function textosDeLosEjemplos(): { casas: Set<string>; descripciones: Set<string>
     textosDeLosEjemplosArmados = {
       casas: new Set(ejemplos.map((ejemplo) => ejemplo.casa.trim())),
       descripciones: new Set(ejemplos.map((ejemplo) => ejemplo.descripcion.trim())),
-      notas: new Set(ejemplos.flatMap((ejemplo) => Object.values(ejemplo.notas).map((nota) => nota.trim()))),
+      notas: new Set(ejemplos.flatMap((ejemplo) => Object.values(ejemplo.notas ?? {}).map((nota) => nota.trim()))),
     };
   }
   return textosDeLosEjemplosArmados;

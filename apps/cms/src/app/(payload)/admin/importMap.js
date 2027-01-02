@@ -9,7 +9,9 @@ import { ElegirIcono as ElegirIcono_74134199c771ccd5fdbefe0fd536664b } from '../
 import { ElegirPaleta as ElegirPaleta_6edc32bb3cb67b26e9226b1bda69dbe5 } from '../../../../src/panel/campos/ElegirPaleta'
 import { EstadoDelSitio as EstadoDelSitio_9a23ba7198b10be7e1f41f4fa860bf1c } from '../../../../src/panel/campos/EstadoDelSitio'
 import { DespublicarElSitio as DespublicarElSitio_19f12be4e5babc813c1fb73b1a0f99e3 } from '../../../../src/panel/campos/DespublicarElSitio'
+import { TextoSegunElMolde as TextoSegunElMolde_aa9bc540545a9056159088e68983b8b1 } from '../../../../src/panel/campos/TextoSegunElMolde'
 import { FilaDeSeccion as FilaDeSeccion_58f1f51c2df772a090d0516b1bc5dd75 } from '../../../../src/panel/campos/FilaDeSeccion'
+import { SelectSegunElMolde as SelectSegunElMolde_47f71528ae1f19b09ef3c1dfa39c1b3c } from '../../../../src/panel/campos/SelectSegunElMolde'
 import { Menu as Menu_6d74860ed022f6665d17e9ff0fb728b9 } from '../../../../src/panel/componentes/Menu'
 import { FranjaDeCobros as FranjaDeCobros_7c2c85cc1bb0d953723c2641423dd5ee } from '../../../../src/panel/componentes/FranjaDeCobros'
 import { Icono as Icono_7cb9be9f7e68960a93f4d8d40513f2cf } from '../../../../src/panel/componentes/Icono'
@@ -46,7 +48,9 @@ export const importMap = {
   "/src/panel/campos/ElegirPaleta#ElegirPaleta": ElegirPaleta_6edc32bb3cb67b26e9226b1bda69dbe5,
   "/src/panel/campos/EstadoDelSitio#EstadoDelSitio": EstadoDelSitio_9a23ba7198b10be7e1f41f4fa860bf1c,
   "/src/panel/campos/DespublicarElSitio#DespublicarElSitio": DespublicarElSitio_19f12be4e5babc813c1fb73b1a0f99e3,
+  "/src/panel/campos/TextoSegunElMolde#TextoSegunElMolde": TextoSegunElMolde_aa9bc540545a9056159088e68983b8b1,
   "/src/panel/campos/FilaDeSeccion#FilaDeSeccion": FilaDeSeccion_58f1f51c2df772a090d0516b1bc5dd75,
+  "/src/panel/campos/SelectSegunElMolde#SelectSegunElMolde": SelectSegunElMolde_47f71528ae1f19b09ef3c1dfa39c1b3c,
   "/src/panel/componentes/Menu#Menu": Menu_6d74860ed022f6665d17e9ff0fb728b9,
   "/src/panel/componentes/FranjaDeCobros#FranjaDeCobros": FranjaDeCobros_7c2c85cc1bb0d953723c2641423dd5ee,
   "/src/panel/componentes/Icono#Icono": Icono_7cb9be9f7e68960a93f4d8d40513f2cf,

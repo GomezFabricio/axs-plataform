@@ -2,7 +2,7 @@ import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { crearClienta, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
-import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
+import { argumentosDeMigracion, bajarLasDeComercios, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre, subirLasDeComercios } from "../soporte/migraciones";
 
 /**
  * El `down()` de la migración del molde y de las paletas de Axs tiene dos barreras contra lo guardado: las negativas de la tanda
@@ -71,18 +71,21 @@ describe("el down del molde y las paletas de Axs sin las negativas de la tanda",
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await losCuatroTipos();
 
+    // Las de comercios bajan antes y suben después: su `comercios` está en el tipo del molde que esta rearma.
+    await bajarLasDeComercios(argumentos);
     await AXS.down(argumentos);
     let revertido: string[][];
     try {
       revertido = await losCuatroTipos();
     } finally {
       await AXS.up(argumentos);
+      await subirLasDeComercios(argumentos);
     }
 
     expect(revertido).toEqual([
-      antes[0]!.filter((valor) => valor !== "axs"),
+      antes[0]!.filter((valor) => valor !== "axs" && valor !== "comercios"),
       antes[1]!.filter((valor) => !valor.startsWith("axs")),
-      antes[2]!.filter((valor) => valor !== "axs"),
+      antes[2]!.filter((valor) => valor !== "axs" && valor !== "comercios"),
       antes[3]!.filter((valor) => !valor.startsWith("axs")),
     ]);
     expect(await losCuatroTipos()).toEqual(antes);

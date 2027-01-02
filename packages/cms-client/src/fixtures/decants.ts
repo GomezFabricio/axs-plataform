@@ -6,6 +6,7 @@ import {
   ETIQUETAS_DE_ESTACION,
   ETIQUETAS_DE_FAMILIA_OLFATIVA,
   ETIQUETAS_DE_GENERO,
+  ETIQUETAS_DE_LOS_FILTROS,
   ETIQUETAS_DE_MOMENTO,
   LARGO_DE_LA_CIFRA_DE_UNA_MEDIDA,
   LARGO_DEL_ROTULO_DE_UNA_MEDIDA,
@@ -101,6 +102,8 @@ function perfume(
     slug,
     nombre,
     casa,
+    // La categoría es de comercios: un perfume la trae nula (diseño del molde de comercios, 5.2).
+    categoria: null,
     descripcion,
     genero: { clave: genero, etiqueta: ETIQUETAS_DE_GENERO[genero] },
     familia: { clave: familia, etiqueta: ETIQUETAS_DE_FAMILIA_OLFATIVA[familia] },
@@ -476,6 +479,9 @@ export const contenidoDeDecants: ContenidoDeSitio = {
       bajada: "Cada decant sale del frasco del perfume, pasado a un frasquito de 5 o 10 ml.",
       mostrarFiltros: true,
       gruposDeFiltros: ["casa", "momento", "estacion"],
+      // Los de siempre de un molde con datos de perfume (los que el CMS manda en perfumes y decants).
+      etiquetasDeLosFiltros: ETIQUETAS_DE_LOS_FILTROS,
+      prefijoDeLaFicha: "#perfume/",
       minimoParaFiltros: MOLDE_DECANTS.minimoParaFiltros!,
       accion: WHATSAPP,
       mensajeDeConsulta: CONSULTA_DE_UN_PERFUME,

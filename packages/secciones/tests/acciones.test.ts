@@ -96,6 +96,38 @@ describe("la consulta por un producto (DP5 y DP6)", () => {
   });
 });
 
+describe("la consulta por un producto de un comercio (diseño del molde de comercios, 5.2 y 5.3)", () => {
+  const REMERA = { producto: "Remera Siesta Larga", casa: "Costanera", presentacion: "" };
+
+  it("«Hola, quiero consultar por {producto} ({presentacion}).» con la opción vacía da «Hola, quiero consultar por Remera Siesta Larga.»", () => {
+    expect(mensajeDeConsultaPara("Hola, quiero consultar por {producto} ({presentacion}).", REMERA)).toBe("Hola, quiero consultar por Remera Siesta Larga.");
+    // Sin paréntesis, el marcador se va con el espacio de antes; una opción en blanco es una opción sin nombre.
+    expect(mensajeDeConsultaPara("Hola, ¿tienen {producto} {presentacion}?", { ...REMERA, presentacion: "  " })).toBe("Hola, ¿tienen Remera Siesta Larga?");
+    // Todas las veces que aparece, y el marcador solo, sin espacio antes, también se va.
+    expect(mensajeDeConsultaPara("{producto} ({presentacion}), {producto} ({presentacion}) y {presentacion}.", REMERA)).toBe(
+      "Remera Siesta Larga, Remera Siesta Larga y.",
+    );
+    expect(mensajeDeConsultaPara("{presentacion}: {producto}", REMERA)).toBe(": Remera Siesta Larga");
+  });
+
+  it("{marca} se cambia por la marca", () => {
+    expect(mensajeDeConsultaPara("Hola, quiero la {producto} de {marca} ({presentacion}).", { ...REMERA, presentacion: "Talle M" })).toBe(
+      "Hola, quiero la Remera Siesta Larga de Costanera (Talle M).",
+    );
+    // Todas las veces que aparece, y junto a {casa}, que dice lo mismo.
+    expect(mensajeDeConsultaPara("{marca}, {casa} y {marca}", REMERA)).toBe("Costanera, Costanera y Costanera");
+  });
+
+  it("con presentación da lo de siempre", () => {
+    expect(mensajeDeConsultaPara("Hola, quiero consultar por {producto} ({presentacion}).", { ...REMERA, presentacion: "Talle M" })).toBe(
+      "Hola, quiero consultar por Remera Siesta Larga (Talle M).",
+    );
+    expect(mensajeDeConsultaPara("Hola, ¿tienen {producto} en {presentacion}?", { producto: "Lapacho", casa: "Atelier Pirané", presentacion: "50 ml" })).toBe(
+      "Hola, ¿tienen Lapacho en 50 ml?",
+    );
+  });
+});
+
 describe("la consulta por un combo (DP6 del sitio de decants)", () => {
   it("el mensaje dice el nombre del combo en {combo}, todas las veces que aparece", () => {
     expect(mensajeDeConsultaDeCombo("Hola, vi el sitio y quiero consultar por el combo {combo}.", "Primer perfume árabe")).toBe(

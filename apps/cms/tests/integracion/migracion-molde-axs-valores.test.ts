@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { migrations } from "@/migrations";
 import { COLUMNAS_CON_VALORES_NUEVOS } from "@/migrations/20261229_204710_molde_axs_valores";
 import { crearClienta, crearProducto, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
-import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
+import { argumentosDeMigracion, bajarLasDeComercios, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre, subirLasDeComercios } from "../soporte/migraciones";
 
 /**
  * La migración del molde y de las paletas del sitio de Axs (tarea 2 del sitio de Axs): suma `axs` al molde de un sitio
@@ -57,12 +57,12 @@ function mensaje(tabla: string, valor: string, columna: string): string {
 }
 
 describe("la migración del molde y de las paletas de Axs", () => {
-  it("va después de la del contador de la vitrina, que era la última, y antes de la de los bloques de Axs, que es la última registrada y la primera que baja", () => {
+  it("va después de la del contador de la vitrina, que era la última, y antes de las de los bloques de Axs y las dos del molde de comercios, la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-4)).toEqual(["rediseno_contador", "molde_axs_valores", "bloques_de_axs_1", "bloques_de_axs_2"]);
-    expect(migrations.at(-3)?.name).toBe(NOMBRE);
-    expect(NOMBRE > migrations.at(-4)!.name).toBe(true);
+    expect(nombres.slice(-6)).toEqual(["rediseno_contador", "molde_axs_valores", "bloques_de_axs_1", "bloques_de_axs_2", "comercios_valores", "comercios_columnas"]);
+    expect(migrations.at(-5)?.name).toBe(NOMBRE);
+    expect(NOMBRE > migrations.at(-6)!.name).toBe(true);
   });
 
   it("la comprobación mira cada columna que usa los tipos del molde y de la paleta, con los valores que suma", async () => {
@@ -81,8 +81,9 @@ describe("la migración del molde y de las paletas de Axs", () => {
   });
 
   it("sube con el molde y las dos paletas al final de sus tipos, en el orden de las claves del catálogo", async () => {
-    expect(await valoresDe("enum_sitios_molde")).toEqual([...MOLDES_DE_ANTES, "axs"]);
-    expect(await valoresDe("enum__sitios_v_version_molde")).toEqual([...MOLDES_DE_ANTES, "axs"]);
+    // Después del molde de Axs, solo el de comercios (`_comercios_valores`, que va después).
+    expect(await valoresDe("enum_sitios_molde")).toEqual([...MOLDES_DE_ANTES, "axs", "comercios"]);
+    expect(await valoresDe("enum__sitios_v_version_molde")).toEqual([...MOLDES_DE_ANTES, "axs", "comercios"]);
     expect(await valoresDe("enum_sitios_paleta")).toEqual([...PALETAS_DE_ANTES, "axsDia", "axsNoche"]);
     expect(await valoresDe("enum__sitios_v_version_paleta")).toEqual([...PALETAS_DE_ANTES, "axsDia", "axsNoche"]);
   });
@@ -91,6 +92,8 @@ describe("la migración del molde y de las paletas de Axs", () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
+    // Las de comercios bajan antes y suben después: su `comercios` está en el tipo del molde que esta rearma.
+    await bajarLasDeComercios(argumentos);
     await VALORES.down(argumentos);
     const revertido = {
       moldes: await valoresDe("enum_sitios_molde"),
@@ -99,6 +102,7 @@ describe("la migración del molde y de las paletas de Axs", () => {
       paletasDeLasVersiones: await valoresDe("enum__sitios_v_version_paleta"),
     };
     await VALORES.up(argumentos);
+    await subirLasDeComercios(argumentos);
 
     expect(revertido).toEqual({
       moldes: MOLDES_DE_ANTES,

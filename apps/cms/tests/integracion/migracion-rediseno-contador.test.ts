@@ -89,12 +89,12 @@ async function borrarSitio(id: number): Promise<void> {
 }
 
 describe("la migración del contador de la vitrina", () => {
-  it("va después de la de las secciones del rediseño y antes de la del molde de Axs y la de los bloques de Axs, que es la última registrada y la primera que baja", () => {
+  it("va después de la de las secciones del rediseño y antes de la del molde de Axs y las de los bloques de Axs y las dos del molde de comercios, la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-5)).toEqual(["rediseno_secciones", "rediseno_contador", "molde_axs_valores", "bloques_de_axs_1", "bloques_de_axs_2"]);
-    expect(migrations.at(-4)?.name).toBe(NOMBRE);
-    expect(NOMBRE > migrations.at(-5)!.name).toBe(true);
+    expect(nombres.slice(-7)).toEqual(["rediseno_secciones", "rediseno_contador", "molde_axs_valores", "bloques_de_axs_1", "bloques_de_axs_2", "comercios_valores", "comercios_columnas"]);
+    expect(migrations.at(-6)?.name).toBe(NOMBRE);
+    expect(NOMBRE > migrations.at(-7)!.name).toBe(true);
     // Fechada en la junta con cobros y el alta (nota a D12): las cinco del rediseño van después de la última de cobros y del alta.
     expect(NOMBRE > migrations.find((migracion) => migracion.name.endsWith("_coleccion_de_altas"))!.name).toBe(true);
   });
@@ -184,7 +184,7 @@ describe("la migración del contador de la vitrina", () => {
   it("su negativa va en la tanda, después de la del molde de Axs: la migración anterior, al bajar, también se niega", async () => {
     const sitio = await sitioConCatalogo();
     const argumentos = await argumentosDeMigracion(payload);
-    const ANTERIOR = migrations.at(-5)!;
+    const ANTERIOR = migrations.at(-7)!;
 
     try {
       await enLa(CATALOGO[0], sitio, sql`textos_contador = 'Hay {n} para probar'`);

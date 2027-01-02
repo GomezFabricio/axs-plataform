@@ -178,6 +178,11 @@ export const MuestraDeUnRubroSchema = z.object({
  */
 export const RubroDeAxsSchema = z.object({
   rubro: z.enum(CLAVES_DE_MOLDE_GENERICO),
+  /**
+   * El rubro dentro de cuya página se muestra este, en lugar del inicio (molde de comercios, 5.7). Vacío, es un rubro más. Un contenido
+   * guardado antes de este campo se lee con `null`: sigue dibujándose como siempre.
+   */
+  esUnCasoDe: z.enum(CLAVES_DE_MOLDE_GENERICO).nullable().default(null),
   nombre: z.string(),
   frase: z.string(),
   muestras: z.array(MuestraDeUnRubroSchema).max(MAXIMO_DE_MUESTRAS_DE_UN_RUBRO),

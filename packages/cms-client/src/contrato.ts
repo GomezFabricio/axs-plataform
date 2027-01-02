@@ -21,7 +21,7 @@ import {
   UrlHttpsSchema,
 } from "./catalogo/esquemas";
 import { VARIANTES } from "./catalogo/claves";
-import { GRUPOS_DE_FILTROS, MAXIMO_DE_GRUPOS_DE_FILTROS } from "./catalogo/productos";
+import { ETIQUETAS_DE_LOS_FILTROS, GRUPOS_DE_FILTROS, MAXIMO_DE_GRUPOS_DE_FILTROS } from "./catalogo/productos";
 import { ProductoSchema } from "./catalogo/producto";
 import {
   SeccionDeAxsAMedidaSchema,
@@ -239,7 +239,7 @@ const TEXTOS_DE_LA_FICHA = {
 };
 
 /**
- * Todos los productos activos del cliente. `mensajeDeConsulta` lleva `{producto}`, `{casa}` y `{presentacion}`: con la acción de
+ * Todos los productos activos del cliente. `mensajeDeConsulta` lleva `{producto}`, `{casa}` (o `{marca}`) y `{presentacion}`: con la acción de
  * WhatsApp, es el mensaje que abre el chat de cada presentación. `gruposDeFiltros` son los filtros que ofrece, en el orden en que
  * se ven (de uno a tres), y `minimoParaFiltros`, desde cuántos productos los ofrece: lo decide el molde del sitio, y el componente
  * no lo conoce. La opción de ocultar las presentaciones sin precio no viaja: la aplica el CMS (`presentacionesSinPrecio`).
@@ -252,6 +252,13 @@ export const SeccionDeCatalogoSchema = z.object({
   bajada: z.string().nullable(),
   mostrarFiltros: z.boolean(),
   gruposDeFiltros: z.array(z.enum(GRUPOS_DE_FILTROS)).min(1).max(MAXIMO_DE_GRUPOS_DE_FILTROS),
+  /**
+   * Cómo se llama cada grupo de filtros (molde de comercios, diseño 5.2): «Marca» donde perfumes dice «Casa». El CMS manda los de
+   * los grupos de la sección, según el molde; un contenido de antes que no los trae se lee con los de siempre.
+   */
+  etiquetasDeLosFiltros: z.partialRecord(z.enum(GRUPOS_DE_FILTROS), z.string()).default(ETIQUETAS_DE_LOS_FILTROS),
+  /** El comienzo de la dirección de la ficha en la vitrina: `#producto/` en comercios; un contenido de antes que no lo trae, `#perfume/`. */
+  prefijoDeLaFicha: z.enum(["#perfume/", "#producto/"]).default("#perfume/"),
   minimoParaFiltros: z.number().int().min(2),
   accion: AccionSchema,
   mensajeDeConsulta: z.string(),

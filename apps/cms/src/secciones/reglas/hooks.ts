@@ -53,7 +53,8 @@ function documentoResultante(data: Record<string, unknown>, originalDoc: unknown
 /** Reglas 1, 7, 8 y 9 de la sección 6 del diseño; lanza `ValidationError` con todos los incumplimientos. */
 export const reglasDeCadaGuardado: CollectionBeforeChangeHook = ({ collection, data, operation, originalDoc, req }) => {
   if (operation !== "create" && operation !== "update") return data;
-  const incumplimientos = incumplimientosDeCadaGuardado(documentoResultante(data, originalDoc), collection.fields, BLOQUES);
+  const original = typeof originalDoc === "object" && originalDoc !== null ? (originalDoc as Record<string, unknown>) : undefined;
+  const incumplimientos = incumplimientosDeCadaGuardado(documentoResultante(data, originalDoc), collection.fields, BLOQUES, original);
   if (incumplimientos.length > 0) throw rechazar(req, incumplimientos);
   return data;
 };

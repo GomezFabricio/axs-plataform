@@ -64,6 +64,8 @@ import * as migration_20261229_121654_rediseno_contador from './20261229_121654_
 import * as migration_20261229_204710_molde_axs_valores from './20261229_204710_molde_axs_valores';
 import * as migration_20261229_214028_bloques_de_axs_1 from './20261229_214028_bloques_de_axs_1';
 import * as migration_20261229_223201_bloques_de_axs_2 from './20261229_223201_bloques_de_axs_2';
+import * as migration_20261231_060619_comercios_valores from './20261231_060619_comercios_valores';
+import * as migration_20261231_060620_comercios_columnas from './20261231_060620_comercios_columnas';
 
 export const migrations = [
   {
@@ -394,6 +396,16 @@ export const migrations = [
   {
     up: migration_20261229_223201_bloques_de_axs_2.up,
     down: migration_20261229_223201_bloques_de_axs_2.down,
-    name: '20261229_223201_bloques_de_axs_2'
+    name: '20261229_223201_bloques_de_axs_2',
+  },
+  {
+    up: migration_20261231_060619_comercios_valores.up,
+    down: migration_20261231_060619_comercios_valores.down,
+    name: '20261231_060619_comercios_valores',
+  },
+  {
+    up: migration_20261231_060620_comercios_columnas.up,
+    down: migration_20261231_060620_comercios_columnas.down,
+    name: '20261231_060620_comercios_columnas'
   },
 ];

@@ -32,3 +32,14 @@ export {
   type ProductoDeDecants,
   type SeccionesDeDecants,
 } from "./decants";
+export {
+  contenidoDeCostanera,
+  PRODUCTOS_DE_DEMOSTRACION_DE_COMERCIOS,
+  seccionesDeMuestraDeComercios,
+  seccionesMaximasDeComercios,
+  seccionesMinimasDeComercios,
+  seccionesSinFotosDeComercios,
+  TIPOS_CON_FIXTURE_DE_COMERCIOS,
+  type ProductoDeDemostracionDeComercios,
+  type SeccionesDeComercios,
+} from "./comercios";

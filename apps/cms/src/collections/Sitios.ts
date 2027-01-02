@@ -1,6 +1,6 @@
 import { ValidationError } from "payload";
-import type { CollectionBeforeChangeHook, CollectionConfig, Field } from "payload";
-import { CLAVES_DE_MOLDE, esMoldeVigente, type ClaveMolde } from "@axs/cms-client";
+import type { CollectionBeforeChangeHook, CollectionConfig, Field, PayloadRequest, Where } from "payload";
+import { CLAVES_DE_MOLDE, elMoldeTieneDatosDePerfume, esMoldeVigente, type ClaveMolde } from "@axs/cms-client";
 import { alPublicarElSitio } from "../cobros/servicios/alPublicar";
 import { CAMPOS_DE_CADA_PARTE, ETIQUETAS_DE_LAS_PARTES, PARTES_DEL_EDITOR } from "../panel/editorDelSitio";
 import { filtroDelEspacio } from "../panel/filtroDelEspacio";
@@ -11,11 +11,13 @@ import { puede } from "../permisos/motor";
 import { idDeRelacion, resolverPersona } from "../permisos/persona";
 import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
 import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
+import { catalogosNuevosConLaPartidaDelMolde } from "../secciones/catalogosConLaPartidaDelMolde";
 import { tiposDelMolde } from "../secciones/bloques/comunes";
 import { elMoldePermiteProductosSinGenero } from "../secciones/generoYFamilia";
 import { llenarConLaPlantilla } from "../secciones/plantilla";
 import { anotarEfecto, exigirPermisoDePublicar, rechazarDespublicarSinPedirlo } from "../secciones/publicacion";
 import { conservarElLujoAlRestaurar, soloAxsSumaOQuitaElLujo } from "../secciones/reglas/lujo";
+import { ETIQUETAS_DE_MOLDE } from "../secciones/reglas/cadaGuardado";
 import { restaurarVersionDelSitio } from "../secciones/restaurarVersion";
 import { direccionDeLaVistaEnVivo, direccionDeLaVistaPrevia } from "../secciones/vistaPrevia/direccion";
 import {
@@ -47,14 +49,6 @@ import {
  * La etiqueta de cada molde de la base. `casaBenitez` conserva la suya aunque ya no tenga molde (D4 del rediseño de los sitios): el
  * valor sigue en el tipo enumerado, y el campo no lo ofrece (`filterOptions`).
  */
-const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = {
-  sabrina: "Sabrina",
-  marcaPersonal: "Marca personal",
-  perfumes: "Perfumería",
-  casaBenitez: "Casa Benítez",
-  decants: "Decants",
-  axs: "Axs",
-};
 
 const MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE = "Solo Axs cambia el molde o el cliente de un sitio.";
 
@@ -122,6 +116,48 @@ export const productosSinGeneroSegunElMolde: CollectionBeforeChangeHook = async 
   const quienes = totalDocs === 1 ? "1 producto del cliente no tiene" : `${totalDocs} productos del cliente no tienen`;
   const message = `Este molde pide el género y la familia de cada perfume, y ${quienes} el género o la familia. Elegí los dos en cada uno antes de cambiar el molde.`;
   throw new ValidationError({ errors: [{ message, path: "molde" }], req }, req.t);
+};
+
+/** Cuántos productos del cliente cumplen `condicion`, con la petición de la operación (misma transacción) y sin acceso. */
+async function productosDelClienteQue(req: PayloadRequest, clienta: number, condicion: Where): Promise<number> {
+  const { totalDocs } = await req.payload.count({ collection: "productos", where: { and: [{ clienta: { equals: clienta } }, condicion] }, overrideAccess: true, req });
+  return totalDocs;
+}
+
+/** «1 producto del cliente …» o «<n> productos del cliente …», con el verbo en singular o en plural. */
+function cuantosProductos(total: number, singular: string, plural: string): string {
+  return total === 1 ? `1 producto del cliente ${singular}` : `${total} productos del cliente ${plural}`;
+}
+
+/**
+ * La otra mitad de las reglas de la marca y del nombre de cada opción (`marcaSegunElMolde` y `etiquetaSegunElMolde`, en `productos`;
+ * diseño del molde de comercios, 5.2): un sitio no queda en un molde con datos de perfume (perfumes, decants) si su cliente tiene un
+ * producto sin la casa o con una presentación sin etiqueta, que en comercios pueden faltar. Cuenta lo mismo que rechazan esas reglas
+ * (sin valor, nulo o vacío). Mismo patrón que `productosSinGeneroSegunElMolde`, y va después: al crear y al cambiar el molde, también
+ * con `overrideAccess` y para el actor de sistema, con el molde y el cliente del sitio resultante. Dice cuántos productos faltan, con
+ * un mensaje por cada regla.
+ */
+export const productosSinMarcaNiEtiquetaSegunElMolde: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const molde = data["molde"] ?? originalDoc?.["molde"];
+  if (operation === "update" && (data["molde"] === undefined || data["molde"] === originalDoc?.["molde"])) return data;
+  if (!elMoldeTieneDatosDePerfume(molde)) return data;
+  const clienta = idDeRelacion(data["clienta"] ?? originalDoc?.["clienta"]);
+  if (clienta === undefined) return data;
+  const sinCasa = await productosDelClienteQue(req, clienta, { or: [{ casa: { exists: false } }, { casa: { equals: "" } }] });
+  const sinEtiqueta = await productosDelClienteQue(req, clienta, {
+    or: [{ "presentaciones.etiqueta": { exists: false } }, { "presentaciones.etiqueta": { equals: "" } }],
+  });
+  const errors = [
+    ...(sinCasa === 0
+      ? []
+      : [{ message: `Este molde pide la casa de cada perfume, y ${cuantosProductos(sinCasa, "no tiene", "no tienen")} la casa. Escribila en cada uno antes de cambiar el molde.`, path: "molde" }]),
+    ...(sinEtiqueta === 0
+      ? []
+      : [{ message: `Este molde pide la etiqueta de cada presentación, y ${cuantosProductos(sinEtiqueta, "tiene", "tienen")} una sin etiqueta. Escribila en cada uno antes de cambiar el molde.`, path: "molde" }]),
+  ];
+  if (errors.length > 0) throw new ValidationError({ errors, req }, req.t);
+  return data;
 };
 
 /**
@@ -366,7 +402,8 @@ export const Sitios: CollectionConfig = {
     // en un borrador, el error de los archivos en lugar del suyo.
     //
     // Un sitio nuevo sin secciones se llena con la plantilla de su molde (`llenarConLaPlantilla`, solo al crearlo) antes de
-    // las reglas de cada guardado, así lo que juzgan es el sitio ya lleno.
+    // las reglas de cada guardado, así lo que juzgan es el sitio ya lleno. Lo mismo un catálogo nuevo en un molde sin datos de perfume, que
+    // toma lo de partida de su molde donde todavía tiene la de siempre (`catalogosNuevosConLaPartidaDelMolde`, D25).
     //
     // `reglasDePublicacion` va justo después de las que protegen el dato: es una función pura y el hook de
     // archivos lee la base. Solo corre cuando la operación publica. La de los productos (los destacados son del cliente del
@@ -379,7 +416,9 @@ export const Sitios: CollectionConfig = {
       soloAxsCambiaMoldeYClienta,
       soloAxsSumaOQuitaElLujo,
       productosSinGeneroSegunElMolde,
+      productosSinMarcaNiEtiquetaSegunElMolde,
       llenarConLaPlantilla,
+      catalogosNuevosConLaPartidaDelMolde,
       reglasDeCadaGuardado,
       reglasDePublicacion,
       archivosDeLaClientaDelSitio,

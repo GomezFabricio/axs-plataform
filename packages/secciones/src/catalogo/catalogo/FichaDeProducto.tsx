@@ -16,6 +16,7 @@ import {
   PresentacionesConConsulta,
   type SeccionConFicha,
 } from "./DatosDelProducto";
+import { tieneMarca } from "./piezas";
 
 /**
  * La ficha de un producto (diseño del molde de perfumerías, sección 6.1): un `<dialog>` nativo, modal, con la foto grande, la
@@ -25,7 +26,7 @@ import {
  * Con lo que suma el sitio de decants (diseño del sitio de decants, sección 10), cuando el producto lo tiene: las fotos van en una
  * columna (la foto 1, con su leyenda ilustrativa y el detalle debajo si está marcada, y la prueba 4:5 con su leyenda,
  * sin número de botella (D29); con prueba, la foto 1 marcada lleva solo «Imagen ilustrativa», sin el detalle que niega la botella que se ve al lado) y el texto en la otra; las notas simples bajo el nombre y «para cuándo» antes de la descripción. Un producto sin nada de
- * eso dibuja lo de siempre.
+ * eso dibuja lo de siempre. Un producto sin marca (un comercio, diseño del molde de comercios 5.2) no dibuja la línea de la casa.
  *
  * Se abre al montarse y la cierra quien la monta (`alCerrar`). Escape llega como el evento `cancel`, que la ficha cancela para
  * cerrarse sola, igual que con el botón de cerrar o tocando el fondo: así el cierre no depende del navegador y el foco vuelve al
@@ -102,7 +103,7 @@ export function FichaDeProducto({
           {prueba === null ? null : <PruebaDelProducto prueba={prueba} />}
         </div>
         <div className="catalogo-ficha-datos">
-          <p style={{ margin: 0, fontSize: 15, color: "var(--texto-secundario)" }}>{producto.casa}</p>
+          {tieneMarca(producto) ? <p style={{ margin: 0, fontSize: 15, color: "var(--texto-secundario)" }}>{producto.casa}</p> : null}
           <h2 id={titulo} style={NOMBRE}>
             {producto.nombre}
           </h2>

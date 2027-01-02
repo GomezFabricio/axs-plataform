@@ -15,10 +15,12 @@ import {
   type VarianteDe,
 } from "./claves";
 import { MOLDE_AXS } from "./axs/molde";
+import { MOLDE_COMERCIOS } from "./comercios/molde";
 import { MOLDE_DECANTS } from "./decants/molde";
 import { MOLDE_MARCA_PERSONAL } from "./marcaPersonal/molde";
 import { MOLDE_PERFUMES } from "./perfumes/molde";
 import { MOLDE_SABRINA } from "./sabrina/molde";
+import { VOCABULARIO_CON_DATOS_DE_PERFUME, VOCABULARIO_SIN_DATOS_DE_PERFUME, type VocabularioDeProducto } from "./productos";
 
 export {
   CLAVES_DE_MOLDE,
@@ -129,6 +131,12 @@ export interface Molde {
   fotosIlustrativasEnTodoElSitio?: true;
   /** Desde cuántos productos el catálogo ofrece filtros. Sin esto vale `MINIMO_PARA_FILTROS`. Entero de 2 o más. */
   minimoParaFiltros?: number;
+  /**
+   * El producto de los clientes de este molde no tiene datos de perfume (DP1 del molde de comercios): ni notas, ni «para cuándo», ni
+   * fotos de decant o de prueba; la marca puede quedar vacía y, con una sola opción, también su nombre. Sin esto, el producto es el de
+   * siempre. La lee `elMoldeTieneDatosDePerfume`, y lo que cambia por eso sale de `vocabularioDeProducto`.
+   */
+  productoSinDatosDePerfume?: true;
 }
 
 /** Valida un molde y lo devuelve. Un molde mal armado es un error del código: lanza al cargarse. */
@@ -204,4 +212,25 @@ export const MOLDES: Readonly<Record<ClaveMoldeVigente, Molde>> = {
   perfumes: armarMolde(MOLDE_PERFUMES),
   decants: armarMolde(MOLDE_DECANTS),
   axs: armarMolde(MOLDE_AXS),
+  comercios: armarMolde(MOLDE_COMERCIOS),
 };
+
+/**
+ * Si el producto de los clientes de ese molde tiene datos de perfume (DP1 del molde de comercios). Es `false` solo con la clave de un
+ * molde de `MOLDES` que declara `productoSinDatosDePerfume`: un molde que no existe, `undefined` o un cliente sin sitio dan `true`,
+ * lo más estricto, lo de siempre. Acepta cualquier valor: el molde de un documento llega sin tipar.
+ */
+export function elMoldeTieneDatosDePerfume(clave: unknown): boolean {
+  if (typeof clave !== "string" || !Object.hasOwn(MOLDES, clave)) return true;
+  return MOLDES[clave as ClaveMoldeVigente].productoSinDatosDePerfume !== true;
+}
+
+/**
+ * Lo que cambia por molde en el producto y en el catálogo (DP2 del molde de comercios): el de un molde sin datos de perfume o el de
+ * siempre, según `elMoldeTieneDatosDePerfume`. Vive acá y no en `productos.ts`, que la entrada liviana (`@axs/cms-client/claves`)
+ * trae entera: importar los moldes desde ahí cerraría un círculo `claves` → `productos` → `moldes` → `claves`, y los moldes se arman
+ * al cargarse con valores de `claves`.
+ */
+export function vocabularioDeProducto(clave: unknown): VocabularioDeProducto {
+  return elMoldeTieneDatosDePerfume(clave) ? VOCABULARIO_CON_DATOS_DE_PERFUME : VOCABULARIO_SIN_DATOS_DE_PERFUME;
+}

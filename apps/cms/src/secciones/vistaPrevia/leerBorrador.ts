@@ -111,7 +111,7 @@ export async function leerContenidoDeVistaPrevia(
   const acceso = await sitioDeLaVistaPrevia(payload, slug, datos, 1);
   if (acceso === null) return NO_VALIDA;
   const productos = await productosParaLasSecciones(acceso.req, { clienta: acceso.clienta.id }, bloquesQueSeMuestran(acceso.sitio), { publico: false });
-  const anclas = productos.length === 0 ? undefined : await anclasDelSitio(acceso.req, { clienta: acceso.clienta.id });
+  const anclas = productos.length === 0 ? undefined : await anclasDelSitio(acceso.req, { clienta: acceso.clienta.id, molde: acceso.sitio.molde });
   return { estado: "encontrado", contenido: await armarVistaPrevia(payload, acceso.req, acceso.sitio, acceso.clienta, ahora, productos, anclas) };
 }
 
@@ -129,7 +129,7 @@ export async function armarContenidoEnVivo(payload: Payload, acceso: SitioDeLaVi
   const { datos: delMolde, avisos: avisosDelMolde } = aplicarLaOfertaDelMolde(enviadosComoListas, sitio);
   const { datos, afuera } = await poblarArchivosDeLaClienta(delMolde, clienta.id, req);
   const productos = await productosParaLasSecciones(req, { clienta: clienta.id }, bloquesQueSeMuestran(datos), { publico: false });
-  const anclas = productos.length === 0 ? undefined : await anclasDelSitio(req, { clienta: clienta.id });
+  const anclas = productos.length === 0 ? undefined : await anclasDelSitio(req, { clienta: clienta.id, molde: sitio.molde });
   // Los archivos que quedaron afuera se avisan junto con lo que impediría publicar, con lo que diría el rechazo (D79 del expediente del molde de marca personal).
   return armarVistaPrevia(payload, req, datos, clienta, ahora, productos, anclas, avisosDelMolde, afuera);
 }
@@ -151,7 +151,7 @@ export async function leerVistaPreviaDelAlta(payload: Payload, sitioId: number, 
   const clienta = await payload.findByID({ collection: "clientas", id: clientaId, depth: 0, overrideAccess: true, disableErrors: true, req });
   if (!clienta) return null;
   const productos = await productosParaLasSecciones(req, { clienta: clienta.id }, bloquesQueSeMuestran(sitio), { publico: false });
-  const anclas = productos.length === 0 ? undefined : await anclasDelSitio(req, { clienta: clienta.id });
+  const anclas = productos.length === 0 ? undefined : await anclasDelSitio(req, { clienta: clienta.id, molde: sitio.molde });
   return armarVistaPrevia(payload, req, sitio, clienta, ahora, productos, anclas, [], [], true);
 }
 

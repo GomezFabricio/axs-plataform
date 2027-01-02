@@ -87,7 +87,8 @@ function diferencias(campos: Field[], esquema: z.ZodObject, ruta: string, omitir
  * (`rubros.lugares`) es un campo de adentro de una lista.
  */
 const ARMADOS_POR_EL_ENDPOINT: Partial<Record<string, string[]>> = {
-  catalogo: ["productos", "minimoParaFiltros", "presentacionesSinPrecio"],
+  // Las etiquetas de los filtros y el prefijo de la ficha salen del molde del sitio (`vocabularioDeProducto`, molde de comercios).
+  catalogo: ["productos", "minimoParaFiltros", "presentacionesSinPrecio", "etiquetasDeLosFiltros", "prefijoDeLaFicha"],
   promociones: ["productos"],
   // El giro de la portada (el producto armado y su material) sale de los dos campos que arma Axs, `producto` y `material`.
   portada: ["giro", "producto", "material"],

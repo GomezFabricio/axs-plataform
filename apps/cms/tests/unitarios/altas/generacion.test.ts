@@ -21,6 +21,15 @@ describe("generacionPara", () => {
     });
   });
 
+  it("en comercios el sitio se llama como la marca", () => {
+    expect(generacionPara.comercios({ nombre: "Lucía Benítez", marca: "Calzados del Puerto" })).toEqual({
+      nombreDelSitio: "Calzados del Puerto",
+      generacion: { nombre: "Calzados del Puerto", marca: "Calzados del Puerto" },
+    });
+    // Como en perfumes, una marca en blanco toma el nombre de la persona.
+    expect(generacionPara.comercios({ nombre: "Lucía Benítez", marca: " " }).nombreDelSitio).toBe("Lucía Benítez");
+  });
+
   it("la marca vacía toma el nombre, en los dos moldes", () => {
     for (const marca of ["", "   "]) {
       expect(generacionPara.marcaPersonal({ nombre: "Lucía", marca })).toEqual({

@@ -24,6 +24,7 @@ import {
   MINIMO_PARA_FILTROS,
   MOLDES,
   MATERIAL_DE_LUJO_DECANTS,
+  MOLDE_COMERCIOS,
   MOLDE_DECANTS,
   MOLDE_MARCA_PERSONAL,
   MOLDE_PERFUMES,
@@ -36,6 +37,8 @@ import {
   TIPOS_DE_LUJO,
   TIPOS_DE_SABRINA,
   TIPOS_DE_SECCION,
+  TEXTOS_DE_DATOS_DE_PERFUME,
+  TEXTOS_DE_PARTIDA_DEL_CATALOGO,
   VARIANTES,
   VARIANTES_DE_LUJO,
   anclaDe,
@@ -43,6 +46,7 @@ import {
   anclasDeProductos,
   armarMolde,
   claveDeComparacion,
+  elMoldeTieneDatosDePerfume,
   esMoldeGenerico,
   esMoldeVigente,
   esSlugReservado,
@@ -50,12 +54,22 @@ import {
   esTipoExclusivo,
   esVarianteDe,
   normalizarNumeroDeBotella,
+  vocabularioDeProducto,
   type Molde,
   type TipoDeSeccion,
 } from "../src/catalogo";
+import { esPaletaOscura, type PaletaDelAlta } from "../src/alta/claves";
+import { ProductoSchema } from "../src/contrato";
 import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
+import { seccionesDeMuestraDePerfumes } from "../src/fixtures/perfumes";
 
 const RAYA_LARGA = String.fromCharCode(0x2014);
+
+/**
+ * Las palabras de perfume que un sitio de comercios no dice (diseño del molde de comercios, 5.3). Copia de la original, en
+ * `apps/cms/tests/soporte/palabrasDePerfume.ts`: este paquete no depende de `apps/cms`.
+ */
+const PALABRAS_DE_PERFUME = /perfum|fragan|olfat|decant|#perfume\//i;
 
 /** Los 16 tipos que ofrece hoy el molde de Sabrina: no ofrece `portada` ni `propuestas` (diseño, sección 12). */
 const TIPOS_DE_SABRINA_HOY: readonly TipoDeSeccion[] = [
@@ -476,7 +490,13 @@ describe("moldes", () => {
   });
 
   it("solo el molde de decants declara los campos nuevos: Acosta, Rocío y Sabrina siguen como estaban", () => {
+    // Comercios declara solo el género y la familia opcionales, como decants (diseño del molde de comercios, 5.1).
+    expect(MOLDE_COMERCIOS.generoYFamiliaOpcionales).toBe(true);
     for (const molde of Object.values(MOLDES).filter((candidato) => candidato.clave !== "decants")) {
+      if (molde.clave === "comercios") {
+        expect([molde.ocultaSinPrecioEnTodoElSitio, molde.ofreceLogo, molde.minimoParaFiltros]).toEqual([undefined, undefined, undefined]);
+        continue;
+      }
       expect(molde.ocultaSinPrecioEnTodoElSitio, molde.clave).toBeUndefined();
       expect(molde.ofreceLogo, molde.clave).toBeUndefined();
       expect(molde.generoYFamiliaOpcionales, molde.clave).toBeUndefined();
@@ -584,13 +604,14 @@ describe("moldes", () => {
     expect(MOLDES.marcaPersonal).toBe(MOLDE_MARCA_PERSONAL);
     expect(MOLDES.perfumes).toBe(MOLDE_PERFUMES);
     expect(MOLDES.decants).toBe(MOLDE_DECANTS);
+    expect(MOLDES.comercios).toBe(MOLDE_COMERCIOS);
   });
 
   it("la base acepta el molde de Casa Benítez, que se quitó, pero no tiene molde (D1 y D4 del rediseño)", () => {
     // El valor sigue en el tipo enumerado de la base: las migraciones no se editan.
-    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants", "axs"]);
+    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants", "axs", "comercios"]);
     expect(CLAVES_DE_MOLDE_QUITADAS).toEqual(["casaBenitez"]);
-    expect(Object.keys(MOLDES)).toEqual(["sabrina", "marcaPersonal", "perfumes", "decants", "axs"]);
+    expect(Object.keys(MOLDES)).toEqual(["sabrina", "marcaPersonal", "perfumes", "decants", "axs", "comercios"]);
     expect(Object.hasOwn(MOLDES, "casaBenitez")).toBe(false);
     expect(CLAVES_DE_MOLDE.filter((clave) => esMoldeVigente(clave))).toEqual(Object.keys(MOLDES));
     for (const valor of ["casaBenitez", "otro", 3, null]) expect(esMoldeVigente(valor), String(valor)).toBe(false);
@@ -607,7 +628,8 @@ describe("moldes", () => {
   });
 
   it("el plan del molde coincide con la lista de moldes genéricos", () => {
-    expect(CLAVES_DE_MOLDE_GENERICO).toEqual(["marcaPersonal", "perfumes"]);
+    // Comercios va al final, en el orden de los tipos enumerados de la base (DP9 del molde de comercios).
+    expect(CLAVES_DE_MOLDE_GENERICO).toEqual(["marcaPersonal", "perfumes", "comercios"]);
     for (const clave of Object.keys(MOLDES) as Array<keyof typeof MOLDES>) {
       expect(MOLDES[clave].plan, clave).toBe((CLAVES_DE_MOLDE_GENERICO as readonly string[]).includes(clave) ? "generico" : "aMedida");
     }
@@ -694,6 +716,37 @@ describe("moldes", () => {
     expect(MOLDE_PERFUMES.alPrincipio).toEqual(["portada"]);
     expect(MOLDE_PERFUMES.minimoDeVisibles).toBe(3);
     expect(armarMolde(MOLDE_PERFUMES)).toBe(MOLDE_PERFUMES);
+  });
+
+  it("el molde de comercios tiene las secciones, el orden y las obligatorias del de perfumes", () => {
+    expect(MOLDE_COMERCIOS.clave).toBe("comercios");
+    expect(MOLDE_COMERCIOS.plan).toBe("generico");
+    expect(esMoldeGenerico("comercios")).toBe(true);
+    expect(MOLDE_COMERCIOS.tipos).toEqual(MOLDE_PERFUMES.tipos);
+    expect(Object.keys(MOLDE_COMERCIOS.tipos)).toEqual(Object.keys(MOLDE_PERFUMES.tipos));
+    expect(MOLDE_COMERCIOS.estilos).toEqual(MOLDE_PERFUMES.estilos);
+    expect(MOLDE_COMERCIOS.obligatorias).toEqual(MOLDE_PERFUMES.obligatorias);
+    expect(MOLDE_COMERCIOS.alPrincipio).toEqual(MOLDE_PERFUMES.alPrincipio);
+    expect(MOLDE_COMERCIOS.minimoDeVisibles).toBe(3);
+    expect(MOLDE_COMERCIOS.generoYFamiliaOpcionales).toBe(true);
+    expect(MOLDE_COMERCIOS.productoSinDatosDePerfume).toBe(true);
+    expect(armarMolde(MOLDE_COMERCIOS)).toBe(MOLDE_COMERCIOS);
+  });
+
+  it("el molde de comercios ofrece Lapacho, Bañado, Laguna y Noche, y Noche es la oscura", () => {
+    expect(MOLDE_COMERCIOS.paletas).toEqual(["lapacho", "banado", "laguna", "noche"]);
+    expect(MOLDE_COMERCIOS.paletas.map((paleta) => ETIQUETAS_DE_PALETA[paleta])).toEqual(["Lapacho", "Bañado", "Laguna", "Noche"]);
+    expect(MOLDE_COMERCIOS.paletas.filter((paleta) => esPaletaOscura(paleta as PaletaDelAlta))).toEqual(["noche"]);
+  });
+
+  it("solo comercios no tiene datos de perfume", () => {
+    expect(elMoldeTieneDatosDePerfume("comercios")).toBe(false);
+    for (const clave of ["perfumes", "decants", "marcaPersonal", undefined, "casaBenitez"]) {
+      expect(elMoldeTieneDatosDePerfume(clave), String(clave)).toBe(true);
+    }
+    // Ningún otro molde declara la bandera: la lista vive en los moldes.
+    expect(Object.values(MOLDES).filter((molde) => molde.productoSinDatosDePerfume === true).map((molde) => molde.clave)).toEqual(["comercios"]);
+    for (const otro of [null, "", "otro", "toString", 3]) expect(elMoldeTieneDatosDePerfume(otro), String(otro)).toBe(true);
   });
 
   it("un molde genérico no puede usar una sección de lujo", () => {
@@ -889,7 +942,11 @@ describe("las variantes del rediseño de los sitios (DP1 y DP2)", () => {
 
   it("ningún molde fuera del de decants y del de Axs cambia sus variantes", () => {
     const losDeHoy = Object.entries(MOLDES).filter(([clave]) => clave !== "decants" && clave !== "axs");
-    expect(Object.fromEntries(losDeHoy.map(([clave, molde]) => [clave, molde.tipos]))).toEqual(TIPOS_DE_LOS_MOLDES_DE_HOY);
+    // Comercios ofrece las mismas que perfumes (diseño del molde de comercios, 5.1).
+    expect(Object.fromEntries(losDeHoy.map(([clave, molde]) => [clave, molde.tipos]))).toEqual({
+      ...TIPOS_DE_LOS_MOLDES_DE_HOY,
+      comercios: TIPOS_DE_LOS_MOLDES_DE_HOY.perfumes,
+    });
     for (const [, molde] of losDeHoy) {
       for (const [tipo, variantes] of Object.entries(molde.tipos)) {
         for (const nueva of (VARIANTES_DEL_REDISENO as Partial<Record<string, readonly string[]>>)[tipo] ?? []) {
@@ -1025,14 +1082,16 @@ describe("vocabulario de producto", () => {
     }
   });
 
-  it("los grupos de filtros son cinco y cada uno tiene su rótulo", () => {
-    expect(GRUPOS_DE_FILTROS).toEqual(["genero", "familia", "casa", "momento", "estacion"]);
+  it("los grupos de filtros son seis y cada uno tiene su rótulo", () => {
+    // La categoría va al final, en el orden del tipo enumerado de la base (diseño del molde de comercios, 5.2).
+    expect(GRUPOS_DE_FILTROS).toEqual(["genero", "familia", "casa", "momento", "estacion", "categoria"]);
     expect(ETIQUETAS_DE_LOS_FILTROS).toEqual({
       genero: "Género",
       familia: "Familia olfativa",
       casa: "Casa",
       momento: "Momento",
       estacion: "Estación",
+      categoria: "Categoría",
     });
     expect(Object.keys(ETIQUETAS_DE_LOS_FILTROS)).toEqual([...GRUPOS_DE_FILTROS]);
   });
@@ -1054,6 +1113,70 @@ describe("vocabulario de producto", () => {
     expect(claveDeComparacion("Año")).toBe("año");
     expect(claveDeComparacion("An\u0303o"), "la ñ escrita con la tilde suelta").toBe("año");
     expect(claveDeComparacion("  Vainilla  ")).toBe(claveDeComparacion("vainilla"));
+  });
+
+  it("el vocabulario de comercios dice Marca y producto", () => {
+    const vocabulario = vocabularioDeProducto("comercios");
+
+    expect(vocabulario.prefijoDeLaFicha).toBe("#producto/");
+    expect(vocabulario.reservaDelAncla).toBe("producto");
+    expect(vocabulario.etiquetasDeLosFiltros).toEqual({ categoria: "Categoría", casa: "Marca" });
+    expect(vocabulario.gruposDeFiltrosQueSeOfrecen).toEqual(["categoria", "casa"]);
+    expect(vocabulario.gruposDeFiltrosDePartida).toEqual(["categoria", "casa"]);
+    // Los de partida con el contador y la presentación de comercios, y vacíos los que solo usan datos de perfume (DP3).
+    expect(vocabulario.textosDePartidaDelCatalogo).toEqual({
+      paraCuando: "",
+      botella: "",
+      prueba: "",
+      verLaFicha: "Ver la ficha",
+      presentacion: "Opción",
+      piramide: "",
+      botellaEnUso: "",
+      salidaCuando: "",
+      corazonCuando: "",
+      fondoCuando: "",
+      fuenteDeLaPiramide: "",
+      botellaAyuda: "",
+      mensajeQueSeAbre: "Se abre WhatsApp con este mensaje:",
+      etiquetaLeyenda: "",
+      contador: "Se ven {n} productos",
+      contadorDeUno: "Se ve 1 producto",
+    });
+    expect(Object.keys(vocabulario.textosDePartidaDelCatalogo)).toEqual(Object.keys(TEXTOS_DE_PARTIDA_DEL_CATALOGO));
+  });
+
+  it("el vocabulario de perfumes, de decants y de un molde sin datos es el de hoy", () => {
+    for (const clave of ["perfumes", "decants", "marcaPersonal", undefined, "casaBenitez"]) {
+      expect(vocabularioDeProducto(clave), String(clave)).toEqual({
+        prefijoDeLaFicha: "#perfume/",
+        reservaDelAncla: "perfume",
+        etiquetasDeLosFiltros: ETIQUETAS_DE_LOS_FILTROS,
+        gruposDeFiltrosQueSeOfrecen: ["genero", "familia", "casa", "momento", "estacion"],
+        gruposDeFiltrosDePartida: ["genero", "familia"],
+        textosDePartidaDelCatalogo: TEXTOS_DE_PARTIDA_DEL_CATALOGO,
+      });
+    }
+  });
+
+  it("los textos que solo usan datos de perfume son los de DP3", () => {
+    expect(TEXTOS_DE_DATOS_DE_PERFUME).toEqual([
+      "salida", "corazon", "fondo", "paraCuando", "botella", "prueba", "piramide", "botellaEnUso", "salidaCuando", "corazonCuando",
+      "fondoCuando", "fuenteDeLaPiramide", "botellaAyuda", "etiquetaLeyenda",
+    ]);
+  });
+
+  it("ningún texto de partida de comercios dice perfume", () => {
+    for (const texto of Object.values(vocabularioDeProducto("comercios").textosDePartidaDelCatalogo)) {
+      expect(texto, texto).not.toMatch(PALABRAS_DE_PERFUME);
+    }
+  });
+
+  it("un producto sin categoría se lee con la categoría nula", () => {
+    const [producto] = seccionesDeMuestraDePerfumes.catalogo.productos;
+    const { categoria: _categoria, ...sinCategoria } = producto!;
+
+    expect(ProductoSchema.parse(sinCategoria).categoria).toBeNull();
+    expect(ProductoSchema.parse({ ...sinCategoria, categoria: "Remeras" }).categoria).toBe("Remeras");
   });
 
   it("normalizarNumeroDeBotella pasa a mayúsculas y quita todo espacio, y vacío da null", () => {

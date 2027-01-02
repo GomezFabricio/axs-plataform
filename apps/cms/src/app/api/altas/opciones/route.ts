@@ -2,7 +2,7 @@ import { createLocalReq, getPayload } from "payload";
 import configPromise from "@payload-config";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { OPCIONES_DE_COLOR } from "@axs/cms-client";
+import { OPCIONES_DE_COLOR, ORDEN_DE_LOS_RUBROS } from "@axs/cms-client";
 import type { OpcionesDelAlta } from "@axs/cms-client";
 import { capacidadDelAltaSola } from "@/altas/servicios/crearAlta";
 import { direccionParaElAlta } from "@/altas/servicios/limites";
@@ -42,7 +42,8 @@ export async function GET(req: NextRequest): Promise<Response> {
     const capacidad = await capacidadDelAltaSola(peticion, null, ahora);
     const cuerpo: OpcionesDelAlta = {
       altaSolaAbierta: capacidad.estado === "abierta",
-      rubros: parametros.rubrosAbiertos.map((clave) => ({ clave, etiqueta: NOMBRES_DE_LOS_RUBROS[clave] })),
+      // En el orden del alta (DP9 del molde de comercios), no en el que se guardaron.
+      rubros: ORDEN_DE_LOS_RUBROS.filter((clave) => parametros.rubrosAbiertos.includes(clave)).map((clave) => ({ clave, etiqueta: NOMBRES_DE_LOS_RUBROS[clave] })),
       colores: OPCIONES_DE_COLOR.map(({ clave, etiqueta, muestra }) => ({ clave, etiqueta, muestra })),
       transferenciaDisponible: (await datosDeTransferencia(peticion)) !== null,
       condiciones: { version: versionDeLasCondiciones(parametros.condiciones), texto: parametros.condiciones },

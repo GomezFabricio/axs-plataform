@@ -1,6 +1,17 @@
 import type { Block, Field } from "payload";
-import { ETIQUETAS_DE_TIPO, MENSAJE_ENLACE_INVALIDO, MOLDES, type Molde, type TipoDeSeccion } from "@axs/cms-client";
-import { ENUM_DE_ICONO, PARTE_DEL_CAMPO, PARTE_DEL_CAMPO_EN_LA_VARIANTE, validarEnlace } from "../bloques/comunes";
+import {
+  ETIQUETAS_DE_TIPO,
+  GRUPOS_DE_FILTROS,
+  MENSAJE_ENLACE_INVALIDO,
+  MOLDES,
+  elMoldeTieneDatosDePerfume,
+  vocabularioDeProducto,
+  type ClaveMolde,
+  type GrupoDeFiltro,
+  type Molde,
+  type TipoDeSeccion,
+} from "@axs/cms-client";
+import { ENUM_DE_ICONO, PARTE_DEL_CAMPO, PARTE_DEL_CAMPO_EN_LA_VARIANTE, moldeDelDocumento, validarEnlace } from "../bloques/comunes";
 import { reglasDeAxsAlGuardar } from "./axs";
 import { reglaDelMaterial } from "./lujo";
 import { recorrerCampos } from "./recorrer";
@@ -24,7 +35,9 @@ export type ReglaDeCadaGuardado =
   // Las del sitio de Axs (`reglas/axs.ts`): una marca que el texto no admite, lo que va una sola vez y las paletas de las muestras de un rubro.
   | "marca"
   | "unaSolaVez"
-  | "paletaDeLasMuestras";
+  | "paletaDeLasMuestras"
+  // Y la de los casos de los rubros (molde de comercios): «Es un caso de» no apunta a sí mismo, ni a un caso, ni a un rubro ausente.
+  | "casoDeUnRubro";
 
 /**
  * Las reglas de publicación, una por cada función de `publicacion.ts`: lo que impide publicar. «Primeros pasos» agrupa los
@@ -77,6 +90,17 @@ export function moldeDe(clave: unknown): Molde | undefined {
   return typeof clave === "string" && Object.hasOwn(MOLDES, clave) ? MOLDES[clave as keyof typeof MOLDES] : undefined;
 }
 
+/** Cómo se llama cada molde en el panel (el campo `molde` de `sitios`) y en los mensajes de las reglas. */
+export const ETIQUETAS_DE_MOLDE: Readonly<Record<ClaveMolde, string>> = {
+  sabrina: "Sabrina",
+  marcaPersonal: "Marca personal",
+  perfumes: "Perfumería",
+  casaBenitez: "Casa Benítez",
+  decants: "Decants",
+  axs: "Axs",
+  comercios: "Comercio",
+};
+
 /** La etiqueta del tipo en el panel; un tipo que no está en el catálogo se nombra tal cual. */
 export function etiquetaDe(tipo: unknown): string {
   return typeof tipo === "string" && Object.hasOwn(ETIQUETAS_DE_TIPO, tipo)
@@ -122,6 +146,49 @@ export function reglaDelMolde(datos: Record<string, unknown>): Incumplimiento[] 
   if (estaElegido(estilo) && !molde?.estilos.includes(estilo as never)) {
     incumplimientos.push({ ruta: "estiloDeAnimacion", mensaje: "Ese estilo de animación no está disponible para este sitio.", regla: "molde" });
   }
+  return incumplimientos;
+}
+
+/** Los grupos de filtros de un catálogo guardado, sin lo que no es un grupo. */
+function gruposDelBloque(seccion: Record<string, unknown>): GrupoDeFiltro[] {
+  const grupos = seccion["gruposDeFiltros"];
+  return Array.isArray(grupos) ? grupos.filter((grupo): grupo is GrupoDeFiltro => (GRUPOS_DE_FILTROS as readonly unknown[]).includes(grupo)) : [];
+}
+
+/**
+ * Los grupos de filtros de cada catálogo tienen que ser de los que ofrece el molde del sitio (`vocabularioDeProducto`: en perfumes y
+ * decants, los de siempre; en comercios, la categoría y la marca; diseño del molde de comercios, 5.2), salvo los que ese mismo bloque ya
+ * tenía guardados (`original`, el documento de antes, buscando el bloque por su id). Así un sitio con un catálogo cambia de molde sin
+ * un error que no dice nada, y un valor nuevo de otro molde no entra (F2 del preflight, corregido tras la revisión de la tarea 1). El
+ * `filterOptions` del campo solo decide qué ofrece el panel: Payload no valida un borrador, y al guardar ve lo que llega, no lo guardado.
+ * Sin un molde que exista no se juzga: la regla 1 ya rechaza toda sección. El mensaje nombra el grupo con el rótulo que le da el molde;
+ * uno que el molde no nombra (en comercios, los de perfume) no se nombra, así el panel de un comercio no dice «Familia olfativa» (D25).
+ */
+export function reglaDeLosFiltrosDelMolde(datos: Record<string, unknown>, original: Record<string, unknown> | undefined): Incumplimiento[] {
+  const clave = datos["molde"];
+  if (!moldeDe(clave)) return [];
+  const { gruposDeFiltrosQueSeOfrecen: delMolde, etiquetasDeLosFiltros } = vocabularioDeProducto(clave);
+  const nombreDelMolde = ETIQUETAS_DE_MOLDE[clave as ClaveMolde];
+  const guardadas = Array.isArray(original?.["secciones"]) ? (original["secciones"] as unknown[]).filter(esRegistro) : [];
+  const incumplimientos: Incumplimiento[] = [];
+  const secciones = Array.isArray(datos["secciones"]) ? datos["secciones"] : [];
+  secciones.forEach((seccion, indice) => {
+    if (!esRegistro(seccion) || seccion["blockType"] !== "catalogo") return;
+    const id = seccion["id"];
+    const mismoBloque = typeof id === "string" && id !== "" ? guardadas.find((guardada) => guardada["id"] === id && guardada["blockType"] === "catalogo") : undefined;
+    const yaTenia = mismoBloque ? gruposDelBloque(mismoBloque) : [];
+    const ruta = `secciones.${indice}.gruposDeFiltros`;
+    for (const grupo of gruposDelBloque(seccion)) {
+      if (delMolde.includes(grupo) || yaTenia.includes(grupo)) continue;
+      // Con el nombre que le da el molde del sitio; uno que el molde no nombra (en comercios, los de perfume) no se nombra, y sale una vez.
+      const etiqueta = etiquetasDeLosFiltros[grupo];
+      const mensaje =
+        etiqueta === undefined
+          ? `Uno de los filtros elegidos no se ofrece en el molde ${nombreDelMolde}. Sacalo de los filtros que se ofrecen.`
+          : `El filtro «${etiqueta}» no se ofrece en el molde ${nombreDelMolde}. Sacalo de los filtros que se ofrecen.`;
+      if (!incumplimientos.some((incumplimiento) => incumplimiento.ruta === ruta && incumplimiento.mensaje === mensaje)) incumplimientos.push({ ruta, mensaje, regla: "molde" });
+    }
+  });
   return incumplimientos;
 }
 
@@ -190,6 +257,16 @@ export function incumplimientosDeLasPromociones(datos: Record<string, unknown>, 
 }
 
 /**
+ * El mensaje de un texto que le falta su marcador (`custom.mensajeDelMarcador`): el de siempre, o el de `custom.mensajeDelMarcadorSinDatosDePerfume`
+ * si el molde del documento no tiene datos de perfume (el contador dice «productos» en comercios). Lo elige el servidor con el molde del
+ * documento que se guarda, nunca el panel.
+ */
+function mensajeDelMarcador(custom: Record<string, unknown>, datos: Record<string, unknown>): string {
+  const sinDatosDePerfume = custom["mensajeDelMarcadorSinDatosDePerfume"];
+  return String(typeof sinDatosDePerfume === "string" && !elMoldeTieneDatosDePerfume(moldeDelDocumento(datos)) ? sinDatosDePerfume : custom["mensajeDelMarcador"]);
+}
+
+/**
  * Reglas 7, 8 y 9, campo por campo (la 8 también pide la dirección de una acción de enlace). La regla 7 mira todo `select`, no solo los de íconos: Payload no
  * valida un borrador y cada `select` es un tipo enumerado de la base, así que un valor que no es una
  * opción llega a Postgres y la respuesta es un 500. Los de íconos conservan su mensaje.
@@ -224,7 +301,7 @@ function reglasDeLosCampos(datos: Record<string, unknown>, campos: Field[], bloq
     // Un texto que tiene que llevar un marcador (`{numero}`): el que escribió algo sin él se rechaza; lo que todavía no se escribió
     // no incumple (un borrador puede quedar a medias, y al publicar lo pide Payload).
     if (campo.type === "text" && typeof campo.custom?.["marcadorObligatorio"] === "string" && hayTexto(valor) && !(valor as string).includes(campo.custom["marcadorObligatorio"])) {
-      incumplimientos.push({ ruta, mensaje: String(campo.custom["mensajeDelMarcador"]), regla: "campo" });
+      incumplimientos.push({ ruta, mensaje: mensajeDelMarcador(campo.custom, datos), regla: "campo" });
     }
     // Un texto que tiene que ser una parte de otro campo de su sección (el énfasis de la portada, parte del título): escrito igual, y solo
     // en la variante en que el panel lo muestra. Lo que todavía no se escribió no incumple; un título que falta no lo contiene.
@@ -251,14 +328,16 @@ function reglasDeLosCampos(datos: Record<string, unknown>, campos: Field[], bloq
 /**
  * Los incumplimientos de un documento. `datos` es el documento entero (lo guardado con el cambio
  * encima), no solo lo que cambia: una regla que mirara solo el cambio no vería, por ejemplo, el molde
- * de un `PATCH` que solo trae las secciones. `campos` y `bloques` son los de la colección.
+ * de un `PATCH` que solo trae las secciones. `campos` y `bloques` son los de la colección. `original` es lo
+ * guardado antes (nada al crear): los grupos de filtros que un catálogo ya tenía siguen valiendo con otro molde.
  */
 export function incumplimientosDeCadaGuardado(
   datos: Record<string, unknown>,
   campos: Field[],
   bloques: Block[],
+  original?: Record<string, unknown>,
 ): Incumplimiento[] {
-  const delMolde = reglaDelMolde(datos);
+  const delMolde = [...reglaDelMolde(datos), ...reglaDeLosFiltrosDelMolde(datos, original)];
   const deLasPromociones = incumplimientosDeLasPromociones(datos, campos, bloques);
   // La variante, la paleta y el estilo también son `select`: si el molde ya los rechazó, con su mensaje, no
   // se repite el error del mismo campo.
