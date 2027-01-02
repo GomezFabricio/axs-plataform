@@ -51,10 +51,10 @@ const POSTERIORES_DE_LOS_TIPOS = [
   // Los bloques de Axs (tareas 3 y 4 del sitio de Axs): ocho valores nuevos del destino de una acción, que las de valores de esta tanda
   // sueltan y vuelven a crear sin ellos, y las tablas de sus secciones. Bajan antes que todas salvo las de comercios, y suben después.
   ...migracionesEntre("_bloques_de_axs_1", "_bloques_de_axs_2"),
-  // Las dos del molde de comercios: valores nuevos de los tipos del molde, de los rubros y de los grupos de filtros, y columnas de los
-  // productos, del parámetro y de los rubros de Axs, que las de antes rearman o sueltan sin ellos. Son las últimas registradas: bajan
-  // antes que todas y suben después.
-  ...migracionesEntre("_comercios_valores", "_comercios_columnas"),
+  // Las dos del molde de comercios y la de los textos de la maqueta de Axs: valores nuevos de los tipos del molde, de los rubros y de los
+  // grupos de filtros, y columnas de los productos, del parámetro, de los rubros, de los planes y de «A medida» de Axs, que las de antes
+  // rearman o sueltan sin ellos. Son las últimas registradas: bajan antes que todas y suben después.
+  ...migracionesEntre("_comercios_valores", "_axs_garantia_y_cierres"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */

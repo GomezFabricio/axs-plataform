@@ -57,10 +57,11 @@ import {
 } from '../migrations/20261229_223201_bloques_de_axs_2'
 import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeComercios } from '../migrations/20261231_060619_comercios_valores'
 import { comprobarQueNadaUsaLasColumnasDeComercios } from '../migrations/20261231_060620_comercios_columnas'
+import { comprobarQueNingunTextoDeLaMaquetaTengaDatos } from '../migrations/20270101_194202_axs_garantia_y_cierres'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
- * decants, los cobros, el alta con vista previa, el rediseño de los sitios, el sitio de Axs y el molde de comercios), de `20261218_072932_marca_personal_valores` a la última registrada, baja entera o no baja.
+ * decants, los cobros, el alta con vista previa, el rediseño de los sitios, el sitio de Axs, el molde de comercios y el cierre del sitio de Axs), de `20261218_072932_marca_personal_valores` a la última registrada, baja entera o no baja.
  *
  * Payload revierte el último lote de la más nueva a la más vieja, cada una en su propia transacción, y corta en la primera que
  * falla: lo que ya bajó queda bajado. Por eso cada `down()` de la tanda empieza llamando a `comprobarQueLaTandaPuedeBajar`, que
@@ -178,6 +179,8 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  // Mira cada columna solo si sigue en la base (las de los planes y de «A medida» se van con sus tablas, que sueltan unas de antes).
+  { sigue: siempre, comprobar: comprobarQueNingunTextoDeLaMaquetaTengaDatos },
   // Mira cada columna solo si sigue en la base (las de los rubros de Axs se van con su tabla, que suelta una de antes).
   { sigue: siempre, comprobar: comprobarQueNadaUsaLasColumnasDeComercios },
   { sigue: siempre, comprobar: valoresDeComercios },

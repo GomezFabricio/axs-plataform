@@ -60,17 +60,18 @@ export async function limpiarSinTaparElFallo(limpieza: () => Promise<unknown>): 
 }
 
 /**
- * Las dos del molde de comercios (`_comercios_valores` y `_comercios_columnas`), las últimas registradas. Suman valores a los tipos del
- * molde, de los rubros y de los grupos de filtros, y columnas a los productos, a los parámetros y a los rubros de Axs, que muchas de
- * antes rearman o sueltan sin ellos al bajar: un test que baja y vuelve a subir una de antes las baja primero (la más nueva primero) y
- * las sube al final, como lo haría Payload con todo el lote.
+ * Las últimas registradas: las dos del molde de comercios (`_comercios_valores` y `_comercios_columnas`) y la de los textos de la maqueta
+ * del sitio de Axs (`_axs_garantia_y_cierres`, D3 del cierre). Suman valores a los tipos del molde, de los rubros y de los grupos de
+ * filtros, y columnas a los productos, a los parámetros, a los rubros, a los planes y a «A medida» de Axs, que muchas de antes rearman o
+ * sueltan sin ellos al bajar: un test que baja y vuelve a subir una de antes las baja primero (la más nueva primero) y las sube al final,
+ * como lo haría Payload con todo el lote.
  */
-export const LAS_DE_COMERCIOS = migracionesEntre("_comercios_valores", "_comercios_columnas");
+export const LAS_ULTIMAS = migracionesEntre("_comercios_valores", "_axs_garantia_y_cierres");
 
-export async function bajarLasDeComercios(argumentos: MigrateUpArgs & MigrateDownArgs): Promise<void> {
-  for (const migracion of [...LAS_DE_COMERCIOS].reverse()) await migracion.down(argumentos);
+export async function bajarLasUltimas(argumentos: MigrateUpArgs & MigrateDownArgs): Promise<void> {
+  for (const migracion of [...LAS_ULTIMAS].reverse()) await migracion.down(argumentos);
 }
 
-export async function subirLasDeComercios(argumentos: MigrateUpArgs & MigrateDownArgs): Promise<void> {
-  for (const migracion of LAS_DE_COMERCIOS) await migracion.up(argumentos);
+export async function subirLasUltimas(argumentos: MigrateUpArgs & MigrateDownArgs): Promise<void> {
+  for (const migracion of LAS_ULTIMAS) await migracion.up(argumentos);
 }

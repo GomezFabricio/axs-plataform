@@ -103,6 +103,18 @@ export const SeccionDeAxsPanelSchema = z.object({
   capturas: z.array(CapturaDelPanelSchema).max(MAXIMO_DE_CAPTURAS_DEL_PANEL, `El panel lleva hasta ${MAXIMO_DE_CAPTURAS_DEL_PANEL} capturas: una grande y dos chicas.`),
 });
 
+/**
+ * El cierre de una página de la vidriera (D3 del cierre del sitio de Axs): el llamado del final de `/planes` o de `/a-medida`, con la
+ * composición del cierre del inicio. El botón lleva al alta con el plan de la página y el secundario, al contacto; las dos direcciones
+ * las arma el sitio. Nulo en un contenido guardado antes del campo, o con el título vacío: la página termina como antes.
+ */
+export const CierreDePaginaDeAxsSchema = z.object({
+  titulo: z.string(),
+  texto: z.string(),
+  textoDelBoton: z.string(),
+  textoDelSecundario: z.string(),
+});
+
 /** Un punto de cómo es el encargo a medida: lo que se hace y qué significa. */
 export const PuntoDeAMedidaSchema = z.object({ titulo: z.string(), texto: z.string() });
 
@@ -124,6 +136,8 @@ export const SeccionDeAxsAMedidaSchema = z.object({
   plazo: z.string(),
   textoDelBoton: z.string(),
   textoDelEnlace: z.string(),
+  /** El cierre de `/a-medida` (D3): «Contanos qué vendés.». Un contenido guardado antes del campo lo lee nulo. */
+  cierre: CierreDePaginaDeAxsSchema.nullable().default(null),
 });
 
 /** La sección quieta de decants que acompaña a la grabación: su captura y lo que dice debajo. */
@@ -220,7 +234,9 @@ export const PlanDeAxsSchema = z.object({
 
 /**
  * Los textos que la vidriera escribe junto a un precio (sección 8.4, D39): son la fuente de todo texto de precio de las demás páginas.
- * Cada uno admite las marcas de `MARCAS_DE_AXS`; el sitio las reemplaza por el dato.
+ * Cada uno admite las marcas de `MARCAS_DE_AXS`; el sitio las reemplaza por el dato. Los tres últimos son opcionales (D3 del cierre del
+ * sitio de Axs): la garantía de debajo de los planes del inicio, con `{plazo}`, el texto de su enlace y la nota de cada extra. Un contenido
+ * guardado antes de ellos, o uno que los dejó vacíos, los lee nulos, y el sitio no los dibuja.
  */
 export const TextosDePreciosDeAxsSchema = z.object({
   porMes: z.string(),
@@ -232,9 +248,15 @@ export const TextosDePreciosDeAxsSchema = z.object({
   sinPagoInicial: z.string(),
   cambioDePrecios: z.string(),
   sinPrecios: z.string(),
+  garantia: z.string().nullable().default(null),
+  textoDelEnlaceDeLaGarantia: z.string().nullable().default(null),
+  notaDeLosExtras: z.string().nullable().default(null),
 });
 
-/** Los planes (sección 8.4): uno por clave de `CLAVES_DE_PLAN`, los extras y los textos de precio. Es dueña de la página `/planes`. */
+/**
+ * Los planes (sección 8.4): uno por clave de `CLAVES_DE_PLAN`, los extras, los textos de precio y el cierre de su página. Es dueña de la
+ * página `/planes`.
+ */
 export const SeccionDeAxsPlanesSchema = z.object({
   id: z.string(),
   tipo: z.literal("axsPlanes"),
@@ -247,6 +269,8 @@ export const SeccionDeAxsPlanesSchema = z.object({
   extras: z.object({ titulo: z.string(), texto: z.string() }),
   textos: TextosDePreciosDeAxsSchema,
   textoDelEnlace: z.string(),
+  /** El cierre de `/planes` (D3): «Miralo antes de pagar.». Un contenido guardado antes del campo lo lee nulo. */
+  cierre: CierreDePaginaDeAxsSchema.nullable().default(null),
 });
 
 /** Un apartado de un documento legal: su título (opcional) y su texto plano, donde cada línea en blanco separa un párrafo. */

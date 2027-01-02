@@ -66,6 +66,7 @@ import * as migration_20261229_214028_bloques_de_axs_1 from './20261229_214028_b
 import * as migration_20261229_223201_bloques_de_axs_2 from './20261229_223201_bloques_de_axs_2';
 import * as migration_20261231_060619_comercios_valores from './20261231_060619_comercios_valores';
 import * as migration_20261231_060620_comercios_columnas from './20261231_060620_comercios_columnas';
+import * as migration_20270101_194202_axs_garantia_y_cierres from './20270101_194202_axs_garantia_y_cierres';
 
 export const migrations = [
   {
@@ -406,6 +407,11 @@ export const migrations = [
   {
     up: migration_20261231_060620_comercios_columnas.up,
     down: migration_20261231_060620_comercios_columnas.down,
-    name: '20261231_060620_comercios_columnas'
+    name: '20261231_060620_comercios_columnas',
+  },
+  {
+    up: migration_20270101_194202_axs_garantia_y_cierres.up,
+    down: migration_20270101_194202_axs_garantia_y_cierres.down,
+    name: '20270101_194202_axs_garantia_y_cierres'
   },
 ];

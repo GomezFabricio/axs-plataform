@@ -138,6 +138,28 @@ describe("la plantilla del molde de Axs", () => {
     }
   });
 
+  it("trae los textos de la maqueta aprobada que antes no tenían campo (D3): la garantía con {plazo}, la nota de los extras y los dos cierres", () => {
+    const planes = PLANTILLA_AXS.secciones.find((seccion) => seccion.tipo === "axsPlanes");
+    const aMedida = PLANTILLA_AXS.secciones.find((seccion) => seccion.tipo === "axsAMedida");
+    if (planes?.tipo !== "axsPlanes" || aMedida?.tipo !== "axsAMedida") throw new Error("La plantilla no tiene planes o a medida");
+
+    expect(planes.textos.garantia).toBe("Tenés {plazo} desde tu primer pago para arrepentirte, sin explicar nada.");
+    expect(planes.textos.textoDelEnlaceDeLaGarantia).toBe("Cómo arrepentirte");
+    expect(planes.textos.notaDeLosExtras).toBe("una sola vez");
+    expect(planes.cierre).toEqual({
+      titulo: "Miralo antes de pagar.",
+      texto: "El alta te muestra tu sitio con tu nombre y el precio final, con el descuento si elegís el año.",
+      textoDelBoton: "Armá tu sitio",
+      textoDelSecundario: "Prefiero hablar con alguien",
+    });
+    expect(aMedida.cierre).toEqual({
+      titulo: "Contanos qué vendés.",
+      texto: "Te respondemos con una propuesta y el precio del diseño para tu caso.",
+      textoDelBoton: "Pedí tu sitio a medida",
+      textoDelSecundario: "Escribinos primero",
+    });
+  });
+
   it("cada rubro trae una muestra por paleta de su molde, la primera la de la maqueta, sin repetir", () => {
     const rubros = PLANTILLA_AXS.secciones.find((seccion) => seccion.tipo === "axsRubros");
     if (rubros?.tipo !== "axsRubros") throw new Error("La plantilla no tiene rubros");

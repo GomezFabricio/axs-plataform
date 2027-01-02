@@ -280,8 +280,17 @@ export const PLANTILLA_AXS: Plantilla = {
         sinPagoInicial: "Sin pago inicial.",
         cambioDePrecios: "Los precios nuevos rigen desde el {fecha}.",
         sinPrecios: "Estamos actualizando los precios. Armá tu sitio y te mostramos el precio final antes de pagar.",
+        garantia: "Tenés {plazo} desde tu primer pago para arrepentirte, sin explicar nada.",
+        textoDelEnlaceDeLaGarantia: "Cómo arrepentirte",
+        notaDeLosExtras: "una sola vez",
       },
       textoDelEnlace: "Ver planes y precios",
+      cierre: {
+        titulo: "Miralo antes de pagar.",
+        texto: "El alta te muestra tu sitio con tu nombre y el precio final, con el descuento si elegís el año.",
+        textoDelBoton: "Armá tu sitio",
+        textoDelSecundario: "Prefiero hablar con alguien",
+      },
     },
     {
       tipo: "axsAMedida",
@@ -319,6 +328,12 @@ export const PLANTILLA_AXS: Plantilla = {
       plazo: "Lo entregamos en 15 días desde que nos mandás tu material.",
       textoDelBoton: "Pedí tu sitio a medida",
       textoDelEnlace: "Ver cómo es el encargo",
+      cierre: {
+        titulo: "Contanos qué vendés.",
+        texto: "Te respondemos con una propuesta y el precio del diseño para tu caso.",
+        textoDelBoton: "Pedí tu sitio a medida",
+        textoDelSecundario: "Escribinos primero",
+      },
     },
     {
       tipo: "testimonios",

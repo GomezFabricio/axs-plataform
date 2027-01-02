@@ -27,8 +27,9 @@ import { aLargo, varios, type SeccionesDe } from "./marcaPersonal";
  *   producto con cada texto en el tope de la colección; un test del CMS lo ata (`topes-de-los-fixtures.test.ts`).
  * - `seccionesSinFotosDePerfumes`: la de muestra con cada foto nula, como la arma la vista previa cuando falta una (silueta).
  *
- * Las casas y los productos son inventados (diseño, sección 11). Las fotos son las del muestrario por dirección relativa
- * (`/muestrario/foto-<n>.png`) hasta que estén las fijas de cada producto (`/muestrario/perfumes/<slug>.webp`, tarea 8). Los
+ * Las casas y los productos son inventados (diseño, sección 11). Las fotos de la muestra son reales, de licencia libre, por dirección
+ * relativa: las de los productos en `/muestrario/perfumes/<slug>.webp` y las de las secciones en `/muestrario/perfumes/secciones/`
+ * (D7 del cierre del sitio de Axs). Los datos mínimos y máximos siguen con las seis de prueba (`/muestrario/foto-<n>.png`). Los
  * textos siguen las reglas anti-IA: voseo, lugares de Formosa, sin raya larga.
  */
 
@@ -154,9 +155,39 @@ export const PRODUCTOS_DE_DEMOSTRACION: readonly ProductoDeDemostracion[] = [
     ["Pomelo y menta", "Romero y geranio", "Cedro y almizcle"], "Aromático y enérgico, para después de un partido en la costanera."),
 ];
 
-/** La foto de un producto de demostración: una de las seis del muestrario, con el texto alternativo de la carga (D42). */
-function fotoDe(producto: ProductoDeDemostracion, posicion: number): Medio {
-  return { url: `/muestrario/foto-${(posicion % 6) + 1}.png`, textoAlternativo: `Frasco de ${producto.nombre}, de ${producto.casa}` };
+/**
+ * El texto alternativo de la foto real de cada producto de demostración, por su `slug` (D7 del cierre del sitio de Axs). Las fotos se
+ * repartieron por color y forma y no corresponden al nombre del producto, así que cada texto dice lo que se ve y no «Frasco de {nombre}».
+ */
+export const TEXTOS_ALTERNATIVOS_DE_LAS_FOTOS_DE_PERFUMES: Readonly<Record<string, string>> = {
+  "ambar-zarqa": "Frasco de vidrio ovalado con perfume color ámbar, sobre una tela de seda clara",
+  "midad-noir": "Frasco negro de tapa plateada y detalles dorados, sobre un fondo oscuro",
+  "ward-saffron": "Frasco de perfume dorado sobre sábanas claras, con luz cálida",
+  "oud-sahili": "Frasco de perfume con gotas de agua, apoyado en diagonal sobre una superficie color arena",
+  "sahra-blanc": "Frasco de vidrio transparente con tapa negra sobre mármol claro, con otro frasco más chico delante",
+  "bakhoor-rouge": "Frasco rectangular de vidrio rojo translúcido, iluminado con luz roja",
+  "velarde-17": "Frasco rectangular transparente con atomizador plateado, sobre un fondo gris",
+  "patio-de-azahar": "Frasco de perfume de tapa dorada sobre una losa blanca, junto a unos anillos y un cubo de madera",
+  "tabaco-criollo": "Frasco cuadrado de perfume amarillo con tapa negra, sobre un fondo blanco",
+  "brisa-de-junio": "Frasco negro de base plateada sobre un estante blanco, con la pared clara de fondo",
+  "flor-de-mburucuya": "Frasco de vidrio violeta con pera de goma blanca, sobre un fondo violeta",
+  lapacho: "Dos frascos de perfume ámbar sobre una superficie oscura, con sombras de hojas",
+  "monte-adentro": "Frasquito de perfume marrón con un rayo de luz anaranjada sobre un fondo oscuro",
+  estero: "Botella de vidrio marrón con una etiqueta redonda en blanco, sobre un fondo blanco",
+  algarrobo: "Frasco rectangular con etiqueta en blanco entre piedras, sobre un fondo claro",
+  "nordeste-fresh": "Frasco cilíndrico transparente con tapa negra, sobre una piel blanca",
+  "nordeste-rose": "Frasco de vidrio transparente con su sombra larga, sobre mármol blanco",
+  "nordeste-sport": "Frasco rectangular transparente con tapa negra, apoyado en diagonal sobre fondo blanco",
+};
+
+/** La foto real de un producto de demostración, `/muestrario/perfumes/<slug>.webp` (D7), con su texto alternativo propio. */
+function fotoDe(producto: ProductoDeDemostracion): Medio {
+  return { url: `/muestrario/perfumes/${producto.slug}.webp`, textoAlternativo: TEXTOS_ALTERNATIVOS_DE_LAS_FOTOS_DE_PERFUMES[producto.slug]! };
+}
+
+/** Una foto real de una sección de la muestra de Acosta, de licencia libre (D7): `/muestrario/perfumes/secciones/<nombre>.webp`. */
+function fotoDeSeccion(nombre: string, textoAlternativo: string): Medio {
+  return { url: `/muestrario/perfumes/secciones/${nombre}.webp`, textoAlternativo };
 }
 
 /** Un producto de demostración armado como lo entrega el CMS: con un id (su posición desde 1) y su foto. */
@@ -164,7 +195,7 @@ function armado(producto: ProductoDeDemostracion): Producto {
   const posicion = PRODUCTOS_DE_DEMOSTRACION.indexOf(producto);
   const { slug: _slug, ...resto } = producto;
   const ancla = anclasDeProductos(PRODUCTOS_DE_DEMOSTRACION.map(({ casa, nombre }, i) => ({ id: i + 1, casa, nombre }))).get(posicion + 1)!;
-  return { ...resto, ...structuredClone(SIN_DATOS_DE_DECANTS), id: posicion + 1, imagen: fotoDe(producto, posicion), ancla };
+  return { ...resto, ...structuredClone(SIN_DATOS_DE_DECANTS), id: posicion + 1, imagen: fotoDe(producto), ancla };
 }
 
 function porNombre(nombre: string): ProductoDeDemostracion {
@@ -247,7 +278,7 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
       { dias: "Sábados", horas: "9 a 13" },
     ],
     boton: { texto: "Cómo llegar", accion: { tipo: "enlace", url: MAPA } },
-    imagen: { url: "/muestrario/foto-3.png", textoAlternativo: "Vidriera de la perfumería con los frascos iluminados" },
+    imagen: fotoDeSeccion("local-vidriera", "Vitrina con filas de frascos de perfume iluminados con luz cálida"),
   },
   portada: {
     id: "portada",
@@ -258,7 +289,7 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
     bajada: "Probalos en el local o pedí un decant de 10 ml por WhatsApp antes de llevarte el frasco.",
     botonPrincipal: { texto: "Consultanos", accion: WHATSAPP },
     botonSecundario: { texto: "Ver el catálogo", accion: { tipo: "seccion", destino: "catalogo" } },
-    imagen: foto(2, "Estante de la perfumería con frascos de vidrio iluminados de costado"),
+    imagen: fotoDeSeccion("portada-hero", "Interior de una perfumería con estantes de vidrio iluminados y frascos ordenados"),
     enfasis: null,
     giro: null,
     textos: { pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro" },
@@ -273,7 +304,7 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
       "Abrimos en 2009 con veinte frascos y una mesa para probarlos. Hoy tenemos más de cien perfumes entre árabes, de autor y nacionales.",
       "Probás todo lo que quieras antes de elegir, y si dudás, te llevás un decant.",
     ],
-    imagen: foto(1, "Mostrador con probadores de vidrio y tiras de papel para oler"),
+    imagen: fotoDeSeccion("sobre-mi-mostrador", "Mostrador y estantes de madera con probadores y frascos, con el fondo verde agua"),
   },
   galeria: {
     id: "galeria",
@@ -281,11 +312,11 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
     variante: "mosaico",
     titulo: "Adentro del local",
     fotos: [
-      { imagen: foto(3, "Mesa de probadores con frascos destapados"), leyenda: "La mesa de los probadores" },
-      { imagen: foto(4, "Vitrina con perfumes árabes de frascos dorados"), leyenda: "Los árabes, en la vitrina del fondo" },
-      { imagen: foto(5, "Decants de 10 ml en una caja de cartón"), leyenda: null },
-      { imagen: foto(6, "Paquetes envueltos listos para el envío"), leyenda: "Decants listos para mandar a Clorinda" },
-      { imagen: foto(1, "Vidriera de la perfumería de noche"), leyenda: "La vidriera en diciembre" },
+      { imagen: fotoDeSeccion("galeria-mesa-probadores", "Mesa con frascos de perfume de vidrio de distintas formas y colores"), leyenda: "La mesa de los probadores" },
+      { imagen: fotoDeSeccion("galeria-vitrina", "Vitrina del fondo con estantes llenos de frascos y botellas de colores"), leyenda: "Los árabes, en la vitrina del fondo" },
+      { imagen: fotoDeSeccion("galeria-decants", "Cinco frasquitos de decant con perfume anaranjado sobre una superficie clara, con reflejos de agua"), leyenda: "Decants de 10 ml, listos para probar" },
+      { imagen: fotoDeSeccion("galeria-envio", "Frasco de perfume dorado junto a una caja oscura, sobre un fondo color crema"), leyenda: "El frasco para regalar, con su caja" },
+      { imagen: fotoDeSeccion("galeria-estantes-curvos", "Estantes curvos del local con cientos de frascos ordenados y un sillón blanco delante"), leyenda: "Los estantes del local" },
     ],
   },
   testimonios: {

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { migrations } from "@/migrations";
 import { COLUMNAS_CON_VALORES_NUEVOS } from "@/migrations/20261226_195905_decants_valores";
 import { crearClienta, crearProducto, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
-import { argumentosDeMigracion, bajarLasDeComercios, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre, subirLasDeComercios } from "../soporte/migraciones";
+import { argumentosDeMigracion, bajarLasUltimas, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre, subirLasUltimas } from "../soporte/migraciones";
 
 /**
  * La migración del molde y de las paletas del sitio de decants (tarea 12 del sitio de decants): suma `decants` al molde de un
@@ -53,10 +53,10 @@ async function valoresDe(tipo: string): Promise<string[]> {
 }
 
 describe("la migración del molde y de las paletas de decants", () => {
-  it("va después de la de los bloques de decants y antes de las de la nota de la pasarela, los permisos de cobros, las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros, la resolución de las transferencias, los avisos que no salieron, los intentos de cancelar, las que siguen de cobros y del alta, y las cinco del rediseño (la foto del decant, las variantes, la portada, las secciones y el contador) y la del molde de Axs y las de los bloques de Axs y las dos del molde de comercios, la última registrada y la primera que baja", () => {
+  it("va después de la de los bloques de decants y antes de las de la nota de la pasarela, los permisos de cobros, las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros, la resolución de las transferencias, los avisos que no salieron, los intentos de cancelar, las que siguen de cobros y del alta, y las cinco del rediseño (la foto del decant, las variantes, la portada, las secciones y el contador) y la del molde de Axs y las de los bloques de Axs, las dos del molde de comercios y la de los textos de la maqueta de Axs, la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-32)).toEqual([
+    expect(nombres.slice(-33)).toEqual([
       "decants_secciones_valores",
       "decants_secciones_bloques",
       "decants_valores",
@@ -89,8 +89,9 @@ describe("la migración del molde y de las paletas de decants", () => {
       "bloques_de_axs_2",
       "comercios_valores",
       "comercios_columnas",
+      "axs_garantia_y_cierres",
     ]);
-    expect(migrations.at(-30)?.name).toBe(VALORES.name);
+    expect(migrations.at(-31)?.name).toBe(VALORES.name);
   });
 
   it("la comprobación mira cada columna que usa los tipos del molde y de la paleta, con los valores que suma", async () => {
@@ -115,7 +116,7 @@ describe("la migración del molde y de las paletas de decants", () => {
     expect(await valoresDe("enum_sitios_paleta")).toEqual([...PALETAS_DE_ANTES, "decantsBotella", "decantsNoche", "axsDia", "axsNoche"]);
 
     // Las de comercios bajan antes y suben después: su `comercios` está en el tipo del molde que esta rearma.
-    await bajarLasDeComercios(argumentos);
+    await bajarLasUltimas(argumentos);
     await AXS.down(argumentos);
     await VALORES.down(argumentos);
     const revertido = {
@@ -126,7 +127,7 @@ describe("la migración del molde y de las paletas de decants", () => {
     };
     await VALORES.up(argumentos);
     await AXS.up(argumentos);
-    await subirLasDeComercios(argumentos);
+    await subirLasUltimas(argumentos);
 
     expect(revertido).toEqual({
       moldes: MOLDES_DE_ANTES,
@@ -164,7 +165,7 @@ describe("la migración del molde y de las paletas de decants", () => {
     await payload.db.drizzle.execute(sql`UPDATE sitios SET molde = 'decants' WHERE id = ${sitio.id}`);
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
-    const BLOQUES = migrations.at(-31)!;
+    const BLOQUES = migrations.at(-32)!;
 
     try {
       expect(BLOQUES.name.endsWith("_decants_secciones_bloques")).toBe(true);

@@ -68,6 +68,8 @@ export const MARCAS_DE_AXS = {
   "axsPlanes.textos.conPagoInicial": ["{monto}", "{cuotas}"],
   "axsPlanes.textos.pagoInicialDeContado": ["{monto}"],
   "axsPlanes.textos.cambioDePrecios": ["{fecha}"],
+  // El plazo para arrepentirse, que el sitio llena con el parámetro de cobros o, sin él, con el mínimo de la ley (D3 del cierre).
+  "axsPlanes.textos.garantia": ["{plazo}"],
   "axsLujo.textoDelPrecio": ["{monto}"],
 } as const satisfies Readonly<Record<string, readonly MarcaDeAxs[]>>;
 

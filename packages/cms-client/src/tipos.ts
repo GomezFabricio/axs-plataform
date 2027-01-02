@@ -13,6 +13,7 @@ import type {
   ApartadoLegalSchema,
   CapturaDelLujoSchema,
   CapturaDelPanelSchema,
+  CierreDePaginaDeAxsSchema,
   DocumentoLegalSchema,
   EjemploSchema,
   EnlaceDeAxsSchema,
@@ -170,6 +171,7 @@ export type SeccionDeAxsAMedida = z.infer<typeof SeccionDeAxsAMedidaSchema>;
 export type CapturaDelLujo = z.infer<typeof CapturaDelLujoSchema>;
 export type SeccionDeAxsLujo = z.infer<typeof SeccionDeAxsLujoSchema>;
 export type SeccionDeAxsCierre = z.infer<typeof SeccionDeAxsCierreSchema>;
+export type CierreDePaginaDeAxs = z.infer<typeof CierreDePaginaDeAxsSchema>;
 export type MuestraDeUnRubro = z.infer<typeof MuestraDeUnRubroSchema>;
 export type RubroDeAxs = z.infer<typeof RubroDeAxsSchema>;
 export type SeccionDeAxsRubros = z.infer<typeof SeccionDeAxsRubrosSchema>;

@@ -16,6 +16,7 @@ export {
   seccionesMaximasDePerfumes,
   seccionesMinimasDePerfumes,
   seccionesSinFotosDePerfumes,
+  TEXTOS_ALTERNATIVOS_DE_LAS_FOTOS_DE_PERFUMES,
   TIPOS_CON_FIXTURE_DE_PERFUMES,
   type ProductoDeDemostracion,
   type SeccionesDePerfumes,

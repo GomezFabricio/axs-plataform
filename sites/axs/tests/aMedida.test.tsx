@@ -10,7 +10,7 @@ import { olvidarLasOpciones } from "@/lib/alta/opciones";
 import { olvidarLosPrecios } from "@/lib/alta/precios";
 import { PEDIDOS_DE_LA_VIDRIERA, RUTAS } from "@/lib/paginas";
 import { textoDelPrecioDelLujo } from "@/lib/textosDePrecio";
-import { OPCIONES_DEL_ALTA, ORIGEN_DEL_CMS, PRECIOS, RAIZ_DEL_SITIO, cmsDeMentira, conFotos, contenidoDeLaVidriera, documentoDe, enlacesA, fotoDelCms, sinSecciones } from "./soporte/vidriera";
+import { OPCIONES_DEL_ALTA, ORIGEN_DEL_CMS, PRECIOS, RAIZ_DEL_SITIO, cmsDeMentira, comoAntesDeLosTextosDeLaMaqueta, conFotos, contenidoDeLaVidriera, documentoDe, enlacesA, fotoDelCms, sinSecciones } from "./soporte/vidriera";
 
 /**
  * La página del a medida (tarea 11, secciones 5, 6, 8.5, 8.6 y 10 del diseño, la maqueta aprobada de D63): `axsAMedida` entera (los
@@ -439,14 +439,99 @@ describe("el lujo", () => {
   });
 });
 
-describe("el llamado después del lujo (D108)", () => {
+describe("el cierre de la página (D3 del cierre)", () => {
+  const CIERRE = A_MEDIDA.cierre!;
+
+  function elCierre(documento: Document): HTMLElement {
+    const cierre = documento.querySelector<HTMLElement>("[data-cierre-de-la-pagina]");
+    if (cierre === null) throw new Error("No está el cierre de la página.");
+    return cierre;
+  }
+
+  it("la página cierra con el cierre de axsAMedida: su título, su texto, el botón al alta del a medida y el enlace al contacto", async () => {
+    const documento = await dibujar();
+    const cierre = elCierre(documento);
+
+    expect(seccion(documento, "axsAMedida").compareDocumentPosition(cierre) & 4).toBe(4);
+    expect(seccion(documento, "axsAMedida").contains(cierre)).toBe(false);
+    expect(textoDe(cierre.querySelector("h2"))).toBe(CIERRE.titulo);
+    expect(cierre.getAttribute("aria-labelledby")).toBe(cierre.querySelector("h2")?.id);
+    expect(textoDe(cierre)).toContain(CIERRE.texto);
+    expect(enlacesA(cierre, "/alta?plan=aMedida").map(textoDe)).toEqual([CIERRE.textoDelBoton]);
+    expect(enlacesA(cierre, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.generico))).toEqual([]);
+    expect(enlacesA(cierre, RUTAS.contacto).map(textoDe)).toEqual([CIERRE.textoDelSecundario]);
+    expect(cierre.getAttribute("data-fondo")).toBe("superficie");
+  });
+
+  it("con el lujo, el cierre va después del lujo y toma el lugar del llamado: lo último de la página no es el enlace a la demo (D108)", async () => {
+    const documento = await dibujar({ contenido: conLujo() });
+    const cierre = elCierre(documento);
+
+    expect(seccion(documento, "axsLujo").compareDocumentPosition(cierre) & 4).toBe(4);
+    expect(documento.querySelector("[data-llamado-del-encargo]")).toBeNull();
+    expect([...documento.body.querySelectorAll("a")].at(-1)?.getAttribute("href")).toBe(RUTAS.contacto);
+    // El botón al alta del a medida va dos veces, como en la maqueta: el del precio y el del cierre.
+    expect(enlacesA(documento.body, "/alta?plan=aMedida")).toHaveLength(2);
+  });
+
+  it("con el lujo y un cierre sin texto de botón, el cierre no dibuja botón y el llamado de D108 sigue: después del lujo queda un botón al alta del a medida", async () => {
+    const sinBoton = { ...CIERRE, textoDelBoton: "" };
+    const documento = await dibujar({ contenido: conAMedida({ cierre: sinBoton }, conLujo()) });
+    const cierre = elCierre(documento);
+    const llamado = documento.querySelector("[data-llamado-del-encargo]");
+
+    expect(enlacesA(cierre, "/alta?plan=aMedida")).toEqual([]);
+    expect(llamado).not.toBeNull();
+    expect(seccion(documento, "axsLujo").compareDocumentPosition(llamado!) & 4).toBe(4);
+    expect(llamado!.compareDocumentPosition(cierre) & 4).toBe(4);
+    expect(textoDe(llamado)).toBe(A_MEDIDA.textoDelBoton);
+    expect(enlacesA(llamado!, "/alta?plan=aMedida")).toHaveLength(1);
+    // El del precio, el del llamado y ninguno en el cierre.
+    expect(enlacesA(documento.body, "/alta?plan=aMedida")).toHaveLength(2);
+  });
+
+  it("sin el lujo y con el cierre, el botón al alta del a medida va dos veces, como en la maqueta: el del precio y el del cierre", async () => {
+    const documento = await dibujar();
+
+    expect(documento.querySelector("[data-llamado-del-encargo]")).toBeNull();
+    expect(enlacesA(documento.body, "/alta?plan=aMedida")).toHaveLength(2);
+    expect(enlacesA(elCierre(documento), "/alta?plan=aMedida")).toHaveLength(1);
+  });
+
+  it("sin el lujo y con un cierre sin botón, no hay llamado: la página termina en el cierre y el botón del precio es el único", async () => {
+    const documento = await dibujar({ contenido: conAMedida({ cierre: { ...CIERRE, textoDelBoton: "" } }) });
+
+    expect(documento.querySelector("[data-llamado-del-encargo]")).toBeNull();
+    expect(enlacesA(documento.body, "/alta?plan=aMedida")).toHaveLength(1);
+  });
+
+  it("sin la sección de contacto, el cierre no lleva el enlace, que daría 404", async () => {
+    const cierre = elCierre(await dibujar({ contenido: { ...PUBLICADO, secciones: sinSecciones("contacto")(PUBLICADO.secciones) } }));
+
+    expect(enlacesA(cierre, RUTAS.contacto)).toEqual([]);
+    expect(enlacesA(cierre, "/alta?plan=aMedida")).toHaveLength(1);
+  });
+
+  it("una vidriera cargada antes del cierre termina como antes, sin un cierre vacío", async () => {
+    const documento = await dibujar({ contenido: comoAntesDeLosTextosDeLaMaqueta(PUBLICADO) });
+
+    expect(documento.querySelector("[data-cierre-de-la-pagina]")).toBeNull();
+    expect(enlacesA(documento.body, RUTAS.contacto)).toEqual([]);
+    expect(documento.body.lastElementChild?.id).toBe(anclaDe("axsAMedida"));
+  });
+});
+
+describe("el llamado después del lujo, en una vidriera cargada antes del cierre de la página (D108)", () => {
+  /** Lo publicado antes de los textos de la maqueta (D3 del cierre): sin el cierre, la página termina como la dejó D108. */
+  const DE_ANTES = comoAntesDeLosTextosDeLaMaqueta(PUBLICADO);
+
   /** Los enlaces al alta del a medida de la página, en el orden del documento. */
   function botonesAlAMedida(documento: Document): HTMLAnchorElement[] {
     return enlacesA(documento.body, direccionDelAlta(PEDIDOS_DE_LA_VIDRIERA.aMedida));
   }
 
   it("con el lujo visible, la página termina con el botón al alta del a medida, con su texto, después del lujo y sobre la grilla", async () => {
-    const documento = await dibujar({ contenido: conLujo() });
+    const documento = await dibujar({ contenido: conLujo({}, DE_ANTES) });
     const lujo = seccion(documento, "axsLujo");
     const ultimo = botonesAlAMedida(documento).at(-1)!;
     const llamado = documento.querySelector("[data-llamado-del-encargo]");
@@ -464,7 +549,7 @@ describe("el llamado después del lujo (D108)", () => {
   });
 
   it("el llamado no repite ningún texto de la página: es el botón solo, al pie del lujo, sobre su fondo y en su columna, sin franja propia (D115)", async () => {
-    const documento = await dibujar({ contenido: conLujo() });
+    const documento = await dibujar({ contenido: conLujo({}, DE_ANTES) });
     const llamado = documento.querySelector("[data-llamado-del-encargo]")!;
     const [boton] = botonesAlAMedida(documento).filter((uno) => llamado.contains(uno));
     const hoja = readFileSync(join(RAIZ_DEL_SITIO, "app", "(vidriera)", "vidriera.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
@@ -481,7 +566,7 @@ describe("el llamado después del lujo (D108)", () => {
   });
 
   it("los dos botones al alta van en el mismo lugar: en la angosta, contra el borde derecho, y hasta 1080 px a la izquierda (D121)", async () => {
-    const documento = await dibujar({ contenido: conLujo() });
+    const documento = await dibujar({ contenido: conLujo({}, DE_ANTES) });
     const [delPrecio, delLlamado] = botonesAlAMedida(documento);
 
     // Antes, el del precio cerraba su fila a la derecha y el del llamado arrancaba en la columna 1: el mismo botón en lados opuestos.
@@ -491,7 +576,7 @@ describe("el llamado después del lujo (D108)", () => {
   });
 
   it("sin el lujo, el botón no se repite: la página termina con el del precio, una sola vez", async () => {
-    const documento = await dibujar();
+    const documento = await dibujar({ contenido: DE_ANTES });
 
     expect(documento.querySelector("[data-llamado-del-encargo]")).toBeNull();
     expect(botonesAlAMedida(documento)).toHaveLength(1);

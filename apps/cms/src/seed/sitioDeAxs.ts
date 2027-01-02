@@ -24,9 +24,11 @@ export { CAPTURAS_DEL_SITIO_DE_AXS, type CapturaDelSitioDeAxs } from "./capturas
  * publica sin el pago del diseño.
  *
  * Corre como el actor de sistema y pasa por las mismas reglas que cualquier guardado. Idempotente: repetirla no duplica el cliente, las
- * fotos ni el sitio, y vuelve el borrador al contenido de referencia (lo que se cambió en el panel se pierde; las versiones anteriores
- * y lo ya publicado quedan), como la carga de Sabrina. Una foto que ya existía con su nombre no se vuelve a subir: para cambiarla por
- * una nueva, se reemplaza desde el panel.
+ * fotos ni el sitio. Mientras el sitio no tenga ninguna versión publicada, repetirla vuelve el borrador al contenido de referencia (lo
+ * que se cambió en el panel se pierde), como la carga de Sabrina. **Si el sitio ya tiene una versión publicada, no lo toca**: ni el
+ * borrador que Axs esté escribiendo ni lo publicado, y no sube fotos; solo asegura el cliente y lo dice en el registro. Para volver a la
+ * plantilla con la vidriera publicada, se restaura una versión o se edita desde el panel. Una foto que ya existía con su nombre no se
+ * vuelve a subir: para cambiarla por una nueva, se reemplaza desde el panel.
  */
 
 /** El cliente de la vidriera (D3): su identificador no es un subdominio, el sitio vive en el dominio propio de Axs. */
@@ -135,7 +137,20 @@ function conLasFotos(seccion: SeccionNueva): SeccionNueva {
   }
 }
 
-/** Carga el sitio de Axs: el cliente con su cortesía y el sitio en borrador, con las fotos de la carpeta de capturas o las de respaldo. */
+/** Si el sitio tiene alguna versión publicada en `_sitios_v`: aunque hoy esté despublicado o con un borrador más nuevo, alguien ya lo publicó. */
+async function tieneUnaVersionPublicada(payload: Payload, sitioId: number | string): Promise<boolean> {
+  const { totalDocs } = await payload.countVersions({
+    collection: "sitios",
+    where: { and: [{ parent: { equals: sitioId } }, { "version._status": { equals: "published" } }] },
+    overrideAccess: true,
+  });
+  return totalDocs > 0;
+}
+
+/**
+ * Carga el sitio de Axs: el cliente con su cortesía y el sitio en borrador, con las fotos de la carpeta de capturas o las de respaldo.
+ * Un sitio que ya tiene una versión publicada no se toca (ver arriba).
+ */
 export async function cargarSitioDeAxs(payload: Payload, { capturas }: OpcionesDelSitioDeAxs = {}): Promise<void> {
   // Un sitio a medida no tiene lugares del plan: el cliente no necesita adicionales (como decants).
   const clienta = await asegurarCliente(
@@ -144,6 +159,10 @@ export async function cargarSitioDeAxs(payload: Payload, { capturas }: OpcionesD
     { plan: "aMedida", motivo: MOTIVO_DE_LA_CORTESIA },
   );
   const existente = await sitioDe(payload, clienta);
+  if (existente && (await tieneUnaVersionPublicada(payload, existente.id))) {
+    payload.logger.info(`Sitio de Axs ya tiene una versión publicada (sitio ${existente.id}): no se toca. Lo que se escribió en el panel queda como está.`);
+    return;
+  }
 
   const destino = { payload, clientaId: clienta.id };
   const subirLaFoto = async (archivo: ArchivoDelContrato): Promise<number> => {

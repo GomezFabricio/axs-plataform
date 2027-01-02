@@ -39,6 +39,9 @@ function ipNueva(): string {
   return `198.19.7.${contador % 250}`;
 }
 
+/** Los textos de `axsPlanes.textos` que D3 del cierre sumó como opcionales: los otros nueve se piden al publicar. */
+const OPCIONALES_DE_LOS_TEXTOS = ["garantia", "textoDelEnlaceDeLaGarantia", "notaDeLosExtras"];
+
 /** Un texto del largo justo que admite su campo. */
 const largo = (maximo: number, base = "a") => base.repeat(maximo);
 
@@ -217,6 +220,10 @@ const TOPES: Readonly<Record<(typeof DE_AXS)[number], Readonly<Record<string, nu
     plazo: 120,
     textoDelBoton: 30,
     textoDelEnlace: 40,
+    "cierre.titulo": 80,
+    "cierre.texto": 160,
+    "cierre.textoDelBoton": 30,
+    "cierre.textoDelSecundario": 40,
   },
   axsLujo: { titulo: 60, texto: 240, textoDelPrecio: 120, "enlaceALaDemo.texto": 40, nota: 120, textoDelBoton: 30, detalleDelVideo: 40, "captura.leyenda": 160 },
   axsCierre: { titulo: 80, texto: 160, textoDelBoton: 30, textoDelSecundario: 40 },
@@ -257,7 +264,14 @@ const TOPES: Readonly<Record<(typeof DE_AXS)[number], Readonly<Record<string, nu
     "textos.sinPagoInicial": 60,
     "textos.cambioDePrecios": 120,
     "textos.sinPrecios": 160,
+    "textos.garantia": 160,
+    "textos.textoDelEnlaceDeLaGarantia": 40,
+    "textos.notaDeLosExtras": 30,
     textoDelEnlace: 40,
+    "cierre.titulo": 80,
+    "cierre.texto": 160,
+    "cierre.textoDelBoton": 30,
+    "cierre.textoDelSecundario": 40,
   },
   axsLegales: { "documentos.0.titulo": 80, "documentos.0.apartados.0.titulo": 80, "documentos.0.apartados.0.texto": 3000 },
 };
@@ -760,9 +774,11 @@ describe("los planes (sección 8.4)", () => {
     }
   });
 
-  it("cada texto de precio es obligatorio al publicar", async () => {
+  it("cada uno de los nueve textos de precio es obligatorio al publicar", async () => {
     const { sitio, titular } = await sitioDeAxs();
-    for (const texto of Object.keys((planes()["textos"] as Seccion))) {
+    const obligatorios = Object.keys(planes()["textos"] as Seccion).filter((texto) => !OPCIONALES_DE_LOS_TEXTOS.includes(texto));
+    expect(obligatorios).toHaveLength(9);
+    for (const texto of obligatorios) {
       const { [texto]: _quitado, ...sin } = planes()["textos"] as Seccion;
       const secciones = await conSecciones(sitio, [planes({ textos: sin })]);
 
@@ -771,6 +787,36 @@ describe("los planes (sección 8.4)", () => {
       expect(respuesta.status, texto).toBe(400);
       expect(await rutasDe(respuesta), texto).toEqual([`secciones.${lugarDe(secciones, "axsPlanes")}.textos.${texto}`]);
     }
+  });
+});
+
+describe("los textos de la maqueta que no tenían campo (D3 del cierre)", () => {
+  it("la garantía, su enlace, la nota de los extras y los dos cierres son opcionales: sin ellos se publica, y se leen nulos", async () => {
+    const { clienta, sitio, titular, foto } = await sitioDeAxs();
+    const textos = Object.fromEntries(Object.entries(planes()["textos"] as Seccion).filter(([texto]) => !OPCIONALES_DE_LOS_TEXTOS.includes(texto)));
+    const vacio = { titulo: "", texto: "", textoDelBoton: "", textoDelSecundario: "" };
+    const secciones = await conSecciones(sitio, [planes({ textos, cierre: vacio }), aMedida(foto, { cierre: undefined })]);
+
+    const respuesta = await publicar(titular, sitio, { secciones });
+
+    expect(respuesta.status, await respuesta.clone().text()).toBe(200);
+    const contenido = await publicado(clienta);
+    expect(seccion(contenido, "axsPlanes")).toMatchObject({ textos: { garantia: null, textoDelEnlaceDeLaGarantia: null, notaDeLosExtras: null }, cierre: null });
+    expect(seccion(contenido, "axsAMedida").cierre).toBeNull();
+  });
+
+  it("con ellos, llegan al contrato tal cual se escribieron", async () => {
+    const { clienta, sitio, titular, foto } = await sitioDeAxs();
+    const secciones = await conSecciones(sitio, [planes(), aMedida(foto)]);
+
+    expect((await publicar(titular, sitio, { secciones })).status).toBe(200);
+
+    const contenido = await publicado(clienta);
+    expect(seccion(contenido, "axsPlanes")).toMatchObject({
+      textos: { garantia: "Tenés {plazo} para arrepentirte.", textoDelEnlaceDeLaGarantia: "Cómo arrepentirte", notaDeLosExtras: "una sola vez" },
+      cierre: planes()["cierre"],
+    });
+    expect(seccion(contenido, "axsAMedida").cierre).toEqual(aMedida(foto)["cierre"]);
   });
 });
 
@@ -858,7 +904,7 @@ describe("el ejemplo", () => {
 describe("las marcas de DP5", () => {
   it("cada camino de MARCAS_DE_AXS es un texto de su bloque: la ruta del campo, sin el número de fila de las listas, está en la tabla de topes", () => {
     const caminos = Object.keys(MARCAS_DE_AXS);
-    expect(caminos).toHaveLength(6);
+    expect(caminos).toHaveLength(7);
     for (const camino of caminos) {
       const [tipo, ...campo] = camino.split(".") as [string, ...string[]];
       expect(Object.keys(TOPES), camino).toContain(tipo);
@@ -1130,7 +1176,7 @@ describe("los mapeadores de Axs", () => {
     );
   });
 
-  it("los planes llevan lo que incluye cada uno, los extras, los nueve textos de precio y su seo", () => {
+  it("los planes llevan lo que incluye cada uno, los extras, los textos de precio y su seo", () => {
     const armados = armada("axsPlanes") as SeccionDe<"axsPlanes">;
 
     expect(armados).toMatchObject({
@@ -1143,8 +1189,72 @@ describe("los mapeadores de Axs", () => {
       extras: { titulo: "Extras", texto: "Se suman." },
       textoDelEnlace: "Ver planes",
     });
-    expect(Object.keys(armados.textos)).toHaveLength(9);
+    expect(Object.keys(armados.textos)).toHaveLength(12);
     expect(armados.textos.conPagoInicial).toBe("{monto} en {cuotas}");
+    // Un bloque guardado antes de los textos de D3 los trae ausentes: salen nulos, y el cierre también.
+    expect(armados.textos).toMatchObject({ garantia: null, textoDelEnlaceDeLaGarantia: null, notaDeLosExtras: null });
+    expect(armados.cierre).toBeNull();
+  });
+
+  it("los planes llevan la garantía, su enlace, la nota de los extras y el cierre; vacíos o con el título del cierre vacío, nulos (D3)", () => {
+    const guardado = bloqueGuardado("axsPlanes") as Record<string, unknown>;
+    const cierre = { titulo: "Miralo", texto: "Antes de pagar.", textoDelBoton: "Armá", textoDelSecundario: "Hablemos" };
+    const conTodo = {
+      ...guardado,
+      textos: { ...(guardado["textos"] as object), garantia: "Tenés {plazo}.", textoDelEnlaceDeLaGarantia: "Cómo", notaDeLosExtras: "una vez" },
+      cierre,
+    };
+    expect(MAPEADORES.axsPlanes(conTodo as never, PUBLICADO)).toMatchObject({
+      textos: { garantia: "Tenés {plazo}.", textoDelEnlaceDeLaGarantia: "Cómo", notaDeLosExtras: "una vez" },
+      cierre,
+    });
+
+    const vacios = {
+      ...guardado,
+      textos: { ...(guardado["textos"] as object), garantia: "", textoDelEnlaceDeLaGarantia: null, notaDeLosExtras: "" },
+      cierre: { ...cierre, titulo: "" },
+    };
+    expect(MAPEADORES.axsPlanes(vacios as never, PUBLICADO)).toMatchObject({
+      textos: { garantia: null, textoDelEnlaceDeLaGarantia: null, notaDeLosExtras: null },
+      cierre: null,
+    });
+    // Con el título, lo que falta del cierre sale vacío: el sitio no dibuja un botón sin su texto.
+    expect(MAPEADORES.axsPlanes({ ...guardado, cierre: { titulo: "Miralo", texto: null } } as never, PUBLICADO)).toMatchObject({
+      cierre: { titulo: "Miralo", texto: "", textoDelBoton: "", textoDelSecundario: "" },
+    });
+  });
+
+  it("un texto de solo espacios cuenta como vacío: la garantía, su enlace, la nota y el título del cierre salen nulos, y lo demás del cierre, vacío (D3)", () => {
+    const guardado = bloqueGuardado("axsPlanes") as Record<string, unknown>;
+    const soloEspacios = {
+      ...guardado,
+      textos: { ...(guardado["textos"] as object), garantia: "   ", textoDelEnlaceDeLaGarantia: " \n ", notaDeLosExtras: "\t" },
+      cierre: { titulo: "  ", texto: "Antes de pagar.", textoDelBoton: "Armá", textoDelSecundario: "Hablemos" },
+    };
+    expect(MAPEADORES.axsPlanes(soloEspacios as never, PUBLICADO)).toMatchObject({
+      textos: { garantia: null, textoDelEnlaceDeLaGarantia: null, notaDeLosExtras: null },
+      cierre: null,
+    });
+
+    // Con el título, el botón de solo espacios sale vacío (el sitio no dibuja un botón sin su texto) y lo que tiene texto sale recortado.
+    const conTitulo = { ...guardado, cierre: { titulo: " Miralo ", texto: "  ", textoDelBoton: "   ", textoDelSecundario: " Hablemos " } };
+    expect(MAPEADORES.axsPlanes(conTitulo as never, PUBLICADO)).toMatchObject({
+      cierre: { titulo: "Miralo", texto: "", textoDelBoton: "", textoDelSecundario: "Hablemos" },
+    });
+    const aMedidaGuardada = bloqueGuardado("axsAMedida") as Record<string, unknown>;
+    expect(MAPEADORES.axsAMedida({ ...aMedidaGuardada, cierre: { titulo: "Contanos", textoDelBoton: "  " } } as never, PUBLICADO)).toMatchObject({
+      cierre: { titulo: "Contanos", texto: "", textoDelBoton: "", textoDelSecundario: "" },
+    });
+    expect(MAPEADORES.axsAMedida({ ...aMedidaGuardada, cierre: { titulo: "   ", textoDelBoton: "Pedí" } } as never, PUBLICADO)).toMatchObject({ cierre: null });
+  });
+
+  it("a medida lleva su cierre; sin él, o con el título vacío, nulo (D3)", () => {
+    const guardado = bloqueGuardado("axsAMedida") as Record<string, unknown>;
+    const cierre = { titulo: "Contanos", texto: "Te respondemos.", textoDelBoton: "Pedí", textoDelSecundario: "Escribinos" };
+
+    expect(armada("axsAMedida")).toMatchObject({ cierre: null });
+    expect(MAPEADORES.axsAMedida({ ...guardado, cierre } as never, PUBLICADO)).toMatchObject({ cierre });
+    expect(MAPEADORES.axsAMedida({ ...guardado, cierre: { ...cierre, titulo: null } } as never, PUBLICADO)).toMatchObject({ cierre: null });
   });
 
   it("los legales llevan el día de cada documento como AAAA-MM-DD y un apartado sin título, con el título nulo", () => {

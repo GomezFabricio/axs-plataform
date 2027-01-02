@@ -5,7 +5,13 @@ import { fileURLToPath } from "node:url";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ContenidoDeSitioSchema, PLANTILLA_MARCA_PERSONAL, aplicarPlantilla } from "@axs/cms-client";
-import { contenidoDeAcosta, contenidoDeRocio, PRODUCTOS_DE_DEMOSTRACION, seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
+import {
+  contenidoDeAcosta,
+  contenidoDeRocio,
+  PRODUCTOS_DE_DEMOSTRACION,
+  seccionesDeMuestraDePerfumes,
+  TEXTOS_ALTERNATIVOS_DE_LAS_FOTOS_DE_PERFUMES,
+} from "@axs/cms-client/fixtures";
 import type { Clienta, Producto, Sitio } from "@/payload-types";
 import { LUGARES_INICIALES } from "@/globals/Parametros";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
@@ -78,7 +84,7 @@ describe("la carga de los sitios de muestra", () => {
     expect(contenido.ajustes.molde).toBe("marcaPersonal");
     expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(contenidoDeRocio.secciones.map((seccion) => seccion.tipo));
     const sobreMi = contenido.secciones.find((seccion) => seccion.tipo === "sobreMi");
-    expect(sobreMi && "imagen" in sobreMi ? sobreMi.imagen?.url : null).toMatch(/foto-1/);
+    expect(sobreMi && "imagen" in sobreMi ? sobreMi.imagen?.url : null).toMatch(/rocio-sobre-mi/);
     const medios = await payload.find({ collection: "medios", where: { clienta: { equals: clienta.id } }, depth: 0, overrideAccess: true });
     expect(medios.totalDocs).toBeGreaterThan(0);
   });
@@ -92,12 +98,12 @@ describe("la carga de los sitios de muestra", () => {
     // La portada abre la página (es obligatoria y va primera en el molde) y la galería se ve, con cada foto subida.
     expect(contenido.secciones[0]?.tipo).toBe("portada");
     const portada = contenido.secciones[0]!;
-    expect(portada.tipo === "portada" ? portada.imagen?.url : null).toMatch(/foto-2/);
+    expect(portada.tipo === "portada" ? portada.imagen?.url : null).toMatch(/rocio-portada/);
     const galeria = contenido.secciones.find((seccion) => seccion.tipo === "galeria");
     expect(galeria).toBeDefined();
     const fotos = galeria?.tipo === "galeria" ? galeria.fotos : [];
     expect(fotos.length).toBeGreaterThanOrEqual(3);
-    for (const foto of fotos) expect(foto.imagen?.url).toMatch(/\/foto-\d/);
+    for (const foto of fotos) expect(foto.imagen?.url).toMatch(/\/rocio-galeria-[a-z-]+\.webp/);
   });
 
   it("el sitio de muestra se publica con las cifras y los enlaces que muestra, en el orden de la muestra", async () => {
@@ -129,7 +135,7 @@ describe("la carga de los sitios de muestra", () => {
     expect(portada.tipo === "portada" ? portada.botonSecundario?.accion : null).toEqual({ tipo: "seccion", destino: "propuestas" });
     const piezas = contenidos?.tipo === "contenidos" ? contenidos.piezas : [];
     expect(piezas.map((pieza) => pieza.red)).toEqual(["instagram", "tiktok", "youtube", "otra"]);
-    for (const pieza of piezas) expect(pieza.portada?.url).toMatch(/\/foto-\d/);
+    for (const pieza of piezas) expect(pieza.portada?.url).toMatch(/\/rocio-galeria-[a-z-]+\.webp/);
     expect(contenido.ajustes.textosDePrecios.aConsultar).not.toBe("");
   });
 
@@ -365,9 +371,9 @@ describe("la carga del sitio de muestra de perfumes", () => {
     for (const [i, producto] of productos.entries()) {
       const medio = await payload.findByID({ collection: "medios", id: fotos[i]!, depth: 0, overrideAccess: true });
       const deDemostracion = PRODUCTOS_DE_DEMOSTRACION.find((candidato) => candidato.nombre === producto.nombre)!;
-      expect(medio.textoAlternativo).toBe(`Frasco de ${producto.nombre}, de ${producto.casa}`);
-      // La de prueba (`.png`) o la fija que Fabricio deje en la carpeta del muestrario (`.webp`, tarea 14): las dos sirven.
-      expect(medio.filename).toMatch(new RegExp(`^${deDemostracion.slug}\\.(png|webp)$`));
+      // La foto real de la carpeta del muestrario (D7), con su texto alternativo propio: describe lo que se ve, no el producto.
+      expect(medio.textoAlternativo).toBe(TEXTOS_ALTERNATIVOS_DE_LAS_FOTOS_DE_PERFUMES[deDemostracion.slug]);
+      expect(medio.filename).toBe(`${deDemostracion.slug}.webp`);
       expect(idDeRelacion(medio.clienta)).toBe(clienta.id);
     }
   });
@@ -385,7 +391,7 @@ describe("la carga del sitio de muestra de perfumes", () => {
       const medio = await payload.findByID({ collection: "medios", id: idDeRelacion(lapacho.imagen)!, depth: 0, overrideAccess: true });
       expect(medio.filename).toBe("lapacho.webp");
       expect(medio.mimeType).toBe("image/webp");
-      expect(medio.textoAlternativo).toBe("Frasco de Lapacho, de Atelier Pirané");
+      expect(medio.textoAlternativo).toBe(TEXTOS_ALTERNATIVOS_DE_LAS_FOTOS_DE_PERFUMES["lapacho"]);
       // Los demás siguen con la de prueba.
       const estero = (await productosDeAcosta()).find((producto) => producto.nombre === "Estero")!;
       expect((await payload.findByID({ collection: "medios", id: idDeRelacion(estero.imagen)!, depth: 0, overrideAccess: true })).filename).toBe("estero.png");
@@ -489,6 +495,10 @@ describe("la carga del sitio de muestra de perfumes", () => {
     const carpeta = armarCarpetaDeFotosDeProductos(["lapacho", "estero"]);
     const sinFotos = armarCarpetaDeFotosDeProductos();
     try {
+      // Las cargas de arriba con la carpeta real dejaron las fotos de los 18 productos (D7), marcadas: se sueltan para que solo
+      // queden las de este caso.
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
+      await olvidarLasFotos(payload, PRODUCTOS_DE_DEMOSTRACION.map(({ slug }) => `${slug}.webp`));
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
       const clienta = await clientaDe("perfumeria-acosta");
       const { docs } = await payload.find({ collection: "medios", where: { clienta: { equals: clienta.id }, esIlustrativa: { equals: true } }, limit: 50, depth: 0, overrideAccess: true });

@@ -61,6 +61,7 @@ export function aMedida(foto: number, extra: Seccion = {}): Seccion {
     plazo: "Lo entregamos en 15 días desde que nos mandás tu material.",
     textoDelBoton: "Quiero el mío",
     textoDelEnlace: "Ver el plan a medida",
+    cierre: { titulo: "Contanos qué vendés.", texto: "Te respondemos con una propuesta.", textoDelBoton: "Pedí el tuyo", textoDelSecundario: "Escribinos primero" },
     ...extra,
   };
 }
@@ -180,8 +181,12 @@ export function planes(extra: Seccion = {}): Seccion {
       sinPagoInicial: "Sin pago inicial.",
       cambioDePrecios: "Desde el {fecha} cambian los precios.",
       sinPrecios: "Escribinos y te pasamos los precios.",
+      garantia: "Tenés {plazo} para arrepentirte.",
+      textoDelEnlaceDeLaGarantia: "Cómo arrepentirte",
+      notaDeLosExtras: "una sola vez",
     },
     textoDelEnlace: "Ver los planes",
+    cierre: { titulo: "Miralo antes de pagar.", texto: "El alta te muestra el precio final.", textoDelBoton: "Armá tu sitio", textoDelSecundario: "Prefiero hablar con alguien" },
     ...extra,
   };
 }

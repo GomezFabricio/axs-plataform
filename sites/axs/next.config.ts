@@ -52,6 +52,9 @@ const nextConfig: NextConfig = {
   // rastreo de archivos arranca en la raíz del monorepo, como decants.
   output: "standalone",
   outputFileTracingRoot: path.join(process.cwd(), "../.."),
+  // El build revisa los tipos con un tsconfig que deja afuera `tests/` y `pruebas/`: la imagen no tiene que copiar lo que solo ellos importan
+  // (la lista de capturas de la semilla del CMS). `pnpm typecheck` sigue con `tsconfig.json`, que los incluye.
+  typescript: { tsconfigPath: "tsconfig.build.json" },
   // Los paquetes compartidos se distribuyen como TS fuente; Next los transpila.
   transpilePackages: ["@axs/cms-client", "@axs/secciones"],
   // Las fotos de la vidriera llegan del CMS, de otro origen (D42): `next/image` las optimiza solo desde sus archivos de fotos.
@@ -59,8 +62,9 @@ const nextConfig: NextConfig = {
   logging: {
     // La clave del alta viaja en la dirección de `/alta/<clave>`, `/alta/abrir/<clave>` y `/alta/listo/<referencia>`: el servidor de
     // desarrollo no las escribe en la terminal (D54). `/alta` sola, con sus parámetros, no lleva ningún secreto y se sigue
-    // registrando. `next start` no registra pedidos; el proxy inverso del despliegue es cosa del proyecto 8.
-    incomingRequests: { ignore: [/^\/alta\/[^?#]/] },
+    // registrando. La vista previa lleva su token en la query (`/vista-previa?token=`, `/vista-previa/en-vivo?token=`): tampoco se escribe.
+    // `next start` no registra pedidos; el proxy inverso del despliegue es cosa del proyecto 8.
+    incomingRequests: { ignore: [/^\/alta\/[^?#]/, /^\/vista-previa(\/en-vivo)?\?/] },
   },
   experimental: {
     // Sin layout común (cada grupo de rutas tiene su layout raíz), el 404 propio va en `app/global-not-found.tsx` (D61).
@@ -81,6 +85,13 @@ const nextConfig: NextConfig = {
       {
         source: "/alta/:path+",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      // Ninguna otra página se deja enmarcar (la vidriera y `/legales/arrepentimiento`, la de una obligación legal). Queda afuera lo que ya
+      // tiene su política en `proxy.ts`: `/alta` ('none') y `/vista-previa` (el origen del panel), ellas y lo que cuelga de ellas, por tramo: `/altair` no es de `/alta` y lleva el marco. Dos `Content-Security-Policy` se combinan
+      // y gana la más estricta, así que una regla de más acá taparía la vista previa en el panel. No depende del despliegue: puede ir al construir.
+      {
+        source: "/((?!(?:alta|vista-previa)(?:/|$)).*)",
+        headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" }],
       },
     ];
   },

@@ -28,6 +28,8 @@ import { cargarSitioDeAxs, carpetaDeCapturasDelEntorno } from "./sitioDeAxs.js";
  * las fotos de prueba de la aplicación genérica; desde otra copia del repositorio se le pasa la carpeta con
  *   CARPETA_DE_CAPTURAS_DE_AXS=<ruta> pnpm --filter @axs/cms cms:seed
  * (absoluta, o relativa a donde se escribe el comando). Si esa carpeta no existe, sale con 1 antes de conectarse a la base.
+ * El sitio de Axs es el único que no se pisa al repetir la carga: si ya tiene una versión publicada, no toca ni lo publicado ni el borrador y lo dice
+ * en el registro (los demás sitios de la carga vuelven a su contenido de referencia cada vez).
  */
 async function main(): Promise<void> {
   // Antes de arrancar Payload: negarse no se conecta a la base ni cambia nada.

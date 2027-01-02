@@ -2494,11 +2494,38 @@ export interface AxsPlanes {
      * Se ve si la lista de precios no se puede leer.
      */
     sinPrecios: string;
+    /**
+     * Va debajo de los planes del inicio. Se puede usar {plazo}, los días para arrepentirse. Vacía, no se ve.
+     */
+    garantia?: string | null;
+    /**
+     * Lleva a la página del botón de arrepentimiento. Vacío, la garantía va sin enlace.
+     */
+    textoDelEnlaceDeLaGarantia?: string | null;
+    /**
+     * Va debajo del precio de cada extra, por ejemplo «una sola vez». Vacía, no se ve.
+     */
+    notaDeLosExtras?: string | null;
   };
   /**
    * El enlace del resumen del inicio a la página de los planes.
    */
   textoDelEnlace: string;
+  /**
+   * El llamado del final de la página. Con el título vacío no se ve.
+   */
+  cierre?: {
+    titulo?: string | null;
+    texto?: string | null;
+    /**
+     * Lleva al alta con el plan genérico.
+     */
+    textoDelBoton?: string | null;
+    /**
+     * Lleva a la página de contacto.
+     */
+    textoDelSecundario?: string | null;
+  };
   seo: {
     titulo: string;
     descripcion: string;
@@ -2577,6 +2604,21 @@ export interface AxsAMedida {
    * El enlace del resumen del inicio a la página de «A medida».
    */
   textoDelEnlace: string;
+  /**
+   * El llamado del final de la página. Con el título vacío no se ve.
+   */
+  cierre?: {
+    titulo?: string | null;
+    texto?: string | null;
+    /**
+     * Lleva al alta con el plan a medida.
+     */
+    textoDelBoton?: string | null;
+    /**
+     * Lleva a la página de contacto.
+     */
+    textoDelSecundario?: string | null;
+  };
   seo: {
     titulo: string;
     descripcion: string;

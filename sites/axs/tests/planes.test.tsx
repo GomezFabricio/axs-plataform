@@ -16,6 +16,7 @@ import {
   ORIGEN_DEL_CMS,
   PRECIOS,
   cmsDeMentira,
+  comoAntesDeLosTextosDeLaMaqueta,
   conFotos,
   contenidoDeLaVidriera,
   documentoDe,
@@ -237,6 +238,26 @@ describe("la página de los planes", () => {
     });
   });
 
+  it("cada extra lleva la nota de los textos de precio debajo de su monto, como en la maqueta; sin la nota, solo el monto (D3 del cierre)", async () => {
+    const montos = (documento: Document) => {
+      const titulo = [...losPlanes(documento).querySelectorAll("h2")].find((uno) => uno.textContent === PLANES.extras.titulo)!;
+      return [...titulo.closest("div")!.parentElement!.querySelectorAll("ul > li")].map((item) => item.querySelector("p:last-of-type")!);
+    };
+
+    const conNota = montos(await dibujar());
+    expect(conNota).toHaveLength(LISTA.extras.length);
+    for (const monto of conNota) {
+      expect(monto.querySelector("small")?.textContent).toBe(TEXTOS.notaDeLosExtras);
+      expect(monto.querySelector("small")?.className.split(/\s+/)).toEqual(expect.arrayContaining(["block", "text-[var(--texto-tenue)]"]));
+    }
+
+    const sinNota = montos(await dibujar({ contenido: comoAntesDeLosTextosDeLaMaqueta(PUBLICADO) }));
+    LISTA.extras.forEach((extra, indice) => {
+      expect(sinNota[indice]!.querySelector("small")).toBeNull();
+      expect(sinNota[indice]!.textContent).toBe(montoDelExtra(extra, TEXTOS));
+    });
+  });
+
   it("la lista de extras va sobre la grilla de 12, de la columna 1 a la 8, como las preguntas: no con un ancho fijo de 980 px (D121)", async () => {
     const seccion = losPlanes(await dibujar());
     // La de los extras: cada fila con su nombre en un h3 (las listas de cada plan no lo llevan).
@@ -304,6 +325,45 @@ describe("la página de los planes", () => {
     const documento = await dibujar({ contenido: { ...PUBLICADO, secciones: sinSecciones("faq")(PUBLICADO.secciones) } });
 
     expect([...documento.querySelectorAll("section[id]")].map((elemento) => elemento.id)).toEqual([anclaDe("axsPlanes")]);
+  });
+
+  it("la página cierra con el cierre de axsPlanes, después de las preguntas: su título, su texto, el botón al alta del genérico y el enlace al contacto (D3 del cierre)", async () => {
+    const documento = await dibujar();
+    const cierre = documento.querySelector<HTMLElement>("[data-cierre-de-la-pagina]");
+    const CIERRE = PLANES.cierre!;
+
+    expect(cierre).not.toBeNull();
+    expect(documento.getElementById(anclaDe("faq"))!.compareDocumentPosition(cierre!) & 4).toBe(4);
+    expect(cierre!.querySelector("h2")?.textContent).toBe(CIERRE.titulo);
+    expect(cierre!.getAttribute("aria-labelledby")).toBe(cierre!.querySelector("h2")?.id);
+    expect(cierre!.textContent).toContain(CIERRE.texto);
+    expect(enlacesA(cierre!, "/alta?plan=generico").map((enlace) => enlace.textContent)).toEqual([CIERRE.textoDelBoton]);
+    expect(enlacesA(cierre!, RUTAS.contacto).map((enlace) => enlace.textContent)).toEqual([CIERRE.textoDelSecundario]);
+    // La misma composición que el cierre del inicio: sobre la superficie, con su aire.
+    expect(cierre!.getAttribute("data-fondo")).toBe("superficie");
+    expect(cierre!.className).toContain("bg-[var(--superficie)]");
+    // Lo último que se puede tocar en la página es el enlace al contacto.
+    expect([...documento.body.querySelectorAll("a")].at(-1)?.getAttribute("href")).toBe(RUTAS.contacto);
+  });
+
+  it("el cierre sin la sección de contacto no lleva el enlace, que daría 404; con el alta cerrada, el botón dice el texto de la portada", async () => {
+    cmsDeMentira({
+      contenido: { estado: 200, cuerpo: { ...PUBLICADO, secciones: sinSecciones("contacto")(PUBLICADO.secciones) } },
+      precios: { estado: 200, cuerpo: LISTA },
+      opciones: { estado: 200, cuerpo: { ...OPCIONES_DEL_ALTA, altaSolaAbierta: false } },
+    });
+    const cierre = documentoDe((await (await pagina()).default())!).querySelector<HTMLElement>("[data-cierre-de-la-pagina]")!;
+
+    expect(enlacesA(cierre, RUTAS.contacto)).toEqual([]);
+    expect(enlacesA(cierre, "/alta?plan=generico").map((enlace) => enlace.textContent)).toEqual([seccionDe(PUBLICADO, "axsPortada").textoDelBotonSinAlta]);
+  });
+
+  it("una vidriera cargada antes del cierre termina como antes: con las preguntas, sin un cierre vacío", async () => {
+    const documento = await dibujar({ contenido: comoAntesDeLosTextosDeLaMaqueta(PUBLICADO) });
+
+    expect(documento.querySelector("[data-cierre-de-la-pagina]")).toBeNull();
+    expect(enlacesA(documento.body, RUTAS.contacto)).toEqual([]);
+    expect(documento.body.lastElementChild?.id).toBe(anclaDe("faq"));
   });
 
   it("el botón del genérico lleva a /alta?plan=generico y el del a medida a /alta?plan=aMedida", async () => {

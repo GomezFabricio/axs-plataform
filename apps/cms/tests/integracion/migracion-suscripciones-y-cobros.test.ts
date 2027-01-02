@@ -165,30 +165,30 @@ const FILA_REAL: Array<[string, () => Promise<() => Promise<unknown>>]> = [
 
 describe("la migración de las suscripciones y los cobros", () => {
   it("es la décima desde el final: la del registro del contenido borrado, la de los pedidos de arrepentimiento, la del diseño empezado, la de los intentos de cancelar, la de los avisos que no salieron, la de la resolución de las transferencias, la del link de los cobros, la de los datos del pagador y la de la cortesía de las clientas bajan antes", () => {
-    expect(migrations.at(-25)?.name).toBe(COBROS.name);
-    expect(migrations.at(-26)?.name.endsWith("_parametros_de_cobros")).toBe(true);
-    expect(migrations.at(-24)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
-    expect(migrations.at(-23)?.name.endsWith("_datos_del_pagador")).toBe(true);
-    expect(migrations.at(-22)?.name.endsWith("_link_de_los_cobros")).toBe(true);
-    expect(migrations.at(-21)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
-    expect(migrations.at(-20)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
-    expect(migrations.at(-19)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
-    expect(migrations.at(-18)?.name.endsWith("_diseno_empezado")).toBe(true);
-    expect(migrations.at(-17)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
-    expect(migrations.at(-16)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
-    expect(migrations.at(-15)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
-    expect(migrations.at(-14)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
-    expect(migrations.at(-13)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
-    expect(migrations.at(-12)?.name.endsWith("_parametros_de_altas")).toBe(true);
-    expect(migrations.at(-11)?.name.endsWith("_coleccion_de_altas")).toBe(true);
-    expect(migrations.at(-10)?.name.endsWith("_rediseno_productos")).toBe(true);
-    expect(migrations.at(-9)?.name.endsWith("_rediseno_valores")).toBe(true);
-    expect(migrations.at(-8)?.name.endsWith("_rediseno_portada")).toBe(true);
-    expect(migrations.at(-7)?.name.endsWith("_rediseno_secciones")).toBe(true);
-    expect(migrations.at(-6)?.name.endsWith("_rediseno_contador")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_bloques_de_axs_1")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_bloques_de_axs_2")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_molde_axs_valores")).toBe(true);
+    expect(migrations.at(-26)?.name).toBe(COBROS.name);
+    expect(migrations.at(-27)?.name.endsWith("_parametros_de_cobros")).toBe(true);
+    expect(migrations.at(-25)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+    expect(migrations.at(-24)?.name.endsWith("_datos_del_pagador")).toBe(true);
+    expect(migrations.at(-23)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+    expect(migrations.at(-22)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+    expect(migrations.at(-21)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
+    expect(migrations.at(-20)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+    expect(migrations.at(-19)?.name.endsWith("_diseno_empezado")).toBe(true);
+    expect(migrations.at(-18)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
+    expect(migrations.at(-17)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
+    expect(migrations.at(-16)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
+    expect(migrations.at(-15)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-14)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-13)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-12)?.name.endsWith("_coleccion_de_altas")).toBe(true);
+    expect(migrations.at(-11)?.name.endsWith("_rediseno_productos")).toBe(true);
+    expect(migrations.at(-10)?.name.endsWith("_rediseno_valores")).toBe(true);
+    expect(migrations.at(-9)?.name.endsWith("_rediseno_portada")).toBe(true);
+    expect(migrations.at(-8)?.name.endsWith("_rediseno_secciones")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_rediseno_contador")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_bloques_de_axs_1")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_bloques_de_axs_2")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_molde_axs_valores")).toBe(true);
   });
 
   it("crea las nueve tablas y la columna de la anonimización, todas vacías", async () => {

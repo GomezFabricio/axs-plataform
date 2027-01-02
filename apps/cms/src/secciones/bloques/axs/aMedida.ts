@@ -9,12 +9,13 @@ import {
 import type { AxsAMedida } from "../../../payload-types";
 import { aMedioOSilueta, type ContextoDeArmado } from "../../contrato/comunes";
 import { bloqueDe, campoFotoDeCatalogo, campoTexto } from "../comunes";
-import { aEjemplos, aSeo, campoEjemplos, campoSeo, listaDeAxs } from "./comunes";
+import { aCierreDePagina, aEjemplos, aSeo, campoCierreDePagina, campoEjemplos, campoSeo, listaDeAxs } from "./comunes";
 
 /**
  * «A medida» (sección 8.5 del diseño del sitio de Axs): cómo es el encargo, los ejemplos, el plazo y el botón al alta con el plan a
- * medida. Es dueña de la página `/a-medida`, así que lleva su `seo` y su entrada del menú. El pago inicial y sus cuotas salen de los
- * precios, con los textos de «Planes». La foto, los puntos y los ejemplos se piden solo si la sección se ve: nace oculta sin ellos.
+ * medida. Es dueña de la página `/a-medida`, así que lleva su `seo`, su entrada del menú y su cierre (opcional, D3 del cierre). El pago
+ * inicial y sus cuotas salen de los precios, con los textos de «Planes». La foto, los puntos y los ejemplos se piden solo si la sección
+ * se ve: nace oculta sin ellos.
  */
 export const BLOQUE_AXS_A_MEDIDA: Block = bloqueDe("axsAMedida", [
   campoTexto("titulo", "Título", 60),
@@ -35,6 +36,7 @@ export const BLOQUE_AXS_A_MEDIDA: Block = bloqueDe("axsAMedida", [
   campoTexto("plazo", "Plazo de entrega", 120, { descripcion: "Por ejemplo «Lo entregamos en 15 días desde que nos mandás tu material.»." }),
   campoTexto("textoDelBoton", "Texto del botón", 30, { descripcion: "Lleva al alta con el plan a medida." }),
   campoTexto("textoDelEnlace", "Texto del enlace del resumen", 40, { descripcion: "El enlace del resumen del inicio a la página de «A medida»." }),
+  campoCierreDePagina("Lleva al alta con el plan a medida."),
   campoSeo(),
 ]);
 
@@ -54,5 +56,6 @@ export function aContratoAxsAMedida(bloque: AxsAMedida, contexto: ContextoDeArma
     plazo: bloque.plazo,
     textoDelBoton: bloque.textoDelBoton,
     textoDelEnlace: bloque.textoDelEnlace,
+    cierre: aCierreDePagina(bloque.cierre),
   };
 }
