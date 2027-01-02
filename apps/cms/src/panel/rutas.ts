@@ -18,6 +18,26 @@ export const RUTA_DE_PRODUCTOS = "/collections/productos";
 /** Todas las personas del panel, para el espacio Axs. */
 export const RUTA_DE_PERSONAS = "/personas";
 
+/** La suscripción y los cobros del cliente del espacio (diseño de suscripciones y cobros, sección 11). */
+export const RUTA_DE_SUSCRIPCION = "/suscripcion";
+
+/** Los cobros del espacio Axs: las suscripciones de los clientes (diseño de suscripciones y cobros, sección 12). */
+export const RUTA_DE_COBROS = "/cobros";
+
+/** Las revisiones de cobros abiertas («Para revisar»), dentro de los cobros. */
+export const RUTA_PARA_REVISAR = "/cobros/revisar";
+
+/** Las credenciales de la cuenta de Mercado Pago de Axs («Cobros · Mercado Pago», D92), dentro de los cobros. */
+export const RUTA_DE_MERCADO_PAGO = "/cobros/mercado-pago";
+
+/** La ficha de una suscripción, dentro de los cobros. */
+export const RUTA_DE_LA_FICHA = "/cobros/:id";
+
+/** La ruta de la ficha de la suscripción `id`, sin la ruta del panel por delante. */
+export function rutaDeLaFicha(id: number): string {
+  return `${RUTA_DE_COBROS}/${id}`;
+}
+
 /** Las clientas de Axs, para el espacio Axs. */
 export const RUTA_DE_CLIENTAS = "/clientas";
 

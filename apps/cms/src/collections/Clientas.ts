@@ -1,8 +1,10 @@
-import type { CollectionConfig } from "payload";
+import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionConfig, PayloadRequest } from "payload";
 import { number, text } from "payload/shared";
 import type { NumberFieldValidation, TextFieldValidation } from "payload/shared";
 import { esSlugReservado } from "@axs/cms-client";
 import { ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
+import { esActorDeSistema } from "../permisos/actorDeSistema";
+import { PermisoDenegado } from "../permisos/errores";
 import { esSlugDeSubdominio, MENSAJE_DEL_SLUG_QUE_NO_SIRVE_DE_SUBDOMINIO } from "../secciones/contrato/subdominio";
 import {
   abrirElRegistro,
@@ -52,6 +54,65 @@ const validarSlug: TextFieldValidation = (valor, opciones) => {
   return esSlugReservado(valor) ? "Ese nombre está reservado. Elegí otro." : true;
 };
 
+/** Lo que dice un cliente con cobros que se intenta borrar: el borrado del contenido es otra acción (D42). */
+const MENSAJE_DE_CLIENTA_CON_COBROS = "Este cliente tiene cobros: usá «Borrar el contenido» desde su suscripción.";
+const MENSAJE_DE_CLIENTA_CON_UN_DEBITO_VIVO = "Este cliente tiene un débito que sigue vivo en Mercado Pago: cancelalo antes de borrarlo.";
+const MENSAJE_DE_CLIENTA_CON_SUCESOS_SIN_ENTREGAR = "Este cliente tiene sucesos de cobro sin entregar: esperá a que se entreguen antes de borrarlo.";
+const MENSAJE_DE_LA_ANONIMIZACION = "La anonimización de un cliente la fija solo el sistema.";
+
+/**
+ * ¿Alguna de sus suscripciones tiene un débito vivo en Mercado Pago? Uno con id que no está cancelado (D47: sigue cobrando hasta que
+ * entre la cancelación), o uno `pedido` sin id: el pedido pudo entrar y perderse la respuesta, y Mercado Pago tendría un débito que nadie
+ * cancela (D69, D79). Descartar la suscripción lo completa y lo cancela.
+ */
+async function tieneUnDebitoVivo(req: PayloadRequest, clienta: number): Promise<boolean> {
+  const { docs } = await req.payload.db.find<{ debitos?: Array<{ idDelDebito?: string | null; estado?: string }> | null }>({
+    collection: "suscripciones",
+    where: { clienta: { equals: clienta } },
+    pagination: false,
+    req,
+  });
+  return docs.some((suscripcion) =>
+    (suscripcion.debitos ?? []).some((debito) => debito.estado !== "cancelado" && (Boolean(debito.idDelDebito) || debito.estado === "pedido")),
+  );
+}
+
+/**
+ * Borrar una clienta (D42): se rechaza, sin cambiar nada, si tiene cobros (el libro del dinero no se borra ni queda sin dueño), si
+ * alguna suscripción tiene un débito que sigue vivo en Mercado Pago (borrarla se llevaría la única fila desde la que la conciliación
+ * repite la cancelación, D47) o si tiene sucesos de cobro sin entregar (la clave foránea les vaciaría la clienta). Vale también para
+ * el sistema. Sin nada de eso, se borran con ella sus suscripciones (una cortesía, o una pendiente que nadie pagó), en la misma
+ * transacción y con `db.deleteMany`, que no corre hooks: ninguna persona ni servicio borra una suscripción directo, pero
+ * `suscripciones.clienta` es obligatoria y la clave foránea haría fallar el borrado con un error ajeno. Va después de
+ * `recordarTitularesDeLaClienta`, que solo lee.
+ */
+const rechazarBorrarConCobrosYBorrarSusSuscripciones: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  const clienta = Number(id);
+  const { totalDocs: cobros } = await req.payload.db.count({ collection: "cobros", where: { clienta: { equals: clienta } }, req });
+  if (cobros > 0) throw new PermisoDenegado(MENSAJE_DE_CLIENTA_CON_COBROS);
+  if (await tieneUnDebitoVivo(req, clienta)) throw new PermisoDenegado(MENSAJE_DE_CLIENTA_CON_UN_DEBITO_VIVO);
+  const { totalDocs: sucesos } = await req.payload.db.count({
+    collection: "sucesos-pendientes",
+    where: { and: [{ clienta: { equals: clienta } }, { entregadoEn: { exists: false } }] },
+    req,
+  });
+  if (sucesos > 0) throw new PermisoDenegado(MENSAJE_DE_CLIENTA_CON_SUCESOS_SIN_ENTREGAR);
+  await req.payload.db.deleteMany({ collection: "suscripciones", where: { clienta: { equals: clienta } }, req });
+};
+
+/**
+ * `anonimizadaEn` lo fija solo el sistema (el borrado del contenido). El acceso de campo cierra el REST, pero no corre con
+ * `overrideAccess`: sin este hook, cualquiera con la API local marcaría a una clienta como borrada. Se juzga contra lo guardado.
+ */
+const soloElSistemaFijaLaAnonimizacion: CollectionBeforeChangeHook = ({ data, operation, originalDoc, req }) => {
+  const nueva = data["anonimizadaEn"];
+  if (nueva === undefined || esActorDeSistema(req.user)) return data;
+  const guardada = operation === "update" ? (originalDoc as { anonimizadaEn?: unknown } | undefined)?.anonimizadaEn : undefined;
+  const instante = (valor: unknown): number | null => (typeof valor === "string" && !Number.isNaN(Date.parse(valor)) ? Date.parse(valor) : null);
+  if (instante(nueva) !== instante(guardada)) throw new PermisoDenegado(MENSAJE_DE_LA_ANONIMIZACION);
+  return data;
+};
+
 /**
  * Colección de tenants (clientas). Cada registro representa una clienta de la plataforma.
  * Sabrina es el primer tenant (slug: "sabrina").
@@ -81,9 +142,10 @@ export const Clientas: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [abrirElRegistro, rechazarLoteSinTransaccion("varios clientes")],
+    beforeChange: [soloElSistemaFijaLaAnonimizacion],
     // Borrar una clienta le quita esa clienta a sus personas por la clave foránea, sin hooks de
     // `usuarios`: el registro de cambios lo anota acá, dentro de la misma transacción.
-    beforeDelete: [recordarTitularesDeLaClienta],
+    beforeDelete: [recordarTitularesDeLaClienta, rechazarBorrarConCobrosYBorrarSusSuscripciones],
     afterDelete: [registrarBorradoDeClienta],
     afterOperation: [comprobarQueSeAnoto],
   },
@@ -146,6 +208,21 @@ export const Clientas: CollectionConfig = {
         // Segunda barrera, además de la regla de la colección: los lugares son un dato comercial de Axs.
         create: reglaDeCampo("clientas.crear"),
         update: reglaDeCampo("clientas.editar"),
+      },
+    },
+    {
+      name: "anonimizadaEn",
+      type: "date",
+      label: "Anonimizada el",
+      admin: {
+        date: { pickerAppearance: "dayAndTime" },
+        description: "Cuándo se borró el contenido del cliente. Lo fija solo el sistema: la fila queda, anonimizada, para que los cobros sigan teniendo dueño.",
+        readOnly: true,
+      },
+      access: {
+        // Segunda barrera, además de `soloElSistemaFijaLaAnonimizacion`: ninguna persona lo escribe, tampoco Axs.
+        create: () => false,
+        update: () => false,
       },
     },
   ],

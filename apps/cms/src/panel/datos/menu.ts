@@ -1,4 +1,4 @@
-import { MOLDES, type ClaveMolde } from "@axs/cms-client";
+import { MOLDES, type ClaveMoldeVigente } from "@axs/cms-client";
 import type { PayloadRequest } from "payload";
 import { formatAdminURL } from "payload/shared";
 import { puede } from "../../permisos/motor";
@@ -14,6 +14,7 @@ import { CLAVE_DE_PREFERENCIA_DEL_MENU, leerMenuAchicado } from "../preferencias
 import { idYMoldeDeLosSitiosDeLasClientas, rutaDelEditorDelSitio } from "../sitio";
 import type { Sitio } from "../../payload-types";
 import { TEXTOS_DEL_PANEL } from "../textos";
+import { cantidadDeRevisionesAbiertas } from "./cobros";
 
 /**
  * Lo que el menú lateral calcula en el servidor para cada pedido (tarea 19) y le pasa al componente de
@@ -69,7 +70,7 @@ function inicialDe(texto: string): string {
 /** Lo que dice debajo del nombre de una clienta: el plan del molde de su sitio (`MOLDES[molde].plan`), o nada sin molde. */
 function detalleDelPlan(molde: string | undefined): string | null {
   if (molde === undefined || !Object.hasOwn(MOLDES, molde)) return null;
-  return MOLDES[molde as ClaveMolde].plan === "generico" ? TEXTOS.sitioGenerico : TEXTOS.sitioAMedida;
+  return MOLDES[molde as ClaveMoldeVigente].plan === "generico" ? TEXTOS.sitioGenerico : TEXTOS.sitioAMedida;
 }
 
 function espacioDelMenu(opcion: OpcionDeEspacio, sitios: ReadonlyMap<number, Pick<Sitio, "molde">>): EspacioDelMenu {
@@ -125,7 +126,10 @@ export async function datosDelMenu(req: PayloadRequest): Promise<DatosDelMenu> {
   const sitios = persona !== null && puede(persona, "sitio.ver") ? await idYMoldeDeLosSitiosDeLasClientas(req, nombradas) : new Map<number, Pick<Sitio, "id" | "molde">>();
 
   const rutaDelAdmin = formatAdminURL({ adminRoute, path: "" });
-  const items = itemsDelMenu(persona, { rutaDelAdmin, espacio, ...rutasDelSitio(rutaDelAdmin, opcionActual, sitios) });
+  // El número de «Para revisar»: solo en el espacio Axs y para quien administra los cobros (si no, no se lee nada).
+  const revisionesAbiertas =
+    espacio?.tipo === "axs" && persona !== null && persona.tipo === "axs" && puede(persona, "cobros.administrar") ? await cantidadDeRevisionesAbiertas(req) : 0;
+  const items = itemsDelMenu(persona, { rutaDelAdmin, espacio, revisionesAbiertas, ...rutasDelSitio(rutaDelAdmin, opcionActual, sitios) });
   const comandos = comandosDelBuscador(
     items,
     opciones.map(({ espacio: suyo, nombre }) => ({ espacio: suyo, nombre })),

@@ -1,4 +1,4 @@
-import { ContenidoDeSitioSchema } from "./contrato";
+import { ContenidoDeSitioSchema, RespuestaDeContenidoSchema } from "./contrato";
 import { diaDeHoyEnArgentina, sinPromocionesVencidas } from "./promocionesVencidas";
 import type { ContenidoDeSitio } from "./tipos";
 
@@ -14,7 +14,8 @@ export interface OpcionesCliente {
   baseUrl?: string;
 }
 
-function baseUrlDe(opciones: OpcionesCliente): string {
+/** La base URL del CMS: la de las opciones, o la del entorno. Es para las funciones del contrato que llaman al CMS; no sale por la entrada principal. */
+export function baseUrlDe(opciones: OpcionesCliente): string {
   return (
     opciones.baseUrl ??
     process.env["CMS_URL"] ??
@@ -35,6 +36,9 @@ export interface OpcionesDeObtenerSitio extends OpcionesCliente {
  * El contenido de un sitio, validado contra el contrato. Sin token lo publicado, con la caché de
  * 60 segundos de siempre; con token el borrador, sin caché (cada vista previa es de una persona y
  * un momento). En los dos, sin las promociones que vencieron antes de hoy (`sinPromocionesVencidas`).
+ *
+ * Si el cliente no tiene el servicio disponible, el CMS responde 200 con `{ estado: "noDisponible", mensaje }` (sección 18 del
+ * diseño de cobros) y esto lanza `SitioNoDisponible` con ese mensaje: quien dibuja el sitio lo atrapa y dibuja la página neutra.
  */
 export async function obtenerSitio(slug: string, opciones: OpcionesDeObtenerSitio = {}): Promise<ContenidoDeSitio> {
   const url = `${baseUrlDe(opciones)}/api/sitios/${encodeURIComponent(slug)}/contenido`;
@@ -52,8 +56,10 @@ export async function obtenerSitio(slug: string, opciones: OpcionesDeObtenerSiti
     throw new ErrorCms(res.status, "No se pudo obtener el sitio");
   }
 
+  const respuesta = RespuestaDeContenidoSchema.parse(await res.json());
+  if ("estado" in respuesta) throw new SitioNoDisponible(respuesta.mensaje);
   // La respuesta puede venir de la caché, vencida: las promociones se juzgan con el día de hoy, en cada lectura.
-  return sinPromocionesVencidas(ContenidoDeSitioSchema.parse(await res.json()), diaDeHoyEnArgentina());
+  return sinPromocionesVencidas(respuesta, diaDeHoyEnArgentina());
 }
 
 /**
@@ -92,8 +98,8 @@ export async function armarVistaEnVivo(slug: string, datos: unknown, opciones: O
   return ContenidoDeSitioSchema.parse(await res.json());
 }
 
-/** Los segundos de `Retry-After` de una respuesta, si es un número entero mayor que cero; otra cosa, nada. */
-function segundosQuePideEsperar(res: Response): number | undefined {
+/** Los segundos de `Retry-After` de una respuesta, si es un número entero mayor que cero; otra cosa, nada. Es para las funciones del contrato; no sale por la entrada principal. */
+export function segundosQuePideEsperar(res: Response): number | undefined {
   const dicho = res.headers.get("Retry-After");
   const segundos = dicho !== null && /^\d+$/.test(dicho.trim()) ? Number(dicho) : 0;
   return segundos > 0 ? segundos : undefined;
@@ -108,5 +114,17 @@ export class ErrorCms extends Error {
   ) {
     super(mensaje);
     this.name = "ErrorCms";
+  }
+}
+
+/**
+ * El CMS dijo que el sitio no está disponible (su cliente no tiene el servicio: sección 18 del diseño de cobros). Lleva el texto de la
+ * página neutra, que es un parámetro del CMS. Su `estado` es el 200 con que llegó la respuesta: ninguna rama que mira un 401 o un 404
+ * lo toma por un token vencido o por un sitio que no existe.
+ */
+export class SitioNoDisponible extends ErrorCms {
+  constructor(public readonly mensaje: string) {
+    super(200, mensaje);
+    this.name = "SitioNoDisponible";
   }
 }

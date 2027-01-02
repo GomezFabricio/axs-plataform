@@ -3,9 +3,9 @@ import { seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
 import type { ManifiestoDeLujo, MaterialDePasarela } from "../../src/lujo";
 
 /**
- * Una pasarela de productos de prueba: los cinco de la pasarela de Casa Benítez (diseño del molde de perfumerías, sección 11), con
- * las claves de material de `MATERIAL_DE_LUJO_CASA_BENITEZ`, y un manifiesto con el material de prueba del paquete
- * (`pruebas/lujo/`): los cinco productos usan los mismos tres clips.
+ * Una pasarela de productos de prueba: cinco productos de la muestra del catálogo (los de la pasarela del diseño del molde de
+ * perfumerías, sección 11), cada uno con una clave de material propia de la prueba, y un manifiesto con el material de prueba del
+ * paquete (`pruebas/lujo/`): los cinco productos usan los mismos tres clips.
  */
 
 const PRODUCTOS = seccionesDeMuestraDePerfumes.catalogo.productos;

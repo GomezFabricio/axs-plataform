@@ -1,0 +1,15 @@
+{
+  "id": "400500600-1a2b3c4d-5e6f-7081-92a3-b4c5d6e7f809",
+  "collector_id": 400500600,
+  "client_id": "7008009001234567",
+  "date_created": "2027-01-10T15:00:00.000-03:00",
+  "external_reference": "zyxwvutsrqponmlkjihgfedc",
+  "expires": true,
+  "expiration_date_from": "2027-01-10T15:00:00.000-03:00",
+  "expiration_date_to": "2027-01-13T15:00:00.000-03:00",
+  "init_point": "https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=400500600-1a2b3c4d-5e6f-7081-92a3-b4c5d6e7f809",
+  "sandbox_init_point": "https://sandbox.mercadopago.com.ar/checkout/v1/redirect?pref_id=400500600-1a2b3c4d-5e6f-7081-92a3-b4c5d6e7f809",
+  "items": [
+    { "id": "zyxwvutsrqponmlkjihgfedc", "title": "Diseño del sitio", "quantity": 1, "unit_price": 450000, "currency_id": "ARS" }
+  ]
+}

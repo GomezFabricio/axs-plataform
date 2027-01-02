@@ -483,7 +483,9 @@ pestaña, sus cobros llegan de un débito no vigente: no extienden y abren `cobr
    motivo, que le llega a la clienta.
    **Mientras espera la confirmación, el sitio sigue en el aire:** una transferencia informada y sin confirmar ni
    rechazar mantiene la suscripción en `enGracia` aunque la gracia haya pasado (la clienta pagó y la demora es de Axs). Al
-   rechazarla, el estado se recalcula con el reloj y puede pasar directo a `pausada`. Axs ve las que esperan arriba de
+   rechazarla, el rechazo solo marca la transferencia y guarda el motivo (el estado guardado no se toca: `cobros:avanzar` es el
+   único dueño de las transiciones y de sus correos); el servicio se apaga igual, porque `servicioDisponible` se calcula con el
+   reloj y los datos (D81). Axs ve las que esperan arriba de
    «Cobros», con cuántos días llevan. [Decidido por Axs, a confirmar] (D39)
 4. `diasDeAvisoDeRenovacion` días antes de `pagadoHasta`, la secuencia crea el cobro del período siguiente y manda el
    correo `renovacionPorTransferencia`.
@@ -803,7 +805,8 @@ modelo]
 
 **Tipos de correo:** `pagoRecibido`, `cobroFallido`, `sitioPausado`, `avisoDeBorrado`, `renovacionPorTransferencia`,
 `transferenciaRechazada`, `aumento`, `finDelDescuento`, `bajaConfirmada`, `arrepentimientoPedido` (el código y el enlace
-de confirmación), `arrepentimientoRecibido`, `resumenMensual`, y para Axs `transferenciaInformada`, `resumenSemanal`. Todo
+de confirmación), `arrepentimientoFueraDePlazo` (el código y el motivo, cuando el pedido sin sesión ya no se puede tomar; D88),
+`arrepentimientoRecibido`, `resumenMensual`, y para Axs `transferenciaInformada`, `resumenSemanal`. Todo
 correo a la clienta lleva al pie el enlace al botón de arrepentimiento del sitio de Axs (D55). Cada texto sale de los parámetros, con un valor inicial escrito con las
 reglas del copy (sin em-dash, sin relleno). [Propuesta]
 
@@ -826,7 +829,7 @@ neutra y `robots: { index: false }`. **La página responde 200, no 503**: una p�
 HTTP, y ponerlo en el `proxy.ts` de cada sitio obligaría a consultar el CMS en cada petición. `noindex` saca la página de
 los buscadores mientras dure la pausa. Que el sitio deje de mostrar el contenido dentro de los 60 segundos de la caché se
 prueba con `next build && next start`, no solo con tests unitarios (tarea 8). Vale para los tres sitios de hoy
-(`sites/genericos`, `sites/influencers/sabrina`, `sites/perfumerias/casa-benitez`) y los que vengan. [Decidido por Axs el
+(`sites/genericos`, `sites/influencers/sabrina`, `sites/perfumerias/decants`) y los que vengan. [Decidido por Axs el
 texto y la forma, a confirmar; el estado HTTP, Propuesta] (D12, D61)
 
 ## 19. Interfaces para los proyectos 6 y 7
@@ -987,8 +990,10 @@ público (la vista previa del alta no lo necesita: usa el token de siempre).
 
 ## 21. Seguridad y secretos
 
-- `MP_ACCESS_TOKEN` y `MP_SECRETO_DE_AVISOS` viven solo en el entorno del servidor. No se guardan en la base, no salen en
-  ningún log ni error (el adaptador quita `Authorization` de todo lo que registra) y no los ve el navegador.
+- Las credenciales de Mercado Pago de Axs (el token y la clave secreta de los avisos) se cargan desde el panel de Axs y se
+  guardan cifradas con `CLAVE_DE_CIFRADO_DE_CREDENCIALES`, que vive solo en el entorno; sin credenciales en la base se usan
+  `MP_ACCESS_TOKEN` y `MP_SECRETO_DE_AVISOS` del entorno (D92). Ninguna respuesta las devuelve, no salen en ningún log ni
+  error (el adaptador quita `Authorization` de todo lo que registra) y no las ve el navegador.
 - Axs nunca ve ni guarda datos de tarjetas: todo se carga en el checkout de Mercado Pago. [Decidido, modelo sección 8]
 - Ningún endpoint de cobros acepta un monto del navegador: el monto sale siempre de la lista vigente, del cupón o del
   cobro guardado.

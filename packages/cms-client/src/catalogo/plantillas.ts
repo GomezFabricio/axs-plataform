@@ -1,5 +1,5 @@
 import type { Ajustes, SeccionDe } from "../tipos";
-import type { ClaveMolde, TipoDeCatalogo } from "./claves";
+import type { ClaveMoldeVigente, TipoDeCatalogo } from "./claves";
 import type { TipoDeDecants } from "./decants/claves";
 import { PLANTILLA_DECANTS } from "./decants/plantilla";
 import { PLANTILLA_MARCA_PERSONAL } from "./marcaPersonal/plantilla";
@@ -71,7 +71,7 @@ export type PlantillaDeSeccion = {
 export type PlantillaDeAjustes = ConTextosAReemplazar<AjustesDeLaPlantilla>;
 
 export interface Plantilla {
-  molde: ClaveMolde;
+  molde: ClaveMoldeVigente;
   ajustes: PlantillaDeAjustes;
   /** Una por tipo del molde, en el orden en que nace el sitio. */
   secciones: readonly PlantillaDeSeccion[];
@@ -212,7 +212,7 @@ export function textosQueSiguenDeEjemplo(
 }
 
 /** La plantilla de cada molde que tiene una. Un molde sin plantilla (el de Sabrina, a medida) nace vacío. */
-export const PLANTILLAS: Readonly<Partial<Record<ClaveMolde, Plantilla>>> = {
+export const PLANTILLAS: Readonly<Partial<Record<ClaveMoldeVigente, Plantilla>>> = {
   marcaPersonal: PLANTILLA_MARCA_PERSONAL,
   perfumes: PLANTILLA_PERFUMES,
   decants: PLANTILLA_DECANTS,

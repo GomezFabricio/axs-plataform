@@ -490,12 +490,20 @@ describe("reservadosDelPerfil", () => {
   it("un perfil dueño aporta todos los reservados de su tipo", () => {
     expect(reservadosDelPerfil(PERFIL_DUENO_AXS)).toEqual([
       "clientas.borrar",
+      "cobros.administrar",
+      "cobros.configurarCredenciales",
+      "cobros.confirmarTransferencias",
+      "cobros.darDeBaja",
+      "cobros.pagar",
+      "cobros.ver",
+      "cupones.editar",
       "perfiles.borrar",
       "perfiles.crear",
       "perfiles.editar",
       "personas.asignarPerfiles",
+      "precios.editar",
     ]);
-    expect(reservadosDelPerfil(PERFIL_DUENA)).toEqual(["personas.asignarPerfiles"]);
+    expect(reservadosDelPerfil(PERFIL_DUENA)).toEqual(["cobros.darDeBaja", "cobros.pagar", "cobros.ver", "personas.asignarPerfiles"]);
   });
 
   it("ignora una clave que el código no tiene", () => {
@@ -606,12 +614,15 @@ describe("el estado compartido no se puede cambiar", () => {
 
   it("las listas que devuelve el catálogo son copias", () => {
     const cantidad = CATALOGO.permisos.size;
+    // Los largos de antes de tocar nada: no son números fijos, crecen con cada módulo nuevo del catálogo.
+    const deNivelPlataforma = CATALOGO.delNivel("plataforma").length;
+    const reservados = CATALOGO.reservados().length;
     CATALOGO.claves().length = 0;
     CATALOGO.delNivel("plataforma").length = 0;
     CATALOGO.reservados().length = 0;
     expect(CATALOGO.claves()).toHaveLength(cantidad);
-    expect(CATALOGO.delNivel("plataforma")).toHaveLength(9);
-    expect(CATALOGO.reservados()).toHaveLength(5);
+    expect(CATALOGO.delNivel("plataforma")).toHaveLength(deNivelPlataforma);
+    expect(CATALOGO.reservados()).toHaveLength(reservados);
   });
 
   it("el tipo de los perfiles dueños no se puede alterar", () => {

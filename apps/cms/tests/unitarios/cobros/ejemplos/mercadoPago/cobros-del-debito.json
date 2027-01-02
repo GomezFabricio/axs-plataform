@@ -1,0 +1,31 @@
+{
+  "paging": { "offset": 0, "limit": 50, "total": 2 },
+  "results": [
+    {
+      "id": 7001002003,
+      "type": "scheduled",
+      "date_created": "2027-02-10T15:20:00.000-03:00",
+      "preapproval_id": "2c9380849a1b2c3d4e5f60718293a4b5",
+      "external_reference": "abcdefghijklmnopqrstuvwx",
+      "currency_id": "ARS",
+      "transaction_amount": 25000,
+      "debit_date": "2027-02-10T15:21:00.000-03:00",
+      "retry_attempt": 0,
+      "status": "processed",
+      "payment": { "id": 9001002003, "status": "approved", "status_detail": "accredited" }
+    },
+    {
+      "id": 7001002004,
+      "type": "scheduled",
+      "date_created": "2027-03-10T15:20:00.000-03:00",
+      "preapproval_id": "2c9380849a1b2c3d4e5f60718293a4b5",
+      "external_reference": "abcdefghijklmnopqrstuvwx",
+      "currency_id": "ARS",
+      "transaction_amount": 25000,
+      "debit_date": null,
+      "retry_attempt": 0,
+      "status": "scheduled",
+      "payment": null
+    }
+  ]
+}

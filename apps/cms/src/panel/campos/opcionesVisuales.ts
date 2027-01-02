@@ -1,4 +1,4 @@
-import { ETIQUETAS_DE_PALETA, ICONOS, type ClaveMolde, type ClavePaleta, type Icono } from "@axs/cms-client/claves";
+import { ETIQUETAS_DE_PALETA, ICONOS, type ClaveMolde, type ClaveMoldeVigente, type ClavePaleta, type Icono } from "@axs/cms-client/claves";
 import { MOLDES } from "@axs/cms-client/moldes";
 import { PALETAS } from "@axs/secciones/paletas";
 import { TEXTOS_DEL_PANEL } from "../textos";
@@ -37,7 +37,7 @@ const NOMBRES_DE_ICONOS: Readonly<Record<Icono, string>> = TEXTOS_DEL_PANEL.axs.
  */
 export function paletasParaElegir(molde: ClaveMolde | null | undefined): OpcionDePaleta[] {
   if (typeof molde !== "string" || !Object.hasOwn(MOLDES, molde)) return [];
-  return MOLDES[molde].paletas.flatMap((clave) => {
+  return MOLDES[molde as ClaveMoldeVigente].paletas.flatMap((clave) => {
     const paleta = PALETAS[clave];
     if (paleta === undefined) return [];
     return [{ clave, etiqueta: ETIQUETAS_DE_PALETA[clave], muestras: [paleta.acento, paleta.acentoSuave, paleta.fondo] }];

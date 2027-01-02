@@ -1,0 +1,60 @@
+import { sql } from "@payloadcms/db-postgres";
+import type { PostgresAdapter } from "@payloadcms/db-postgres";
+import { commitTransaction, createLocalReq, initTransaction, killTransaction } from "payload";
+import type { Payload, PayloadRequest } from "payload";
+import { ACTOR_DE_SISTEMA } from "../../permisos/actorDeSistema";
+
+/**
+ * El candado de cobros (DP6 con el G7 del preflight; D29, D49): lo que se hace sobre una suscripción o un cobro único se hace de a uno.
+ * Un pago y el cambio de su débito llegan casi juntos, y la conciliación puede procesar lo mismo a la vez: sin candado, los dos leerían
+ * `aprobadoEn` vacío y extenderían dos veces.
+ *
+ * `conCandado` abre una transacción en una petición propia (que opera como el actor de sistema), toma `pg_advisory_xact_lock` sobre
+ * la referencia **con la conexión de esa transacción** y corre `fn(req)`: todo lo que `fn` escribe con esa `req` va en la misma
+ * transacción, y el candado se suelta solo cuando se confirma o se deshace. Tomarlo con `payload.db.drizzle`, que es el pool, lo
+ * confirmaría en el momento y no trabaría nada (G7).
+ *
+ * **Nunca se llama al proveedor dentro de `fn`** (D49): se consulta antes, afuera, y adentro se relee lo guardado.
+ *
+ * La referencia es la de la suscripción, o la del cobro único si no tiene una. Otras claves (por ejemplo `aviso:<id>`) sirven para lo
+ * que no tiene una referencia, mientras no se crucen con una de 24 caracteres al azar.
+ */
+export async function conCandado<T>(payload: Payload, referencia: string, fn: (req: PayloadRequest) => Promise<T>): Promise<T> {
+  const req = await createLocalReq({ user: ACTOR_DE_SISTEMA as never }, payload);
+  if (!(await initTransaction(req))) throw new Error("El candado de cobros necesita una transacción propia.");
+  try {
+    await tomarOtroCandado(req, referencia);
+
+    const resultado = await fn(req);
+    // Un error de una operación anidada que alguien atrapó ya cerró la transacción (y las escrituras que siguieron corrieron fuera de
+    // ella): no se confirma nada como si estuviera todo.
+    if (req.transactionID === undefined) throw new Error("La transacción del candado de cobros se cerró antes de terminar.");
+    await commitTransaction(req);
+    return resultado;
+  } catch (error) {
+    await killTransaction(req);
+    throw error;
+  }
+}
+
+/**
+ * Toma un candado más dentro de la transacción de `req` (la de un `conCandado`), hasta que esa transacción termine. Quien toma dos los
+ * toma siempre en el mismo orden (primero el de la suscripción o el cobro, después el del aviso), y quien toma solo el segundo nunca
+ * espera al primero: no hay espera circular.
+ */
+export async function tomarOtroCandado(req: PayloadRequest, clave: string): Promise<void> {
+  // Sin la sesión de la transacción, el adaptador caería en silencio al pool: el candado no trabaría nada.
+  const sesion = req.transactionID === undefined ? undefined : (req.payload.db as unknown as PostgresAdapter).sessions[String(await req.transactionID)];
+  if (sesion === undefined) throw new Error("La transacción del candado de cobros no tiene sesión.");
+  await sesion.db.execute(sql`select pg_advisory_xact_lock(hashtext(${clave}))`);
+}
+
+/**
+ * La clave del candado de una lista de precios: la toman `cobros:avanzar` al escribir el primer aviso de un aumento (`primerAvisoEn`) y
+ * los hooks que juzgan si una lista se puede editar o borrar (arrastre de la tarea 4). Así una edición de precios que corre a la vez que
+ * el aviso no se confirma después de mandado el correo con los precios de antes: o la edición termina primero y el aviso lee los precios
+ * nuevos, o el aviso marca la lista primero y la edición la encuentra avisada.
+ */
+export function claveDelCandadoDeUnaLista(id: number | string): string {
+  return `lista:${id}`;
+}

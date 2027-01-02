@@ -2,6 +2,11 @@ import type { ContenidoDeSitio } from "@axs/cms-client";
 import { AvisosDeVistaPrevia } from "@axs/secciones/basicos";
 import { PaginaDelSitio } from "./PaginaDelSitio";
 
+/** Hay algo que mostrar arriba: avisos de lo que impediría publicar o advertencias que no lo impiden. */
+function tieneAvisos(sitio: ContenidoDeSitio): boolean {
+  return (sitio.avisos?.length ?? 0) > 0 || (sitio.advertencias?.length ?? 0) > 0;
+}
+
 // Copiado de `sites/perfumerias/casa-benitez/components/PaginaConAvisos.tsx` (D18, D36).
 
 /**
@@ -12,7 +17,7 @@ import { PaginaDelSitio } from "./PaginaDelSitio";
 export function PaginaConAvisos({ sitio }: { sitio: ContenidoDeSitio }) {
   return (
     <>
-      {sitio.avisos !== undefined && sitio.avisos.length > 0 ? <AvisosDeVistaPrevia avisos={sitio.avisos} /> : null}
+      {tieneAvisos(sitio) ? <AvisosDeVistaPrevia avisos={sitio.avisos ?? []} advertencias={sitio.advertencias ?? []} /> : null}
       <PaginaDelSitio sitio={sitio} />
     </>
   );

@@ -1,11 +1,12 @@
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ContenidoDeSitioSchema, MATERIAL_DE_LUJO_CASA_BENITEZ, VARIANTES, type ContenidoDeSitio, type Molde, type SeccionDe } from "@axs/cms-client";
+import { ContenidoDeSitioSchema, MATERIAL_DE_LUJO_DECANTS, VARIANTES, type ContenidoDeSitio, type Molde, type SeccionDe } from "@axs/cms-client";
 import type { Clienta, Producto, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { PermisoDenegado } from "@/permisos/errores";
 import {
+  contenidoMinimoDeDecants,
   contenidoMinimoDeMarcaPersonal,
   crearAdministradorAxs,
   crearClienta,
@@ -21,7 +22,7 @@ import { conElMoldeCambiado } from "../soporte/moldeSinTipo";
 
 /**
  * Las dos secciones de lujo en el CMS (tarea 6 del proyecto 4b): la pasarela de productos y el producto estrella, solo de los
- * moldes a medida (Casa Benítez, la demo). Axs las suma, las quita y arma qué producto va con qué material; una persona del cliente
+ * moldes a medida (las ofrece el de decants, D4 del rediseño de los sitios). Axs las suma, las quita y arma qué producto va con qué material; una persona del cliente
  * las muestra, las oculta, las mueve y edita sus textos (D18). Es el Foco 5 de la revisión: una Titular oculta y mueve la pasarela
  * (200), no cambia sus diapositivas (sin cambio) ni la quita (403), y un sitio genérico no la suma (regla 1).
  */
@@ -40,13 +41,13 @@ beforeAll(async () => {
   payload = await obtenerPayloadDeTest();
 });
 
-function pasarela(productos: readonly Pick<Producto, "id">[], materiales: readonly string[] = ["ambar-zarqa", "midad-noir"], extra: Seccion = {}): Seccion {
+function pasarela(productos: readonly Pick<Producto, "id">[], materiales: readonly string[] = ["zahir-noir", "ambar-wadi"], extra: Seccion = {}): Seccion {
   return {
     blockType: "pasarelaDeProductos",
     variante: "escenario",
     visible: true,
     titulo: "Los cinco que más se llevan",
-    diapositivas: productos.map((producto, i) => ({ producto: producto.id, material: materiales[i] ?? "lapacho" })),
+    diapositivas: productos.map((producto, i) => ({ producto: producto.id, material: materiales[i] ?? "cedron-17" })),
     ...CONSULTA,
     textos: { consultar: "Consultar", anterior: "Anterior", siguiente: "Siguiente" },
     ...extra,
@@ -58,12 +59,12 @@ function estrella(producto: Pick<Producto, "id">, extra: Seccion = {}): Seccion 
     blockType: "productoEstrella",
     variante: "secuencia",
     visible: true,
-    titulo: "Lapacho, de Atelier Pirané",
+    titulo: "Zahir Noir, de Casa Zahir",
     producto: producto.id,
-    material: "lapacho-secuencia",
+    material: "zahir-noir-secuencia",
     momentos: [
-      { titulo: "Salida de pimienta rosa", texto: "Lo primero que se siente al abrir el frasco." },
-      { titulo: "Corazón de flor de lapacho", texto: "La flor rosada de agosto, con peonía." },
+      { titulo: "Salida de pimienta negra", texto: "Lo primero que se siente al abrir el frasco." },
+      { titulo: "Fondo de cuero y pachulí", texto: "Lo que queda en la piel hasta la noche." },
     ],
     boton: { texto: "Consultar", accion: { tipo: "whatsapp", mensaje: "Hola" } },
     ...extra,
@@ -71,29 +72,22 @@ function estrella(producto: Pick<Producto, "id">, extra: Seccion = {}): Seccion 
 }
 
 /**
- * Un sitio de Casa Benítez: la portada, las marcas y las preguntas del contenido mínimo y, después, las secciones del test. Lo crea
+ * Un sitio de decants: la portada, «Qué es un decant» y las preguntas del contenido mínimo y, después, las secciones del test. Lo crea
  * el sistema, que es Axs: es quien puede sumar una sección de lujo. Por defecto publicado.
  */
-async function sitioDeCasaBenitez(clienta: Clienta, secciones: Seccion[], publicado = true): Promise<Sitio> {
-  const base = await contenidoMinimoDeMarcaPersonal(clienta);
-  const [portada, , marcas, faq] = base["secciones"] as Seccion[];
+async function sitioDeDecants(clienta: Clienta, secciones: Seccion[], publicado = true): Promise<Sitio> {
+  const base = await contenidoMinimoDeDecants(clienta);
   return crearSitio(clienta, {
     publicado,
-    datos: {
-      ...base,
-      molde: "casaBenitez",
-      paleta: "casaBenitezPiedra",
-      textosDePrecios: TEXTOS_DE_PRECIOS,
-      secciones: [portada, marcas, faq, ...secciones],
-    },
+    datos: { ...base, textosDePrecios: TEXTOS_DE_PRECIOS, secciones: [...(base["secciones"] as Seccion[]), ...secciones] },
   });
 }
 
-/** Un cliente con dos productos, su sitio de Casa Benítez con la pasarela de los dos, y su Titular. */
+/** Un cliente con dos productos, su sitio de decants con la pasarela de los dos, y su Titular. */
 async function demo(): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest; productos: Producto[] }> {
   const clienta = await crearClienta();
-  const productos = [await crearProducto(clienta, { nombre: "Ámbar Zarqa" }), await crearProducto(clienta, { nombre: "Midad Noir" })];
-  const sitio = await sitioDeCasaBenitez(clienta, [pasarela(productos), estrella(productos[0]!)]);
+  const productos = [await crearProducto(clienta, { nombre: "Zahir Noir" }), await crearProducto(clienta, { nombre: "Ámbar Wadi" })];
+  const sitio = await sitioDeDecants(clienta, [pasarela(productos), estrella(productos[0]!)]);
   return { clienta, sitio, titular: await crearDuena(clienta), productos };
 }
 
@@ -130,26 +124,26 @@ describe("lo que hace una persona del cliente con la pasarela (Foco 5)", () => {
     const secciones = await seccionesDe(sitio);
     const lugar = secciones.findIndex((bloque) => bloque["blockType"] === "pasarelaDeProductos");
     const [laPasarela] = secciones.splice(lugar, 1);
-    // Arriba de las marcas, oculta, con su título cambiado: todo eso es del cliente.
-    secciones.splice(1, 0, { ...laPasarela, visible: false, titulo: "Lo más pedido" });
+    // Arriba de las preguntas, oculta, con su título cambiado: todo eso es del cliente.
+    secciones.splice(2, 0, { ...laPasarela, visible: false, titulo: "Lo más pedido" });
 
     const respuesta = await guardarBorrador(titular, sitio, { secciones });
 
     expect(respuesta.status, await respuesta.clone().text()).toBe(200);
     const guardadas = await seccionesDe(sitio);
-    expect(guardadas.map((bloque) => bloque["blockType"])).toEqual(["portada", "pasarelaDeProductos", "marcas", "faq", "productoEstrella"]);
-    expect(guardadas[1]).toMatchObject({ visible: false, titulo: "Lo más pedido" });
+    expect(guardadas.map((bloque) => bloque["blockType"])).toEqual(["portada", "decantsQueEs", "pasarelaDeProductos", "faq", "productoEstrella"]);
+    expect(guardadas[2]).toMatchObject({ visible: false, titulo: "Lo más pedido" });
     expect(await diapositivasDe(sitio)).toEqual(antes);
   });
 
   it("una Titular que manda otras diapositivas no las cambia: Payload deja las que armó Axs", async () => {
     const { clienta, sitio, titular, productos } = await demo();
-    const otro = await crearProducto(clienta, { nombre: "Patio de Azahar" });
+    const otro = await crearProducto(clienta, { nombre: "Noche de Oud" });
     const antes = await diapositivasDe(sitio);
     const secciones = (await seccionesDe(sitio)).map((bloque) =>
       bloque["blockType"] === "pasarelaDeProductos"
         ? // En otro orden, una cambiada de material y una tercera: nada de eso es del cliente.
-          { ...bloque, diapositivas: [{ producto: productos[1]!.id, material: "lapacho" }, { producto: productos[0]!.id, material: "ambar-zarqa" }, { producto: otro.id, material: "patio-de-azahar" }] }
+          { ...bloque, diapositivas: [{ producto: productos[1]!.id, material: "cedron-17" }, { producto: productos[0]!.id, material: "zahir-noir" }, { producto: otro.id, material: "noche-de-oud" }] }
         : bloque["blockType"] === "productoEstrella"
           ? { ...bloque, producto: otro.id, material: "otra-cosa" }
           : bloque,
@@ -160,7 +154,7 @@ describe("lo que hace una persona del cliente con la pasarela (Foco 5)", () => {
     expect(respuesta.status, await respuesta.clone().text()).toBe(200);
     expect(await diapositivasDe(sitio)).toEqual(antes);
     const laEstrella = (await seccionesDe(sitio)).find((bloque) => bloque["blockType"] === "productoEstrella");
-    expect(laEstrella).toMatchObject({ producto: productos[0]!.id, material: "lapacho-secuencia" });
+    expect(laEstrella).toMatchObject({ producto: productos[0]!.id, material: "zahir-noir-secuencia" });
   });
 
   it("una Titular no quita la pasarela: 403 con el mensaje y el sitio sin cambio", async () => {
@@ -254,11 +248,11 @@ describe("lo que hace una persona del cliente con la pasarela (Foco 5)", () => {
 describe("lo que hace Axs con las secciones de lujo", () => {
   it("Axs arma las diapositivas: las cambia, las reordena y suma una, y lo publicado las trae con cada producto armado", async () => {
     const { clienta, sitio, productos } = await demo();
-    const otro = await crearProducto(clienta, { nombre: "Patio de Azahar" });
+    const otro = await crearProducto(clienta, { nombre: "Noche de Oud" });
     const axs = await crearAdministradorAxs();
     const secciones = (await seccionesDe(sitio)).map((bloque) =>
       bloque["blockType"] === "pasarelaDeProductos"
-        ? { ...bloque, diapositivas: [{ producto: otro.id, material: "patio-de-azahar" }, { producto: productos[1]!.id, material: "midad-noir" }, { producto: productos[0]!.id, material: "ambar-zarqa" }] }
+        ? { ...bloque, diapositivas: [{ producto: otro.id, material: "noche-de-oud" }, { producto: productos[1]!.id, material: "ambar-wadi" }, { producto: productos[0]!.id, material: "zahir-noir" }] }
         : bloque,
     );
 
@@ -267,9 +261,9 @@ describe("lo que hace Axs con las secciones de lujo", () => {
     expect(respuesta.status, await respuesta.clone().text()).toBe(200);
     const diapositivas = seccion(await publicado(clienta), "pasarelaDeProductos")?.diapositivas ?? [];
     expect(diapositivas.map((d) => [d.producto.nombre, d.material])).toEqual([
-      ["Patio de Azahar", "patio-de-azahar"],
-      ["Midad Noir", "midad-noir"],
-      ["Ámbar Zarqa", "ambar-zarqa"],
+      ["Noche de Oud", "noche-de-oud"],
+      ["Ámbar Wadi", "ambar-wadi"],
+      ["Zahir Noir", "zahir-noir"],
     ]);
   });
 
@@ -288,7 +282,7 @@ describe("lo que hace Axs con las secciones de lujo", () => {
   it("el sistema arma un sitio con secciones de lujo (la carga inicial)", async () => {
     const { sitio } = await demo();
 
-    expect((await seccionesDe(sitio)).map((bloque) => bloque["blockType"])).toEqual(["portada", "marcas", "faq", "pasarelaDeProductos", "productoEstrella"]);
+    expect((await seccionesDe(sitio)).map((bloque) => bloque["blockType"])).toEqual(["portada", "decantsQueEs", "faq", "pasarelaDeProductos", "productoEstrella"]);
   });
 });
 
@@ -356,8 +350,8 @@ describe("las reglas de las secciones de lujo", () => {
     const lugar = secciones.findIndex((bloque) => bloque["blockType"] === "pasarelaDeProductos");
     const lugarDeLaEstrella = secciones.findIndex((bloque) => bloque["blockType"] === "productoEstrella");
     // Una clave de otra lista del mismo molde (la de la estrella en la pasarela) y una que ningún molde tiene.
-    secciones[lugar] = { ...secciones[lugar], diapositivas: [{ producto: productos[0]!.id, material: "lapacho-secuencia" }, { producto: productos[1]!.id, material: "oud-de-otra-casa" }] };
-    secciones[lugarDeLaEstrella] = { ...secciones[lugarDeLaEstrella], material: "lapacho" };
+    secciones[lugar] = { ...secciones[lugar], diapositivas: [{ producto: productos[0]!.id, material: "zahir-noir-secuencia" }, { producto: productos[1]!.id, material: "oud-de-otra-casa" }] };
+    secciones[lugarDeLaEstrella] = { ...secciones[lugarDeLaEstrella], material: "cedron-17" };
 
     const respuesta = await guardarBorrador(axs, sitio, { secciones });
 
@@ -373,7 +367,7 @@ describe("las reglas de las secciones de lujo", () => {
   it("una pasarela con una diapositiva no se publica", async () => {
     const clienta = await crearClienta();
     const producto = await crearProducto(clienta);
-    const sitio = await sitioDeCasaBenitez(clienta, [pasarela([producto]), estrella(producto)], false);
+    const sitio = await sitioDeDecants(clienta, [pasarela([producto]), estrella(producto)], false);
     const axs = await crearAdministradorAxs();
 
     const respuesta = await publicar(axs, sitio);
@@ -386,7 +380,7 @@ describe("las reglas de las secciones de lujo", () => {
     const clienta = await crearClienta();
     const producto = await crearProducto(clienta);
     const unMomento = estrella(producto, { momentos: [{ titulo: "Salida", texto: "Pimienta rosa." }] });
-    const sitio = await sitioDeCasaBenitez(clienta, [pasarela([producto, producto]), unMomento], false);
+    const sitio = await sitioDeDecants(clienta, [pasarela([producto, producto]), unMomento], false);
     const axs = await crearAdministradorAxs();
 
     const respuesta = await publicar(axs, sitio);
@@ -399,10 +393,10 @@ describe("las reglas de las secciones de lujo", () => {
     const clienta = await crearClienta();
     const producto = await crearProducto(clienta);
     const axs = await crearAdministradorAxs();
-    const pasarelaOculta = await sitioDeCasaBenitez(clienta, [pasarela([producto], undefined, { visible: false }), estrella(producto)], false);
+    const pasarelaOculta = await sitioDeDecants(clienta, [pasarela([producto], undefined, { visible: false }), estrella(producto)], false);
     const otraClienta = await crearClienta();
     const otroProducto = await crearProducto(otraClienta);
-    const estrellaOculta = await sitioDeCasaBenitez(otraClienta, [pasarela([otroProducto, otroProducto]), estrella(otroProducto, { visible: false, momentos: [] })], false);
+    const estrellaOculta = await sitioDeDecants(otraClienta, [pasarela([otroProducto, otroProducto]), estrella(otroProducto, { visible: false, momentos: [] })], false);
 
     for (const sitio of [pasarelaOculta, estrellaOculta]) {
       const respuesta = await publicar(axs, sitio);
@@ -418,7 +412,7 @@ describe("las reglas de las secciones de lujo", () => {
     const secciones = await seccionesDe(sitio);
     const lugar = secciones.findIndex((bloque) => bloque["blockType"] === "pasarelaDeProductos");
     const lugarDeLaEstrella = secciones.findIndex((bloque) => bloque["blockType"] === "productoEstrella");
-    secciones[lugar] = { ...secciones[lugar], diapositivas: [...(secciones[lugar]!["diapositivas"] as Seccion[]), { producto: ajeno.id, material: "lapacho" }] };
+    secciones[lugar] = { ...secciones[lugar], diapositivas: [...(secciones[lugar]!["diapositivas"] as Seccion[]), { producto: ajeno.id, material: "cedron-17" }] };
     secciones[lugarDeLaEstrella] = { ...secciones[lugarDeLaEstrella], producto: ajeno.id };
 
     const respuesta = await guardarBorrador(axs, sitio, { secciones });
@@ -441,10 +435,10 @@ describe("las reglas de las secciones de lujo", () => {
       const [portada, proposito, , faq] = base["secciones"] as Seccion[];
       // Solo esa sección de lujo, en un molde a medida sin catálogo ni promociones: tiene que alcanzar sola para pedir los textos.
       const soloLaSeccion = { portada: VARIANTES.portada, proposito: VARIANTES.proposito, faq: VARIANTES.faq, [tipo]: VARIANTES[tipo] } as Molde["tipos"];
-      const cambio = { tipos: soloLaSeccion, material: { [tipo]: MATERIAL_DE_LUJO_CASA_BENITEZ[tipo] } };
-      const conLaSeccion = <T>(accion: () => Promise<T>) => conElMoldeCambiado("casaBenitez", cambio, accion);
+      const cambio = { tipos: soloLaSeccion, obligatorias: ["portada"], alPrincipio: ["portada"], material: { [tipo]: MATERIAL_DE_LUJO_DECANTS[tipo] } } as Partial<Molde>;
+      const conLaSeccion = <T>(accion: () => Promise<T>) => conElMoldeCambiado("decants", cambio, accion);
       const sitio = await conLaSeccion(() =>
-        crearSitio(clienta, { publicado: false, datos: { ...base, molde: "casaBenitez", paleta: "casaBenitezPiedra", secciones: [portada, proposito, faq, nueva] } }),
+        crearSitio(clienta, { publicado: false, datos: { ...base, molde: "decants", paleta: "decantsBotella", secciones: [portada, proposito, faq, nueva] } }),
       );
       const axs = await crearAdministradorAxs();
 
@@ -467,13 +461,13 @@ describe("cómo llegan al sitio", () => {
     const contenido = await publicado(clienta);
 
     expect(seccion(contenido, "pasarelaDeProductos")?.diapositivas.map((d) => [d.producto.nombre, d.material])).toEqual([
-      ["Ámbar Zarqa", "ambar-zarqa"],
-      ["Midad Noir", "midad-noir"],
+      ["Zahir Noir", "zahir-noir"],
+      ["Ámbar Wadi", "ambar-wadi"],
     ]);
     expect(seccion(contenido, "pasarelaDeProductos")?.textos).toEqual({ consultar: "Consultar", anterior: "Anterior", siguiente: "Siguiente" });
     const laEstrella = seccion(contenido, "productoEstrella");
-    expect(laEstrella?.producto?.nombre).toBe("Ámbar Zarqa");
-    expect(laEstrella).toMatchObject({ material: "lapacho-secuencia", titulo: "Lapacho, de Atelier Pirané" });
+    expect(laEstrella?.producto?.nombre).toBe("Zahir Noir");
+    expect(laEstrella).toMatchObject({ material: "zahir-noir-secuencia", titulo: "Zahir Noir, de Casa Zahir" });
     expect(laEstrella?.momentos).toHaveLength(2);
   });
 
@@ -483,7 +477,7 @@ describe("cómo llegan al sitio", () => {
 
     const contenido = await publicado(clienta);
 
-    expect(seccion(contenido, "pasarelaDeProductos")?.diapositivas.map((d) => d.producto.nombre)).toEqual(["Midad Noir"]);
+    expect(seccion(contenido, "pasarelaDeProductos")?.diapositivas.map((d) => d.producto.nombre)).toEqual(["Ámbar Wadi"]);
     expect(seccion(contenido, "productoEstrella")?.producto).toBeNull();
   });
 
@@ -493,7 +487,7 @@ describe("cómo llegan al sitio", () => {
 
     const contenido = await publicado(clienta);
 
-    expect(seccion(contenido, "pasarelaDeProductos")?.diapositivas.map((d) => d.producto.nombre)).toEqual(["Midad Noir"]);
+    expect(seccion(contenido, "pasarelaDeProductos")?.diapositivas.map((d) => d.producto.nombre)).toEqual(["Ámbar Wadi"]);
     expect(seccion(contenido, "productoEstrella")?.producto).toBeNull();
   });
 
@@ -501,11 +495,11 @@ describe("cómo llegan al sitio", () => {
     const { clienta, sitio } = await demo();
     const ajeno = await crearProducto(await crearClienta(), { nombre: "De otro cliente" });
     await payload.db.drizzle.execute(sql`UPDATE sitios_blocks_producto_estrella SET producto_id = ${ajeno.id} WHERE _parent_id = ${sitio.id}`);
-    await payload.db.drizzle.execute(sql`UPDATE sitios_pasarela_diapositivas SET producto_id = ${ajeno.id} WHERE material = 'midad-noir' AND _parent_id IN (SELECT id FROM sitios_pasarela WHERE _parent_id = ${sitio.id})`);
+    await payload.db.drizzle.execute(sql`UPDATE sitios_pasarela_diapositivas SET producto_id = ${ajeno.id} WHERE material = 'ambar-wadi' AND _parent_id IN (SELECT id FROM sitios_pasarela WHERE _parent_id = ${sitio.id})`);
 
     const contenido = await publicado(clienta);
 
-    expect(seccion(contenido, "pasarelaDeProductos")?.diapositivas.map((d) => d.producto.nombre)).toEqual(["Ámbar Zarqa"]);
+    expect(seccion(contenido, "pasarelaDeProductos")?.diapositivas.map((d) => d.producto.nombre)).toEqual(["Zahir Noir"]);
     expect(seccion(contenido, "productoEstrella")?.producto).toBeNull();
   });
 });
@@ -516,8 +510,8 @@ describe("la nota de la pasarela (tarea 17 del sitio de decants)", () => {
   /** El sitio de la demo con la nota puesta en la pasarela (el sistema lo crea, como a toda sección de lujo). */
   async function conNota(nota: unknown): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest }> {
     const clienta = await crearClienta();
-    const productos = [await crearProducto(clienta, { nombre: "Ámbar Zarqa" }), await crearProducto(clienta, { nombre: "Midad Noir" })];
-    const sitio = await sitioDeCasaBenitez(clienta, [pasarela(productos, undefined, { nota }), estrella(productos[0]!)]);
+    const productos = [await crearProducto(clienta, { nombre: "Zahir Noir" }), await crearProducto(clienta, { nombre: "Ámbar Wadi" })];
+    const sitio = await sitioDeDecants(clienta, [pasarela(productos, undefined, { nota }), estrella(productos[0]!)]);
     return { clienta, sitio, titular: await crearDuena(clienta) };
   }
 

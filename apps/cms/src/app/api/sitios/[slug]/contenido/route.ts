@@ -3,6 +3,7 @@ import configPromise from "@payload-config";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { consultarRateLimit } from "@/lib/rateLimit";
+import { direccionDeConfianza } from "@/cobros/servicios/direccion";
 import { CABECERA_DE_VISTA_PREVIA } from "@axs/cms-client";
 import { tieneFormaDeSlug } from "@/secciones/contrato/slug";
 import { leerContenidoPublicado } from "@/secciones/contrato/contenidoPublicado";
@@ -23,6 +24,11 @@ import { leerContenidoDeVistaPrevia } from "@/secciones/vistaPrevia/leerBorrador
  * contraseña nueva) es un 401 con el mismo cuerpo, sin decir cuál: nunca se cae a lo publicado. Un borrador con
  * ajustes que el contrato no admite se sirve igual, con valores de reemplazo y avisos que lo dicen. Toda respuesta
  * declara `Vary: X-Vista-Previa`.
+ *
+ * Sin token, un sitio cuyo cliente no tiene el servicio disponible responde **200** con `{ estado: "noDisponible", mensaje }` y
+ * nunca el contenido, con las mismas cabeceras que lo publicado (diseño de cobros, sección 18, D61): un 200 reemplaza en la caché de
+ * datos del sitio a lo que estaba guardado en la revalidación siguiente; un error podría no reemplazarlo. La vista previa con token
+ * no cambia: el cliente pausado sigue viendo su borrador (D11).
  */
 type Parametros = { params: Promise<{ slug: string }> };
 
@@ -37,13 +43,12 @@ const VARY = "X-Vista-Previa";
 const SIN_CACHE = { "Cache-Control": "private, no-store" };
 
 export async function GET(req: NextRequest, { params }: Parametros): Promise<NextResponse> {
-  // ── Rate limit por IP, el mismo de la ruta anterior ────────────────────────
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    req.headers.get("x-real-ip") ??
-    "desconocido";
-
-  const { permitido, restantes, reiniciaEn } = consultarRateLimit(ip);
+  // ── Rate limit por dirección de confianza (D54), 60 por minuto ─────────────
+  // La dirección sale de lo que agregaron los proxies propios, nunca del primer valor de `x-forwarded-for` que manda el cliente, y la
+  // clave lleva el prefijo de esta ruta: el limitador es uno para todas y nadie llena desde acá el de otra (I1 de la revisión de la
+  // tarea 11 de cobros).
+  const direccion = direccionDeConfianza(req.headers, { PROXIES_DE_CONFIANZA: process.env["PROXIES_DE_CONFIANZA"] });
+  const { permitido, restantes, reiniciaEn } = consultarRateLimit(`contenido:${direccion}`);
 
   if (!permitido) {
     const retryAfterSecs = Math.ceil((reiniciaEn - Date.now()) / 1000);
@@ -76,6 +81,9 @@ export async function GET(req: NextRequest, { params }: Parametros): Promise<Nex
 
     const lectura = await leerContenidoPublicado(payload, slug);
     if (lectura.estado === "noEncontrado") return NextResponse.json(NO_ENCONTRADO, { status: 404, headers: rateLimitHeaders });
+    if (lectura.estado === "noDisponible") {
+      return NextResponse.json({ estado: "noDisponible", mensaje: lectura.mensaje }, { headers: rateLimitHeaders });
+    }
     if (lectura.estado === "invalido") {
       // Un sitio publicado pasó las reglas de publicación: que el contrato lo rechace es un dato dañado o
       // un defecto, no algo que el público pueda arreglar. Se registra el dónde, nunca el contenido.

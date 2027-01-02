@@ -586,16 +586,27 @@ describe("endpoint del contenido de un sitio", () => {
       expect(restantes(segunda)).toBe(restantes(primera) - 1);
     });
 
-    it("con varias direcciones en x-forwarded-for cuenta sobre la primera", async () => {
-      // Direcciones de otro bloque de documentación que `ipNueva`: ningún otro test las usa.
-      const primera = await desde("sabrina", "203.0.113.40, 203.0.113.41");
+    it("con varias direcciones en x-forwarded-for cuenta sobre la dirección de confianza, la última con un proxy propio", async () => {
+      // La corrida fija PROXIES_DE_CONFIANZA=1 (preparacionArchivo.ts). Direcciones de otro bloque de documentación que `ipNueva`.
+      const ambas = await desde("sabrina", "203.0.113.40, 203.0.113.41");
       const sobreLaPrimeraSola = await desde("sabrina", "203.0.113.40");
       const sobreLaSegundaSola = await desde("sabrina", "203.0.113.41");
 
-      expect(restantes(primera)).toBe(LIMITE_POR_VENTANA - 1);
-      expect(restantes(sobreLaPrimeraSola)).toBe(LIMITE_POR_VENTANA - 2);
-      // La segunda dirección nunca se contó: empieza de cero.
-      expect(restantes(sobreLaSegundaSola)).toBe(LIMITE_POR_VENTANA - 1);
+      expect(restantes(ambas)).toBe(LIMITE_POR_VENTANA - 1);
+      // La primera la manda el cliente y nunca se contó: empieza de cero.
+      expect(restantes(sobreLaPrimeraSola)).toBe(LIMITE_POR_VENTANA - 1);
+      expect(restantes(sobreLaSegundaSola)).toBe(LIMITE_POR_VENTANA - 2);
+    });
+
+    it("sin PROXIES_DE_CONFIANZA todas las direcciones comparten una clave", async () => {
+      vi.stubEnv("PROXIES_DE_CONFIANZA", undefined);
+      try {
+        const una = await desde("sabrina", "203.0.113.50");
+        const otra = await desde("sabrina", "203.0.113.51");
+        expect(restantes(otra)).toBe(restantes(una) - 1);
+      } finally {
+        vi.unstubAllEnvs();
+      }
     });
   });
 });

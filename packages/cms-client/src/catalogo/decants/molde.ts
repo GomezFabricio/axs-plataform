@@ -1,16 +1,19 @@
 import type { Molde } from "../moldes";
+import { MATERIAL_DE_LUJO_DECANTS } from "./material";
 
 /**
  * El molde del sitio de decants (sección 7 del diseño del sitio de decants): un negocio que vende perfumes por décimos de ml. Es a
  * medida, con las secciones de catálogo que le sirven a un catálogo de perfumes, sus tres exclusivas (`decantsQueEs`,
- * `decantsComoPedir` y `decantsCombos`), sus dos paletas (`decantsBotella`, la clara de partida, y `decantsNoche`, la oscura) y los
- * dos estilos de animación. Cada tipo con todas sus variantes, como los otros moldes. La clave es neutral: no cambia cuando el
- * negocio elija su nombre, que es contenido.
+ * `decantsComoPedir` y `decantsCombos`), las dos de lujo con su material (D4 del rediseño de los sitios), sus dos paletas
+ * (`decantsBotella`, la clara de partida, y `decantsNoche`, la oscura) y los dos estilos de animación. Cada tipo con todas sus
+ * variantes, como los otros moldes. La clave es neutral: no cambia cuando el negocio elija su nombre, que es contenido.
  *
- * Lo que no lista, a propósito: `marcas` (una franja de casas se lee como distribución oficial), `destacados`, `local` y
- * `productoEstrella` (con diez perfumes el catálogo ya es la vidriera, y no hay local), `contacto` (el WhatsApp sale de los
- * enlaces) y `sobreMi`. La pasarela de productos no está todavía: entra con su material, cuando Axs lo produzca (DP12), y hasta
- * entonces `armarMolde` la rechazaría sin material.
+ * Lo que no lista, a propósito: `marcas` (una franja de casas se lee como distribución oficial), `destacados` y `local` (con diez
+ * perfumes el catálogo ya es la vidriera, y no hay local), `contacto` (el WhatsApp sale de los enlaces) y `sobreMi`.
+ *
+ * Las dos de lujo (la pasarela de productos y el producto estrella) eran del molde de Casa Benítez, que se quitó (D1 y D4 del
+ * rediseño). Las suma Axs, no el cliente, y sus claves de material son provisorias (`material.ts`): el manifiesto del sitio está
+ * vacío, así que hasta que se filme el material (DP12) se dibujan en su versión estática.
  *
  * «Qué es un decant» es obligatoria y va segunda: el catálogo nunca nombra la palabra antes de explicarla.
  *
@@ -29,7 +32,9 @@ export const MOLDE_DECANTS: Molde = {
   tipos: {
     portada: ["retratoAlCostado", "fotoCompleta"],
     decantsQueEs: ["fotoYExplicacion", "definicion"],
+    pasarelaDeProductos: ["escenario"],
     catalogo: ["grilla", "lista"],
+    productoEstrella: ["secuencia"],
     decantsCombos: ["porOcasion"],
     decantsComoPedir: ["pasos"],
     promociones: ["precios", "vitrina"],
@@ -46,4 +51,5 @@ export const MOLDE_DECANTS: Molde = {
   generoYFamiliaOpcionales: true,
   minimoParaFiltros: 6,
   ocultaSinPrecioEnTodoElSitio: true,
+  material: MATERIAL_DE_LUJO_DECANTS,
 };

@@ -12,7 +12,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
  * La migración del catálogo extendido y de los textos de las fotos (tarea 5 del sitio de decants): los grupos de filtros, la
  * opción de las presentaciones sin precio y los tres textos nuevos del bloque de catálogo, y los dos textos de las fotos
  * ilustrativas de los ajustes. Un catálogo de antes queda con género y familia, «a consultar» y los textos de partida, así que
- * Acosta y Casa Benítez no cambian. `down()` suelta las tablas y las columnas, así que se niega antes de tocar nada si algún sitio
+ * Acosta no cambia. `down()` suelta las tablas y las columnas, así que se niega antes de tocar nada si algún sitio
  * tiene datos que se perderían y dice cuántos sitios (el patrón de D53 y D55 del molde de perfumerías). Como corre toda la tanda al
  * bajar, con un producto cargado que sea el único motivo, se niega la de productos.
  *
@@ -91,7 +91,7 @@ function mensaje(quienes: string, queHay: string): string {
 }
 
 describe("la migración del catálogo extendido", () => {
-  it("está registrada y le siguen las dos de las secciones exclusivas de decants (tarea 11) la del molde (tarea 12) y la de la nota de la pasarela (tarea 17), que bajan antes", () => {
+  it("está registrada y le siguen las dos de las secciones exclusivas de decants (tarea 11) la del molde (tarea 12), la de la nota de la pasarela (tarea 17), la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas y la de los datos del pagador, que bajan antes", () => {
     const nombres = migrations.map((migracion) => migracion.name);
 
     expect(nombres.slice(nombres.indexOf(NOMBRE)).map((nombre) => nombre.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
@@ -100,6 +100,21 @@ describe("la migración del catálogo extendido", () => {
       "decants_secciones_bloques",
       "decants_valores",
       "decants_pasarela_nota",
+      "cobros_permisos_valores",
+      "listas_y_cupones",
+      "parametros_de_cobros",
+      "suscripciones_y_cobros",
+      "cortesia_de_las_clientas",
+      "datos_del_pagador",
+      "link_de_los_cobros",
+      "resolucion_de_las_transferencias",
+      "avisos_que_no_salieron",
+      "intentos_de_cancelar",
+      "diseno_empezado",
+      "pedidos_de_arrepentimiento",
+      "registro_contenido_borrado",
+      "franja_del_debito_sin_autorizar",
+      "credenciales_de_mercado_pago",
     ]);
   });
 

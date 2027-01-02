@@ -27,10 +27,15 @@ const DATOS = migracionDelTramo(MIGRACIONES, "_datos_sitio_publicar");
 
 /**
  * Las migraciones que vinieron después y también tocan el tipo de los permisos: las de `productos.*` (tarea 2 del molde de
- * perfumerías). El `down()` de `permiso_sitio_publicar` rearma el tipo con una lista fija y falla si alguna fila guarda un
- * valor de después: en una reversión de verdad se deshacen primero las más nuevas, y este test lo hace igual.
+ * perfumerías) y la de los permisos de cobros (tarea 3 del proyecto de cobros). El `down()` de `permiso_sitio_publicar` rearma el
+ * tipo con una lista fija y falla si alguna fila guarda un valor de después: en una reversión de verdad se deshacen primero las más nuevas, y este test lo hace igual.
  */
-const POSTERIORES_DEL_TIPO = migracionesEntre("_productos_permisos_valores", "_productos_permisos_datos");
+const POSTERIORES_DEL_TIPO = [
+  ...migracionesEntre("_productos_permisos_valores", "_productos_permisos_datos"),
+  ...migracionesEntre("_cobros_permisos_valores", "_cobros_permisos_valores"),
+  // La de las credenciales de Mercado Pago (tarea 25 del proyecto de cobros, D92) suma `cobros.configurarCredenciales` al mismo tipo.
+  ...migracionesEntre("_credenciales_de_mercado_pago", "_credenciales_de_mercado_pago"),
+];
 
 let payload: Payload;
 

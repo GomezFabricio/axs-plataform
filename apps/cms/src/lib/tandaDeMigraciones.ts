@@ -20,10 +20,28 @@ import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLasSeccionesDeDe
 import { comprobarQueNoHaySeccionesDeDecants } from '../migrations/20261226_185038_decants_secciones_bloques'
 import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDelMoldeDeDecants } from '../migrations/20261226_195905_decants_valores'
 import { comprobarQueNingunaNotaTengaTexto } from '../migrations/20261227_174309_decants_pasarela_nota'
+import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLosPermisosDeCobros } from '../migrations/20261227_231500_cobros_permisos_valores'
+import { comprobarQueNoHayListasNiCuponesDePersonas } from '../migrations/20261228_001500_listas_y_cupones'
+import { comprobarQueNoHayCambiosDeParametros } from '../migrations/20261228_021500_parametros_de_cobros'
+import { comprobarQueNoHayDatosDeCobros } from '../migrations/20261228_041500_suscripciones_y_cobros'
+import { comprobarQueNingunaCortesiaTengaCobros } from '../migrations/20261228_061500_cortesia_de_las_clientas'
+import { comprobarQueNingunaSuscripcionTengaDatosDelPagador } from '../migrations/20261228_081500_datos_del_pagador'
+import { comprobarQueNingunCobroTengaLink } from '../migrations/20261228_101500_link_de_los_cobros'
+import { comprobarQueNingunaTransferenciaTengaResolucion } from '../migrations/20261228_121500_resolucion_de_las_transferencias'
+import { comprobarQueNingunAvisoQuedeSinSalir } from '../migrations/20261228_141500_avisos_que_no_salieron'
+import { comprobarQueNingunDebitoTengaCancelacionesQueNoEntraron } from '../migrations/20261228_161500_intentos_de_cancelar'
+import { comprobarQueNingunaSuscripcionTengaElDisenoEmpezado } from '../migrations/20261228_181500_diseno_empezado'
+import { comprobarQueNoHayPedidosDeArrepentimiento } from '../migrations/20261228_201500_pedidos_de_arrepentimiento'
+import { comprobarQueNingunaEntradaEsDeContenidoBorrado } from '../migrations/20261228_221500_registro_contenido_borrado'
+import { comprobarQueLaFranjaDelDebitoSigueComoEmpezo } from '../migrations/20261228_231500_franja_del_debito_sin_autorizar'
+import {
+  comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLasCredencialesDeMercadoPago,
+  comprobarQueNoHayCredencialesGuardadas,
+} from '../migrations/20261228_235500_credenciales_de_mercado_pago'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
- * decants), de `20261218_072932_marca_personal_valores` a la última registrada, baja entera o no baja.
+ * decants y los cobros), de `20261218_072932_marca_personal_valores` a la última registrada, baja entera o no baja.
  *
  * Payload revierte el último lote de la más nueva a la más vieja, cada una en su propia transacción, y corta en la primera que
  * falla: lo que ya bajó queda bajado. Por eso cada `down()` de la tanda empieza llamando a `comprobarQueLaTandaPuedeBajar`, que
@@ -141,6 +159,34 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: (db) => existeLaTabla(db, 'credenciales_de_mercado_pago'), comprobar: comprobarQueNoHayCredencialesGuardadas },
+  { sigue: siempre, comprobar: valoresDeLasCredencialesDeMercadoPago },
+  {
+    sigue: (db) => existeLaColumna(db, 'parametros', 'cobros_textos_de_la_franja_debito_sin_autorizar'),
+    comprobar: comprobarQueLaFranjaDelDebitoSigueComoEmpezo,
+  },
+  { sigue: (db) => existeLaTabla(db, 'cambios_de_acceso'), comprobar: comprobarQueNingunaEntradaEsDeContenidoBorrado },
+  {
+    sigue: async (db) => (await existeLaTabla(db, 'pedidos_de_arrepentimiento')) || existeLaColumna(db, 'parametros', 'cobros_pagina_del_arrepentimiento_boton'),
+    comprobar: comprobarQueNoHayPedidosDeArrepentimiento,
+  },
+  { sigue: (db) => existeLaColumna(db, 'suscripciones', 'diseno_empezado_en'), comprobar: comprobarQueNingunaSuscripcionTengaElDisenoEmpezado },
+  {
+    sigue: (db) => existeLaColumna(db, 'suscripciones_debitos', 'intentos_de_cancelar'),
+    comprobar: comprobarQueNingunDebitoTengaCancelacionesQueNoEntraron,
+  },
+  { sigue: (db) => existeLaColumna(db, 'avisos_enviados', 'no_salio'), comprobar: comprobarQueNingunAvisoQuedeSinSalir },
+  {
+    sigue: (db) => existeLaColumna(db, 'cobros', 'transferencia_correo_de_quien_resolvio'),
+    comprobar: comprobarQueNingunaTransferenciaTengaResolucion,
+  },
+  { sigue: (db) => existeLaColumna(db, 'cobros', 'id_del_link'), comprobar: comprobarQueNingunCobroTengaLink },
+  { sigue: (db) => existeLaColumna(db, 'suscripciones', 'correo_del_pagador'), comprobar: comprobarQueNingunaSuscripcionTengaDatosDelPagador },
+  { sigue: (db) => existeLaTabla(db, 'suscripciones'), comprobar: comprobarQueNingunaCortesiaTengaCobros },
+  { sigue: (db) => existeLaTabla(db, 'suscripciones'), comprobar: comprobarQueNoHayDatosDeCobros },
+  { sigue: (db) => existeLaTabla(db, 'cambios_de_parametros'), comprobar: comprobarQueNoHayCambiosDeParametros },
+  { sigue: (db) => existeLaTabla(db, 'listas_de_precios'), comprobar: comprobarQueNoHayListasNiCuponesDePersonas },
+  { sigue: siempre, comprobar: valoresDeLosPermisosDeCobros },
   { sigue: (db) => existeLaColumna(db, 'sitios_pasarela', 'nota'), comprobar: comprobarQueNingunaNotaTengaTexto },
   { sigue: siempre, comprobar: valoresDelMoldeDeDecants },
   { sigue: (db) => existeLaTabla(db, 'sitios_blocks_decants_que_es'), comprobar: comprobarQueNoHaySeccionesDeDecants },

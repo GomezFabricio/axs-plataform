@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { Ajustes } from "@axs/cms-client";
 import { jsonParaUnScript } from "@axs/secciones/json-para-un-script";
-import { PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE, type PaletaDelCatalogo } from "@axs/secciones/paletas";
+import { PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE, PALETA_NEUTRA, type PaletaDelCatalogo } from "@axs/secciones/paletas";
 
 // Copiado de `sites/perfumerias/casa-benitez/lib/metadatos.ts` (D18, D36), con las paletas del sitio de decants y, mientras el cliente no
 // tenga dominio, el «no indexar» de la sección 19 del diseño.
@@ -64,6 +64,17 @@ export function metadatosDe(ajustes: Ajustes): Metadata {
 export function viewportDe(ajustes: Pick<Ajustes, "paleta">): Viewport {
   return { themeColor: paletaDe(ajustes).fondo, width: "device-width", initialScale: 1 };
 }
+
+/**
+ * Los metadatos de la página neutra de un sitio sin servicio (diseño de cobros, sección 18): el mensaje del CMS como título, nada del
+ * negocio y que ningún buscador la guarde mientras dure la pausa (`noindex`, D61).
+ */
+export function metadatosSinServicio(mensaje: string): Metadata {
+  return { title: mensaje, robots: { index: false } };
+}
+
+/** El color de la barra del navegador de la página neutra: el fondo de la paleta neutra. */
+export const VIEWPORT_SIN_SERVICIO: Viewport = { themeColor: PALETA_NEUTRA.fondo, width: "device-width", initialScale: 1 };
 
 /** El JSON-LD de la página: una tienda (como los sitios de perfumes de la aplicación genérica, D59), dónde atiende y sus redes. */
 export function datosEstructuradosDe({ nombre, pie, datosDeContacto }: Ajustes) {

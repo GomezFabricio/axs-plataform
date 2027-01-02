@@ -8,7 +8,7 @@ import {
   UrlHttpsSchema,
   VARIANTES,
   type Accion,
-  type ClaveMolde,
+  type ClaveMoldeVigente,
   type TipoDeSeccion,
 } from "@axs/cms-client";
 import { upload } from "payload/shared";
@@ -82,7 +82,7 @@ const TODAS_LAS_ACCIONES: Array<Accion["tipo"]> = ["whatsapp", "enlace", "seccio
  */
 export function tiposDelMolde(molde: unknown): TipoDeSeccion[] {
   if (typeof molde !== "string" || !Object.hasOwn(MOLDES, molde)) return [];
-  const tipos = MOLDES[molde as ClaveMolde].tipos;
+  const tipos = MOLDES[molde as ClaveMoldeVigente].tipos;
   return TIPOS_DE_SECCION.filter((tipo) => Object.hasOwn(tipos, tipo));
 }
 

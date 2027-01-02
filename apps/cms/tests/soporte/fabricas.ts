@@ -7,8 +7,10 @@ import sharp from "sharp";
 import { inject } from "vitest";
 import config from "@payload-config";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
-import type { Clienta, Medio, Perfil, Producto, Sitio, Usuario, Video } from "@/payload-types";
+import { MOTIVO_DE_LA_CORTESIA_DE_LA_MIGRACION } from "@/migrations/20261228_041500_suscripciones_y_cobros";
+import type { AvisoDePago, Clienta, Cobro, Cupon, ListaDePrecios, Medio, Perfil, Producto, Sitio, Suscripcion, Usuario, Video } from "@/payload-types";
 import type { ClavePermiso } from "@/permisos/catalogo";
+import { nuevaReferencia } from "@/cobros/dominio/dinero";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
 import type { Alcance, TipoDePersona } from "@/permisos/tipos";
@@ -80,16 +82,24 @@ export async function cerrarPayloadDeTest(): Promise<void> {
   await cerrarPayload(payload);
 }
 
-/** Una clienta nueva. Sin `maximoDePersonas`, el valor inicial del parámetro. */
+/**
+ * Una clienta nueva, con una cortesía: desde que un sitio sale al público solo con una suscripción activa o en gracia, una clienta sin
+ * suscripción no tendría sitio. La cortesía lleva el motivo de la migración de cortesía (`Clienta anterior a los cobros`), así las
+ * negativas de las migraciones (G2 del preflight) la tratan como la que ellas mismas quitan y los tests de la tanda siguen andando.
+ *
+ * `sinSuscripcion: true` crea la clienta sin ninguna: es para los tests de D33, de D57, de `servicioDisponible` y los que arman una
+ * suscripción propia (una clienta tiene a lo sumo una viva). Sin `maximoDePersonas`, el valor inicial del parámetro.
+ */
 export async function crearClienta(datos?: {
   nombre?: string;
   slug?: string;
   dominio?: string;
   maximoDePersonas?: number;
+  sinSuscripcion?: boolean;
 }): Promise<Clienta> {
   const payload = await obtenerPayloadDeTest();
   const n = siguiente();
-  return payload.create({
+  const clienta = await payload.create({
     collection: "clientas",
     data: {
       nombre: datos?.nombre ?? `Cliente de prueba ${n}`,
@@ -99,6 +109,22 @@ export async function crearClienta(datos?: {
     },
     overrideAccess: true,
     user: ACTOR_DE_SISTEMA,
+  });
+  if (datos?.sinSuscripcion !== true) await crearCortesia(clienta);
+  return clienta;
+}
+
+/** La cortesía que `crearClienta` le da a cada clienta: sin cobro, sin período pagado y con el motivo de la migración de cortesía. */
+export async function crearCortesia(clienta: Pick<Clienta, "id">, datos?: Partial<Omit<Suscripcion, "clienta">>): Promise<Suscripcion> {
+  return crearSuscripcion(clienta, {
+    medio: "cortesia",
+    estado: "activa",
+    monto: 0,
+    montoSinCupon: 0,
+    pagadoHasta: null,
+    inicioDelServicio: null,
+    motivoDeCortesia: MOTIVO_DE_LA_CORTESIA_DE_LA_MIGRACION,
+    ...datos,
   });
 }
 
@@ -370,6 +396,133 @@ export async function marcarParaCambiarLaClave(usuario: Pick<Usuario, "id">, opc
     data: { debeCambiarClave: true, vencimientoDeClaveProvisoria: vence.toISOString() },
     returning: false,
   });
+}
+
+/**
+ * Una lista de precios con los valores de la lista inicial (diseño, sección 5) y la fecha que se pida. Se escribe directo en la
+ * base, sin hooks: así un test arma una lista que ya empezó o que ya se avisó, que por la API no se podría crear (una lista
+ * nueva empieza al menos treinta días adelante, y `primerAvisoEn` lo escribe solo `cobros:avanzar`). `datos` pisa campos sueltos.
+ * Quien la crea la quita con `quitarListaDePrecios`.
+ */
+export async function crearListaDePrecios(datos: { vigenteDesde: string } & Partial<Omit<ListaDePrecios, "vigenteDesde">>): Promise<ListaDePrecios> {
+  const payload = await obtenerPayloadDeTest();
+  const extra = (nombre: string, monto: number, desde = false) => ({ nombre, descripcion: `${nombre} de prueba`, monto, desde });
+  const creada = await payload.db.create({
+    collection: "listas-de-precios",
+    data: {
+      generico: { nombre: "Plan genérico", descripcion: "El plan genérico de prueba.", mensual: 29900 },
+      aMedida: { nombre: "Plan a medida", descripcion: "El plan a medida de prueba.", mensual: 49900, diseno: 300000, cuotasDelDiseno: 3 },
+      descuentoAnual: 20,
+      extras: {
+        seccionAdicional: extra("Sección adicional", 25000),
+        seccionNueva: extra("Sección nueva a medida", 80000, true),
+        cargaDeContenido: extra("Carga del contenido", 40000),
+        dominio: extra("Configuración del dominio", 15000),
+        productoDeLujo: extra("Producto nuevo en una sección de lujo", 40000, true),
+      },
+      ...datos,
+    },
+  });
+  return creada as unknown as ListaDePrecios;
+}
+
+/** Quita una lista de prueba directo de la base: sin hooks, que no dejan borrar una lista que ya empezó o que ya se avisó. */
+export async function quitarListaDePrecios(lista: Pick<ListaDePrecios, "id">): Promise<void> {
+  const payload = await obtenerPayloadDeTest();
+  await payload.db.deleteOne({ collection: "listas-de-precios", where: { id: { equals: lista.id } } });
+}
+
+/**
+ * Un cupón de prueba: por defecto, el diez por ciento de un período, para los dos planes y las dos periodicidades, con un código
+ * propio de cada llamada. Se crea con la API local, así que pasa por las reglas del código y de los topes. `datos` pisa cualquier campo.
+ */
+export async function crearCupon(datos?: Partial<Cupon>): Promise<Cupon> {
+  const payload = await obtenerPayloadDeTest();
+  return payload.create({
+    collection: "cupones",
+    data: {
+      codigo: `PRUEBA${siguiente()}${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+      tipo: "porcentaje",
+      valor: 10,
+      planes: ["generico", "aMedida"],
+      periodicidades: ["mensual", "anual"],
+      duracion: "unPeriodo",
+      activo: true,
+      ...datos,
+    },
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
+  });
+}
+
+const MS_DE_UN_DIA_DE_TEST = 86_400_000;
+
+/**
+ * Una suscripción de prueba, escrita como sistema (ninguna persona escribe una: el acceso de la colección lo cierra). Por defecto,
+ * automática, activa y pagada por treinta días más. `datos` pisa cualquier campo; para una cortesía pasar `medio: "cortesia"` y su
+ * `motivoDeCortesia`.
+ */
+export async function crearSuscripcion(clienta: Pick<Clienta, "id">, datos?: Partial<Omit<Suscripcion, "clienta">>): Promise<Suscripcion> {
+  const payload = await obtenerPayloadDeTest();
+  return payload.create({
+    collection: "suscripciones",
+    data: {
+      clienta: clienta.id,
+      plan: "generico",
+      periodicidad: "mensual",
+      medio: "automatico",
+      estado: "activa",
+      monto: 29900,
+      montoSinCupon: 29900,
+      referencia: nuevaReferencia(),
+      inicioDelServicio: new Date().toISOString(),
+      pagadoHasta: new Date(Date.now() + 30 * MS_DE_UN_DIA_DE_TEST).toISOString(),
+      ...datos,
+    },
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
+  });
+}
+
+/**
+ * Un cobro de prueba, escrito como sistema: el cobro de un período de la clienta, pendiente y de 29900 pesos por Mercado Pago.
+ * `datos` pisa cualquier campo. Un cobro no se borra por la API: el test que lo necesita lo quita con `quitarCobrosYSuscripcionesDe`.
+ */
+export async function crearCobro(clienta: Pick<Clienta, "id">, datos?: Partial<Omit<Cobro, "clienta">>): Promise<Cobro> {
+  const payload = await obtenerPayloadDeTest();
+  return payload.create({
+    collection: "cobros",
+    data: { clienta: clienta.id, concepto: "periodo", monto: 29900, medio: "mercadoPago", estado: "pendiente", referencia: nuevaReferencia(), ...datos },
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
+  });
+}
+
+/**
+ * Un aviso de pago de prueba, escrito como sistema, con un `idDeLaPeticion` propio de cada llamada. `datos` pisa cualquier campo.
+ */
+export async function crearAvisoDePago(datos?: Partial<AvisoDePago>): Promise<AvisoDePago> {
+  const payload = await obtenerPayloadDeTest();
+  return payload.create({
+    collection: "avisos-de-pago",
+    data: {
+      topico: "payment",
+      idDelRecurso: `${siguiente()}`,
+      idDeLaPeticion: `peticion-${siguiente()}-${Math.random().toString(36).slice(2, 10)}`,
+      recibidoEn: new Date().toISOString(),
+      estado: "recibido",
+      ...datos,
+    },
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
+  });
+}
+
+/** Quita directo de la base los cobros y las suscripciones de una clienta, sin hooks: por la API un cobro no se borra. */
+export async function quitarCobrosYSuscripcionesDe(clienta: Pick<Clienta, "id">): Promise<void> {
+  const payload = await obtenerPayloadDeTest();
+  await payload.db.deleteMany({ collection: "cobros", where: { clienta: { equals: clienta.id } } });
+  await payload.db.deleteMany({ collection: "suscripciones", where: { clienta: { equals: clienta.id } } });
 }
 
 /** Una petición de la API local con esa persona como `user`, como la que arma Payload con su sesión. */
@@ -646,6 +799,19 @@ export async function contenidoMinimoDeMarcaPersonal(clienta: Clienta): Promise<
       },
     ],
   };
+}
+
+/**
+ * Lo que cambia para que un sitio sea del molde `decants`, para pasarlo como `datos` a `crearSitio`: el molde, su paleta Botella y
+ * tres secciones visibles, la portada del contenido mínimo de marca personal (con una foto nueva del cliente), «Qué es un decant»
+ * (obligatoria y segunda) y las preguntas. El molde pide cuatro visibles para publicar: el test suma las suyas (una de lujo, por
+ * ejemplo; el molde ofrece las dos desde D4 del rediseño de los sitios) o baja el mínimo mientras corre.
+ */
+export async function contenidoMinimoDeDecants(clienta: Clienta): Promise<Record<string, unknown>> {
+  const base = await contenidoMinimoDeMarcaPersonal(clienta);
+  const [portada, , , faq] = base["secciones"] as unknown[];
+  const queEs = { blockType: "decantsQueEs", variante: "definicion", visible: true, titulo: "Qué es un decant", explicacion: "Un poco de perfume en un frasquito." };
+  return { ...base, molde: "decants", paleta: "decantsBotella", secciones: [portada, queEs, faq] };
 }
 
 /**

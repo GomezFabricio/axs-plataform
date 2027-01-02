@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { Ajustes } from "@axs/cms-client";
 import { esMoldeGenerico, type ClaveMoldeGenerico } from "@axs/cms-client/moldes";
 import { jsonParaUnScript } from "@axs/secciones/json-para-un-script";
-import { PALETAS, PALETA_LAPACHO, type PaletaDelCatalogo } from "@axs/secciones/paletas";
+import { PALETAS, PALETA_LAPACHO, PALETA_NEUTRA, type PaletaDelCatalogo } from "@axs/secciones/paletas";
 import { TEXTOS_DE_LA_APLICACION } from "./textosDeLaAplicacion";
 
 /**
@@ -95,3 +95,14 @@ export const METADATOS_DEL_404: Metadata = {
 
 /** El color de la barra del navegador del 404: el fondo de su paleta. */
 export const VIEWPORT_DEL_404: Viewport = { themeColor: PALETA_LAPACHO.fondo, width: "device-width", initialScale: 1 };
+
+/**
+ * Los metadatos de la página neutra de un sitio sin servicio (diseño de cobros, sección 18): el mensaje del CMS como título, nada del
+ * sitio y que ningún buscador la guarde mientras dure la pausa (`noindex`, D61).
+ */
+export function metadatosSinServicio(mensaje: string): Metadata {
+  return { title: mensaje, robots: { index: false } };
+}
+
+/** El color de la barra del navegador de la página neutra: el fondo de la paleta neutra. */
+export const VIEWPORT_SIN_SERVICIO: Viewport = { themeColor: PALETA_NEUTRA.fondo, width: "device-width", initialScale: 1 };

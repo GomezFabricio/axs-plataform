@@ -60,11 +60,31 @@ async function tablas(): Promise<string[]> {
 }
 
 describe("las migraciones de las secciones exclusivas de decants", () => {
-  it("son las dos que anteceden a las dos últimas registradas (la del molde y la de la nota de la pasarela), la de valores antes que la de bloques", () => {
+  it("son las dos que anteceden a las doce últimas registradas (la del molde, la de la nota de la pasarela, la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas, la de los datos del pagador, la del link de los cobros, la de la resolución de las transferencias, la de los avisos que no salieron y la de los intentos de cancelar), la de valores antes que la de bloques", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-4)).toEqual(["decants_secciones_valores", "decants_secciones_bloques", "decants_valores", "decants_pasarela_nota"]);
-    expect(migrations.at(-3)?.name).toBe(BLOQUES.name);
+    expect(nombres.slice(-19)).toEqual([
+      "decants_secciones_valores",
+      "decants_secciones_bloques",
+      "decants_valores",
+      "decants_pasarela_nota",
+      "cobros_permisos_valores",
+      "listas_y_cupones",
+      "parametros_de_cobros",
+      "suscripciones_y_cobros",
+      "cortesia_de_las_clientas",
+      "datos_del_pagador",
+      "link_de_los_cobros",
+      "resolucion_de_las_transferencias",
+      "avisos_que_no_salieron",
+      "intentos_de_cancelar",
+      "diseno_empezado",
+      "pedidos_de_arrepentimiento",
+      "registro_contenido_borrado",
+      "franja_del_debito_sin_autorizar",
+      "credenciales_de_mercado_pago",
+    ]);
+    expect(migrations.at(-18)?.name).toBe(BLOQUES.name);
   });
 
   it("la comprobación mira cada columna que usa el destino de una acción, también las de los tres bloques nuevos", async () => {

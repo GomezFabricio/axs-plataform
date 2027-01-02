@@ -12,6 +12,8 @@ import {
 } from "./sabrina/claves";
 
 export { TIPOS_DE_SABRINA } from "./sabrina/claves";
+// Las claves de los cobros salen también por la entrada liviana (`@axs/cms-client/claves`), sin Zod (M9).
+export * from "../cobros/claves";
 export { TIPOS_DE_DECANTS } from "./decants/claves";
 export { SLUGS_RESERVADOS, esSlugDeSubdominio, esSlugReservado } from "./reservados";
 export * from "./productos";
@@ -145,6 +147,10 @@ export const FAMILIAS = {
  * Las de Sabrina, las cuatro del molde de marca personal, las tres del de perfumes, las dos de Casa Benítez y las dos del sitio de
  * decants; una paleta sin valores todavía no la lista ningún molde. `sabrinaCacao`, la oscura de Sabrina (D86), y las dos de decants
  * van al final: es el orden de los valores en la base, donde Postgres suma cada valor nuevo de un tipo enumerado al final.
+ *
+ * `casaBenitezPiedra` y `casaBenitezNoche` quedaron del sitio de demostración que se quitó (D1 y D4 del rediseño de los sitios): las
+ * migraciones no se editan, así que siguen en el tipo enumerado de la base y en esta lista, aceptadas para una fila vieja, pero ya no
+ * tienen valores en `PALETAS` y ningún molde las lista.
  */
 export const CLAVES_DE_PALETA = [
   "sabrinaRosa",
@@ -167,16 +173,36 @@ export type ClavePaleta = (typeof CLAVES_DE_PALETA)[number];
 export const CLAVES_DE_ESTILO = ["suave", "sin-animacion"] as const;
 export type ClaveEstilo = (typeof CLAVES_DE_ESTILO)[number];
 
-/** Los moldes que existen. Cada exclusiva lleva como prefijo la clave de su molde (`anclaDe`). */
+/**
+ * Los moldes que acepta la base: los valores del tipo enumerado `molde`, en su orden. Cada exclusiva lleva como prefijo la clave de su
+ * molde (`anclaDe`). `casaBenitez` es el del sitio de demostración que se quitó (D1 y D4 del rediseño de los sitios): las migraciones
+ * no se editan, así que el valor sigue en la base y en esta lista, aceptado para leer una fila vieja, pero no tiene molde en `MOLDES`,
+ * el panel no lo ofrece y ningún sitio nuevo lo usa (`CLAVES_DE_MOLDE_QUITADAS`).
+ */
 export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants"] as const;
 export type ClaveMolde = (typeof CLAVES_DE_MOLDE)[number];
+
+/** Los valores de `CLAVES_DE_MOLDE` que quedaron en la base sin molde: aceptados y sin usar. */
+export const CLAVES_DE_MOLDE_QUITADAS = ["casaBenitez"] as const satisfies readonly ClaveMolde[];
+
+/** Los moldes que existen en el código: los de `MOLDES`, los que el panel ofrece. */
+export type ClaveMoldeVigente = Exclude<ClaveMolde, (typeof CLAVES_DE_MOLDE_QUITADAS)[number]>;
+
+/** Si la clave es la de un molde que existe en el código (no una quitada). Acepta cualquier valor: el molde de un documento llega sin tipar. */
+export function esMoldeVigente(clave: unknown): clave is ClaveMoldeVigente {
+  return (
+    typeof clave === "string" &&
+    (CLAVES_DE_MOLDE as readonly string[]).includes(clave) &&
+    !(CLAVES_DE_MOLDE_QUITADAS as readonly string[]).includes(clave)
+  );
+}
 
 /**
  * Los moldes del plan genérico (`docs/modelo-de-negocio.md`, sección 2.1): los dibuja la aplicación genérica por su
  * subdominio y no pueden usar una exclusiva. Los demás son a medida. `armarMolde` exige que el `plan` de cada molde
  * coincida con esta lista.
  */
-export const CLAVES_DE_MOLDE_GENERICO = ["marcaPersonal", "perfumes"] as const satisfies readonly ClaveMolde[];
+export const CLAVES_DE_MOLDE_GENERICO = ["marcaPersonal", "perfumes"] as const satisfies readonly ClaveMoldeVigente[];
 export type ClaveMoldeGenerico = (typeof CLAVES_DE_MOLDE_GENERICO)[number];
 
 /**
@@ -293,7 +319,7 @@ export const ETIQUETAS_DE_PALETA = {
   azahar: "Azahar",
   iris: "Iris",
   oud: "Oud",
-  // Se leen dentro del panel de su sitio, que solo ofrece las suyas: «Noche» no choca con la de marca personal.
+  // Las de Casa Benítez, sin uso desde que se quitó el sitio (D4 del rediseño): siguen en la base y conservan su etiqueta.
   casaBenitezPiedra: "Piedra",
   casaBenitezNoche: "Noche",
   // La oscura de Sabrina, por su color, como Rosa y Frambuesa (D89, a confirmar por Fabricio).

@@ -9,6 +9,7 @@ import {
   incumplimientosDePublicacion,
   LISTAS_CON_MINIMO,
   LISTAS_SIN_MINIMO,
+  MENSAJE_FALTA_EL_DISENO,
 } from "@/secciones/reglas/publicacion";
 import type { Incumplimiento } from "@/secciones/reglas/cadaGuardado";
 import { CAMPOS_DEL_SITIO } from "@/secciones/reglas/referencias";
@@ -902,3 +903,24 @@ function listasDe(campos: Field[], prefijo: string): string[] {
     return [];
   });
 }
+
+describe("la regla del diseño pagado (sección 8.2 del diseño de cobros, D20, G6)", () => {
+  const BASE = { lugares: null, plantilla: null, generacion: null };
+
+  function incumplimientos(contexto: Parameters<typeof incumplimientosDePublicacion>[2]) {
+    return incumplimientosDePublicacion(documentoDeSabrina(), MOLDES.sabrina, contexto);
+  }
+
+  it("la primera publicación de un plan a medida sin el diseño pagado no se publica; sin el dato del diseño, tampoco", () => {
+    const esperado = [{ ruta: "_status", mensaje: MENSAJE_FALTA_EL_DISENO }];
+
+    expect(incumplimientos({ ...BASE, primeraPublicacionAMedida: true, disenoPagado: false })).toEqual(esperado);
+    expect(incumplimientos({ ...BASE, primeraPublicacionAMedida: true })).toEqual(esperado);
+  });
+
+  it("con el diseño pagado, o si no es la primera de un plan a medida (o sin ese dato), no pide nada", () => {
+    expect(incumplimientos({ ...BASE, primeraPublicacionAMedida: true, disenoPagado: true })).toEqual([]);
+    expect(incumplimientos({ ...BASE, primeraPublicacionAMedida: false, disenoPagado: false })).toEqual([]);
+    expect(incumplimientos(BASE)).toEqual([]);
+  });
+});

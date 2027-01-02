@@ -1,9 +1,13 @@
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { COLUMNAS_CON_VALORES_NUEVOS } from "@/migrations/20261218_072932_marca_personal_valores";
 import { contenidoMinimoDeMarcaPersonal, contenidoMinimoDeSitio, crearClienta, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
 import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
+
+// Cada `down()` de la tanda corre todas sus negativas y cada test compara el esquema entero: con la suite completa en paralelo, los
+// tests de este archivo pasaban los 30 segundos (lo anotó el cierre del proyecto de cobros). El tope de este archivo es más alto.
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
 /**
  * Las dos migraciones del molde de marca personal (tarea 1 del proyecto 4, D55): la de valores suma valores a tipos

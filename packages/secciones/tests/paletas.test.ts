@@ -1,4 +1,4 @@
-import { CLAVES_DE_MOLDE, CLAVES_DE_MOLDE_GENERICO, CLAVES_DE_PALETA, MOLDES, type ClavePaleta } from "@axs/cms-client";
+import { CLAVES_DE_MOLDE_GENERICO, CLAVES_DE_PALETA, MOLDES, type ClavePaleta } from "@axs/cms-client";
 import { describe, expect, it } from "vitest";
 import {
   PALETAS,
@@ -83,11 +83,14 @@ function esSombraValida(valor: string): boolean {
 }
 
 /**
- * Las paletas armadas con la base del catálogo (`armarPaletaDelCatalogo`): las de los moldes genéricos y las de Casa Benítez.
+ * Las paletas armadas con la base del catálogo (`armarPaletaDelCatalogo`): las de los moldes genéricos y las de decants.
  * Las de Sabrina no entran: se arman con los 76 tokens (`armarPaleta`) y su Rosa da 2,58:1 en los botones (D95 del
  * proyecto 3), un seguimiento aparte.
  */
 const PALETAS_DEL_CATALOGO = CLAVES_DE_PALETA.filter((clave) => Object.hasOwn(PALETAS, clave) && !Object.hasOwn(PALETAS_DE_SABRINA, clave));
+
+/** Los moldes que existen: los de `MOLDES` (la base acepta además `casaBenitez`, sin molde, D4 del rediseño de los sitios). */
+const CLAVES_DE_LOS_MOLDES = Object.keys(MOLDES) as Array<keyof typeof MOLDES>;
 
 /** Las paletas de los moldes genéricos, cada una una vez. */
 const PALETAS_DE_LOS_GENERICOS = [...new Set(CLAVES_DE_MOLDE_GENERICO.flatMap((molde) => MOLDES[molde].paletas))];
@@ -224,10 +227,10 @@ describe("paletas", () => {
     for (const clave of MOLDES.perfumes.paletas) expect(PALETAS[clave], `${clave} no tiene valores`).toBeDefined();
   });
 
-  it("el contraste pasa AA en cada paleta de un molde genérico (y en las de Casa Benítez y de decants): todo texto sobre todo fondo", () => {
+  it("el contraste pasa AA en cada paleta de un molde genérico (y en las de decants): todo texto sobre todo fondo", () => {
     // WCAG 2.1 AA: 4,5:1 para texto de tamaño normal y 3:1 para el grande. El texto sobre el acento va aparte: el botón del
     // formulario de contacto va sobre el acento; `BotonDeAccion` y la bandera, sobre `acentoTexto`.
-    expect(PALETAS_DEL_CATALOGO).toEqual(expect.arrayContaining([...PALETAS_DE_LOS_GENERICOS, ...MOLDES.casaBenitez.paletas, ...MOLDES.decants.paletas]));
+    expect(PALETAS_DEL_CATALOGO).toEqual(expect.arrayContaining([...PALETAS_DE_LOS_GENERICOS, ...MOLDES.decants.paletas]));
     expect(PALETAS_DE_LOS_GENERICOS).toEqual(expect.arrayContaining(["lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud"]));
     const insuficientes: string[] = [];
     function exigir(clave: ClavePaleta, texto: TokenDePaleta, fondo: TokenDePaleta, minimo: number): void {
@@ -247,13 +250,13 @@ describe("paletas", () => {
   });
 
   it("cada molde ofrece al menos una paleta oscura", () => {
-    // La medida: Noche, Oud, la Noche de Casa Benítez y la de decants son oscuras; Lapacho, Azahar, la Rosa de Sabrina y la Botella, no.
-    for (const oscura of ["noche", "oud", "casaBenitezNoche", "decantsNoche"] as const) expect(esOscura(oscura), oscura).toBe(true);
+    // La medida: Noche, Oud y la de decants son oscuras; Lapacho, Azahar, la Rosa de Sabrina y la Botella, no.
+    for (const oscura of ["noche", "oud", "decantsNoche"] as const) expect(esOscura(oscura), oscura).toBe(true);
     for (const clara of ["lapacho", "azahar", "sabrinaRosa", "sabrinaAlternativa", "decantsBotella"] as const) expect(esOscura(clara), clara).toBe(false);
 
     // Recorre todo molde del catálogo, genérico o a medida: uno que se sume después entra sin tocar el test (D86).
-    expect(CLAVES_DE_MOLDE).toEqual(expect.arrayContaining(["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants"]));
-    const sinOscura = CLAVES_DE_MOLDE.filter((molde) => !MOLDES[molde].paletas.some(esOscura));
+    expect(CLAVES_DE_LOS_MOLDES).toEqual(expect.arrayContaining(["sabrina", "marcaPersonal", "perfumes", "decants"]));
+    const sinOscura = CLAVES_DE_LOS_MOLDES.filter((molde) => !MOLDES[molde].paletas.some(esOscura));
     expect(sinOscura).toEqual([]);
   });
 
@@ -339,7 +342,7 @@ describe("paletas", () => {
     const deUnaSombra = (sombra: string) => /rgba\((\d+),\s*(\d+),\s*(\d+),/.exec(sombra)!.slice(1, 4).map(Number);
     const rgbDe = (hex: string) => [1, 3, 5].map((inicio) => parseInt(hex.slice(inicio, inicio + 2), 16));
     const hexDe = ([r, g, b]: number[]) => `#${[r, g, b].map((canal) => canal!.toString(16).padStart(2, "0").toUpperCase()).join("")}`;
-    expect(PALETAS_DEL_CATALOGO).toEqual(expect.arrayContaining(["oud", "iris", "noche", "casaBenitezNoche", "decantsBotella", "decantsNoche"]));
+    expect(PALETAS_DEL_CATALOGO).toEqual(expect.arrayContaining(["oud", "iris", "noche", "decantsBotella", "decantsNoche"]));
     const malas: string[] = [];
     for (const clave of PALETAS_DEL_CATALOGO) {
       const paleta = PALETAS[clave]!;
@@ -379,7 +382,7 @@ describe("paletas", () => {
   });
 
   it("cada paleta de cada molde tiene los tokens del catálogo", () => {
-    for (const molde of CLAVES_DE_MOLDE) {
+    for (const molde of CLAVES_DE_LOS_MOLDES) {
       for (const clave of MOLDES[molde].paletas) {
         const paleta = PALETAS[clave];
         expect(paleta, `${molde}: ${clave} no tiene valores`).toBeDefined();
@@ -406,7 +409,7 @@ describe("paletas", () => {
     // P8 de la revisión final: sin eso, en Noche, Oud, la Noche de Casa Benítez y Cacao, las barras de scroll y los controles del
     // navegador seguían claros.
     for (const [clave, paleta] of PALETAS_DEFINIDAS) expect(esquemaDeColorDe(paleta), clave).toBe(esOscura(clave) ? "dark" : null);
-    for (const oscura of ["noche", "oud", "casaBenitezNoche", "sabrinaCacao", "decantsNoche"] as const) expect(esquemaDeColorDe(PALETAS[oscura]!), oscura).toBe("dark");
+    for (const oscura of ["noche", "oud", "sabrinaCacao", "decantsNoche"] as const) expect(esquemaDeColorDe(PALETAS[oscura]!), oscura).toBe("dark");
 
     expect(estiloDeLaRaiz(PALETAS.noche!)).toEqual({ ...variablesDePaleta(PALETAS.noche!), colorScheme: "dark" });
     // Una clara, como la Rosa que publica Sabrina, da exactamente sus variables: su página no cambia.
@@ -443,7 +446,7 @@ describe("paletas", () => {
     // WCAG 2.1 AA para texto de tamaño normal: 4,5:1. `acentoTexto` (enlaces y copetes) y `textoSecundario` (los
     // párrafos) se leen en tamaño chico sobre el fondo de la página y sobre las tarjetas.
     const insuficientes: string[] = [];
-    for (const molde of CLAVES_DE_MOLDE) {
+    for (const molde of CLAVES_DE_LOS_MOLDES) {
       for (const clave of MOLDES[molde].paletas) {
         const paleta = PALETAS[clave];
         expect(paleta, `${molde}: ${clave} no tiene valores`).toBeDefined();
@@ -459,14 +462,11 @@ describe("paletas", () => {
     expect(insuficientes).toEqual([]);
   });
 
-  it("cada paleta del molde casaBenitez tiene valores", () => {
-    // Nacen con el molde que las lista, con valores de partida medidos (D45 y H8 del molde de perfumerías): ningún molde lista
-    // una paleta sin valores. La tarea 13 los cierra con capturas.
-    expect(MOLDES.casaBenitez.paletas).toEqual(["casaBenitezPiedra", "casaBenitezNoche"]);
-    for (const clave of MOLDES.casaBenitez.paletas) {
-      const paleta = PALETAS[clave];
-      expect(paleta, `${clave} no tiene valores`).toBeDefined();
-      expect(Object.keys(paleta!).sort(), clave).toEqual([...TOKENS_DEL_CATALOGO].sort());
+  it("las dos de Casa Benítez siguen en la base sin valores, y ningún molde las lista (D4 del rediseño de los sitios)", () => {
+    for (const clave of ["casaBenitezPiedra", "casaBenitezNoche"] as const) {
+      expect(CLAVES_DE_PALETA, clave).toContain(clave);
+      expect(Object.hasOwn(PALETAS, clave), clave).toBe(false);
+      expect(CLAVES_DE_LOS_MOLDES.filter((molde) => (MOLDES[molde].paletas as readonly string[]).includes(clave)), clave).toEqual([]);
     }
   });
 
@@ -543,31 +543,6 @@ describe("paletas", () => {
     expect(paleta.acento).toBe("#1E3B34");
     expect(paleta.acentoTexto).toBe(paleta.acento);
     expect(paleta.textoSobreAcento).toBe(paleta.fondo);
-  });
-
-  it("las de Casa Benítez, ya cerradas, pasan AA en los pares de D29 y del diseño, el más justo con el margen medido", () => {
-    // Los pares de D29 del molde de perfumerías y los de la sección 5 del diseño: el texto chico sobre el fondo, la superficie y el
-    // fondo alterno, el texto sobre todos ellos, y el texto sobre el acento y sobre `acentoTexto` (los botones llenos). El más justo
-    // es `textoTenue` sobre `fondoAlterno`: 5,40:1 en Piedra (la tarea 13 la cerró con un fondo de piedra más hondo, D67) y 6,61:1
-    // en Noche (sin cambios desde D45).
-    const PARES = [
-      ["acentoTexto", "fondo"], ["acentoTexto", "superficie"], ["acentoTexto", "fondoAlterno"],
-      ["textoSecundario", "fondo"], ["textoSecundario", "superficie"], ["textoSecundario", "fondoAlterno"],
-      ["textoTenue", "fondo"], ["textoTenue", "superficie"], ["textoTenue", "fondoAlterno"],
-      ["texto", "fondo"], ["texto", "superficie"], ["texto", "fondoAlterno"],
-      ["textoSobreAcento", "acento"], ["textoSobreAcento", "acentoTexto"],
-    ] as const;
-    const insuficientes: string[] = [];
-    for (const clave of ["casaBenitezPiedra", "casaBenitezNoche"] as const) {
-      const paleta = PALETAS[clave]!;
-      for (const [texto, fondo] of PARES) {
-        const razon = contraste(paleta[texto], paleta[fondo]);
-        if (razon < 4.5) insuficientes.push(`${clave}: ${texto} sobre ${fondo} da ${razon.toFixed(2)}:1`);
-      }
-    }
-    expect(insuficientes).toEqual([]);
-    expect(contraste(PALETAS.casaBenitezPiedra!.textoTenue, PALETAS.casaBenitezPiedra!.fondoAlterno)).toBeCloseTo(5.4, 1);
-    expect(contraste(PALETAS.casaBenitezNoche!.textoTenue, PALETAS.casaBenitezNoche!.fondoAlterno)).toBeCloseTo(6.61, 1);
   });
 
   it("el cálculo de contraste da los valores de referencia de WCAG", () => {

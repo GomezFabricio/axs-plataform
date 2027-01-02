@@ -107,8 +107,9 @@ puede ajustar. [Propuesta, 2026-12-15] Los precios de los planes están en la se
 Los módulos no tienen monto porque no se construyen por ahora. [Abierto, se define si se
 construyen]
 
-Si un precio cambia, falta decidir si las clientas que ya están suscriptas pasan al precio nuevo
-o conservan el anterior. [Abierto, proyecto 5]
+Si un precio cambia, las clientas que ya están suscriptas pasan al precio nuevo desde su próximo
+período (la anual, en su renovación), con 30 días de aviso por correo. [Decidido por Axs el
+2026-12-20, a confirmar por Fabricio: D2 de `docs/auditoria/cambios/2027-01-feat-suscripciones-y-cobros/decisiones.md`]
 
 ### 2.4 Secciones de lujo (solo en el plan a medida)
 
@@ -295,10 +296,14 @@ un módulo propio (tienda, turnos) sin rehacer la sección. [Propuesta]
   descuento anual. Los extras están en la sección 2.3. [Decidido]
 - Qué incluye el diseño de $300.000 (cantidad de secciones exclusivas y de rondas de cambios):
   [Abierto, es un parámetro]
-- Los precios se reajustan cada trimestre. [Decidido, 2026-12-17]. Con qué índice y con qué
-  aviso a los clientes: [Abierto, proyecto 5]
-- Si un precio cambia, si las clientas ya suscriptas conservan el que pagaban o pasan al nuevo.
-  [Abierto, proyecto 5]
+- Los precios se reajustan cada trimestre. [Decidido, 2026-12-17]. Sin índice automático: Axs
+  carga a mano la lista del trimestre siguiente, con el IPC del INDEC como referencia, y cada
+  clienta recibe el aviso por correo 30 días antes de que el precio nuevo rija (parámetro
+  `diasDeAvisoDeAumento`). [Decidido por Axs el 2026-12-20, a confirmar por Fabricio: D3 y D2 de
+  `docs/auditoria/cambios/2027-01-feat-suscripciones-y-cobros/decisiones.md`]
+- Si un precio cambia, las clientas ya suscriptas pasan al nuevo desde su próximo período, no
+  conservan el que pagaban. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio: D2 de
+  `docs/auditoria/cambios/2027-01-feat-suscripciones-y-cobros/decisiones.md`]
 
 **Cuándo se cobra:**
 
@@ -339,8 +344,11 @@ un módulo propio (tienda, turnos) sin rehacer la sección. [Propuesta]
    con aviso previo.
 4. Baja voluntaria: igual que el punto 3, y además puede descargar sus textos y fotos.
 
-**Reportes automáticos:** a quién van y qué dicen (visitas, disponibilidad, qué se actualizó)
-está por definir. [Abierto, proyecto 5]
+**Reportes automáticos:** un correo mensual a cada clienta con el estado de su suscripción, el
+próximo cobro y qué se actualizó (publicaciones y productos), y un resumen semanal a Axs. No
+llevan visitas ni disponibilidad: hoy no se miden, y las suma el proyecto 8 al mismo correo.
+[Decidido por Axs el 2026-12-20, a confirmar por Fabricio: D16 de
+`docs/auditoria/cambios/2027-01-feat-suscripciones-y-cobros/decisiones.md`]
 
 **Facturación y obligaciones legales:** [Propuesta, a confirmar con un contador antes de
 publicar]

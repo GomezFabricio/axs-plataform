@@ -8,7 +8,7 @@ import { BLOQUES, MAPEADORES } from "../bloques";
 import { armarContenidoDeSitio, bloquesQueSeMuestran, type ContextoDeArmado } from "../contrato/armarContenido";
 import { elSitioOcultaLoQueNoTienePrecio } from "../contrato/productos";
 import { etiquetaDe, moldeDe } from "../reglas/cadaGuardado";
-import { armarContextoDePublicacion } from "../reglas/contexto";
+import { advertenciasParaLaPersona, armarContextoDePublicacion, contextoParaLaPersona } from "../reglas/contexto";
 import { puedeVerElSitioDe } from "./acceso";
 import { camposDeArriba } from "../reglas/recorrer";
 import { avisosDeArchivosAjenos, avisosDeVistaPrevia, etiquetaDelCampo } from "./avisos";
@@ -217,7 +217,7 @@ async function avisosDeLoQueImpediriaPublicar(payload: Payload, req: PayloadRequ
   // Los archivos que la vista dejó afuera se avisan igual si lo demás no se puede calcular: antes no dependían de eso.
   if (!molde) return avisosDeArchivosAjenos(datos, campos, archivosAjenos);
   try {
-    const contexto = await armarContextoDePublicacion(payload, datos, req);
+    const contexto = await contextoParaLaPersona(req, await armarContextoDePublicacion(payload, datos, req));
     return avisosDeVistaPrevia(datos, molde, campos, BLOQUES, contexto, archivosAjenos);
   } catch (error) {
     console.error(`[vista previa] no se pudieron calcular los avisos: ${tipoDelError(error)}`);
@@ -259,6 +259,8 @@ async function armarVistaPrevia(
   archivosAjenos: readonly string[] = [],
 ): Promise<ContenidoDeSitio> {
   const avisos = await avisosDeLoQueImpediriaPublicar(payload, req, sitio, archivosAjenos);
+  // Solo con `cobros.ver` (D70): para el resto, sin advertencias.
+  const advertencias = await advertenciasParaLaPersona(payload, req, sitio.clienta);
 
   const contexto: ContextoDeArmado = {
     ahora,
@@ -289,5 +291,5 @@ async function armarVistaPrevia(
 
   const { ajustes, avisos: deLosAjustes } = armarAjustes(payload, sitio, clienta, ahora);
   const todos = [...new Set([...fuera, ...avisos, ...avisosDeLoArmado(secciones, hayCombosSinPrecioOcultos), ...deLosAjustes, ...avisosAdicionales])];
-  return { slug: clienta.slug, ajustes, secciones, ...(todos.length > 0 ? { avisos: todos } : {}) };
+  return { slug: clienta.slug, ajustes, secciones, ...(todos.length > 0 ? { avisos: todos } : {}), ...(advertencias.length > 0 ? { advertencias } : {}) };
 }

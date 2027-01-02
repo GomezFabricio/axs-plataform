@@ -24,6 +24,17 @@ describe("PaginaConAvisos", () => {
     expect(franja!.props.style).toBeUndefined();
   });
 
+  it("con solo advertencias también pone la franja arriba, con su nota aparte", () => {
+    const advertencias = ["Este cliente no tiene suscripción."];
+
+    const html = renderToStaticMarkup(<PaginaConAvisos sitio={{ ...contenidoDeRocio, avisos: undefined, advertencias }} />);
+
+    expect(html).toContain(advertencias[0]!);
+    expect(html).toContain("Advertencias de la vista previa");
+    expect(html).not.toContain("Avisos de la vista previa");
+    expect(html.indexOf(advertencias[0]!)).toBeLessThan(html.indexOf(contenidoDeRocio.ajustes.nombre));
+  });
+
   it("sin avisos dibuja solo la página", () => {
     const html = renderToStaticMarkup(<PaginaConAvisos sitio={{ ...contenidoDeRocio, avisos: undefined }} />);
 

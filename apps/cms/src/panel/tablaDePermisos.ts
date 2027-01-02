@@ -8,7 +8,18 @@ import type { TipoDePersona } from "../permisos/tipos";
  * la dibuja un componente de cliente.
  */
 
-export type ColumnaDePermiso = "ver" | "crear" | "editar" | "publicar" | "borrar" | "asignar";
+export type ColumnaDePermiso =
+  | "ver"
+  | "crear"
+  | "editar"
+  | "publicar"
+  | "borrar"
+  | "asignar"
+  | "pagar"
+  | "darDeBaja"
+  | "administrar"
+  | "confirmarTransferencias"
+  | "configurarCredenciales";
 
 export const COLUMNAS: readonly { columna: ColumnaDePermiso; etiqueta: string }[] = [
   { columna: "ver", etiqueta: "Ver" },
@@ -17,6 +28,12 @@ export const COLUMNAS: readonly { columna: ColumnaDePermiso; etiqueta: string }[
   { columna: "publicar", etiqueta: "Publicar" },
   { columna: "borrar", etiqueta: "Borrar" },
   { columna: "asignar", etiqueta: "Asignar" },
+  // Las cinco de cobros: las usa solo la fila «Cobros» (proyecto de suscripciones y cobros, D66 y D92).
+  { columna: "pagar", etiqueta: "Pagar" },
+  { columna: "darDeBaja", etiqueta: "Dar de baja" },
+  { columna: "administrar", etiqueta: "Administrar" },
+  { columna: "confirmarTransferencias", etiqueta: "Confirmar transferencias" },
+  { columna: "configurarCredenciales", etiqueta: "Configurar credenciales" },
 ];
 
 export interface CeldaDePermiso {
@@ -43,6 +60,9 @@ const MODULOS: readonly { modulo: string; nombre: string }[] = [
   { modulo: "perfiles", nombre: "Perfiles" },
   { modulo: "registro", nombre: "Registro de cambios" },
   { modulo: "parametros", nombre: "Parámetros" },
+  { modulo: "cobros", nombre: "Cobros" },
+  { modulo: "precios", nombre: "Precios" },
+  { modulo: "cupones", nombre: "Cupones" },
 ];
 
 /** La columna de cada acción. Una acción que no está acá no aparece en la tabla: lo ata un test. */
@@ -54,6 +74,11 @@ const COLUMNA_DE_LA_ACCION: Readonly<Record<string, ColumnaDePermiso>> = {
   publicar: "publicar",
   borrar: "borrar",
   asignarPerfiles: "asignar",
+  pagar: "pagar",
+  darDeBaja: "darDeBaja",
+  administrar: "administrar",
+  confirmarTransferencias: "confirmarTransferencias",
+  configurarCredenciales: "configurarCredenciales",
 };
 
 /** Las filas que le tocan a un perfil de ese tipo: uno de clienta solo aporta claves de nivel clienta. */
@@ -72,6 +97,16 @@ export function tablaDePermisos(tipo: TipoDePersona, catalogo: Catalogo = CATALO
     if (Object.keys(celdas).length > 0) filas.push({ modulo, nombre, celdas });
   }
   return filas;
+}
+
+/**
+ * Las columnas de la tabla de un perfil de ese tipo: solo las que alguna fila usa, en el orden de `COLUMNAS`. Las de plataforma (como
+ * «Administrar» y «Confirmar transferencias» de cobros) quedarían vacías de arriba abajo en un perfil de clienta y harían la tabla más
+ * ancha que un celular.
+ */
+export function columnasDe(tipo: TipoDePersona, catalogo: Catalogo = CATALOGO): (typeof COLUMNAS)[number][] {
+  const usadas = new Set(tablaDePermisos(tipo, catalogo).flatMap((fila) => Object.keys(fila.celdas)));
+  return COLUMNAS.filter(({ columna }) => usadas.has(columna));
 }
 
 /** Marcar una acción marca también lo que necesita. */

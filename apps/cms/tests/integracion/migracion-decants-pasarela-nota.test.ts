@@ -10,7 +10,8 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
  * La migración de la nota de la pasarela (tarea 17 del sitio de decants): una columna de texto opcional, `nota`, en la tabla del
  * bloque de la pasarela y en la de sus versiones. `down()` las suelta con lo que tengan, así que se niega antes de tocar nada si
  * alguna pasarela tiene una nota con texto y dice cuántas (el patrón de D53 y D55 del molde de perfumerías); vacía o nula no cuenta.
- * Es la última registrada, la primera que baja: con un producto cargado, si la nota no es el motivo, se niega la tanda por el producto.
+ * Le siguen la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros y la de las suscripciones y los cobros, que es la primera que baja: esta corre igual la comprobación de toda la tanda, y con un producto
+ * cargado, si la nota no es el motivo, se niega por el producto.
  *
  * Los tests corren en orden sobre la base de este archivo: primero sin notas, después con ellas.
  */
@@ -67,11 +68,29 @@ async function borrarSitio(id: number): Promise<void> {
 }
 
 describe("la migración de la nota de la pasarela", () => {
-  it("es la última registrada, la primera que baja, y va después de la del molde de decants", () => {
+  it("va después de la del molde de decants y antes de las de los permisos de cobros, las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros, la resolución de las transferencias, los avisos que no salieron y los intentos de cancelar, que es la última registrada", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-2)).toEqual(["decants_valores", "decants_pasarela_nota"]);
-    expect(migrations.at(-1)?.name).toBe(NOMBRE);
+    expect(nombres.slice(-17)).toEqual([
+      "decants_valores",
+      "decants_pasarela_nota",
+      "cobros_permisos_valores",
+      "listas_y_cupones",
+      "parametros_de_cobros",
+      "suscripciones_y_cobros",
+      "cortesia_de_las_clientas",
+      "datos_del_pagador",
+      "link_de_los_cobros",
+      "resolucion_de_las_transferencias",
+      "avisos_que_no_salieron",
+      "intentos_de_cancelar",
+      "diseno_empezado",
+      "pedidos_de_arrepentimiento",
+      "registro_contenido_borrado",
+      "franja_del_debito_sin_autorizar",
+      "credenciales_de_mercado_pago",
+    ]);
+    expect(migrations.at(-16)?.name).toBe(NOMBRE);
   });
 
   it("las dos columnas son texto que admite nulo y no tienen valor por defecto: lo que ya estaba guardado no cambia", async () => {

@@ -38,6 +38,21 @@ import * as migration_20261226_185037_decants_secciones_valores from './20261226
 import * as migration_20261226_185038_decants_secciones_bloques from './20261226_185038_decants_secciones_bloques';
 import * as migration_20261226_195905_decants_valores from './20261226_195905_decants_valores';
 import * as migration_20261227_174309_decants_pasarela_nota from './20261227_174309_decants_pasarela_nota';
+import * as migration_20261227_231500_cobros_permisos_valores from './20261227_231500_cobros_permisos_valores';
+import * as migration_20261228_001500_listas_y_cupones from './20261228_001500_listas_y_cupones';
+import * as migration_20261228_021500_parametros_de_cobros from './20261228_021500_parametros_de_cobros';
+import * as migration_20261228_041500_suscripciones_y_cobros from './20261228_041500_suscripciones_y_cobros';
+import * as migration_20261228_061500_cortesia_de_las_clientas from './20261228_061500_cortesia_de_las_clientas';
+import * as migration_20261228_081500_datos_del_pagador from './20261228_081500_datos_del_pagador';
+import * as migration_20261228_101500_link_de_los_cobros from './20261228_101500_link_de_los_cobros';
+import * as migration_20261228_121500_resolucion_de_las_transferencias from './20261228_121500_resolucion_de_las_transferencias';
+import * as migration_20261228_141500_avisos_que_no_salieron from './20261228_141500_avisos_que_no_salieron';
+import * as migration_20261228_161500_intentos_de_cancelar from './20261228_161500_intentos_de_cancelar';
+import * as migration_20261228_181500_diseno_empezado from './20261228_181500_diseno_empezado';
+import * as migration_20261228_201500_pedidos_de_arrepentimiento from './20261228_201500_pedidos_de_arrepentimiento';
+import * as migration_20261228_221500_registro_contenido_borrado from './20261228_221500_registro_contenido_borrado';
+import * as migration_20261228_231500_franja_del_debito_sin_autorizar from './20261228_231500_franja_del_debito_sin_autorizar';
+import * as migration_20261228_235500_credenciales_de_mercado_pago from './20261228_235500_credenciales_de_mercado_pago';
 
 export const migrations = [
   {
@@ -239,5 +254,80 @@ export const migrations = [
     up: migration_20261227_174309_decants_pasarela_nota.up,
     down: migration_20261227_174309_decants_pasarela_nota.down,
     name: '20261227_174309_decants_pasarela_nota',
+  },
+  {
+    up: migration_20261227_231500_cobros_permisos_valores.up,
+    down: migration_20261227_231500_cobros_permisos_valores.down,
+    name: '20261227_231500_cobros_permisos_valores',
+  },
+  {
+    up: migration_20261228_001500_listas_y_cupones.up,
+    down: migration_20261228_001500_listas_y_cupones.down,
+    name: '20261228_001500_listas_y_cupones',
+  },
+  {
+    up: migration_20261228_021500_parametros_de_cobros.up,
+    down: migration_20261228_021500_parametros_de_cobros.down,
+    name: '20261228_021500_parametros_de_cobros',
+  },
+  {
+    up: migration_20261228_041500_suscripciones_y_cobros.up,
+    down: migration_20261228_041500_suscripciones_y_cobros.down,
+    name: '20261228_041500_suscripciones_y_cobros',
+  },
+  {
+    up: migration_20261228_061500_cortesia_de_las_clientas.up,
+    down: migration_20261228_061500_cortesia_de_las_clientas.down,
+    name: '20261228_061500_cortesia_de_las_clientas',
+  },
+  {
+    up: migration_20261228_081500_datos_del_pagador.up,
+    down: migration_20261228_081500_datos_del_pagador.down,
+    name: '20261228_081500_datos_del_pagador',
+  },
+  {
+    up: migration_20261228_101500_link_de_los_cobros.up,
+    down: migration_20261228_101500_link_de_los_cobros.down,
+    name: '20261228_101500_link_de_los_cobros',
+  },
+  {
+    up: migration_20261228_121500_resolucion_de_las_transferencias.up,
+    down: migration_20261228_121500_resolucion_de_las_transferencias.down,
+    name: '20261228_121500_resolucion_de_las_transferencias',
+  },
+  {
+    up: migration_20261228_141500_avisos_que_no_salieron.up,
+    down: migration_20261228_141500_avisos_que_no_salieron.down,
+    name: '20261228_141500_avisos_que_no_salieron',
+  },
+  {
+    up: migration_20261228_161500_intentos_de_cancelar.up,
+    down: migration_20261228_161500_intentos_de_cancelar.down,
+    name: '20261228_161500_intentos_de_cancelar',
+  },
+  {
+    up: migration_20261228_181500_diseno_empezado.up,
+    down: migration_20261228_181500_diseno_empezado.down,
+    name: '20261228_181500_diseno_empezado',
+  },
+  {
+    up: migration_20261228_201500_pedidos_de_arrepentimiento.up,
+    down: migration_20261228_201500_pedidos_de_arrepentimiento.down,
+    name: '20261228_201500_pedidos_de_arrepentimiento',
+  },
+  {
+    up: migration_20261228_221500_registro_contenido_borrado.up,
+    down: migration_20261228_221500_registro_contenido_borrado.down,
+    name: '20261228_221500_registro_contenido_borrado',
+  },
+  {
+    up: migration_20261228_231500_franja_del_debito_sin_autorizar.up,
+    down: migration_20261228_231500_franja_del_debito_sin_autorizar.down,
+    name: '20261228_231500_franja_del_debito_sin_autorizar',
+  },
+  {
+    up: migration_20261228_235500_credenciales_de_mercado_pago.up,
+    down: migration_20261228_235500_credenciales_de_mercado_pago.down,
+    name: '20261228_235500_credenciales_de_mercado_pago',
   },
 ];

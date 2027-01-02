@@ -17,15 +17,30 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
 const MIGRACIONES_DEL_CAMBIO = migracionesEntre("_panel_personas", "_parametros");
 
 /**
- * Las migraciones que vinieron después y tocan el tipo de los permisos: las dos de `sitio.publicar` y las dos de
- * `productos.*` (tarea 2 del molde de perfumerías). Revertir `parametros` rearma el tipo de los permisos sin los valores
- * de después, y falla si algún perfil guarda uno: en una reversión de verdad se deshacen primero las más nuevas, y este
- * test lo hace igual.
+ * Las migraciones que vinieron después y tocan el tipo de los permisos o la tabla `parametros`: las dos de `sitio.publicar`, las
+ * dos de `productos.*` (tarea 2 del molde de perfumerías), la de los permisos de cobros (tarea 3 del proyecto de cobros), la de
+ * los parámetros de cobros (tarea 5) y la de los pedidos de arrepentimiento (tarea 21b), que suman columnas a `parametros`. Revertir `parametros` rearma el tipo de los permisos sin
+ * los valores de después y suelta la tabla entera, y falla si algún perfil guarda uno: en una reversión de verdad se deshacen
+ * primero las más nuevas, y este test lo hace igual. Las de cobros bajan antes que `parametros` y suben
+ * después, porque `parametros` suelta la tabla con sus columnas y solo las migraciones de permisos vuelven a subir solas.
  */
 const MIGRACIONES_POSTERIORES_DEL_TIPO = [
   ...migracionesEntre("_permiso_sitio_publicar", "_datos_sitio_publicar"),
   ...migracionesEntre("_productos_permisos_valores", "_productos_permisos_datos"),
+  ...migracionesEntre("_cobros_permisos_valores", "_cobros_permisos_valores"),
+  ...migracionesEntre("_parametros_de_cobros", "_parametros_de_cobros"),
+  ...migracionesEntre("_pedidos_de_arrepentimiento", "_pedidos_de_arrepentimiento"),
+  ...migracionesEntre("_franja_del_debito_sin_autorizar", "_franja_del_debito_sin_autorizar"),
+  // Suma `cobros.configurarCredenciales` al tipo de los permisos (tarea 25 del proyecto de cobros, D92).
+  ...migracionesEntre("_credenciales_de_mercado_pago", "_credenciales_de_mercado_pago"),
 ];
+
+/**
+ * La migración que vino después y suma un valor al tipo de la acción del registro: la del registro del contenido borrado (tarea 22b del
+ * proyecto de cobros). Revertir `_panel_personas` rearma ese tipo con una lista fija de antes, sin ese valor: en una reversión de verdad
+ * baja antes y sube después, y este test lo hace igual (G8 del preflight de cobros).
+ */
+const POSTERIORES_DE_LA_ACCION = migracionesEntre("_registro_contenido_borrado", "_registro_contenido_borrado");
 
 /** Una migración de este cambio, por el final de su nombre. */
 function migracionDelCambio(sufijo: string) {
@@ -71,6 +86,14 @@ async function elTipoTieneLaAccion(): Promise<boolean> {
     JOIN pg_type ON pg_type.oid = pg_enum.enumtypid
     WHERE pg_type.typname = 'enum_cambios_de_acceso_accion' AND pg_enum.enumlabel = 'claveProvisoria'`);
   return Number(rows[0]?.["total"]) > 0;
+}
+
+/** Los valores del tipo de la acción del registro, en su orden. */
+async function valoresDeLaAccion(): Promise<string[]> {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT pg_enum.enumlabel AS valor FROM pg_enum JOIN pg_type ON pg_type.oid = pg_enum.enumtypid
+    WHERE pg_type.typname = 'enum_cambios_de_acceso_accion' ORDER BY pg_enum.enumsortorder`);
+  return rows.map((fila) => String(fila["valor"]));
 }
 
 /** Cuántas entradas del registro guardan la acción `claveProvisoria`. */
@@ -146,6 +169,7 @@ describe("campos de la contraseña provisoria", () => {
     });
     expect(await entradasDeClaveProvisoria()).toBe(1);
 
+    for (const posterior of [...POSTERIORES_DE_LA_ACCION].reverse()) await posterior.down(argumentos);
     await migracion.down(argumentos);
     try {
       expect(await columnasNuevasQueExisten()).toEqual([]);
@@ -153,10 +177,21 @@ describe("campos de la contraseña provisoria", () => {
       expect(await entradasDeClaveProvisoria()).toBe(0);
     } finally {
       await migracion.up(argumentos);
+      for (const posterior of POSTERIORES_DE_LA_ACCION) await posterior.up(argumentos);
     }
 
     expect(await columnasNuevasQueExisten()).toEqual(COLUMNAS_NUEVAS);
     expect(await elTipoTieneLaAccion()).toBe(true);
+    // La del registro del contenido borrado volvió a subir después: el tipo tiene otra vez su valor, al final.
+    expect(await valoresDeLaAccion()).toEqual([
+      "perfilCreado",
+      "perfilEditado",
+      "perfilBorrado",
+      "perfilesDePersona",
+      "alcanceDePersona",
+      "claveProvisoria",
+      "contenidoBorrado",
+    ]);
   });
 });
 
@@ -183,6 +218,14 @@ async function filasConClavesDeParametros(): Promise<number> {
   const { rows } = await payload.db.drizzle.execute(
     sql`SELECT count(*)::int AS total FROM perfiles_permisos WHERE value::text LIKE 'parametros.%'`,
   );
+  return Number(rows[0]?.["total"]);
+}
+
+/** Cuántas columnas del grupo `cobros` tiene hoy la tabla `parametros`. */
+async function columnasDeCobrosEnParametros(): Promise<number> {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT count(*)::int AS total FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'parametros' AND column_name LIKE 'cobros\_%'`);
   return Number(rows[0]?.["total"]);
 }
 
@@ -216,5 +259,15 @@ describe("global de parámetros", () => {
 
     expect(await existeLaTablaDeParametros()).toBe(true);
     expect(await clavesDeParametrosEnElTipo()).toEqual(CLAVES_DE_PARAMETROS);
+    // La de los parámetros de cobros tiene que haber vuelto a subir después de `_parametros`: sin eso la tabla queda sin sus columnas.
+    expect(await columnasDeCobrosEnParametros()).toBe(47);
+  });
+
+  it("las migraciones de los parámetros de cobros y de los pedidos de arrepentimiento están entre las posteriores que este test baja y sube", () => {
+    const nombres = MIGRACIONES_POSTERIORES_DEL_TIPO.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
+    expect(nombres).toContain("parametros_de_cobros");
+    expect(nombres).toContain("pedidos_de_arrepentimiento");
+    expect(nombres).toContain("franja_del_debito_sin_autorizar");
+    expect(nombres).toContain("credenciales_de_mercado_pago");
   });
 });

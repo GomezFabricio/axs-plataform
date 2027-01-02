@@ -429,11 +429,22 @@ export const TEXTOS_DEL_PANEL = {
       /** `{{clienta}}` es su nombre: lo lee un lector de pantalla en el botón de la fila. */
       entrar: "Entrar al espacio de {{clienta}}",
       errorAlElegir: "No se pudo entrar al espacio. Revisá tu conexión y volvé a intentarlo.",
+      /** En la fila de un cliente sin una suscripción viva (D57): su sitio no sale al público. Solo lo ve quien ve los cobros. */
+      sinSuscripcion: "Sin suscripción",
     },
     /** El inicio de Axs: las clientas y los últimos cambios de acceso. */
     inicio: {
       /** `{{nombre}}` es el nombre de la persona (o su correo, si no tiene). */
       saludo: "Hola, {{nombre}}",
+      /** La tarjeta de cobros (diseño de suscripciones y cobros, sección 12, D57), con `cobros.administrar`. */
+      cobros: "Cobros",
+      cobrosEtiqueta: "Cómo están los cobros",
+      activas: "Al día",
+      enGracia: "Con el pago atrasado",
+      pausadas: "Pausadas",
+      revisiones: "Para revisar",
+      sinSuscripcion: "Sin suscripción",
+      verCobros: "Ver los cobros",
       clientas: "Clientes",
       cambios: "Últimos cambios de acceso",
       sinCambios: "Todavía no hay cambios de acceso.",
@@ -484,6 +495,8 @@ export const TEXTOS_DEL_PANEL = {
       cerrar: "esc",
       /** Lo lee un lector de pantalla junto a «Ver el sitio». */
       otraPestana: "(se abre en otra pestaña)",
+      /** Lo lee un lector de pantalla junto al número de «Para revisar». `{{cantidad}}` es ese número. */
+      abiertas: ", {{cantidad}} abiertas",
       /** Para alguien de Axs en el espacio de una clienta. `{{clienta}}` es su nombre. */
       estasEn: "Estás en el espacio de {{clienta}}",
       salirDelEspacio: "Salir",
@@ -492,6 +505,407 @@ export const TEXTOS_DEL_PANEL = {
       miCuenta: "Mi cuenta",
       cambiarClave: "Cambiar contraseña",
       salir: "Salir",
+    },
+    /**
+     * La suscripción del cliente del espacio (`/suscripcion`, diseño de suscripciones y cobros, sección 11). Los textos de la franja de cada
+     * estado no están acá: son parámetros (`cobros.textosDeLaFranja`), que edita Axs.
+     */
+    suscripcion: {
+      titulo: "Suscripción",
+      descripcion: "Qué plan tiene el sitio, hasta cuándo está pagado y cada cobro.",
+      sinSuscripcion: "Este cliente todavía no tiene una suscripción. Axs la da de alta: escribile si la necesitás.",
+      resumenEtiqueta: "Lo contratado",
+      plan: "Plan",
+      periodicidad: "Cada cuánto",
+      monto: "Monto",
+      medio: "Medio de pago",
+      pagadoHasta: "Pagado hasta",
+      proximoCobro: "Próximo cobro",
+      sinFecha: "Todavía sin pagar",
+      /** `{{codigo}}` es el código del cupón y `{{descuento}}` lo que descuenta, como «$3.000». */
+      cupon: "Con el cupón {{codigo}}: {{descuento}} menos",
+      /** Detrás de `cupon`, cuando el descuento vale por algunos períodos. `{{fecha}}` es el último día que cubre. */
+      cuponHasta: "hasta el {{fecha}}",
+      planes: { generico: "Genérico", aMedida: "A medida" },
+      periodicidades: { mensual: "Mensual", anual: "Anual" },
+      medios: { automatico: "Débito automático", transferencia: "Transferencia", cortesia: "Sin cargo" },
+      estados: {
+        pendiente: "Esperando el primer pago",
+        activa: "Al día",
+        enGracia: "Pago atrasado",
+        pausada: "Sitio pausado",
+        vencida: "Vencida",
+        dadaDeBaja: "Dada de baja",
+        borrada: "Borrada",
+      },
+      /** Un aumento de precio que no salió por correo (un envío que no se pudo hacer): se lo dice acá, igual. */
+      aumentoTitulo: "Hay un precio nuevo",
+      /** `{{monto}}` es el precio nuevo por período y `{{fecha}}` desde cuándo rige la lista. */
+      aumento: "La lista de precios que rige desde el {{fecha}} pasa este plan a {{monto}} por período. No te lo pudimos avisar por correo.",
+      esperandoTitulo: "Estamos esperando la confirmación de Mercado Pago",
+      esperando: "Cuando Mercado Pago confirme el pago, lo vas a ver acá. Puede tardar unos minutos.",
+      pagarAhora: "Pagar ahora",
+      cambiarMedio: "Cambiar el medio de pago",
+      cambiarMedioDetalle: "Mercado Pago te pide la tarjeta nueva. Hasta que la confirmes, seguimos cobrando con la de ahora.",
+      /** `{{monto}}` es el precio de la sección, como «$25.000». */
+      comprarSeccion: "Comprar una sección adicional ({{monto}})",
+      sinPagar: "Para pagar o cambiar el medio de pago hace falta el permiso de pagar. Pedíselo a quien administra este panel.",
+      yendo: "Abriendo Mercado Pago…",
+      errorAlPagar: "No se pudo abrir el pago. Revisá tu conexión y volvé a intentarlo.",
+      cobros: "Cobros",
+      cobrosEtiqueta: "Cobros de este cliente",
+      sinCobros: "Todavía no hay cobros.",
+      conceptos: {
+        periodo: "Período",
+        diseno: "Diseño del sitio",
+        mitadDelDiseno: "Mitad del diseño",
+        extra: "Extra",
+      },
+      /** El nombre de cada extra en su renglón, en lugar de «Extra». */
+      extras: {
+        seccionAdicional: "Sección adicional",
+        seccionNueva: "Sección nueva a medida",
+        cargaDeContenido: "Carga del contenido",
+        dominio: "Configuración del dominio",
+        productoDeLujo: "Producto en una sección de lujo",
+      },
+      /** El renglón de un período: `{{desde}}` y `{{hasta}}` son días como «10 de marzo de 2027». */
+      periodoDesdeHasta: "Del {{desde}} al {{hasta}}",
+      /** El renglón de un cobro sin período: `{{fecha}}` es el día en que se pidió. */
+      pedidoEl: "Pedido el {{fecha}}",
+      /** `{{dias}}` es un número de 2 o más. */
+      diasAdelantados: "{{dias}} días adelantados",
+      palabras: {
+        pagado: "Pagado",
+        noEntro: "No entró",
+        esperando: "Esperando la confirmación",
+        paraPagar: "Para pagar",
+        devuelto: "Devuelto",
+      },
+      pagarEste: "Pagar",
+      /** Arriba de los datos para transferir de Axs (el parámetro `datosDeTransferencia`). */
+      paraTransferir: "Para transferir",
+      yaTransferi: "Ya transferí",
+      yaTransferiCampo: "Desde qué cuenta y cuándo transferiste",
+      yaTransferiEnviar: "Avisar a Axs",
+      yaTransferiError: "No se pudo avisar. Revisá lo que escribiste y volvé a intentarlo.",
+      /** Dar de baja el sitio y deshacerlo (sección 14). */
+      baja: {
+        titulo: "Dar de baja el sitio",
+        /** `{{fecha}}` es el último día pagado. */
+        explicacion: "El sitio sigue en el aire hasta el {{fecha}}, que es hasta cuando está pagado, y no se cobra más. No se devuelve la parte del período que falta.",
+        explicacionEnElMomento: "No queda un período pagado: el sitio sale del aire en el momento.",
+        abrir: "Dar de baja el sitio",
+        /** Arriba del campo; abajo va el nombre que hay que escribir. */
+        campo: "Para confirmar, escribí el nombre del sitio:",
+        motivo: "Por qué te vas (si querés contarnos)",
+        confirmar: "Confirmar la baja",
+        volver: "No, volver",
+        enviando: "Dando de baja…",
+        error: "No se pudo dar de baja. Volvé a intentarlo en unos minutos.",
+        pedidaTitulo: "Pediste la baja",
+        /** `{{fecha}}` es el día en que el sitio sale del aire. */
+        pedida: "El sitio sigue en el aire hasta el {{fecha}} y no se cobra más. Hasta ese día podés deshacer la baja.",
+        pedidaSinDeshacer: "El sitio sigue en el aire hasta el {{fecha}} y no se cobra más.",
+        deshacer: "Deshacer la baja",
+        deshacerDetalle: "Si pagás con débito automático, Mercado Pago te pide autorizarlo de nuevo.",
+        deshaciendo: "Deshaciendo la baja…",
+        errorAlDeshacer: "No se pudo deshacer la baja. Volvé a intentarlo en unos minutos.",
+        terminadaTitulo: "El sitio está dado de baja",
+        /** `{{fecha}}` es el último día en que se guarda el contenido. */
+        terminada: "Tu contenido queda guardado hasta el {{fecha}}. Descargalo antes de esa fecha.",
+        terminadaSinFecha: "Descargá tu contenido mientras esté guardado.",
+      },
+      /** Arrepentirse de la contratación desde el panel (sección 14, D14). */
+      arrepentimiento: {
+        abrir: "Arrepentirme de la contratación",
+        /** `{{fecha}}` es el último día del plazo y `{{monto}}` lo que se devuelve, como «$29.900». */
+        detalle: "Podés arrepentirte hasta el {{fecha}}. El sitio sale del aire en el momento y Axs te devuelve {{monto}} por Mercado Pago.",
+        pregunta: "El sitio sale del aire ahora y la suscripción termina. ¿Seguís?",
+        confirmar: "Sí, me arrepiento",
+        volver: "No, volver",
+        enviando: "Enviando el pedido…",
+        error: "No se pudo hacer el pedido. Volvé a intentarlo en unos minutos.",
+      },
+      /** Descargar el contenido (sección 14, D13). */
+      descarga: {
+        titulo: "Tu contenido",
+        detalle: "Un archivo con los textos de tu sitio, la dirección de cada foto y video, y tus productos.",
+        enlace: "Descargar mi contenido",
+      },
+    },
+    /**
+     * Los cobros del espacio Axs (diseño de suscripciones y cobros, sección 12): la lista «Cobros», la ficha de una suscripción y «Para
+     * revisar». Los nombres de los planes, medios, estados, conceptos y extras son los de `suscripcion`.
+     */
+    cobros: {
+      titulo: "Cobros",
+      descripcion: "Las suscripciones de los clientes, lo que entró este mes y lo que espera a Axs.",
+      clienteSinNombre: "Cliente sin nombre",
+      resumenEtiqueta: "Suscripciones por estado",
+      todas: "Todas",
+      /** El número de suscripciones de un estado, para un lector de pantalla: `{{estado}}` y `{{cantidad}}`. */
+      filtroEtiqueta: "{{estado}}: {{cantidad}}",
+      cobradoEnElMes: "Cobrado este mes",
+      transferencias: "Transferencias que esperan confirmación",
+      transferenciasDetalle: "Mientras esperan, el sitio del cliente sigue en el aire. Confirmala cuando la veas en la cuenta.",
+      transferenciasEtiqueta: "Transferencias informadas sin confirmar",
+      hoy: "Informada hoy",
+      unDia: "Hace 1 día",
+      /** `{{dias}}` es un número de 2 o más. */
+      dias: "Hace {{dias}} días",
+      informo: "Informó: {{datos}}",
+      suscripciones: "Suscripciones",
+      listaEtiqueta: "Suscripciones de los clientes",
+      vacio: "Todavía no hay suscripciones.",
+      vacioDelFiltro: "No hay suscripciones en este estado.",
+      cliente: "Cliente",
+      plan: "Plan",
+      estado: "Estado",
+      pagadoHasta: "Pagado hasta",
+      monto: "Monto",
+      sinPagar: "Sin pagar",
+      noCorresponde: "No corresponde",
+      aumentoSinAvisar: "Aumento sin avisar",
+      cambioPedido: "Cambio de plan pedido",
+      /** `{{cliente}}` es su nombre: lo lee un lector de pantalla en el enlace de la fila. */
+      verFicha: "Ver la suscripción de {{cliente}}",
+      sinSuscripcion: "Clientes sin suscripción",
+      sinSuscripcionDetalle: "Su sitio no sale al público hasta que tengan una. Creala o dales una cortesía.",
+      /** La ficha de una suscripción (`/cobros/<id>`). */
+      volver: "Cobros",
+      contratado: "Lo contratado",
+      medio: "Medio",
+      montoSinCupon: "Precio de lista",
+      inicioDelServicio: "Empezó",
+      sinEmpezar: "Todavía no empezó",
+      correoDelPagador: "Correo de quien paga",
+      sinCorreo: "Sin correo",
+      referencia: "Referencia",
+      motivoDeCortesia: "Motivo de la cortesía",
+      bajaPedida: "Baja pedida el {{fecha}}",
+      terminada: "Terminó el {{fecha}}",
+      seBorraDesde: "El contenido se puede borrar desde el {{fecha}}",
+      disenoEmpezado: "Diseño empezado el {{fecha}}",
+      disenoSinEmpezar: "Diseño sin empezar: el arrepentimiento todavía lo devuelve.",
+      cambioPendiente: "Cambio pedido: plan {{plan}}, {{periodicidad}}. Vale desde el período siguiente.",
+      cambioPendienteDetalle: "Pedido el {{fecha}}.",
+      aumentoTitulo: "Un aumento que no se le pudo avisar",
+      /** `{{monto}}` y `{{fecha}}`, como en la vista del cliente. */
+      aumento: "Con la lista que rige desde el {{fecha}} pasaría a pagar {{monto}} por período, pero el correo no le llegó.",
+      acciones: "Acciones",
+      historial: "Historial",
+      historialEtiqueta: "Cambios de estado de la suscripción",
+      sinHistorial: "Todavía no hay cambios.",
+      /** Un renglón del historial: `{{de}}` y `{{a}}` son estados. */
+      deA: "De «{{de}}» a «{{a}}»",
+      soloA: "«{{a}}»",
+      quien: "Por {{quien}}",
+      debitos: "Débitos",
+      debitosEtiqueta: "Débitos de la suscripción",
+      sinDebitos: "Esta suscripción no tiene débitos.",
+      intento: "Intento {{intento}}",
+      vigente: "Vigente",
+      sinIdDelDebito: "Sin id en Mercado Pago todavía",
+      estadosDelDebito: {
+        pedido: "Pedido",
+        pendiente: "Esperando la autorización",
+        autorizado: "Autorizado",
+        pausado: "Pausado",
+        cancelando: "Cancelándose",
+        cancelado: "Cancelado",
+      },
+      cobros: "Cobros del cliente",
+      cobrosEtiqueta: "Cobros del cliente",
+      sinCobros: "Este cliente todavía no tiene cobros.",
+      estadosDelCobro: {
+        pendiente: "Pendiente",
+        aprobado: "Aprobado",
+        rechazado: "Rechazado",
+        reembolsado: "Reembolsado",
+        contracargo: "Contracargo",
+        enDisputa: "En disputa",
+        anulado: "Anulado",
+      },
+      medios: { mercadoPago: "Mercado Pago", transferencia: "Transferencia" },
+      factura: "Factura: {{factura}}",
+      rechazo: "Rechazada: {{motivo}}",
+      /** El link de un cobro que espera el pago: `{{url}}`. */
+      linkDelCobro: "Link de pago: {{url}}",
+      revisiones: "Revisiones abiertas",
+      /** Las acciones (cada una es un formulario o un botón). */
+      crear: {
+        abrir: "Crear la suscripción",
+        abrirOtra: "Crear una suscripción nueva",
+        enviar: "Crear",
+        enviando: "Creando…",
+        error: "No se pudo crear la suscripción. Revisá los datos y volvé a intentarlo.",
+        plan: "Plan",
+        periodicidad: "Cada cuánto",
+        medio: "Medio de pago",
+        cupon: "Cupón (si tiene)",
+        correo: "Correo de quien paga",
+        correoAyuda: "Mercado Pago le pide pagar con ese correo. Al plan a medida se le pide al publicar el sitio.",
+      },
+      cortesia: {
+        abrir: "Pasar a cortesía",
+        abrirNueva: "Dar una cortesía",
+        enviar: "Pasar a cortesía",
+        enviando: "Guardando…",
+        error: "No se pudo pasar a cortesía. Volvé a intentarlo.",
+        motivo: "Motivo (de 5 a 200 caracteres)",
+        ayuda: "Deja de cobrar en el momento y se cancela su débito en Mercado Pago.",
+      },
+      cobro: {
+        abrir: "Cobrar el diseño o un extra",
+        enviar: "Crear el cobro",
+        enviando: "Creando…",
+        error: "No se pudo crear el cobro. Revisá los datos y volvé a intentarlo.",
+        que: "Qué se cobra",
+        diseno: "El diseño del sitio",
+        medio: "Cómo paga",
+        monto: "Monto acordado en pesos (solo un extra sin precio fijo)",
+        ayuda: "El monto sale de la lista de precios. El diseño por transferencia se cobra en dos mitades.",
+      },
+      cambioDePlan: {
+        abrir: "Cambiar de plan o de periodicidad",
+        enviar: "Programar el cambio",
+        enviando: "Guardando…",
+        error: "No se pudo programar el cambio. Volvé a intentarlo.",
+        ayuda: "Vale desde el período siguiente: hasta entonces sigue igual.",
+        cancelar: "Cancelar el cambio pedido",
+        cancelando: "Cancelando…",
+        errorAlCancelar: "No se pudo cancelar el cambio. Volvé a intentarlo.",
+      },
+      disenoEmpezadoAccion: {
+        abrir: "Marcar el diseño empezado",
+        enviando: "Guardando…",
+        error: "No se pudo marcar. Volvé a intentarlo.",
+        pregunta: "Desde ahora el arrepentimiento ya no le devuelve el diseño. ¿Seguís?",
+        confirmar: "Sí, empezamos",
+        volver: "No, volver",
+      },
+      facturaAccion: {
+        abrir: "Anotar la factura",
+        cambiar: "Cambiar la factura",
+        enviar: "Guardar",
+        enviando: "Guardando…",
+        error: "No se pudo guardar la factura. Volvé a intentarlo.",
+        campo: "Número y fecha de la factura",
+      },
+      confirmar: {
+        abrir: "Confirmar",
+        enviando: "Confirmando…",
+        error: "No se pudo confirmar. Volvé a intentarlo.",
+        pregunta: "¿La viste en la cuenta? Al confirmarla se extiende el servicio.",
+        confirmar: "Sí, la vi",
+        volver: "No, volver",
+      },
+      rechazar: {
+        abrir: "Rechazar",
+        enviar: "Rechazar la transferencia",
+        enviando: "Rechazando…",
+        error: "No se pudo rechazar. Volvé a intentarlo.",
+        motivo: "Motivo (le llega al cliente)",
+      },
+      borrar: {
+        abrir: "Borrar el contenido",
+        enviando: "Borrando…",
+        error: "No se pudo borrar el contenido. Volvé a intentarlo.",
+        pregunta: "Se borran el sitio, sus fotos, videos y productos, y las personas que solo eran de este cliente. Los cobros quedan. No se deshace. ¿Seguís?",
+        campo: "Para confirmar, escribí el nombre del cliente: {{nombre}}",
+        confirmar: "Sí, borrar",
+        volver: "No, volver",
+      },
+      /** «Para revisar» (`/cobros/revisar`). */
+      revisar: {
+        titulo: "Para revisar",
+        descripcion: "Lo que el sistema encontró y no resuelve solo. Al resolverla, anotá qué hiciste.",
+        etiqueta: "Revisiones abiertas",
+        vacio: "No hay nada para revisar.",
+        creada: "Abierta el {{fecha}}",
+        sinCliente: "Sin cliente",
+        verFicha: "Ver la suscripción",
+        resolver: "Resolver",
+        resolverEnviar: "Marcar como resuelta",
+        reembolso: "Reembolso hecho",
+        reembolsoEnviar: "Marcar el reembolso hecho",
+        reembolsoAyuda: "Primero devolvelo en Mercado Pago: esto solo anota que se hizo.",
+        sinPermisoDelReembolso: "Marcar un reembolso hecho pide el permiso de confirmar transferencias.",
+        cancelaLaPeriodicidad: "Al resolverla se cancela la periodicidad pedida: el débito automático no la toma.",
+        nota: "Qué hiciste",
+        enviando: "Guardando…",
+        error: "No se pudo guardar. Volvé a intentarlo.",
+      },
+      /** El tipo de cada revisión en palabras. */
+      tipos: {
+        cobroDuplicado: "Cobro duplicado",
+        montoDistinto: "Monto o periodicidad distinta",
+        contracargo: "Contracargo",
+        reembolsoPedido: "Reembolso pedido",
+        debitoCanceladoPorMercadoPago: "Débito cancelado por Mercado Pago",
+        avisoQueFalla: "Aviso de pago que falla",
+        contenidoParaBorrar: "Contenido para borrar",
+        pagoSinCobro: "Pago sin cobro",
+        extraPagado: "Extra pagado",
+        cancelacionQueNoEntra: "Cancelación que no entra",
+      },
+      /** Lo que comparten los formularios de las acciones. */
+      cancelar: "Cancelar",
+      /** El botón que confirma lo que el servidor preguntó antes de hacerlo (un cambio de cuenta de Mercado Pago, D95). */
+      guardarIgual: "Guardar igual",
+      linkTitulo: "Link de pago para mandarle al cliente",
+      linkAyuda: "Copialo y mandáselo: el cliente paga desde ahí. También queda en la ficha de su suscripción.",
+      listo: "Listo",
+      datosParaTransferir: "Datos para transferir que tenés que mandarle",
+    },
+    /**
+     * «Cobros · Mercado Pago» (`/cobros/mercado-pago`, D92): las credenciales de la cuenta de Mercado Pago de Axs. Nunca se muestra el
+     * valor: solo cómo termina, si es de prueba, quién lo cambió y cuándo.
+     */
+    mercadoPago: {
+      titulo: "Cobros · Mercado Pago",
+      menu: "Mercado Pago",
+      descripcion: "La cuenta de Mercado Pago con que cobra Axs. Para cambiar de cuenta, pegá las credenciales nuevas acá: no hace falta tocar el servidor.",
+      etiqueta: "Credenciales de Mercado Pago",
+      credenciales: { accessToken: "Token de acceso", secretoDeAvisos: "Clave secreta de los avisos" },
+      ayudas: {
+        accessToken: "Antes de guardarlo, se prueba contra Mercado Pago.",
+        secretoDeAvisos: "Mercado Pago no deja probarla: revisá que sea la de los avisos de la misma cuenta.",
+      },
+      /** `{{terminacion}}` son los últimos cuatro caracteres. */
+      configurado: "Configurado, termina en …{{terminacion}}",
+      sinConfigurar: "Sin configurar",
+      dePrueba: "De prueba",
+      deProduccion: "De producción",
+      /** `{{quien}}` es el correo de quien la cambió y `{{fecha}}`, el día. */
+      cambiado: "Cambiado por {{quien}} el {{fecha}}",
+      seUsanLasDelServidor: "Se usan las del servidor",
+      seUsanLasDelServidorDetalle: "Mientras no estén las dos guardadas acá, Axs cobra con las credenciales del entorno del servidor.",
+      sinCredenciales: "No hay credenciales ni acá ni en el servidor: todavía no se cobra con Mercado Pago.",
+      incompletas: "Falta la otra credencial: hasta que estén las dos, no se usan las de acá.",
+      sinClave: "Falta configurar la clave de cifrado del servidor: sin ella no se pueden guardar las credenciales.",
+      /** Hay guardadas y la clave del servidor no las descifra (D92, regla 8): en producción, Axs no puede cobrar hasta arreglarlo. */
+      ilegibles:
+        "No se pueden leer las credenciales guardadas: la clave de cifrado del servidor no es la que se usó para guardarlas. Volvé a cargarlas o restaurá la clave.",
+      cargar: "Cargar",
+      reemplazar: "Reemplazar",
+      guardar: "Guardar",
+      campo: "Pegá el valor completo",
+      borrar: "Borrar",
+      preguntaDelBorrado: "Sin esta credencial, Axs vuelve a cobrar con las del servidor. ¿La borrás?",
+      /** Sin Mercado Pago en el entorno del servidor no hay a qué volver (D96). */
+      preguntaDelBorradoSinServidor: "El servidor no tiene otras credenciales de Mercado Pago: sin esta, Axs no puede cobrar con Mercado Pago. ¿La borrás?",
+      confirmarBorrado: "Sí, borrar",
+      volver: "No, volver",
+      enviando: "Guardando…",
+      error: "No se pudo guardar. Volvé a intentarlo.",
+    },
+    /** La franja arriba del espacio de un cliente cuando el pago está atrasado, el sitio pausado o la suscripción vencida. */
+    franja: {
+      /** Para quien no puede ver los cobros: no se le dice nada del pago, solo a quién avisar. */
+      sinPermiso: "Hay un tema con el pago del sitio. Avisale a quien lo administra.",
+      accion: "Ir a pagar",
     },
     /** La vista que reemplaza a `unauthorized` de Payload. */
     sinAcceso: {

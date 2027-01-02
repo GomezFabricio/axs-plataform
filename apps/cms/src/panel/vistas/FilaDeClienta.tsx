@@ -25,7 +25,8 @@ export async function entrarAlEspacio(
 }
 
 /**
- * La fila de una clienta en la lista de Clientas: su nombre, su dominio y si está activa. Pulsarla (o
+ * La fila de una clienta en la lista de Clientas: su nombre, su dominio, si está activa y, para quien ve los cobros, si no tiene una
+ * suscripción viva («Sin suscripción», D57: su sitio no sale al público). Pulsarla (o
  * Enter, o espacio) entra a su espacio. Es un botón y no un enlace: guarda algo antes de navegar.
  */
 export function FilaDeClienta({ clienta, rutaDelAdmin }: { clienta: ClientaDeLaLista; rutaDelAdmin: string }): React.ReactElement {
@@ -61,7 +62,7 @@ export function FilaDeClienta({ clienta, rutaDelAdmin }: { clienta: ClientaDeLaL
         type="button"
         className="axs-fila"
         disabled={entrando}
-        aria-label={`${TEXTOS.entrar.replace("{{clienta}}", clienta.nombre)}, ${estado}`}
+        aria-label={[TEXTOS.entrar.replace("{{clienta}}", clienta.nombre), estado, ...(clienta.sinSuscripcion ? [TEXTOS.sinSuscripcion] : [])].join(", ")}
         onClick={() => void entrar()}
       >
         <span className="axs-avatar" aria-hidden="true">
@@ -71,6 +72,12 @@ export function FilaDeClienta({ clienta, rutaDelAdmin }: { clienta: ClientaDeLaL
           <span className="axs-fila__titulo">{clienta.nombre}</span>
           <span className="axs-fila__detalle">{clienta.dominio ?? TEXTOS.sinDominio}</span>
         </span>
+        {clienta.sinSuscripcion ? (
+          <span className="axs-marca axs-marca--alerta">
+            <i className="ph ph-receipt-x" aria-hidden="true" />
+            {TEXTOS.sinSuscripcion}
+          </span>
+        ) : null}
         <span className={`axs-estado${clienta.activa ? "" : " axs-estado--pausa"}`}>
           <i className={`ph ${clienta.activa ? "ph-check-circle" : "ph-pause-circle"}`} aria-hidden="true" />
           {estado}

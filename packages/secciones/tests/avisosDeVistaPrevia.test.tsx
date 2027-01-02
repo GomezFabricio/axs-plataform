@@ -21,6 +21,27 @@ describe("AvisosDeVistaPrevia", () => {
     expect(renderToStaticMarkup(<AvisosDeVistaPrevia avisos={[]} />)).toBe("");
   });
 
+  it("las advertencias van en una nota aparte, abajo de la de los avisos y con otro ícono", () => {
+    const advertencias = ["Este cliente no tiene suscripción."];
+    const html = renderToStaticMarkup(<AvisosDeVistaPrevia avisos={AVISOS} advertencias={advertencias} />);
+
+    const notas = [...html.matchAll(/<aside[^>]*aria-label="([^"]*)"[^>]*>(.*?)<\/aside>/g)];
+    expect(notas.map((nota) => nota[1])).toEqual(["Avisos de la vista previa", "Advertencias de la vista previa"]);
+    expect(notas[0]![2]).toContain(AVISOS[0]!);
+    expect(notas[0]![2]).not.toContain(advertencias[0]!);
+    expect(notas[1]![2]).toContain(advertencias[0]!);
+    expect(notas[1]![2]).toContain("ph-info");
+    expect(notas[1]![2]).not.toContain("ph-warning-circle");
+  });
+
+  it("solo con advertencias dibuja solo su nota, y sin nada no dibuja nada", () => {
+    const sola = renderToStaticMarkup(<AvisosDeVistaPrevia avisos={[]} advertencias={["Una advertencia."]} />);
+
+    expect(sola.match(/<aside/g)).toHaveLength(1);
+    expect(sola).toContain("Advertencias de la vista previa");
+    expect(renderToStaticMarkup(<AvisosDeVistaPrevia avisos={[]} advertencias={[]} />)).toBe("");
+  });
+
   it("un aviso con marcas de HTML se muestra como texto, no como marcas", () => {
     const html = renderToStaticMarkup(<AvisosDeVistaPrevia avisos={["<img src=x onerror=alert(1)>"]} />);
 

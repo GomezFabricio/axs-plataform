@@ -1,0 +1,48 @@
+# Decisiones: rediseño de los sitios de muestra y de decants
+
+## D1: Cuatro sitios; Casa Benítez se quita (2026-12-28)
+
+**Qué:** se quitan la aplicación `sites/perfumerias/casa-benitez`, su carga de datos y sus tests. Las secciones de lujo siguen en `@axs/secciones/lujo` y las usa decants. Los valores de enumerados que ya están en migraciones aplicadas no se tocan (las migraciones no se editan). **Por qué:** Fabricio pidió cuatro sitios, uno genérico y uno a medida por rubro, y que el a medida de perfumes sea decants. **Si está mal:** Casa Benítez se recupera de la historia de git (PR #9).
+
+## D2: Fotos de bancos con licencia libre; frascos del fabricante solo en local (2026-12-28)
+
+**Qué:** ambientes, personas y texturas salen de bancos de fotos con licencia que permite usarlas y publicarlas (Unsplash, Pexels), cada una con su fuente anotada. Los frascos de perfume salen de la web del fabricante, como en D35 del sitio de decants: sirven para mirar en local y no se publican sin permiso. Ninguna foto muestra a una persona real identificable como si fuera la clienta del sitio de muestra. Las fotos se cargan desde fuera de git. **Por qué:** Fabricio pidió fotos reales para entender los sitios, y más adelante va a generar las propias con Higgsfield. **Si está mal:** se reemplazan sin tocar código.
+
+## D3: El sitio de muestra de marca personal puede mostrar una cara de un banco de fotos (2026-12-28)
+
+**Qué:** corrige D2 en un punto. Rocío es una marca personal y su sitio necesita una cara: se usa la de un banco con licencia libre que permita mostrar a la persona (Unsplash o Pexels), siempre la misma persona en todas sus fotos, sin ponerla en un contexto que la desmerezca, y con la fuente anotada. No se usa ninguna foto de una persona conocida ni de una cuenta de redes. **Por qué:** sin cara, el molde de marca personal no se entiende. **Si está mal:** se reemplaza por una foto propia o generada.
+
+## D4: Las dos secciones de lujo pasan al molde de decants; `casaBenitez` queda en la base sin uso (2026-12-28)
+
+**Qué:** cumple D1. Se quitaron la aplicación `sites/perfumerias/casa-benitez`, su carga (`seed/casaBenitez.ts`), su molde y su
+material (`catalogo/casaBenitez/`), su contenido de prueba, sus dos paletas (`paletas/casaBenitez.ts`) y sus tests.
+
+- **Lo que pasó al molde de decants:** la pasarela de productos (`escenario`) y el producto estrella (`secuencia`), con
+  `MATERIAL_DE_LUJO_DECANTS` (`catalogo/decants/material.ts`). Las claves son provisorias, a confirmar por Fabricio: la pasarela
+  con cuatro perfumes de prueba (`zahir-noir`, `ambar-wadi`, `noche-de-oud`, `cedron-17`, los que tienen número de botella) y el
+  producto estrella con `zahir-noir-secuencia`. El cliente todavía no eligió sus botellas (DP12 del sitio de decants): la tarea 18
+  las cambia por las suyas, sin migración (las claves son texto). El manifiesto del sitio sigue vacío, así que las dos se dibujan en
+  su versión estática. La carga y la plantilla de decants no las ponen: las suma Axs. Las herramientas del sitio arman solo el
+  material de la pasarela; el producto estrella no tiene todavía con qué armar su secuencia.
+- **Lo que quedó en la base:** el valor `casaBenitez` del molde y `casaBenitezPiedra` y `casaBenitezNoche` de la paleta, en los
+  tipos enumerados de las migraciones aplicadas (no se editan) y en `CLAVES_DE_MOLDE` y `CLAVES_DE_PALETA`, que son esos valores.
+  Se aceptan para leer una fila vieja y no se usan: `MOLDES` no tiene molde para `casaBenitez` (`CLAVES_DE_MOLDE_QUITADAS`,
+  `ClaveMoldeVigente`), `PALETAS` no tiene valores para las dos paletas, y el campo `molde` del sitio las conserva en sus opciones
+  (el esquema no cambia) pero las deja afuera con `filterOptions`, que también rechaza guardarlas. No hace falta una migración.
+- **Los tests** que usaban el molde de Casa Benítez como molde a medida con lujo usan el de decants (con `contenidoMinimoDeDecants`,
+  o vuelto a lo que era Casa Benítez mientras corren en `secciones-de-decants`). La migración del lujo sigue probando una fila con
+  `casaBenitez`, puesta a mano. `acosta-y-casa-benitez-sin-cambios` quedó como `acosta-sin-cambios`.
+
+**Por qué:** Fabricio pidió cuatro sitios y que decants tenga la sección de lujo; las secciones y sus tests no se pierden con la demo.
+
+**Si está mal:** las claves provisorias se cambian en `material.ts`. Un sitio de Casa Benítez que quede en una base local (lo
+cargaba `cms:seed`, que no corre en producción) ya no se puede guardar: se borra a mano o se recupera la demo de la historia de git
+(PR #9).
+
+## D5: Decants: dirección A, nombre provisorio «Decants» y material de Higgsfield (2026-12-28)
+
+**Qué:** Fabricio eligió la dirección A («vidriera de día»: fondo casi blanco con matiz verde, verde botella como único acento, Piazzolla para títulos y Archivo para texto). Mientras el nombre del negocio no esté definido, el sitio se llama «Decants». Las fotos de los frascos, las de los decants y los giros de la sección de lujo se generan con Higgsfield a partir de la foto del fabricante, para que cada frasco sea igual al real; en los giros flotan las notas del perfume, y las notas cítricas o jugosas llevan gotitas. Solo decants usa Higgsfield; Rocío y Acosta usan fotos de bancos (D2). Todo lo generado va marcado «Imagen ilustrativa» hasta que existan las fotos propias. **Por qué:** Fabricio: «Me gusta mas la maqueta A. Pero dejale el nombre de decants nomas de momento, porque el nombre no esta definido» y «Si tiene alguna fragancia como limon o algo con liquidos que se vean gotitas». Antes pidió que los frascos sean «100% la real» y que en la animación «se vean los aromas». Esto cambia la regla 11 de su brief (el producto nunca generado con IA) mientras no haya fotos propias. **Si está mal:** se reemplazan los archivos sin tocar código.
+
+## D6: Cómo se juntan el rediseño y cobros, y una corrección a D4 (2026-12-28)
+
+**Qué:** la rama de cobros (`feat/suscripciones-y-cobros`) salió de decants antes de que se quitara Casa Benítez y todavía la usa: cambia `apps/cms/src/seed/casaBenitez.ts` y `sites/perfumerias/casa-benitez/components/PaginaConAvisos.tsx`, y `apps/cms/tests/integracion/cobros/cortesia.test.ts` carga Casa Benítez. El rediseño se junta en cobros una sola vez, cuando termine la tarea en curso de cobros: los dos archivos borrados se quedan borrados, la cortesía de Casa Benítez sale de su test y de la carga, y el plan de cobros deja de nombrar esa página (`tareas.md:578`). Desde entonces cobros sigue sin Casa Benítez. El plan del proyecto 7 (sitio de Axs) usa Casa Benítez como ejemplo del plan a medida y de la sección de lujo; ese plan se revisa contra el código antes de empezarlo y pasa a usar decants. **Corrección a D4:** `filterOptions` rechaza `casaBenitez` al publicar o al guardar sin borrador; un borrador no valida los campos en Payload, así que un borrador con ese molde lo frena solo la regla de publicación. Las paletas de Casa Benítez no tienen `filterOptions`. **Por qué:** la revisión de la quita encontró los dos cruces. **Si está mal:** el cruce se resuelve igual, con más conflictos.

@@ -1,5 +1,6 @@
 import { contenidoDeDecants } from "@axs/cms-client/fixtures";
-import { PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE } from "@axs/secciones/paletas";
+import { SitioNoDisponible } from "@axs/cms-client";
+import { PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE, PALETA_NEUTRA } from "@axs/secciones/paletas";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -74,6 +75,17 @@ describe("el ícono del sitio", () => {
 
     expect(json).toContain(PALETA_DECANTS_BOTELLA.acento);
     expect(json).toContain(PALETA_DECANTS_BOTELLA.fondo);
+  });
+
+  it("sin servicio (la página neutra), la gota va en la paleta neutra y no en la del sitio", async () => {
+    cms.obtenerSitio.mockRejectedValue(new SitioNoDisponible("Este sitio no está disponible por ahora."));
+    const icono = await import("@/app/icon");
+    await icono.default();
+    const json = JSON.stringify(dibujado.elemento);
+
+    expect(json).toContain(PALETA_NEUTRA.acento);
+    expect(json).toContain(PALETA_NEUTRA.fondo);
+    expect(json).not.toContain(PALETA_DECANTS_BOTELLA.acento);
   });
 
   it("si el CMS manda una paleta que no es de este sitio, también cae a Botella", async () => {

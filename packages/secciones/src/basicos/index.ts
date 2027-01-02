@@ -11,3 +11,4 @@ export * from "./Silueta";
 export * from "./ImagenOSilueta";
 export * from "./Precio";
 export * from "./LeyendaIlustrativa";
+export * from "./SitioNoDisponible";

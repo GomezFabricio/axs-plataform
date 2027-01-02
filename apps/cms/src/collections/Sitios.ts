@@ -1,6 +1,7 @@
 import { ValidationError } from "payload";
 import type { CollectionBeforeChangeHook, CollectionConfig, Field } from "payload";
-import { CLAVES_DE_MOLDE, type ClaveMolde } from "@axs/cms-client";
+import { CLAVES_DE_MOLDE, esMoldeVigente, type ClaveMolde } from "@axs/cms-client";
+import { alPublicarElSitio } from "../cobros/servicios/alPublicar";
 import { CAMPOS_DE_CADA_PARTE, ETIQUETAS_DE_LAS_PARTES, PARTES_DEL_EDITOR } from "../panel/editorDelSitio";
 import { filtroDelEspacio } from "../panel/filtroDelEspacio";
 import { TEXTOS_DEL_PANEL } from "../panel/textos";
@@ -42,6 +43,10 @@ import {
  *   regla no distingue de un borrador. Bajar el sitio pide `clientas.editar` y solo se hace pidiéndolo.
  */
 
+/**
+ * La etiqueta de cada molde de la base. `casaBenitez` conserva la suya aunque ya no tenga molde (D4 del rediseño de los sitios): el
+ * valor sigue en el tipo enumerado, y el campo no lo ofrece (`filterOptions`).
+ */
 const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = {
   sabrina: "Sabrina",
   marcaPersonal: "Marca personal",
@@ -200,7 +205,11 @@ const CAMPOS_DE_IDENTIDAD: Field[] = [
     type: "select",
     label: "Molde",
     required: true,
+    // Las opciones son los valores del tipo enumerado de la base, que las migraciones fijaron: con `casaBenitez`, que quedó sin molde
+    // (D1 y D4 del rediseño de los sitios). Sacarlo de acá cambiaría el esquema; `filterOptions` lo deja afuera del panel y Payload
+    // rechaza guardarlo (valida con las opciones filtradas). Una fila vieja con ese valor se sigue leyendo.
     options: CLAVES_DE_MOLDE.map((clave) => ({ label: ETIQUETAS_DE_MOLDE[clave], value: clave })),
+    filterOptions: ({ options }) => options.filter((opcion) => esMoldeVigente(typeof opcion === "string" ? opcion : opcion.value)),
     access: {
       create: reglaDeCampo("clientas.crear"),
       update: reglaDeCampo("clientas.editar"),
@@ -375,6 +384,9 @@ export const Sitios: CollectionConfig = {
       archivosDeLaClientaDelSitio,
       productosDeLaClientaDelSitio,
     ],
+    // La primera publicación de un sitio a medida empieza su suscripción (sección 8.2 del diseño de cobros, M3): en la transacción del
+    // guardado solo escribe; el débito se le pide a Mercado Pago después de confirmar.
+    afterChange: [alPublicarElSitio],
   },
   fields: CAMPOS,
 };

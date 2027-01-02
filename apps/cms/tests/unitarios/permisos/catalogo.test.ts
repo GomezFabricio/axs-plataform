@@ -33,6 +33,14 @@ const TABLA: ReadonlyArray<readonly [string, "clienta" | "plataforma", readonly 
   ["registro.ver", "plataforma", [], false],
   ["parametros.ver", "plataforma", [], false],
   ["parametros.editar", "plataforma", ["parametros.ver"], false],
+  ["cobros.ver", "clienta", ["clientas.ver"], true],
+  ["cobros.pagar", "clienta", ["cobros.ver"], true],
+  ["cobros.darDeBaja", "clienta", ["cobros.ver"], true],
+  ["cobros.administrar", "plataforma", ["clientas.ver", "cobros.ver"], true],
+  ["cobros.confirmarTransferencias", "plataforma", ["cobros.administrar"], true],
+  ["cobros.configurarCredenciales", "plataforma", ["cobros.administrar"], true],
+  ["precios.editar", "plataforma", ["parametros.ver"], true],
+  ["cupones.editar", "plataforma", ["parametros.ver"], true],
 ];
 
 function permiso(clave: string, sobre: Partial<Permiso> = {}): Permiso {
@@ -65,6 +73,11 @@ describe("CATALOGO", () => {
         "registro.ver",
         "parametros.ver",
         "parametros.editar",
+        "cobros.administrar",
+        "cobros.confirmarTransferencias",
+        "cobros.configurarCredenciales",
+        "precios.editar",
+        "cupones.editar",
       ].sort(),
     );
     expect(CATALOGO.delNivel("clienta").sort()).toEqual(
@@ -84,10 +97,18 @@ describe("CATALOGO", () => {
   it("los permisos reservados son los del diseño", () => {
     expect(CATALOGO.reservados().sort()).toEqual([
       "clientas.borrar",
+      "cobros.administrar",
+      "cobros.configurarCredenciales",
+      "cobros.confirmarTransferencias",
+      "cobros.darDeBaja",
+      "cobros.pagar",
+      "cobros.ver",
+      "cupones.editar",
       "perfiles.borrar",
       "perfiles.crear",
       "perfiles.editar",
       "personas.asignarPerfiles",
+      "precios.editar",
     ]);
     const noReservados = TABLA.filter(([, , , reservado]) => !reservado);
     expect(noReservados).toHaveLength(TABLA.length - CATALOGO.reservados().length);

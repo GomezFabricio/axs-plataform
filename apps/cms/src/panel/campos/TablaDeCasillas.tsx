@@ -2,7 +2,7 @@
 
 import React from "react";
 import type { TipoDePersona } from "../../permisos/tipos";
-import { clavesQueMuestra, COLUMNAS, tablaDePermisos } from "../tablaDePermisos";
+import { clavesQueMuestra, columnasDe, tablaDePermisos } from "../tablaDePermisos";
 import { TEXTOS_DEL_PANEL } from "../textos";
 
 const TEXTOS = TEXTOS_DEL_PANEL.axs.permisos;
@@ -40,6 +40,7 @@ export interface PropsDeLaTabla {
  */
 export function TablaDeCasillas({ tipo, marcadas, puedeReservados, soloLectura, protegido, bloqueadoPorReservados, error, alCambiar }: PropsDeLaTabla): React.ReactElement {
   const filas = tipo ? tablaDePermisos(tipo) : [];
+  const columnas = tipo ? columnasDe(tipo) : [];
   const conLasMarcadas = new Set<string>(protegido && tipo ? clavesQueMuestra(tipo) : marcadas);
   const hayReservadas = filas.some((fila) => Object.values(fila.celdas).some((celda) => celda.reservado));
 
@@ -59,7 +60,7 @@ export function TablaDeCasillas({ tipo, marcadas, puedeReservados, soloLectura, 
               <thead>
                 <tr>
                   <th scope="col">{TEXTOS.modulo}</th>
-                  {COLUMNAS.map(({ columna, etiqueta }) => (
+                  {columnas.map(({ columna, etiqueta }) => (
                     <th key={columna} scope="col">
                       {etiqueta}
                     </th>
@@ -70,7 +71,7 @@ export function TablaDeCasillas({ tipo, marcadas, puedeReservados, soloLectura, 
                 {filas.map((fila) => (
                   <tr key={fila.modulo}>
                     <th scope="row">{fila.nombre}</th>
-                    {COLUMNAS.map(({ columna, etiqueta }) => {
+                    {columnas.map(({ columna, etiqueta }) => {
                       const celda = fila.celdas[columna];
                       if (!celda) return <td key={columna} />;
                       const sinPermiso = celda.reservado && !puedeReservados;

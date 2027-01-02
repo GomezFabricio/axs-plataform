@@ -147,6 +147,33 @@ describe("con un token válido", () => {
   });
 });
 
+describe("el límite de peticiones (sin cambios con el tope y la ventana por llamada, M4 del preflight de cobros)", () => {
+  it("atiende 60 en un minuto por persona, la 61 da 429 y otra persona sigue entrando", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const token = firmarPara(titular, sitio);
+    const estados: number[] = [];
+    for (let i = 0; i < 60; i += 1) estados.push((await enviar(clienta, token, {})).status);
+    expect(estados).toEqual(Array(60).fill(200));
+
+    const rechazada = await enviar(clienta, token, {});
+    expect(rechazada.status).toBe(429);
+    expect(await rechazada.json()).toEqual({ error: "Demasiadas solicitudes" });
+    expect(Number(rechazada.headers.get("Retry-After"))).toBeGreaterThanOrEqual(1);
+    expect(Number(rechazada.headers.get("Retry-After"))).toBeLessThanOrEqual(60);
+
+    const otra = await crearDuena(clienta);
+    expect((await enviar(clienta, firmarPara(otra, sitio), {})).status).toBe(200);
+  });
+
+  it("el límite de otra ruta no llena el de la vista en vivo: 60 pedidos de contenido con su clave no cambian nada", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    for (let i = 0; i < 60; i += 1) {
+      await pedir("GET", "/api/sitios/no-existe-este-slug/contenido", { cabeceras: { "x-forwarded-for": `vista-en-vivo:${titular.id}` } });
+    }
+    expect((await enviar(clienta, firmarPara(titular, sitio), {})).status).toBe(200);
+  });
+});
+
 describe("Foco 6: lo que manda el navegador no es de fiar", () => {
   it("una foto de otro cliente en los datos enviados no llega y se nombra en avisos", async () => {
     const { clienta, sitio, titular } = await clienteConSitio();

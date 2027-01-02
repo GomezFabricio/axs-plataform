@@ -103,6 +103,16 @@ export interface Config {
     videos: Video;
     sitios: Sitio;
     productos: Producto;
+    'listas-de-precios': ListaDePrecios;
+    cupones: Cupon;
+    'cambios-de-parametros': CambioDeParametro;
+    suscripciones: Suscripcion;
+    cobros: Cobro;
+    'avisos-de-pago': AvisoDePago;
+    'revisiones-de-cobros': RevisionDeCobro;
+    'avisos-enviados': AvisoEnviado;
+    'sucesos-pendientes': SucesoPendiente;
+    'pedidos-de-arrepentimiento': PedidoDeArrepentimiento;
     'payload-kv': PayloadKv;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -117,6 +127,16 @@ export interface Config {
     videos: VideosSelect<false> | VideosSelect<true>;
     sitios: SitiosSelect<false> | SitiosSelect<true>;
     productos: ProductosSelect<false> | ProductosSelect<true>;
+    'listas-de-precios': ListasDePreciosSelect<false> | ListasDePreciosSelect<true>;
+    cupones: CuponesSelect<false> | CuponesSelect<true>;
+    'cambios-de-parametros': CambiosDeParametrosSelect<false> | CambiosDeParametrosSelect<true>;
+    suscripciones: SuscripcionesSelect<false> | SuscripcionesSelect<true>;
+    cobros: CobrosSelect<false> | CobrosSelect<true>;
+    'avisos-de-pago': AvisosDePagoSelect<false> | AvisosDePagoSelect<true>;
+    'revisiones-de-cobros': RevisionesDeCobrosSelect<false> | RevisionesDeCobrosSelect<true>;
+    'avisos-enviados': AvisosEnviadosSelect<false> | AvisosEnviadosSelect<true>;
+    'sucesos-pendientes': SucesosPendientesSelect<false> | SucesosPendientesSelect<true>;
+    'pedidos-de-arrepentimiento': PedidosDeArrepentimientoSelect<false> | PedidosDeArrepentimientoSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -127,9 +147,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     parametros: Parametro;
+    'credenciales-de-mercado-pago': CredencialesDeMercadoPago;
   };
   globalsSelect: {
     parametros: ParametrosSelect<false> | ParametrosSelect<true>;
+    'credenciales-de-mercado-pago': CredencialesDeMercadoPagoSelect<false> | CredencialesDeMercadoPagoSelect<true>;
   };
   locale: null;
   widgets: {
@@ -273,6 +295,10 @@ export interface Clienta {
    * Lugares que suma este cliente a los de su molde. Lo edita Axs.
    */
   lugaresAdicionales?: number | null;
+  /**
+   * Cuándo se borró el contenido del cliente. Lo fija solo el sistema: la fila queda, anonimizada, para que los cobros sigan teniendo dueño.
+   */
+  anonimizadaEn?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2233,6 +2259,14 @@ export interface Perfil {
         | 'registro.ver'
         | 'parametros.ver'
         | 'parametros.editar'
+        | 'cobros.ver'
+        | 'cobros.pagar'
+        | 'cobros.darDeBaja'
+        | 'cobros.administrar'
+        | 'cobros.confirmarTransferencias'
+        | 'cobros.configurarCredenciales'
+        | 'precios.editar'
+        | 'cupones.editar'
       )[]
     | null;
   /**
@@ -2258,7 +2292,8 @@ export interface CambiosDeAcceso {
     | 'perfilBorrado'
     | 'perfilesDePersona'
     | 'alcanceDePersona'
-    | 'claveProvisoria';
+    | 'claveProvisoria'
+    | 'contenidoBorrado';
   autor?: (number | null) | Usuario;
   /**
    * El cambio lo hizo el sistema, no una persona.
@@ -2604,6 +2639,560 @@ export interface Sitio {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "listas-de-precios".
+ */
+export interface ListaDePrecios {
+  id: number;
+  /**
+   * El día en que empieza a valer, en hora de Argentina. Tiene que dar tiempo de avisar a los clientes.
+   */
+  vigenteDesde: string;
+  /**
+   * Cuándo se mandó el primer aviso a los clientes. Desde ahí la lista no se cambia.
+   */
+  primerAvisoEn?: string | null;
+  generico: {
+    /**
+     * Cómo se llama en el sitio de Axs.
+     */
+    nombre: string;
+    descripcion: string;
+    /**
+     * En pesos enteros, sin centavos.
+     */
+    mensual: number;
+  };
+  aMedida: {
+    /**
+     * Cómo se llama en el sitio de Axs.
+     */
+    nombre: string;
+    descripcion: string;
+    /**
+     * En pesos enteros, sin centavos.
+     */
+    mensual: number;
+    /**
+     * En pesos enteros, sin centavos.
+     */
+    diseno: number;
+    cuotasDelDiseno: number;
+  };
+  /**
+   * Lo que se descuenta de doce meses cuando el cliente paga por año.
+   */
+  descuentoAnual: number;
+  extras: {
+    seccionAdicional: {
+      /**
+       * Cómo se llama en el sitio de Axs.
+       */
+      nombre: string;
+      descripcion: string;
+      /**
+       * En pesos enteros, sin centavos.
+       */
+      monto: number;
+      /**
+       * El precio final depende del trabajo: el sitio muestra «desde» antes del monto.
+       */
+      desde?: boolean | null;
+    };
+    seccionNueva: {
+      /**
+       * Cómo se llama en el sitio de Axs.
+       */
+      nombre: string;
+      descripcion: string;
+      /**
+       * En pesos enteros, sin centavos.
+       */
+      monto: number;
+      /**
+       * El precio final depende del trabajo: el sitio muestra «desde» antes del monto.
+       */
+      desde?: boolean | null;
+    };
+    cargaDeContenido: {
+      /**
+       * Cómo se llama en el sitio de Axs.
+       */
+      nombre: string;
+      descripcion: string;
+      /**
+       * En pesos enteros, sin centavos.
+       */
+      monto: number;
+      /**
+       * El precio final depende del trabajo: el sitio muestra «desde» antes del monto.
+       */
+      desde?: boolean | null;
+    };
+    dominio: {
+      /**
+       * Cómo se llama en el sitio de Axs.
+       */
+      nombre: string;
+      descripcion: string;
+      /**
+       * En pesos enteros, sin centavos.
+       */
+      monto: number;
+      /**
+       * El precio final depende del trabajo: el sitio muestra «desde» antes del monto.
+       */
+      desde?: boolean | null;
+    };
+    productoDeLujo: {
+      /**
+       * Cómo se llama en el sitio de Axs.
+       */
+      nombre: string;
+      descripcion: string;
+      /**
+       * En pesos enteros, sin centavos.
+       */
+      monto: number;
+      /**
+       * El precio final depende del trabajo: el sitio muestra «desde» antes del monto.
+       */
+      desde?: boolean | null;
+    };
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cupones".
+ */
+export interface Cupon {
+  id: number;
+  /**
+   * De 6 a 20 letras o números, sin tildes ni espacios. Se guarda en mayúsculas.
+   */
+  codigo: string;
+  tipo: 'porcentaje' | 'monto';
+  /**
+   * El porcentaje (de 1 a 90) o los pesos que descuenta. Un monto es menor que el precio más bajo al que se aplica.
+   */
+  valor: number;
+  planes: ('generico' | 'aMedida')[];
+  periodicidades: ('mensual' | 'anual')[];
+  duracion: 'unPeriodo' | 'periodos' | 'siempre';
+  /**
+   * De 2 a 24.
+   */
+  cantidadDePeriodos?: number | null;
+  /**
+   * Hasta el final de ese día, en hora de Argentina. Después no se acepta en una suscripción nueva. Sin fecha, no vence.
+   */
+  venceEl?: string | null;
+  /**
+   * Cuántas suscripciones lo pueden usar y pagar. Sin tope, las que sean.
+   */
+  usosMaximos?: number | null;
+  /**
+   * Apagarlo no cambia las suscripciones que ya lo tienen: solo no se acepta en las nuevas.
+   */
+  activo?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cambios-de-parametros".
+ */
+export interface CambioDeParametro {
+  id: number;
+  objeto: 'parametros' | 'listaDePrecios' | 'credencialesDeMercadoPago';
+  /**
+   * De una lista de precios, el día desde el que vale. De los parámetros, vacío.
+   */
+  referencia?: string | null;
+  campo: string;
+  antes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  despues?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  autor?: (number | null) | Usuario;
+  /**
+   * El cambio lo hizo el sistema, no una persona.
+   */
+  porSistema?: boolean | null;
+  correoDelAutor?: string | null;
+  en: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "suscripciones".
+ */
+export interface Suscripcion {
+  id: number;
+  clienta: number | Clienta;
+  plan: 'generico' | 'aMedida';
+  periodicidad: 'mensual' | 'anual';
+  medio: 'automatico' | 'transferencia' | 'cortesia';
+  estado: 'pendiente' | 'activa' | 'enGracia' | 'pausada' | 'vencida' | 'dadaDeBaja' | 'borrada';
+  /**
+   * En pesos, ya con el cupón.
+   */
+  monto: number;
+  /**
+   * El precio que valía al contratar o en el último reajuste.
+   */
+  montoSinCupon: number;
+  cupon?: (number | null) | Cupon;
+  /**
+   * Copia del cupón: cambiar o apagar el cupón no cambia lo contratado.
+   */
+  descuento?: number | null;
+  periodosConDescuento?: number | null;
+  pagadoHasta?: string | null;
+  inicioDelServicio?: string | null;
+  /**
+   * El external_reference en Mercado Pago. Nunca lleva datos personales.
+   */
+  referencia: string;
+  /**
+   * Uno por cada débito que se pidió alguna vez. A lo sumo uno es vigente (D47).
+   */
+  debitos?:
+    | {
+        /**
+         * El id del preapproval. Vacío hasta que Mercado Pago contesta.
+         */
+        idDelDebito?: string | null;
+        intento: number;
+        estado: 'pedido' | 'pendiente' | 'autorizado' | 'pausado' | 'cancelando' | 'cancelado';
+        vigente?: boolean | null;
+        urlDePago?: string | null;
+        inicio?: string | null;
+        canceladoEn?: string | null;
+        /**
+         * Cuántas veces la conciliación pidió cancelar este débito sin que entrara. Con cinco abre una revisión.
+         */
+        intentosDeCancelar?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  bajaPedidaEn?: string | null;
+  motivoDeBaja?: string | null;
+  /**
+   * Cuándo terminó el servicio por baja, arrepentimiento o borrado. Con esto escrito, ningún pago extiende (D40).
+   */
+  terminadaEn?: string | null;
+  /**
+   * Desde cuándo Axs trabaja en el diseño a medida. Con esto escrito, el arrepentimiento ya no devuelve el diseño (D14). Lo marca solo quien administra los cobros.
+   */
+  disenoEmpezadoEn?: string | null;
+  /**
+   * Obligatorio cuando el medio es cortesía: de 5 a 200 caracteres.
+   */
+  motivoDeCortesia?: string | null;
+  seBorraDesde?: string | null;
+  /**
+   * El correo con que se pidió el débito. Con él se repite un pedido que se cortó (D79).
+   */
+  correoDelPagador?: string | null;
+  /**
+   * A dónde vuelve quien paga desde Mercado Pago. Es una de las direcciones permitidas (D60).
+   */
+  urlDeRetorno?: string | null;
+  /**
+   * Vale desde el período siguiente (D21).
+   */
+  cambioPendiente?: {
+    plan?: ('generico' | 'aMedida') | null;
+    periodicidad?: ('mensual' | 'anual') | null;
+    pedidoEn?: string | null;
+    pedidoPor?: (number | null) | Usuario;
+  };
+  /**
+   * Cada cambio de estado. Solo se agrega.
+   */
+  historial?:
+    | {
+        en: string;
+        de?: ('pendiente' | 'activa' | 'enGracia' | 'pausada' | 'vencida' | 'dadaDeBaja' | 'borrada') | null;
+        a: 'pendiente' | 'activa' | 'enGracia' | 'pausada' | 'vencida' | 'dadaDeBaja' | 'borrada';
+        porque?: string | null;
+        quien?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cobros".
+ */
+export interface Cobro {
+  id: number;
+  clienta: number | Clienta;
+  /**
+   * Vacía en el diseño y en los extras, que se cobran aunque no haya una suscripción activa.
+   */
+  suscripcion?: (number | null) | Suscripcion;
+  concepto: 'periodo' | 'diseno' | 'mitadDelDiseno' | 'extra';
+  /**
+   * La clave del extra, si el concepto es uno.
+   */
+  extra?: ('seccionAdicional' | 'seccionNueva' | 'cargaDeContenido' | 'dominio' | 'productoDeLujo') | null;
+  /**
+   * En pesos.
+   */
+  monto: number;
+  periodoDesde?: string | null;
+  periodoHasta?: string | null;
+  medio: 'mercadoPago' | 'transferencia';
+  estado: 'pendiente' | 'aprobado' | 'rechazado' | 'reembolsado' | 'contracargo' | 'enDisputa' | 'anulado';
+  /**
+   * En un período automático, el id del cobro del débito (authorized_payment): es la clave del período (D48).
+   */
+  idDelCobroDelDebito?: string | null;
+  /**
+   * De qué débito vino.
+   */
+  idDelDebito?: string | null;
+  /**
+   * El id del pago en Mercado Pago: el último intento o, si el cobro se aprobó, el del pago aprobado, que no se reemplaza. Los intentos rechazados anteriores no se guardan.
+   */
+  idDelPago?: string | null;
+  /**
+   * El external_reference de un cobro único.
+   */
+  referencia: string;
+  /**
+   * Se escribe una vez, la primera vez que el cobro pasa a aprobado.
+   */
+  aprobadoEn?: string | null;
+  /**
+   * En un pago automático que llegó tarde, cuántos días del período siguiente pagó por adelantado (D41).
+   */
+  diasAdelantados?: number | null;
+  /**
+   * Hasta cuándo se puede pagar (link o transferencia).
+   */
+  venceEl?: string | null;
+  /**
+   * En un cobro único por Mercado Pago, el id de la preferencia. Vacío mientras el link está pedido y Mercado Pago no contestó (D58).
+   */
+  idDelLink?: string | null;
+  /**
+   * El link de Checkout Pro que abre quien paga.
+   */
+  urlDePago?: string | null;
+  transferencia?: {
+    informadaEn?: string | null;
+    datosQueInformo?: string | null;
+    confirmadaPor?: (number | null) | Usuario;
+    confirmadaEn?: string | null;
+    /**
+     * Queda aunque se borre a la persona. Lo ve solo quien administra los cobros.
+     */
+    correoDeQuienResolvio?: string | null;
+    /**
+     * Lo que Axs le dice al cliente al rechazarla.
+     */
+    motivoDelRechazo?: string | null;
+  };
+  /**
+   * Texto libre que llena Axs al emitir la factura a mano.
+   */
+  factura?: string | null;
+  /**
+   * Cada cambio de estado del cobro. Solo se agrega.
+   */
+  historial?:
+    | {
+        en: string;
+        de?: ('pendiente' | 'aprobado' | 'rechazado' | 'reembolsado' | 'contracargo' | 'enDisputa' | 'anulado') | null;
+        a: 'pendiente' | 'aprobado' | 'rechazado' | 'reembolsado' | 'contracargo' | 'enDisputa' | 'anulado';
+        fuente?: ('aviso' | 'conciliacion' | 'panel') | null;
+        quien?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "avisos-de-pago".
+ */
+export interface AvisoDePago {
+  id: number;
+  /**
+   * payment, subscription_preapproval, subscription_authorized_payment u otro: se guarda igual y se ignora.
+   */
+  topico: string;
+  /**
+   * El data.id del aviso.
+   */
+  idDelRecurso?: string | null;
+  /**
+   * El x-request-id. Sin él, el SHA-256 del tópico, el data.id y el cuerpo (D60).
+   */
+  idDeLaPeticion: string;
+  recibidoEn: string;
+  procesadoEn?: string | null;
+  estado: 'recibido' | 'procesado' | 'ignorado' | 'fallido';
+  intentos?: number | null;
+  /**
+   * El error sin datos del cliente ni del pago.
+   */
+  ultimoError?: string | null;
+  /**
+   * El JSON tal como llegó, hasta 16 KB.
+   */
+  cuerpo?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "revisiones-de-cobros".
+ */
+export interface RevisionDeCobro {
+  id: number;
+  tipo:
+    | 'cobroDuplicado'
+    | 'montoDistinto'
+    | 'contracargo'
+    | 'reembolsoPedido'
+    | 'debitoCanceladoPorMercadoPago'
+    | 'avisoQueFalla'
+    | 'contenidoParaBorrar'
+    | 'pagoSinCobro'
+    | 'extraPagado'
+    | 'cancelacionQueNoEntra';
+  clienta?: (number | null) | Clienta;
+  detalle?: string | null;
+  cobro?: (number | null) | Cobro;
+  suscripcion?: (number | null) | Suscripcion;
+  /**
+   * Vacía mientras la revisión sigue abierta.
+   */
+  resueltaEn?: string | null;
+  resueltaPor?: (number | null) | Usuario;
+  nota?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "avisos-enviados".
+ */
+export interface AvisoEnviado {
+  id: number;
+  /**
+   * Por ejemplo cobroFallido.
+   */
+  tipo: string;
+  /**
+   * A qué se refiere el aviso: por ejemplo la suscripción 12.
+   */
+  objeto: string;
+  /**
+   * Cuándo ocurrió: por ejemplo el período 2027-03-01.
+   */
+  momento: string;
+  enviadoEn?: string | null;
+  /**
+   * El CMS no tenía un adaptador de correo y el correo nunca se intentó. No es un envío rechazado: un aviso de aumento se manda cuando haya adaptador.
+   */
+  noSalio?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sucesos-pendientes".
+ */
+export interface SucesoPendiente {
+  id: number;
+  /**
+   * Por ejemplo suscripcionActivada.
+   */
+  tipo: string;
+  clienta?: (number | null) | Clienta;
+  suscripcion?: (number | null) | Suscripcion;
+  datos?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  creadoEn: string;
+  entregadoEn?: string | null;
+  intentos?: number | null;
+  ultimoError?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pedidos-de-arrepentimiento".
+ */
+export interface PedidoDeArrepentimiento {
+  id: number;
+  /**
+   * Con el reloj de los cobros: con él se cuentan los pedidos de un día.
+   */
+  pedidoEn: string;
+  /**
+   * Tal como llegó en el pedido.
+   */
+  correo: string;
+  /**
+   * El nombre o la dirección, tal como llegó.
+   */
+  sitio: string;
+  /**
+   * Con la que coincidieron el correo y el sitio. Vacía si no coincidió ninguna.
+   */
+  suscripcion?: (number | null) | Suscripcion;
+  codigo: string;
+  /**
+   * El SHA-256 del token del enlace de confirmación. El token no se guarda.
+   */
+  huellaDelToken?: string | null;
+  venceEn?: string | null;
+  usadoEn?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -2664,6 +3253,7 @@ export interface ClientasSelect<T extends boolean = true> {
   estaActiva?: T;
   maximoDePersonas?: T;
   lugaresAdicionales?: T;
+  anonimizadaEn?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2933,6 +3523,297 @@ export interface ProductosSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "listas-de-precios_select".
+ */
+export interface ListasDePreciosSelect<T extends boolean = true> {
+  vigenteDesde?: T;
+  primerAvisoEn?: T;
+  generico?:
+    | T
+    | {
+        nombre?: T;
+        descripcion?: T;
+        mensual?: T;
+      };
+  aMedida?:
+    | T
+    | {
+        nombre?: T;
+        descripcion?: T;
+        mensual?: T;
+        diseno?: T;
+        cuotasDelDiseno?: T;
+      };
+  descuentoAnual?: T;
+  extras?:
+    | T
+    | {
+        seccionAdicional?:
+          | T
+          | {
+              nombre?: T;
+              descripcion?: T;
+              monto?: T;
+              desde?: T;
+            };
+        seccionNueva?:
+          | T
+          | {
+              nombre?: T;
+              descripcion?: T;
+              monto?: T;
+              desde?: T;
+            };
+        cargaDeContenido?:
+          | T
+          | {
+              nombre?: T;
+              descripcion?: T;
+              monto?: T;
+              desde?: T;
+            };
+        dominio?:
+          | T
+          | {
+              nombre?: T;
+              descripcion?: T;
+              monto?: T;
+              desde?: T;
+            };
+        productoDeLujo?:
+          | T
+          | {
+              nombre?: T;
+              descripcion?: T;
+              monto?: T;
+              desde?: T;
+            };
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cupones_select".
+ */
+export interface CuponesSelect<T extends boolean = true> {
+  codigo?: T;
+  tipo?: T;
+  valor?: T;
+  planes?: T;
+  periodicidades?: T;
+  duracion?: T;
+  cantidadDePeriodos?: T;
+  venceEl?: T;
+  usosMaximos?: T;
+  activo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cambios-de-parametros_select".
+ */
+export interface CambiosDeParametrosSelect<T extends boolean = true> {
+  objeto?: T;
+  referencia?: T;
+  campo?: T;
+  antes?: T;
+  despues?: T;
+  autor?: T;
+  porSistema?: T;
+  correoDelAutor?: T;
+  en?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "suscripciones_select".
+ */
+export interface SuscripcionesSelect<T extends boolean = true> {
+  clienta?: T;
+  plan?: T;
+  periodicidad?: T;
+  medio?: T;
+  estado?: T;
+  monto?: T;
+  montoSinCupon?: T;
+  cupon?: T;
+  descuento?: T;
+  periodosConDescuento?: T;
+  pagadoHasta?: T;
+  inicioDelServicio?: T;
+  referencia?: T;
+  debitos?:
+    | T
+    | {
+        idDelDebito?: T;
+        intento?: T;
+        estado?: T;
+        vigente?: T;
+        urlDePago?: T;
+        inicio?: T;
+        canceladoEn?: T;
+        intentosDeCancelar?: T;
+        id?: T;
+      };
+  bajaPedidaEn?: T;
+  motivoDeBaja?: T;
+  terminadaEn?: T;
+  disenoEmpezadoEn?: T;
+  motivoDeCortesia?: T;
+  seBorraDesde?: T;
+  correoDelPagador?: T;
+  urlDeRetorno?: T;
+  cambioPendiente?:
+    | T
+    | {
+        plan?: T;
+        periodicidad?: T;
+        pedidoEn?: T;
+        pedidoPor?: T;
+      };
+  historial?:
+    | T
+    | {
+        en?: T;
+        de?: T;
+        a?: T;
+        porque?: T;
+        quien?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cobros_select".
+ */
+export interface CobrosSelect<T extends boolean = true> {
+  clienta?: T;
+  suscripcion?: T;
+  concepto?: T;
+  extra?: T;
+  monto?: T;
+  periodoDesde?: T;
+  periodoHasta?: T;
+  medio?: T;
+  estado?: T;
+  idDelCobroDelDebito?: T;
+  idDelDebito?: T;
+  idDelPago?: T;
+  referencia?: T;
+  aprobadoEn?: T;
+  diasAdelantados?: T;
+  venceEl?: T;
+  idDelLink?: T;
+  urlDePago?: T;
+  transferencia?:
+    | T
+    | {
+        informadaEn?: T;
+        datosQueInformo?: T;
+        confirmadaPor?: T;
+        confirmadaEn?: T;
+        correoDeQuienResolvio?: T;
+        motivoDelRechazo?: T;
+      };
+  factura?: T;
+  historial?:
+    | T
+    | {
+        en?: T;
+        de?: T;
+        a?: T;
+        fuente?: T;
+        quien?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "avisos-de-pago_select".
+ */
+export interface AvisosDePagoSelect<T extends boolean = true> {
+  topico?: T;
+  idDelRecurso?: T;
+  idDeLaPeticion?: T;
+  recibidoEn?: T;
+  procesadoEn?: T;
+  estado?: T;
+  intentos?: T;
+  ultimoError?: T;
+  cuerpo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "revisiones-de-cobros_select".
+ */
+export interface RevisionesDeCobrosSelect<T extends boolean = true> {
+  tipo?: T;
+  clienta?: T;
+  detalle?: T;
+  cobro?: T;
+  suscripcion?: T;
+  resueltaEn?: T;
+  resueltaPor?: T;
+  nota?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "avisos-enviados_select".
+ */
+export interface AvisosEnviadosSelect<T extends boolean = true> {
+  tipo?: T;
+  objeto?: T;
+  momento?: T;
+  enviadoEn?: T;
+  noSalio?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sucesos-pendientes_select".
+ */
+export interface SucesosPendientesSelect<T extends boolean = true> {
+  tipo?: T;
+  clienta?: T;
+  suscripcion?: T;
+  datos?: T;
+  creadoEn?: T;
+  entregadoEn?: T;
+  intentos?: T;
+  ultimoError?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pedidos-de-arrepentimiento_select".
+ */
+export interface PedidosDeArrepentimientoSelect<T extends boolean = true> {
+  pedidoEn?: T;
+  correo?: T;
+  sitio?: T;
+  suscripcion?: T;
+  codigo?: T;
+  huellaDelToken?: T;
+  venceEn?: T;
+  usadoEn?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -2981,6 +3862,198 @@ export interface Parametro {
      */
     perfumes: number;
   };
+  cobros: {
+    /**
+     * Cuántos días sigue en el aire un sitio cuyo pago no entró.
+     */
+    diasDeGracia: number;
+    /**
+     * Cuántos días se guarda el contenido de un sitio que ya no está pagado, antes de poder borrarlo.
+     */
+    diasDeConservacion: number;
+    /**
+     * Con cuántos días de anticipación se avisa que se va a borrar el contenido.
+     */
+    diasDeAvisoAntesDeBorrar: number;
+    /**
+     * Con cuántos días de anticipación se avisa un cambio de precio. Una lista de precios nueva empieza al menos esos días después de hoy.
+     */
+    diasDeAvisoDeAumento: number;
+    /**
+     * Cuántos días corridos tiene un cliente para arrepentirse desde su primer pago. La ley fija 10 como mínimo.
+     */
+    diasDeArrepentimiento: number;
+    /**
+     * Con cuántos días de anticipación se avisa que hay que renovar por transferencia.
+     */
+    diasDeAvisoDeRenovacion: number;
+    /**
+     * Cuánto vale un link de pago de un cobro único o del primer pago por transferencia.
+     */
+    horasDeUnLinkDePago: number;
+    /**
+     * Alias, CBU y titular. Sin datos no se ofrece la transferencia.
+     */
+    datosDeTransferencia?: string | null;
+    /**
+     * A dónde van los avisos para Axs. Sin correo no se mandan.
+     */
+    correoDeAvisosDeAxs?: string | null;
+    /**
+     * Lo que ve quien visita un sitio que no está pagado.
+     */
+    textoDelSitioNoDisponible: string;
+    textosDeLaFranja: {
+      enGracia: string;
+      pausada: string;
+      vencida: string;
+      /**
+       * En la gracia de un débito automático que todavía no cobró ningún período, como un sitio a medida recién publicado.
+       */
+      debitoSinAutorizar: string;
+    };
+    /**
+     * Lo que ve quien abre el enlace del correo para confirmar el arrepentimiento sin iniciar sesión.
+     */
+    paginaDelArrepentimiento: {
+      explicacion: string;
+      boton: string;
+      hecho: string;
+    };
+    /**
+     * Asunto y cuerpo de cada correo. Una marca que no existe no se guarda.
+     */
+    correos: {
+      pagoRecibido: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      cobroFallido: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      sitioPausado: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      avisoDeBorrado: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      renovacionPorTransferencia: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      transferenciaRechazada: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      aumento: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      finDelDescuento: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      bajaConfirmada: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      arrepentimientoPedido: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha}, {enlace} y {codigo}.
+         */
+        cuerpo: string;
+      };
+      arrepentimientoFueraDePlazo: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha}, {enlace} y {codigo}.
+         */
+        cuerpo: string;
+      };
+      arrepentimientoRecibido: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      resumenMensual: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      transferenciaInformada: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      resumenSemanal: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+    };
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "credenciales-de-mercado-pago".
+ */
+export interface CredencialesDeMercadoPago {
+  id: number;
+  accessToken?: {
+    cifrado?: string | null;
+    terminacion?: string | null;
+    esDePrueba?: boolean | null;
+    cuenta?: string | null;
+    cambiadoPor?: string | null;
+    cambiadoEn?: string | null;
+  };
+  secretoDeAvisos?: {
+    cifrado?: string | null;
+    terminacion?: string | null;
+    cambiadoPor?: string | null;
+    cambiadoEn?: string | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2996,6 +4069,156 @@ export interface ParametrosSelect<T extends boolean = true> {
     | {
         marcaPersonal?: T;
         perfumes?: T;
+      };
+  cobros?:
+    | T
+    | {
+        diasDeGracia?: T;
+        diasDeConservacion?: T;
+        diasDeAvisoAntesDeBorrar?: T;
+        diasDeAvisoDeAumento?: T;
+        diasDeArrepentimiento?: T;
+        diasDeAvisoDeRenovacion?: T;
+        horasDeUnLinkDePago?: T;
+        datosDeTransferencia?: T;
+        correoDeAvisosDeAxs?: T;
+        textoDelSitioNoDisponible?: T;
+        textosDeLaFranja?:
+          | T
+          | {
+              enGracia?: T;
+              pausada?: T;
+              vencida?: T;
+              debitoSinAutorizar?: T;
+            };
+        paginaDelArrepentimiento?:
+          | T
+          | {
+              explicacion?: T;
+              boton?: T;
+              hecho?: T;
+            };
+        correos?:
+          | T
+          | {
+              pagoRecibido?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              cobroFallido?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              sitioPausado?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              avisoDeBorrado?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              renovacionPorTransferencia?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              transferenciaRechazada?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              aumento?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              finDelDescuento?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              bajaConfirmada?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              arrepentimientoPedido?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              arrepentimientoFueraDePlazo?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              arrepentimientoRecibido?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              resumenMensual?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              transferenciaInformada?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              resumenSemanal?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+            };
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "credenciales-de-mercado-pago_select".
+ */
+export interface CredencialesDeMercadoPagoSelect<T extends boolean = true> {
+  accessToken?:
+    | T
+    | {
+        cifrado?: T;
+        terminacion?: T;
+        esDePrueba?: T;
+        cuenta?: T;
+        cambiadoPor?: T;
+        cambiadoEn?: T;
+      };
+  secretoDeAvisos?:
+    | T
+    | {
+        cifrado?: T;
+        terminacion?: T;
+        cambiadoPor?: T;
+        cambiadoEn?: T;
       };
   updatedAt?: T;
   createdAt?: T;

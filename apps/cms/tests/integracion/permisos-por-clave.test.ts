@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { randomBytes } from "node:crypto";
+import { sql } from "@payloadcms/db-postgres";
+import { describe, expect, it, vi } from "vitest";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
+import { diaArgentino, sumarDias } from "@/cobros/dominio/periodos";
 import { HORAS_DE_CLAVE_PROVISORIA_INICIAL } from "@/globals/Parametros";
 import type { Clienta } from "@/payload-types";
 import { CATALOGO } from "@/permisos/catalogo";
@@ -7,7 +10,9 @@ import type { ClavePermiso } from "@/permisos/catalogo";
 import { completarPermisos } from "@/permisos/motor";
 import type { TipoDePersona } from "@/permisos/tipos";
 import {
+  crearAvisoDePago,
   crearClienta,
+  crearCobro,
   crearPerfil,
   crearPersona,
   crearProducto,
@@ -22,6 +27,13 @@ import {
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
+
+// Las rutas de las transferencias entregan los sucesos con `after` de `next/server`, que solo existe dentro de una petición de Next; acá
+// se llaman directo y se reemplaza por uno que no hace nada.
+vi.mock("next/server", async (importOriginal) => {
+  const original = await importOriginal<typeof import("next/server")>();
+  return { ...original, after: vi.fn() };
+});
 
 /**
  * Un par de tests por cada permiso del catálogo (DP14): sin el permiso la acción se rechaza, con
@@ -449,6 +461,159 @@ const CASOS_DE_PARAMETROS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   },
 };
 
+/** Un día de Argentina `dias` días adelante, `AAAA-MM-DD`: una lista nueva tiene que empezar con tiempo para avisar. */
+function diaDentroDe(dias: number): string {
+  return diaArgentino(sumarDias(new Date(), dias));
+}
+
+/** Los datos de una lista de precios para crearla por la API, con una fecha que da tiempo de avisar. */
+function listaParaCrear(): Record<string, unknown> {
+  const extra = (nombre: string, monto: number) => ({ nombre, descripcion: `${nombre} de prueba`, monto, desde: false });
+  return {
+    vigenteDesde: `${diaDentroDe(60)}T12:00:00.000Z`,
+    generico: { nombre: "Plan genérico", descripcion: "El plan genérico.", mensual: 31900 },
+    aMedida: { nombre: "Plan a medida", descripcion: "El plan a medida.", mensual: 52900, diseno: 300000, cuotasDelDiseno: 3 },
+    descuentoAnual: 20,
+    extras: {
+      seccionAdicional: extra("Sección adicional", 25000),
+      seccionNueva: extra("Sección nueva a medida", 80000),
+      cargaDeContenido: extra("Carga del contenido", 40000),
+      dominio: extra("Configuración del dominio", 15000),
+      productoDeLujo: extra("Producto nuevo en una sección de lujo", 40000),
+    },
+  };
+}
+
+const CASOS_DE_PRECIOS_Y_CUPONES: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+  "precios.editar": {
+    tipo: "axs",
+    async intentar(persona) {
+      const datos = listaParaCrear();
+      const respuesta = await pedir("POST", "/api/listas-de-precios", { como: persona, json: datos });
+      const payload = await obtenerPayloadDeTest();
+      const { totalDocs } = await payload.count({
+        collection: "listas-de-precios",
+        where: { vigenteDesde: { equals: datos["vigenteDesde"] as string } },
+        overrideAccess: true,
+      });
+      // La lista de prueba se quita directo de la base: no se borra por la API hasta que empieza, pero tampoco queda para los demás.
+      await payload.db.deleteMany({ collection: "listas-de-precios", where: { vigenteDesde: { equals: datos["vigenteDesde"] as string } } });
+      return resultadoDe("POST /api/listas-de-precios", respuesta.status, 201, totalDocs === 1);
+    },
+  },
+  "cupones.editar": {
+    tipo: "axs",
+    async intentar(persona) {
+      const codigo = `CASO${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
+      const respuesta = await pedir("POST", "/api/cupones", {
+        como: persona,
+        json: { codigo, tipo: "porcentaje", valor: 10, planes: ["generico"], periodicidades: ["mensual"], duracion: "unPeriodo" },
+      });
+      const payload = await obtenerPayloadDeTest();
+      const { totalDocs } = await payload.count({ collection: "cupones", where: { codigo: { equals: codigo } }, overrideAccess: true });
+      return resultadoDe("POST /api/cupones", respuesta.status, 201, totalDocs === 1);
+    },
+  },
+};
+
+/**
+ * Los casos de `cobros.ver` y `cobros.administrar` (tarea 6): el primero lee la suscripción de su cliente; el segundo, un aviso de
+ * pago, que ni quien tiene `cobros.ver` y todas las clientas lee. Los de `cobros.pagar` y `cobros.confirmarTransferencias` (tarea 16):
+ * informar y confirmar una transferencia por sus rutas del panel. El de `cobros.darDeBaja` (tarea 21): pedir la baja por la del panel.
+ */
+const CASOS_DE_COBROS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+  /**
+   * Tarea 25 (D92): guardar la clave de los avisos de la cuenta de Mercado Pago de Axs por la ruta del panel. Es la que no se prueba
+   * contra Mercado Pago, así que el caso no necesita ningún `fetch`. La clave de cifrado es una al azar, solo para el caso.
+   */
+  "cobros.configurarCredenciales": {
+    tipo: "axs",
+    async intentar(persona) {
+      const payload = await obtenerPayloadDeTest();
+      const variable = "CLAVE_DE_CIFRADO_DE_CREDENCIALES";
+      const antes = process.env[variable];
+      await payload.db.drizzle.execute(sql`DELETE FROM "credenciales_de_mercado_pago"`);
+      process.env[variable] = randomBytes(32).toString("base64");
+      try {
+        const respuesta = await pedir("POST", "/api/cobros/panel/axs/mercado-pago", {
+          como: persona,
+          json: { credencial: "secretoDeAvisos", valor: "secreto-de-avisos-del-caso-0001" },
+        });
+        const { secretoDeAvisos } = await payload.findGlobal({ slug: "credenciales-de-mercado-pago", overrideAccess: true });
+        return resultadoDe("POST /api/cobros/panel/axs/mercado-pago", respuesta.status, 200, secretoDeAvisos?.terminacion === "0001");
+      } finally {
+        if (antes === undefined) delete process.env[variable];
+        else process.env[variable] = antes;
+        await payload.db.drizzle.execute(sql`DELETE FROM "credenciales_de_mercado_pago"`);
+      }
+    },
+  },
+  "cobros.ver": {
+    tipo: "clienta",
+    async intentar(persona, clienta) {
+      // La que lee es la cortesía que `crearClienta` le da a cada clienta: una clienta tiene a lo sumo una suscripción viva.
+      const payload = await obtenerPayloadDeTest();
+      const { docs } = await payload.find({ collection: "suscripciones", where: { clienta: { equals: clienta.id } }, limit: 1, depth: 0, overrideAccess: true });
+      const suscripcion = docs[0];
+      if (!suscripcion) throw new Error("La clienta del caso no tiene suscripción: la fábrica tendría que haberle dado una cortesía.");
+      const respuesta = await pedir("GET", "/api/suscripciones", { como: persona });
+      const ids =
+        respuesta.status === 200 ? ((await respuesta.json()) as { docs: Array<{ id: number }> }).docs.map((doc) => doc.id) : [];
+      return resultadoDe("GET /api/suscripciones", respuesta.status, 200, ids.includes(suscripcion.id));
+    },
+  },
+  "cobros.administrar": {
+    tipo: "axs",
+    async intentar(persona) {
+      const aviso = await crearAvisoDePago();
+      const respuesta = await pedir("GET", "/api/avisos-de-pago", { como: persona });
+      const ids =
+        respuesta.status === 200 ? ((await respuesta.json()) as { docs: Array<{ id: number }> }).docs.map((doc) => doc.id) : [];
+      return resultadoDe("GET /api/avisos-de-pago", respuesta.status, 200, ids.includes(aviso.id));
+    },
+  },
+  /** Tarea 16: informar la transferencia de un cobro de su cliente (sección 8.3, paso 2). */
+  "cobros.pagar": {
+    tipo: "clienta",
+    async intentar(persona, clienta) {
+      const cobro = await crearCobro(clienta, { concepto: "mitadDelDiseno", medio: "transferencia", monto: 150000 });
+      const respuesta = await pedir("POST", "/api/cobros/panel/transferencias/informar", {
+        como: persona,
+        json: { cobroId: cobro.id, datos: "Transferí desde el Banco de Formosa." },
+      });
+      const payload = await obtenerPayloadDeTest();
+      const guardado = await payload.findByID({ collection: "cobros", id: cobro.id, depth: 0, overrideAccess: true });
+      return resultadoDe("POST /api/cobros/panel/transferencias/informar", respuesta.status, 200, guardado.transferencia?.informadaEn != null);
+    },
+  },
+  /** Tarea 21: dar de baja el sitio de su cliente por la ruta del panel (sección 14). La cortesía de la fábrica termina en el momento. */
+  "cobros.darDeBaja": {
+    tipo: "clienta",
+    async intentar(persona, clienta) {
+      const respuesta = await pedir("POST", "/api/cobros/panel/baja", { como: persona, json: { nombreDelSitio: clienta.nombre } });
+      const payload = await obtenerPayloadDeTest();
+      const { docs } = await payload.find({ collection: "suscripciones", where: { clienta: { equals: clienta.id } }, limit: 1, depth: 0, overrideAccess: true });
+      return resultadoDe("POST /api/cobros/panel/baja", respuesta.status, 200, docs[0]?.bajaPedidaEn != null);
+    },
+  },
+  /** Tarea 16: confirmar una transferencia informada (sección 8.3, paso 3). */
+  "cobros.confirmarTransferencias": {
+    tipo: "axs",
+    async intentar(persona, clienta) {
+      const cobro = await crearCobro(clienta, {
+        concepto: "mitadDelDiseno",
+        medio: "transferencia",
+        monto: 150000,
+        transferencia: { informadaEn: new Date().toISOString(), datosQueInformo: "Transferí desde el Banco de Formosa." },
+      });
+      const respuesta = await pedir("POST", "/api/cobros/panel/transferencias/confirmar", { como: persona, json: { cobroId: cobro.id } });
+      const payload = await obtenerPayloadDeTest();
+      const guardado = await payload.findByID({ collection: "cobros", id: cobro.id, depth: 0, overrideAccess: true });
+      return resultadoDe("POST /api/cobros/panel/transferencias/confirmar", respuesta.status, 200, guardado.estado === "aprobado");
+    },
+  },
+};
+
 /**
  * Todos los casos. Los grupos de arriba son parciales; que juntos cubran el catálogo entero lo
  * comprueba el primer test.
@@ -463,7 +628,17 @@ const CASOS = {
   ...CASOS_DE_PRODUCTOS,
   ...CASOS_DEL_REGISTRO,
   ...CASOS_DE_PARAMETROS,
+  ...CASOS_DE_PRECIOS_Y_CUPONES,
+  ...CASOS_DE_COBROS,
 } as Record<ClavePermiso, CasoDePermiso>;
+
+/**
+ * Los permisos de cobros que todavía no tienen su par de tests, cada uno con la tarea del proyecto de cobros que lo agrega: el
+ * permiso entra al catálogo en la tarea 3 y su regla aparece con la colección o el endpoint que lo usa. Cuando una tarea suma el
+ * caso, saca la clave de acá; la tarea 24 comprueba que esta lista quedó vacía (el patrón de `PENDIENTES` en
+ * `reglas-de-aislamiento.test.ts`).
+ */
+const CASOS_PENDIENTES: Readonly<Record<string, string>> = {};
 
 /** Las claves que puede tener un perfil de ese tipo, sin `permiso` ni las que lo requieren. */
 function todasSalvo(permiso: ClavePermiso, tipo: TipoDePersona): ClavePermiso[] {
@@ -483,8 +658,12 @@ async function personaDelCaso(caso: CasoDePermiso, clienta: Clienta, permisos: C
 }
 
 describe("permisos por clave", () => {
-  it("cada permiso del catálogo tiene su par de tests", () => {
-    expect(Object.keys(CASOS).sort()).toEqual(CATALOGO.claves().sort());
+  it("cada permiso del catálogo tiene su par de tests, o está en la lista de los que esperan el suyo", () => {
+    expect([...Object.keys(CASOS), ...Object.keys(CASOS_PENDIENTES)].sort()).toEqual(CATALOGO.claves().sort());
+  });
+
+  it("un permiso no está a la vez con su par de tests y en la lista de los pendientes", () => {
+    expect(Object.keys(CASOS_PENDIENTES).filter((clave) => clave in CASOS)).toEqual([]);
   });
 
   for (const [clave, caso] of Object.entries(CASOS) as Array<[ClavePermiso, CasoDePermiso]>) {

@@ -1,4 +1,4 @@
-import type { Payload, PayloadRequest } from "payload";
+import type { Field, Payload, PayloadRequest } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Sitios, soloAxsCambiaMoldeYClienta } from "@/collections/Sitios";
 import type { Clienta, Sitio } from "@/payload-types";
@@ -418,6 +418,24 @@ describe("cambiar el molde o el cliente de un sitio", () => {
     } as never);
 
     await expect(intento).rejects.toThrow(MENSAJE_SOLO_AXS);
+  });
+
+  it("el molde de Casa Benítez, que se quitó, sigue en la base pero el panel no lo ofrece y ningún sitio nuevo lo usa (D4 del rediseño)", async () => {
+    // El valor está en el tipo enumerado de la base (las migraciones no se editan): las opciones del campo lo conservan, así el
+    // esquema no cambia, y el `filterOptions` lo deja afuera de lo que se elige y de lo que se guarda.
+    const campo = Sitios.fields.find((candidato) => "name" in candidato && candidato.name === "molde") as Extract<Field, { type: "select" }>;
+    const valores = (campo.options as Array<{ value: string }>).map((opcion) => opcion.value);
+    const ofrecidos = (campo.filterOptions!({ data: {}, options: campo.options, req: {} as never, siblingData: {} }) as Array<{ value: string }>).map(
+      (opcion) => opcion.value,
+    );
+    expect(valores).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants"]);
+    expect(ofrecidos).toEqual(["sabrina", "marcaPersonal", "perfumes", "decants"]);
+
+    const clienta = await crearClienta();
+    // Sin molde no hay nada que se pueda guardar: la regla 1 rechaza cada sección, la paleta y el estilo, antes que el campo.
+    await expect(crearSitio(clienta, { datos: { molde: "casaBenitez" } })).rejects.toThrow("secciones.0");
+    const { totalDocs } = await payload.count({ collection: "sitios", where: { clienta: { equals: clienta.id } }, overrideAccess: true });
+    expect(totalDocs).toBe(0);
   });
 
   it("el cliente y el molde solo los fija quien tiene clientas.crear y clientas.editar: el acceso de campo", async () => {

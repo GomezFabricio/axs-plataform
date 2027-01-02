@@ -8,7 +8,7 @@ import {
   MOMENTOS,
   ProductoSchema,
   textosDeEjemploDelProducto,
-  type ClaveMolde,
+  type ClaveMoldeVigente,
   type FamiliaOlfativa,
   type Genero,
   type Producto as ProductoDelContrato,
@@ -117,15 +117,15 @@ export function soloLoQueTienePrecio(productos: readonly ProductoDelContrato[]):
 /**
  * Si el sitio entero oculta las presentaciones sin precio (D22 del sitio de decants, decidido por Axs el 2026-12-26): solo si el
  * molde lo declara (`ocultaSinPrecioEnTodoElSitio`) y su catálogo guarda `presentacionesSinPrecio: "ocultar"`. Mira todo catálogo
- * guardado, esté visible o no: es lo que el sitio decidió. En un molde que no lo declara (perfumes, Casa Benítez), o en un sitio sin
- * catálogo o con uno «a consultar», la opción del catálogo vale solo para el catálogo: Acosta, Rocío y Casa Benítez no cambian. Quien
+ * guardado, esté visible o no: es lo que el sitio decidió. En un molde que no lo declara (perfumes, Sabrina), o en un sitio sin
+ * catálogo o con uno «a consultar», la opción del catálogo vale solo para el catálogo: Acosta, Rocío y Sabrina no cambian. Quien
  * arma el contexto (`armarContenidoDeSitio` y la vista previa) lo pone en `ocultarSinPrecio`.
  */
 export function elSitioOcultaLoQueNoTienePrecio(
   molde: unknown,
   secciones: ReadonlyArray<{ blockType: string; presentacionesSinPrecio?: string | null }> | null | undefined,
 ): boolean {
-  if (typeof molde !== "string" || !Object.hasOwn(MOLDES, molde) || MOLDES[molde as ClaveMolde].ocultaSinPrecioEnTodoElSitio !== true) return false;
+  if (typeof molde !== "string" || !Object.hasOwn(MOLDES, molde) || MOLDES[molde as ClaveMoldeVigente].ocultaSinPrecioEnTodoElSitio !== true) return false;
   return (secciones ?? []).some((seccion) => seccion.blockType === "catalogo" && seccion.presentacionesSinPrecio === "ocultar");
 }
 

@@ -428,6 +428,16 @@ export function reglaDelNombreProvisorio(datos: Record<string, unknown>, context
 }
 
 /**
+ * Regla del diseño pagado (sección 8.2 del diseño de cobros, D20, G6): la primera publicación de un plan a medida que se paga necesita
+ * el diseño pagado entero. Vale para todos, también para el actor de sistema. Lo dice quien arma el contexto; sin el dato, no es la
+ * primera publicación de un plan a medida y no pide nada.
+ */
+function reglaDelDisenoPagado(contexto: ContextoDePublicacion): Incumplimiento[] {
+  if (contexto.primeraPublicacionAMedida !== true || contexto.disenoPagado === true) return [];
+  return [{ ruta: "_status", mensaje: MENSAJE_FALTA_EL_DISENO }];
+}
+
+/**
  * Los incumplimientos de publicación de un documento. `datos` es el documento entero (lo guardado con el
  * cambio encima), `molde`, el de su sitio, y `contexto`, lo que no está en el documento y arma quien llama (los
  * lugares del plan, la plantilla del molde y la generación del sitio).
@@ -455,5 +465,23 @@ export function incumplimientosDePublicacion(
     ...reglaDeLasFotosIlustrativas(datos, contexto),
     ...reglaDeLasAccionesHaciaSecciones(datos, visibles),
     ...reglaDeLosLugares(secciones, contexto.lugares),
+    ...reglaDelDisenoPagado(contexto),
   ];
+}
+
+/** La regla del diseño pagado (sección 8.2 del diseño de cobros, D20). */
+export const MENSAJE_FALTA_EL_DISENO = "Para publicar el sitio por primera vez falta el pago del diseño.";
+
+/** La advertencia de D57: se puede publicar el sitio de un cliente sin suscripción, pero el público no lo ve hasta que tenga una. */
+export const ADVERTENCIA_SIN_SUSCRIPCION =
+  "Este cliente no tiene suscripción: el sitio queda guardado pero no sale al público hasta que tenga una.";
+
+/**
+ * Lo que conviene saber antes de publicar y no lo impide (M7 del preflight de cobros): a diferencia de `incumplimientosDePublicacion`,
+ * ninguna de estas cosas rechaza el guardado. La vista al costado y la vista previa las muestran aparte de lo que impediría
+ * publicar, y el editor del sitio las muestra en un aviso. Es pura, como las reglas: lo que no está en el documento llega en el
+ * contexto.
+ */
+export function advertenciasDePublicacion(contexto: Pick<ContextoDePublicacion, "sinSuscripcion">): string[] {
+  return contexto.sinSuscripcion === true ? [ADVERTENCIA_SIN_SUSCRIPCION] : [];
 }

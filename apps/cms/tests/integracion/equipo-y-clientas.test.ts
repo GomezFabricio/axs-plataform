@@ -185,7 +185,7 @@ describe("clientasDeLaLista", () => {
   it("clientasDeLaLista da a una Dueña solo su clienta", async () => {
     const lista = await clientasDeLaLista(await peticionDe(duenaDeA));
 
-    expect(lista).toEqual([{ id: clientaA.id, nombre: "Clienta A", dominio: null, activa: true }]);
+    expect(lista).toEqual([{ id: clientaA.id, nombre: "Clienta A", dominio: null, activa: true, sinSuscripcion: false }]);
   });
 
   it("da a quien ve todas las clientas todas, con su dominio y su estado", async () => {
@@ -205,6 +205,7 @@ describe("clientasDeLaLista", () => {
       nombre: "Clienta en pausa",
       dominio: "pausada.example.com",
       activa: false,
+      sinSuscripcion: false,
     });
   });
 });

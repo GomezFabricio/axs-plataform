@@ -1,0 +1,6 @@
+{
+  "message": "Invalid value for auto_recurring.transaction_amount",
+  "error": "bad_request",
+  "status": 400,
+  "cause": [{ "code": "invalid_field", "description": "auto_recurring.transaction_amount" }]
+}

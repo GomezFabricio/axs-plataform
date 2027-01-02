@@ -282,6 +282,13 @@ describe("contrato de sitios", () => {
     expect(() => ContenidoDeSitioSchema.parse(contenido)).toThrow();
   });
 
+  it("las advertencias son opcionales y son una lista de textos, aparte de los avisos", () => {
+    const contenido = copia();
+    expect(ContenidoDeSitioSchema.parse(contenido).advertencias).toBeUndefined();
+    expect(ContenidoDeSitioSchema.parse({ ...contenido, advertencias: ["Sin suscripción"] }).advertencias).toEqual(["Sin suscripción"]);
+    expect(ContenidoDeSitioSchema.safeParse({ ...contenido, advertencias: [1] }).success).toBe(false);
+  });
+
   it("los avisos son opcionales", () => {
     const contenido = copia();
     expect(ContenidoDeSitioSchema.safeParse({ ...contenido, avisos: ["Falta la foto"] }).success).toBe(true);

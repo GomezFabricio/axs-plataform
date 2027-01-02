@@ -7,26 +7,48 @@ import sharp from "sharp";
 import { fileURLToPath } from "url";
 import { CambiosDeAcceso } from "./src/collections/CambiosDeAcceso";
 import { Clientas } from "./src/collections/Clientas";
+import { AvisosDePago } from "./src/collections/cobros/AvisosDePago";
+import { AvisosEnviados } from "./src/collections/cobros/AvisosEnviados";
+import { CambiosDeParametros } from "./src/collections/cobros/CambiosDeParametros";
+import { Cobros } from "./src/collections/cobros/Cobros";
+import { Cupones } from "./src/collections/cobros/Cupones";
+import { ListasDePrecios } from "./src/collections/cobros/ListasDePrecios";
+import { RevisionesDeCobros } from "./src/collections/cobros/RevisionesDeCobros";
+import { SucesosPendientes } from "./src/collections/cobros/SucesosPendientes";
+import { PedidosDeArrepentimiento } from "./src/collections/cobros/PedidosDeArrepentimiento";
+import { Suscripciones } from "./src/collections/cobros/Suscripciones";
 import { Usuarios } from "./src/collections/Usuarios";
 import { Medios } from "./src/collections/Medios";
 import { Perfiles } from "./src/collections/Perfiles";
 import { Productos } from "./src/collections/Productos";
 import { Sitios } from "./src/collections/Sitios";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
+import { CredencialesDeMercadoPago } from "./src/globals/CredencialesDeMercadoPago";
 import { Parametros } from "./src/globals/Parametros";
+import { registrarLosCorreosDeCobros } from "./src/cobros/servicios/avisar";
+import { advertirSiNoHayAdaptadorDeCorreo } from "./src/cobros/adaptadores/correoDePayload";
+import { advertirSiNoHayProxiesDeConfianza } from "./src/cobros/servicios/direccion";
 import { BLOQUES } from "./src/secciones/bloques";
 import {
   RUTA_DE_CLAVE_NUEVA,
   RUTA_DE_CLIENTAS,
+  RUTA_DE_COBROS,
   RUTA_DE_EQUIPO,
   RUTA_DE_FOTOS_Y_VIDEOS,
+  RUTA_DE_LA_FICHA,
+  RUTA_DE_MERCADO_PAGO,
   RUTA_DE_PERSONAS,
+  RUTA_DE_SUSCRIPCION,
+  RUTA_PARA_REVISAR,
 } from "./src/panel/rutas";
 import { ICONO_DE_LA_PESTANA } from "./src/panel/iconoDeLaPestana";
 import { TEXTOS_DEL_PANEL } from "./src/panel/textos";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Los correos de cobros salen de los sucesos (sección 18, D53): el oyente se registra una vez por proceso, como el del proyecto 6.
+registrarLosCorreosDeCobros();
 
 export default buildConfig({
   admin: {
@@ -47,6 +69,9 @@ export default buildConfig({
       // El menú lateral propio (espacio, buscador, ítems y cuenta), en lugar del de Payload. Calcula lo que
       // muestra en el servidor; no decide nada de seguridad.
       Nav: "/src/panel/componentes/Menu#Menu",
+      // La franja de cobros arriba de todo el espacio de un cliente cuando el pago está atrasado, el sitio pausado o la suscripción
+      // vencida (diseño de suscripciones y cobros, sección 11). La plantilla de Payload la dibuja arriba del menú en cada vista.
+      header: ["/src/panel/componentes/FranjaDeCobros#FranjaDeCobros"],
       // La marca de Axs en el ingreso (`Logo`) y en el ícono chico del panel (`Icono`).
       graphics: {
         Logo: "/src/panel/componentes/Logo#Logo",
@@ -89,6 +114,41 @@ export default buildConfig({
           exact: true,
           meta: { title: TEXTOS_DEL_PANEL.axs.clientas.titulo },
         },
+        // La suscripción del cliente del espacio (`/admin/suscripcion`): pide `cobros.ver` con `exigirVista` (sección 11 de cobros).
+        suscripcion: {
+          Component: "/src/panel/vistas/Suscripcion#Suscripcion",
+          path: RUTA_DE_SUSCRIPCION,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.suscripcion.titulo },
+        },
+        // Los cobros del espacio Axs (sección 12 de cobros): la lista, «Para revisar» y la ficha de una suscripción. Las tres piden
+        // `cobros.administrar` con `exigirVista`. «Para revisar» va antes que la ficha: `/cobros/:id` también la cubriría.
+        cobros: {
+          Component: "/src/panel/vistas/Cobros#Cobros",
+          path: RUTA_DE_COBROS,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.cobros.titulo },
+        },
+        paraRevisar: {
+          Component: "/src/panel/vistas/ParaRevisar#ParaRevisar",
+          path: RUTA_PARA_REVISAR,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.cobros.revisar.titulo },
+        },
+        // Las credenciales de Mercado Pago de Axs (D92): pide `cobros.configurarCredenciales` con `exigirVista`. Va antes que la ficha, que
+        // también cubriría `/cobros/mercado-pago`.
+        mercadoPago: {
+          Component: "/src/panel/vistas/CobrosMercadoPago#CobrosMercadoPago",
+          path: RUTA_DE_MERCADO_PAGO,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.mercadoPago.titulo },
+        },
+        fichaDeSuscripcion: {
+          Component: "/src/panel/vistas/FichaDeSuscripcion#FichaDeSuscripcion",
+          path: RUTA_DE_LA_FICHA,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.cobros.titulo },
+        },
         // La pantalla de la contraseña nueva. Es la única vista propia que no pasa por `exigirVista`.
         claveNueva: {
           Component: "/src/panel/vistas/ClaveNueva#ClaveNueva",
@@ -109,17 +169,39 @@ export default buildConfig({
     fallbackLanguage: "es",
     translations: { es: TEXTOS_DEL_PANEL },
   },
-  collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos, Sitios, Productos],
+  collections: [
+    Clientas,
+    Usuarios,
+    Perfiles,
+    CambiosDeAcceso,
+    Medios,
+    Videos,
+    Sitios,
+    Productos,
+    ListasDePrecios,
+    Cupones,
+    CambiosDeParametros,
+    Suscripciones,
+    Cobros,
+    AvisosDePago,
+    RevisionesDeCobros,
+    AvisosEnviados,
+    SucesosPendientes,
+    PedidosDeArrepentimiento,
+  ],
   // Las definiciones de los bloques de sección, que el campo `secciones` de `sitios` nombra.
   blocks: BLOQUES,
-  globals: [Parametros],
+  // Las credenciales de Mercado Pago de Axs, cifradas y de solo escritura para las personas (D92).
+  globals: [Parametros, CredencialesDeMercadoPago],
   // Sin GraphQL: el CMS solo sirve la API REST. La plantilla de Payload trae su ruta (`api/graphql`), y sumarla abriría un
   // camino que las reglas no esperan (restaurar como borrador por GraphQL pasa `draft` como argumento y
   // `soloAxsCambiaMoldeYClienta` lo lee de `req.query`, D66). Apagado, esa ruta responde 404 aunque alguien la sume.
   graphQL: { disable: true },
   // La carpeta de videos existe desde el arranque: así ninguna foto puede ocupar su lugar.
-  onInit: async () => {
+  onInit: async (payload) => {
     await crearCarpetaDeVideos();
+    advertirSiNoHayAdaptadorDeCorreo(payload);
+    advertirSiNoHayProxiesDeConfianza(payload);
   },
   editor: lexicalEditor({}),
   // Tope por archivo subido (10 MB): una foto de celular entra holgada.

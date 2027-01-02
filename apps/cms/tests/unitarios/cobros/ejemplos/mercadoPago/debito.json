@@ -1,0 +1,29 @@
+{
+  "id": "2c9380849a1b2c3d4e5f60718293a4b5",
+  "payer_id": 100200300,
+  "payer_email": "",
+  "back_url": "https://axs.ejemplo.test/panel/suscripcion",
+  "collector_id": 400500600,
+  "application_id": 7008009001234567,
+  "status": "authorized",
+  "reason": "Suscripción mensual de Axs",
+  "external_reference": "abcdefghijklmnopqrstuvwx",
+  "date_created": "2027-01-10T15:00:00.000-03:00",
+  "last_modified": "2027-01-10T15:20:00.000-03:00",
+  "init_point": "https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=2c9380849a1b2c3d4e5f60718293a4b5",
+  "next_payment_date": "2027-02-10T15:20:00.000-03:00",
+  "auto_recurring": {
+    "frequency": 1,
+    "frequency_type": "months",
+    "transaction_amount": 25000,
+    "currency_id": "ARS",
+    "start_date": "2027-01-10T15:20:00.000-03:00"
+  },
+  "summarized": {
+    "quotas": null,
+    "charged_quantity": 1,
+    "charged_amount": 25000,
+    "pending_charge_amount": 0
+  },
+  "payment_method_id": "account_money"
+}

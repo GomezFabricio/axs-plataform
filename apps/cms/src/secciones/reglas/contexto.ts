@@ -1,16 +1,22 @@
+import { createLocalReq } from "payload";
 import type { Payload, PayloadRequest } from "payload";
 import {
   PLANTILLAS,
   textosDeEjemploDelProducto,
-  type ClaveMolde,
+  type ClaveMoldeVigente,
   type GeneracionDelSitio,
   type Plantilla,
   type TextoDeUnProducto,
 } from "@axs/cms-client";
-import { idDeRelacion } from "../../permisos/persona";
+import { empiezaAlPublicar } from "../../cobros/dominio/estados";
+import { disenoPagado } from "../../cobros/servicios/cobroUnico";
+import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/Suscripciones";
+import { puede } from "../../permisos/motor";
+import { idDeRelacion, resolverPersona } from "../../permisos/persona";
 import { lugaresDelSitio } from "../lugares";
 import { presentacionConMonto } from "../contrato/productos";
 import { condicionesDeLosProductos } from "../productosDelSitio";
+import { advertenciasDePublicacion } from "./publicacion";
 import { CAMPOS_DEL_SITIO, referenciasDe } from "./referencias";
 
 /**
@@ -51,10 +57,24 @@ export interface ContextoDePublicacion {
    * ninguna: la barrera que no falla es la del endpoint, que nunca entrega una foto de prueba marcada.
    */
   fotosIlustrativas?: ReadonlySet<number>;
+  /**
+   * Verdadero si el cliente del sitio no tiene una suscripción viva (ni `dadaDeBaja` ni `borrada`): publicar el sitio es posible,
+   * pero no sale al público hasta que la tenga (D33, D57). No impide publicar: lo lee `advertenciasDePublicacion`, no las reglas.
+   * Sin el dato, falso: no hay advertencia.
+   */
+  sinSuscripcion?: boolean;
+  /**
+   * Verdadero si esta publicación es la primera de un plan a medida que se paga (G6 y L4 del preflight de cobros): la suscripción viva
+   * del cliente es `plan: "aMedida"` con un medio que no es cortesía (una cortesía cubre el diseño) y su servicio todavía no empezó (sin
+   * `inicioDelServicio`, que fija la primera publicación). Sin el dato, falso: no hay nada que pedir.
+   */
+  primeraPublicacionAMedida?: boolean;
+  /** Si el diseño del cliente está pagado entero: un cobro `diseno` aprobado o las dos mitades (D20). Sin el dato, no lo está. */
+  disenoPagado?: boolean;
 }
 
 function plantillaDe(molde: unknown): Plantilla | null {
-  return typeof molde === "string" && Object.hasOwn(PLANTILLAS, molde) ? (PLANTILLAS[molde as ClaveMolde] ?? null) : null;
+  return typeof molde === "string" && Object.hasOwn(PLANTILLAS, molde) ? (PLANTILLAS[molde as ClaveMoldeVigente] ?? null) : null;
 }
 
 /** La generación guardada en el documento: los dos textos, o `null` (un sitio sin generación la tiene con los dos vacíos). */
@@ -83,7 +103,81 @@ export async function armarContextoDePublicacion(
     productosDeEjemplo: await nombresDeLosProductosDeEjemplo(payload, datos["clienta"], req),
     productosConTextoDeEjemplo: await productosConTextoDeEjemplo(payload, datos["clienta"], req),
     fotosIlustrativas: await fotosIlustrativasDelSitio(payload, datos, req),
+    sinSuscripcion: await clientaSinSuscripcionViva(payload, datos["clienta"], req),
+    ...(await hechosDelPlanAMedida(payload, datos["clienta"], req)),
   };
+}
+
+/**
+ * Lo que la regla del diseño pagado necesita (D20, G6): si esta sería la primera publicación de un plan a medida que se paga y, solo en
+ * ese caso, si el diseño está pagado. «A medida» sale de la suscripción viva del cliente, no del molde: una cortesía a medida (Sabrina,
+ * decants) publica sin diseño. Lee como sistema y con la petición de quien llama, así comparte su transacción.
+ */
+async function hechosDelPlanAMedida(
+  payload: Payload,
+  clienta: unknown,
+  req?: PayloadRequest,
+): Promise<Pick<ContextoDePublicacion, "primeraPublicacionAMedida" | "disenoPagado">> {
+  const id = idDeRelacion(clienta);
+  if (id === undefined) return { primeraPublicacionAMedida: false };
+  const { docs } = await payload.find({
+    collection: "suscripciones",
+    where: { and: [{ clienta: { equals: id } }, { estado: { not_in: [...ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA] } }] },
+    limit: 1,
+    depth: 0,
+    select: { plan: true, medio: true, inicioDelServicio: true },
+    overrideAccess: true,
+    ...(req ? { req } : {}),
+  });
+  const viva = docs[0];
+  if (viva === undefined || !empiezaAlPublicar(viva)) return { primeraPublicacionAMedida: false };
+  return { primeraPublicacionAMedida: true, disenoPagado: await disenoPagado(req ?? (await createLocalReq({}, payload)), id) };
+}
+
+/**
+ * Si el cliente no tiene una suscripción viva. Lee como sistema y con la petición de quien llama, así comparte su transacción. Sin un
+ * cliente que se pueda identificar no hay nada que advertir: falso.
+ */
+export async function clientaSinSuscripcionViva(payload: Payload, clienta: unknown, req?: PayloadRequest): Promise<boolean> {
+  const id = idDeRelacion(clienta);
+  if (id === undefined) return false;
+  const { totalDocs } = await payload.count({
+    collection: "suscripciones",
+    where: { and: [{ clienta: { equals: id } }, { estado: { not_in: [...ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA] } }] },
+    overrideAccess: true,
+    ...(req ? { req } : {}),
+  });
+  return totalDocs === 0;
+}
+
+/**
+ * Lo que la persona de la petición puede saber de los cobros del cliente (sección 11 del diseño de cobros, nota a D70): con `cobros.ver`
+ * (juzgado con el motor, nunca por el nombre de un perfil) todo; sin él, nada. La vista previa le quita a quien no lo tiene el hecho del
+ * diseño sin pagar, que es un dato de cobros: la Editora no lo ve. Al publicar no se quita nada: la regla vale para todos.
+ */
+export async function contextoParaLaPersona(req: PayloadRequest, contexto: ContextoDePublicacion): Promise<ContextoDePublicacion> {
+  const persona = await resolverPersona(req);
+  if (persona && puede(persona, "cobros.ver")) return contexto;
+  const { primeraPublicacionAMedida: _quitado, disenoPagado: _tambien, ...sinCobros } = contexto;
+  return sinCobros;
+}
+
+/**
+ * Las advertencias de publicación que le tocan a la persona de la petición (D57, M7): solo las ve quien tiene `cobros.ver`, juzgado con
+ * el motor de permisos y nunca por el nombre de un perfil. Para el resto, ninguna: la sección 11 del diseño le da a quien no mira los
+ * cobros solo el texto neutro, y la Editora «no ve nada de cobros». Sin esa comprobación, un dato de `suscripciones` (que se cuenta
+ * con `overrideAccess: true`) llegaría a quien la colección no se lo daría. Si no se pueden calcular no hay advertencias y no se caen
+ * ni el editor ni la vista previa.
+ */
+export async function advertenciasParaLaPersona(payload: Payload, req: PayloadRequest, clienta: unknown): Promise<string[]> {
+  try {
+    const persona = await resolverPersona(req);
+    if (!persona || !puede(persona, "cobros.ver")) return [];
+    return advertenciasDePublicacion({ sinSuscripcion: await clientaSinSuscripcionViva(payload, clienta, req) });
+  } catch (error) {
+    console.error(`[advertencias de publicación] no se pudieron calcular: ${error instanceof Error ? error.name : "error desconocido"}`);
+    return [];
+  }
 }
 
 /**

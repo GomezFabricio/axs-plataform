@@ -6,6 +6,7 @@ import type { Clienta, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { firmarTokenDeVistaPrevia } from "@/secciones/vistaPrevia/token";
 import {
+  contenidoMinimoDeDecants,
   contenidoMinimoDeMarcaPersonal,
   crearClienta,
   crearDuena,
@@ -34,13 +35,14 @@ function mensajeDe(lugar: string): string {
 }
 
 /**
- * Cómo es el sitio mínimo de cada molde: qué paleta tiene y cuáles de las secciones del contenido mínimo lleva. Casa Benítez no
- * ofrece el propósito y pide cuatro visibles: sus tests bajan ese mínimo a tres mientras corren, para no armar una sección más.
+ * Cómo es el sitio mínimo de cada molde: de qué contenido mínimo sale, qué paleta tiene y cuáles de sus secciones no lleva. El de
+ * decants (el molde a medida) sale de su propio contenido mínimo, con tres visibles, y pide cuatro: sus tests bajan ese mínimo a tres
+ * mientras corren, para no armar una sección más.
  */
 const MOLDES = {
-  marcaPersonal: { paleta: "lapacho", sin: [] as string[], minimo: undefined },
-  perfumes: { paleta: "azahar", sin: ["marcas"], minimo: undefined },
-  casaBenitez: { paleta: "casaBenitezPiedra", sin: ["proposito"], minimo: 3 },
+  marcaPersonal: { contenido: contenidoMinimoDeMarcaPersonal, paleta: "lapacho", sin: [] as string[], minimo: undefined },
+  perfumes: { contenido: contenidoMinimoDeMarcaPersonal, paleta: "azahar", sin: ["marcas"], minimo: undefined },
+  decants: { contenido: contenidoMinimoDeDecants, paleta: "decantsBotella", sin: [] as string[], minimo: 3 },
 } as const;
 
 /** Corre la acción con el mínimo de visibles que ese molde necesita para publicar este sitio mínimo. */
@@ -62,7 +64,7 @@ async function sitioDe(
   clienta: Clienta,
   opciones: { portada?: number; extra?: Seccion[]; datos?: Record<string, unknown>; publicado?: boolean } = {},
 ): Promise<Sitio> {
-  const base = await contenidoMinimoDeMarcaPersonal(clienta);
+  const base = await MOLDES[molde].contenido(clienta);
   const secciones = (base["secciones"] as Seccion[]).filter((seccion) => !(MOLDES[molde].sin as readonly string[]).includes(seccion["blockType"] as string));
   if (opciones.portada !== undefined) secciones[0] = { ...secciones[0], imagen: opciones.portada };
   return crearSitio(clienta, {
